@@ -1,0 +1,633 @@
+/* ==========================================================================
+   Tori Design — Framework-Agnostic CSS Backbone (Starter Template)
+   Works with Vanilla CSS, Tailwind v4, React, SvelteKit, Vue/Nuxt, Solid, Astro.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Core Typography, Twilight Palette & Semantic Tokens
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: dark;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  --font-sans: "Sora Variable", "Sora", system-ui, -apple-system, sans-serif;
+  --font-display: "Outfit Variable", "Outfit", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Twilight Ground Progression (Dark Default) */
+  --ground-void: #070e1a;
+  --ground-deep: #0a1628;
+  --ground-base: #0f1d32;
+  --ground-surface: #152540;
+  --ground-surface-muted: #0d1a2e;
+  --ground-surface-hover: #1a2d4a;
+  --ground-elevated: #1c2f50;
+
+  --panel: var(--ground-void);
+  --panel-raised: var(--ground-base);
+
+  /* Starlight Ink Hierarchy */
+  --ink-primary: #e8edf5;
+  --ink-soft: #b8c5d4;
+  --ink-muted: #8899b0;
+
+  /* Structural Hairlines */
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-light: rgba(255, 255, 255, 0.15);
+  --border-interactive: rgba(255, 255, 255, 0.2);
+
+  /* Base Brand Pigments (Referenced only via --accent-* below) */
+  --pigment-lantern: #e8a44a;
+  --pigment-moonlit: #7eb8d4;
+  --feedback-success: #5dba72;
+  --feedback-error: #d97756;
+
+  /* Semantic Accent Indirection */
+  --accent-primary: var(--pigment-lantern);
+  --accent-primary-soft: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  --accent-primary-dim: color-mix(in srgb, var(--accent-primary) 6%, transparent);
+  --accent-secondary: var(--pigment-moonlit);
+  --accent-secondary-soft: color-mix(in srgb, var(--accent-secondary) 12%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+  --primary-foreground: #070e1a;
+
+  /* Surface Elevation Tint Steps */
+  --card-tint: 22%;
+  --card-tint-up: 32%;
+  --item-tint: 40%;
+  --row-tint: 8%;
+  --row-tint-up: 16%;
+  --control-tint: 35%;
+  --control-tint-up: 50%;
+  --composer-tint: 62%;
+  --floating-tint: 74%;
+  --floating-brightness: 0.92;
+
+  /* Geometry & Layout */
+  --corner-shape: superellipse(1.3);
+  --shell-header-h: 4.5rem;
+  --sidebar-width: 224px;
+
+  /* Motion Curves, Durations & Pre-Sampled CSS Springs */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-smooth: 300ms;
+  --duration-expressive: 450ms;
+
+  --spring-snap: 400ms
+    linear(0, 0.2271, 0.5535, 0.7826, 0.9088, 0.9679, 0.9918, 0.9997, 1.0015, 1.0013, 1.0008, 1, 1);
+  --spring-glide: 500ms
+    linear(
+      0, 0.0953, 0.2805, 0.4696, 0.6291, 0.7511, 0.8386, 0.8986, 0.9383, 0.9636, 0.9792, 0.9886,
+      0.9941, 0.9972, 0.9988, 0.9996, 1
+    );
+
+  --morph-in: 140ms var(--ease-out-expo);
+  --morph-out: 130ms var(--ease-out-quart);
+  --pop-in: 140ms var(--ease-out-quart);
+  --pop-out: 150ms ease-in;
+  --sheet-in: 280ms var(--ease-sheet);
+  --sheet-out: 200ms var(--ease-sheet);
+
+  /* Semantic Z-Index Layer Scale */
+  --z-shell-base: 10;
+  --z-shell-header: 20;
+  --z-floating-bar: 30;
+  --z-route-backdrop: 60;
+  --z-route-overlay: 70;
+  --z-utility-surface: 80;
+  --z-fullscreen-surface: 90;
+  --z-room-sheet-backdrop: 95;
+  --z-room-sheet: 100;
+  --z-system-dialog: 110;
+  --z-floating-ui: 120;
+  --z-loading-screen: 200;
+}
+
+/* --------------------------------------------------------------------------
+   2. Daylight Mode, Palettes, Photo Ground, Density & Reduced Motion
+   -------------------------------------------------------------------------- */
+[data-theme="daylight"] {
+  color-scheme: light;
+
+  --ground-void: #f8f6f3;
+  --ground-deep: #f3f0ec;
+  --ground-base: #ece8e2;
+  --ground-surface: #e4dfd8;
+  --ground-surface-muted: #eee9e3;
+  --ground-surface-hover: #ddd7cf;
+  --ground-elevated: #d8d1c8;
+
+  --ink-primary: #1e293b;
+  --ink-soft: #475569;
+  --ink-muted: #64748b;
+
+  --border-subtle: rgba(0, 0, 0, 0.1);
+  --border-light: rgba(0, 0, 0, 0.08);
+  --border-interactive: rgba(0, 0, 0, 0.18);
+
+  --pigment-lantern: #964200;
+  --pigment-moonlit: #00637d;
+  --feedback-success: #00692e;
+  --feedback-error: #dc2626;
+
+  --primary-foreground: #ffffff;
+  --floating-tint: 85%;
+  --floating-brightness: 1.04;
+}
+
+/* Example Re-Tintable Accent Palettes */
+[data-palette="ember"] {
+  --accent-primary: #e87461;
+  --accent-secondary: #8bb8a6;
+}
+[data-theme="daylight"][data-palette="ember"] {
+  --accent-primary: #a53300;
+  --accent-secondary: #286551;
+}
+
+[data-palette="sapphire"] {
+  --accent-primary: #60a5fa;
+  --accent-secondary: #c4a882;
+}
+[data-theme="daylight"][data-palette="sapphire"] {
+  --accent-primary: #114ed5;
+  --accent-secondary: #725623;
+}
+
+/* Photo / Custom Wallpaper Contrast Boost */
+[data-bg-image="on"] {
+  --card-tint: 50%;
+  --card-tint-up: 60%;
+  --item-tint: 72%;
+  --row-tint: 28%;
+  --row-tint-up: 38%;
+  --control-tint: 54%;
+  --control-tint-up: 66%;
+  --composer-tint: 66%;
+  --floating-tint: 85%;
+}
+
+/* Compact Density Mode */
+[data-density="compact"] {
+  font-size: 14px;
+  --sidebar-width: 200px;
+}
+
+/* Motion Overrides */
+[data-motion="reduced"],
+[data-motion="reduced"] * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --spring-snap: 1ms linear;
+    --spring-glide: 1ms linear;
+    --morph-in: 1ms linear;
+    --morph-out: 1ms linear;
+    --pop-in: 1ms linear;
+    --pop-out: 1ms linear;
+    --sheet-in: 1ms linear;
+    --sheet-out: 1ms linear;
+  }
+}
+
+:root[data-away] {
+  --ambient-play-state: paused;
+}
+
+/* --------------------------------------------------------------------------
+   3. Base Reset, Focus Rings & Progressive Superellipse Squircles
+   -------------------------------------------------------------------------- */
+html {
+  font-family: var(--font-sans);
+  background-color: var(--ground-void);
+  color: var(--ink-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--ground-void);
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+}
+
+a[href],
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="switch"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+[role="menuitem"]:not([aria-disabled="true"]),
+[role="option"]:not([aria-disabled="true"]),
+label[for],
+summary,
+select:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+*:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-primary) 50%, transparent);
+  transition: box-shadow var(--duration-smooth) var(--ease-out-expo);
+}
+
+[data-focus-container] input:focus-visible,
+[data-focus-container] textarea:focus-visible,
+[data-focus-container] select:focus-visible {
+  box-shadow: none;
+}
+
+::selection {
+  background: var(--accent-primary-soft);
+  color: var(--ink-primary);
+}
+
+@supports (corner-shape: squircle) {
+  [class*="rounded-"]:not([class*="rounded-full"], [class*="rounded-none"], [class*="rounded-[inherit]"]),
+  [role="dialog"],
+  .surface-composer,
+  .surface-card,
+  .surface-dialog,
+  .surface-floating,
+  .tori-toast {
+    corner-shape: var(--corner-shape);
+  }
+
+  ::before,
+  ::after {
+    corner-shape: inherit;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Ambient Ground, Surface Ladder & Refractive Glass
+   -------------------------------------------------------------------------- */
+.bg-sanctuary {
+  background:
+    radial-gradient(ellipse 100% 70% at 8% 0%, color-mix(in srgb, var(--accent-secondary) 6%, transparent) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 92% 8%, color-mix(in srgb, var(--accent-primary) 5%, transparent) 0%, transparent 50%),
+    radial-gradient(ellipse 80% 40% at 50% 100%, color-mix(in srgb, var(--accent-primary) 4%, transparent) 0%, transparent 50%),
+    linear-gradient(175deg, var(--ground-deep) 0%, var(--ground-void) 100%);
+}
+
+.surface-shell {
+  background: color-mix(in srgb, var(--panel) 38%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(115%);
+  backdrop-filter: blur(10px) saturate(115%);
+}
+[data-bg-image="on"] .surface-shell {
+  background: color-mix(in srgb, var(--ground-base) 12%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.surface-card {
+  background: color-mix(in srgb, var(--panel) var(--card-tint), transparent);
+  border: 1px solid color-mix(in srgb, var(--ink-primary) 10%, transparent);
+  border-top-color: color-mix(in srgb, var(--ink-primary) 18%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.surface-card[data-lift]:hover,
+.surface-card[data-state="selected"] {
+  --card-tint: var(--card-tint-up);
+}
+[data-theme="daylight"] .surface-card {
+  border-color: rgba(0, 0, 0, 0.1);
+  border-top-color: rgba(0, 0, 0, 0.05);
+  border-bottom-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 6px 18px rgba(60, 40, 10, 0.08);
+}
+
+.surface-item {
+  background: color-mix(in srgb, var(--panel-raised) var(--item-tint), transparent);
+}
+
+.surface-row {
+  background-color: color-mix(in srgb, var(--panel) var(--row-tint), transparent);
+  background-image: linear-gradient(var(--row-wash, transparent), var(--row-wash, transparent));
+}
+.surface-row:hover {
+  --row-tint: var(--row-tint-up);
+}
+
+.surface-control {
+  background-color: color-mix(in srgb, var(--panel-raised) var(--control-tint), transparent);
+}
+button.surface-control:not(:disabled):hover {
+  --control-tint: var(--control-tint-up);
+  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--ink-primary) 6%, transparent);
+}
+
+.surface-dialog {
+  background: color-mix(in srgb, var(--panel-raised) 80%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+  border: 1px solid var(--border-light);
+  box-shadow:
+    0 32px 72px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.surface-floating {
+  background: color-mix(in srgb, var(--panel-raised) var(--floating-tint), transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(var(--floating-brightness));
+  backdrop-filter: blur(22px) saturate(1.8) brightness(var(--floating-brightness));
+  border: 1px solid var(--border-light);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass {
+  background: color-mix(in srgb, var(--panel) 45%, transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(1.3);
+  backdrop-filter: blur(32px) saturate(1.3);
+  border: 1px solid var(--border-subtle);
+}
+[data-theme="daylight"] .glass {
+  background: color-mix(in srgb, var(--panel-raised) 85%, transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(1.1);
+  backdrop-filter: blur(32px) saturate(1.1);
+}
+
+/* Subpixel XOR-Masked Refractive Rim */
+.glass-edge {
+  position: relative;
+}
+.glass-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  opacity: var(--edge-strength, 1);
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.38),
+    rgb(255 255 255 / 0.06) 38%,
+    transparent 62%,
+    rgb(255 255 255 / 0.14)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+[data-theme="daylight"] .glass-edge {
+  --edge-strength: 0.75;
+}
+
+/* Lit Interactive Primary Fill */
+.accent-fill {
+  --fill-tone: var(--accent-primary);
+  --fill-lift: 14%;
+  color: var(--primary-foreground);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--fill-tone), white var(--fill-lift)),
+    var(--fill-tone) 58%,
+    color-mix(in oklab, var(--fill-tone), black 6%)
+  );
+  border: 1px solid color-mix(in oklab, var(--fill-tone), white 20%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    0 6px 18px -6px color-mix(in srgb, var(--fill-tone) 45%, transparent);
+}
+.accent-fill:hover {
+  --fill-lift: 20%;
+}
+[data-theme="daylight"] .accent-fill {
+  --fill-lift: 8%;
+}
+[data-theme="daylight"] .accent-fill:hover {
+  --fill-lift: 12%;
+}
+
+/* Hero Composer Surface */
+.surface-composer {
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle 360px at 0% 0%, color-mix(in srgb, var(--accent-primary) 9%, transparent), transparent 70%),
+    radial-gradient(circle 300px at 100% 130%, color-mix(in srgb, var(--accent-primary) 5%, transparent), transparent 72%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel-raised) var(--composer-tint), transparent),
+      color-mix(in srgb, var(--panel) calc(var(--composer-tint) + 18%), transparent)
+    );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink-primary) 9%, transparent),
+    0 28px 64px -28px rgb(0 0 0 / 0.6);
+  transition: box-shadow var(--duration-smooth) var(--ease-out-expo);
+}
+.surface-composer:focus-within {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink-primary) 12%, transparent),
+    0 28px 64px -28px rgb(0 0 0 / 0.6),
+    0 0 0 4px color-mix(in srgb, var(--accent-primary) 10%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   5. Pointer-Modality Dualism: .press & .morph-surface
+   -------------------------------------------------------------------------- */
+.press {
+  transition:
+    scale var(--spring-snap),
+    filter var(--duration-fast) ease,
+    color var(--duration-normal) ease,
+    background-color var(--duration-normal) ease,
+    border-color var(--duration-normal) ease,
+    box-shadow var(--duration-normal) ease,
+    opacity var(--duration-normal) ease;
+}
+@media (pointer: coarse) {
+  .press:active:not(:disabled) {
+    scale: var(--press-scale, 1.05);
+    filter: brightness(var(--press-bright, 1.08));
+  }
+}
+@media (pointer: fine) {
+  .press:active:not(:disabled) {
+    scale: var(--press-fine, 0.98);
+  }
+}
+.press:is(.w-full, [data-press="wide"]) {
+  --press-scale: 1.025;
+}
+
+/* Coarse Touch Clip-Path Morph vs Fine Pointer Pop */
+.morph-surface {
+  --aw: var(--anchor-width, 100%);
+  --ah: var(--anchor-height, 100%);
+  --m-top: 0px;
+  --m-right: max(0px, 100% - var(--aw));
+  --m-bottom: max(0px, 100% - var(--ah));
+  --m-left: 0px;
+  animation: morph-in var(--morph-in) backwards;
+}
+.morph-surface[data-align="end"] {
+  --m-left: max(0px, 100% - var(--aw));
+  --m-right: 0px;
+}
+.morph-surface[data-state="closed"] {
+  animation: morph-out var(--morph-out) forwards;
+}
+@keyframes morph-in {
+  from {
+    clip-path: inset(var(--m-top) var(--m-right) var(--m-bottom) var(--m-left) round var(--morph-from-radius, 1rem));
+    opacity: 0.85;
+  }
+  to {
+    clip-path: inset(0 round var(--morph-to-radius, 0.75rem));
+    opacity: 1;
+  }
+}
+@keyframes morph-out {
+  from {
+    clip-path: inset(0 round var(--morph-to-radius, 0.75rem));
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(var(--m-top) var(--m-right) var(--m-bottom) var(--m-left) round var(--morph-from-radius, 1rem));
+    opacity: 0;
+  }
+}
+@media not (pointer: coarse) {
+  .morph-surface {
+    animation: menu-pop-in var(--pop-in) backwards;
+    transform-origin: var(--transform-origin, center);
+  }
+  .morph-surface[data-state="closed"] {
+    animation: menu-pop-out var(--pop-out) forwards;
+  }
+}
+@keyframes menu-pop-in {
+  from {
+    opacity: 0.85;
+    scale: 0.96;
+  }
+}
+@keyframes menu-pop-out {
+  to {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Sheet Trajectories, Scroll Edge Masks, Safe Areas & Z-Layers
+   -------------------------------------------------------------------------- */
+.sheet-up[data-state="open"] {
+  animation: sheet-up-in var(--sheet-in) both;
+}
+.sheet-up[data-state="closed"] {
+  animation: sheet-up-out var(--sheet-out) forwards;
+}
+@keyframes sheet-up-in {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes sheet-up-out {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@property --scroll-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.fade-scroll-y {
+  --scroll-fade-size: 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--scroll-fade-size);
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--scroll-fade-start) no-repeat no-clip,
+    linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--scroll-fade-end) no-repeat no-clip;
+  animation:
+    reveal-fade-start linear both,
+    hide-fade-end linear both;
+  animation-timeline: scroll(self block);
+  animation-range:
+    0 var(--scroll-fade-size),
+    calc(100% - var(--scroll-fade-size)) 100%;
+}
+@keyframes reveal-fade-start {
+  to {
+    --scroll-fade-start: var(--scroll-fade-size);
+  }
+}
+@keyframes hide-fade-end {
+  from {
+    --scroll-fade-end: var(--scroll-fade-size);
+  }
+}
+
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+.safe-top {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+.safe-header-top {
+  padding-top: max(0.625rem, env(safe-area-inset-top));
+}
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.layer-shell-base { z-index: var(--z-shell-base); }
+.layer-shell-header { z-index: var(--z-shell-header); }
+.layer-floating-bar { z-index: var(--z-floating-bar); }
+.layer-route-backdrop { z-index: var(--z-route-backdrop); }
+.layer-route-overlay { z-index: var(--z-route-overlay); }
+.layer-utility-surface { z-index: var(--z-utility-surface); }
+.layer-fullscreen-surface { z-index: var(--z-fullscreen-surface); }
+.layer-room-sheet-backdrop { z-index: var(--z-room-sheet-backdrop); }
+.layer-room-sheet { z-index: var(--z-room-sheet); }
+.layer-system-dialog { z-index: var(--z-system-dialog); }
+.layer-floating-ui { z-index: var(--z-floating-ui); }
+.layer-loading-screen { z-index: var(--z-loading-screen); }
+
+/* Pause Ambient Loops Behind Overlays or During Cold Boot */
+[data-startup-hidden] *,
+body:has(.layer-system-dialog, .layer-route-backdrop, .layer-room-sheet-backdrop) .ambient-loop {
+  animation-play-state: paused !important;
+}
