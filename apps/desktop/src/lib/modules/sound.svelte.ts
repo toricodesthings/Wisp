@@ -21,12 +21,10 @@ function apply(p: SoundPayload) {
     muted = p.muted;
 }
 
-$effect.root(() => {
-    void getSoundState().then((s) => {
-        if (s) apply(s);
-    });
-    $effect(() => onSound(apply));
+void getSoundState().then((s) => {
+    if (s) apply(s);
 });
+onSound(apply);
 
 export const sound = {
     get devices() {

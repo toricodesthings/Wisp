@@ -1,4 +1,3 @@
-import { getVersion } from "@tauri-apps/api/app";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
@@ -83,15 +82,6 @@ export async function autostart(enabled?: boolean): Promise<boolean> {
 export async function quitApp(): Promise<void> {
     if (!isTauri()) return;
     await invoke("quit").catch(console.error);
-}
-
-export async function appVersion(): Promise<string> {
-    if (!isTauri()) return "0.3.0";
-    try {
-        return await getVersion();
-    } catch {
-        return "0.3.0";
-    }
 }
 
 export async function locate(): Promise<[number, number] | null> {

@@ -6,6 +6,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+
+- The wisp blushes when you open it, greets you when you come back and looks puzzled while something loads.
+
+### Changed
+
+- Sleep at night is now Sleep when idle: the wisp dozes whenever you step away, sooner at night.
+- The wisp also looks focused while a stopwatch runs.
+- The live timer, stopwatch and music in the pill are larger and sit evenly either side of the wisp.
+- Page tabs, Settings and Done are larger and centred on the wisp, in step with the widget buttons.
+
+### Fixed
+
+- Buttons and switchers now light up on hover, and the switcher's highlight slides to your pick.
+- Calm motion now also stills buttons, tint swatches and the weather glow.
+
 ## [0.2.0] - 2026-11-27
 
 ### Added

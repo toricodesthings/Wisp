@@ -11,7 +11,7 @@ export type Settings = {
     hideFullscreen: boolean;
     follow: boolean;
     expressions: boolean;
-    sleepAtNight: boolean;
+    sleepWhenIdle: boolean;
     calm: Calm;
     weather: WeatherMode;
     place: Place | null;
@@ -29,7 +29,7 @@ export const DEFAULTS: Settings = {
     hideFullscreen: true,
     follow: true,
     expressions: true,
-    sleepAtNight: true,
+    sleepWhenIdle: true,
     calm: "system",
     weather: "ask",
     place: null,
@@ -64,7 +64,12 @@ export function parse(raw: string | null): Settings {
         hideFullscreen: typeof r.hideFullscreen === "boolean" ? r.hideFullscreen : DEFAULTS.hideFullscreen,
         follow: typeof r.follow === "boolean" ? r.follow : DEFAULTS.follow,
         expressions: typeof r.expressions === "boolean" ? r.expressions : DEFAULTS.expressions,
-        sleepAtNight: typeof r.sleepAtNight === "boolean" ? r.sleepAtNight : DEFAULTS.sleepAtNight,
+        sleepWhenIdle:
+            typeof r.sleepWhenIdle === "boolean"
+                ? r.sleepWhenIdle
+                : typeof r.sleepAtNight === "boolean"
+                  ? r.sleepAtNight
+                  : DEFAULTS.sleepWhenIdle,
         calm: r.calm === "system" || r.calm === "on" || r.calm === "off" ? r.calm : DEFAULTS.calm,
         weather: r.weather === "ask" || r.weather === "on" || r.weather === "off" ? r.weather : DEFAULTS.weather,
         place: parsePlace(r.place),

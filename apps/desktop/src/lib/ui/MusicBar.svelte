@@ -6,6 +6,7 @@
     import { clockText } from "../time.ts";
     import BottomBar from "./BottomBar.svelte";
     import Icon from "./Icon.svelte";
+    import Button from "./primitives/Button.svelte";
 
     type Props = { layout: Layout };
     let { layout }: Props = $props();
@@ -20,28 +21,26 @@
     const elapsedText = $derived(clockText(posMs).main);
     const lengthText = $derived(clockText(session?.durationMs ?? 0).main);
 
-    let fillEl = $state<HTMLElement>();
-
-    $effect(() => {
-        if (!fillEl || !session) return;
+    function fill(el: HTMLElement) {
+        if (!session) return;
         const duration = session.durationMs;
         if (duration <= 0) {
-            fillEl.style.transform = "scaleX(0)";
+            el.style.transform = "scaleX(0)";
             return;
         }
         const cur = currentPosition(session.positionMs, duration, session.updatedAt, session.playing, Date.now());
         const frac = Math.min(1, Math.max(0, cur / duration));
-        const anim = fillEl.animate([{ transform: `scaleX(${frac})` }, { transform: "scaleX(1)" }], {
+        const anim = el.animate([{ transform: `scaleX(${frac})` }, { transform: "scaleX(1)" }], {
             duration: Math.max(1, duration - cur),
             fill: "forwards",
         });
         if (!session.playing) anim.pause();
         return () => anim.cancel();
-    });
+    }
 </script>
 
 {#if session}
-    <BottomBar {layout} wash={media.coverColor ?? "#c98a5a"}>
+    <BottomBar {layout} wash={media.coverColor ?? "var(--cover-wash)"}>
         {#snippet left()}
             <div class="track">
                 {#if media.coverUrl}
@@ -63,42 +62,26 @@
         {#snippet center()}
             {@const sideSize = layout === "horizon" ? 32 : 36}
             {@const playSize = layout === "horizon" ? 40 : 46}
-            <button
-                type="button"
-                class={[layout === "horizon" ? "orb" : "control round", "transport-btn"]}
-                style:width="{sideSize}px"
-                style:height="{sideSize}px"
-                aria-label="Previous"
-                onclick={() => media.control("previous")}
-            >
+            <Button size={sideSize} aria-label="Previous" onclick={() => media.control("previous")}>
                 <Icon name="next" size={14} class="-scale-x-100" />
-            </button>
-            <button
-                type="button"
-                class={["pill lit transport-btn"]}
-                style:width="{playSize}px"
-                style:height="{playSize}px"
+            </Button>
+            <Button
+                variant="lit"
+                size={playSize}
                 aria-label={session.playing ? "Pause" : "Play"}
                 onclick={() => media.control("toggle")}
             >
                 <Icon name={session.playing ? "pause" : "play"} size={layout === "horizon" ? 16 : 18} />
-            </button>
-            <button
-                type="button"
-                class={[layout === "horizon" ? "orb" : "control round", "transport-btn"]}
-                style:width="{sideSize}px"
-                style:height="{sideSize}px"
-                aria-label="Next"
-                onclick={() => media.control("next")}
-            >
+            </Button>
+            <Button size={sideSize} aria-label="Next" onclick={() => media.control("next")}>
                 <Icon name="next" size={14} />
-            </button>
+            </Button>
         {/snippet}
 
         {#snippet right()}
             <span>{elapsedText}</span>
-            <div class={["prog", layout === "horizon" ? "w-[120px]" : "w-full"]} aria-hidden="true">
-                <i bind:this={fillEl}></i>
+            <div class={["prog", layout]} aria-hidden="true">
+                <i {@attach fill}></i>
             </div>
             <span class="end">{lengthText}</span>
         {/snippet}
@@ -126,8 +109,7 @@
         display: grid;
         place-items: center;
         color: var(--ink-soft);
-        background:
-            radial-gradient(70% 70% at 30% 25%, #f4c48a, transparent 70%), linear-gradient(150deg, #5b3f7a, #1e3a5c);
+        background: var(--cover-art);
     }
 
     .title {
@@ -141,28 +123,17 @@
         margin-top: 2px;
     }
 
-    .transport-btn {
-        cursor: pointer;
-        color: var(--ink);
-    }
-
-    .pill.lit.transport-btn {
-        color: var(--accent-ink);
-    }
-
-    .round {
-        display: grid;
-        place-items: center;
-        border-radius: 999px;
-        flex: none;
-    }
-
     .prog {
+        width: 100%;
         position: relative;
         height: 3px;
         border-radius: 3px;
         background: var(--track);
         overflow: hidden;
+    }
+
+    .prog.horizon {
+        width: 120px;
     }
 
     .prog i {

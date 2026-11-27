@@ -1,0 +1,124 @@
+<script lang="ts" generics="T extends string">
+    import Icon from "../Icon.svelte";
+    import type { IconName } from "../icons.ts";
+    import { arrowStep } from "./arrows.ts";
+    import { Glide } from "./glide.svelte.ts";
+    import Mark from "./Mark.svelte";
+
+    type Props = {
+        items: readonly { id: T; label: string; icon?: IconName; running?: boolean }[];
+        value: T;
+        label: string;
+        size?: "sm" | "md";
+        onchange: (id: T) => void;
+    };
+    let { items, value, label, size = "sm", onchange }: Props = $props();
+
+    const glide = new Glide<T>(
+        () => label,
+        () => value,
+    );
+
+    function onkeydown(e: KeyboardEvent) {
+        const next = arrowStep(
+            e,
+            items.map((i) => i.id),
+            value,
+        );
+        if (!next) return;
+        onchange(next);
+        (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-id="${next}"]`)?.focus();
+    }
+</script>
+
+<div class={["seg", size]} role="radiogroup" aria-label={label} tabindex="-1" {onkeydown} {@attach glide.attach}>
+    <Mark {glide} />
+    {#each items as item (item.id)}
+        <button
+            type="button"
+            role="radio"
+            class="item"
+            data-id={item.id}
+            aria-checked={value === item.id}
+            tabindex={value === item.id ? 0 : -1}
+            {@attach glide.track(item.id)}
+            onclick={() => onchange(item.id)}
+        >
+            {#if item.icon}
+                <Icon name={item.icon} size={15} />
+            {/if}
+            <span>{item.label}</span>
+            {#if item.running && value !== item.id}
+                <i class="run" aria-label="running"></i>
+            {/if}
+        </button>
+    {/each}
+</div>
+
+<style>
+    .seg {
+        --mark-inset: 3px;
+        position: relative;
+        display: inline-flex;
+        padding: 3px;
+        gap: 2px;
+        border-radius: 999px;
+        background: var(--item);
+    }
+
+    .item {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        cursor: pointer;
+        transition:
+            color 140ms ease,
+            background-color 140ms ease;
+    }
+
+    .md .item {
+        padding: 8px 16px;
+        font: 500 13px/1 var(--font-display);
+    }
+
+    .item[aria-checked="true"] {
+        color: var(--ink);
+    }
+
+    .item[aria-checked="true"] :global(svg) {
+        color: var(--accent);
+    }
+
+    @media (hover: hover) {
+        .item:hover {
+            color: var(--ink);
+        }
+
+        .item[aria-checked="false"]:hover {
+            background: var(--row-hover);
+        }
+    }
+
+    .run {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 6px var(--accent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .item {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .item {
+        transition-duration: 1ms;
+    }
+</style>

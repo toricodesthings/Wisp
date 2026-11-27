@@ -31,7 +31,7 @@
     const SETTINGS: { id: "settings"; label: string; icon: IconName }[] = [
         { id: "settings", label: "Settings", icon: "cog" },
     ];
-    const size = $derived(layout === "horizon" ? "sm" : "md");
+    const size = $derived(layout === "horizon" ? "md" : "sm");
 </script>
 
 <div class={["shelf", layout, page === "settings" && "is-settings"]} data-layout={layout} {@attach alignShelf}>
@@ -86,7 +86,7 @@
 
 <style>
     .shelf {
-        --eye: calc(4px + 64px * 0.61);
+        --face: calc(4px + 64px * 0.543);
         position: relative;
         width: 100%;
         padding: 4px 16px 16px;
@@ -114,7 +114,7 @@
 
     .corner {
         position: absolute;
-        top: var(--eye);
+        top: var(--face);
         translate: 0 -50%;
         display: flex;
         align-items: center;

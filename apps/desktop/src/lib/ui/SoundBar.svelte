@@ -3,6 +3,7 @@
     import type { Layout } from "../settings.ts";
     import BottomBar from "./BottomBar.svelte";
     import Icon from "./Icon.svelte";
+    import Button from "./primitives/Button.svelte";
     import Menu from "./Menu.svelte";
 
     type Props = { layout: Layout };
@@ -16,15 +17,15 @@
 
 <BottomBar {layout}>
     {#snippet left()}
-        <button
-            type="button"
-            class="pill control device"
+        <Button
+            size="lg"
+            class="max-w-full"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             disabled={sound.devices.length === 0}
             onclick={() => (menuOpen = !menuOpen)}
         >
-            <span class="orb h-8 w-8">
+            <span class="orb size-8">
                 <Icon name={active?.kind ?? "speaker"} size={16} />
             </span>
             <span class="min-w-0">
@@ -32,7 +33,7 @@
                 <span class="what">Output</span>
             </span>
             <Icon name="down" size={14} />
-        </button>
+        </Button>
         {#if menuOpen && menuItems.length > 0}
             <Menu
                 items={menuItems}
@@ -48,17 +49,14 @@
 
     {#snippet center()}
         {@const muteSize = layout === "horizon" ? 40 : 46}
-        <button
-            type="button"
-            class="pill control mute-btn"
-            style:width="{muteSize}px"
-            style:height="{muteSize}px"
+        <Button
+            size={muteSize}
             aria-label={sound.muted ? "Unmute" : "Mute"}
             aria-pressed={sound.muted}
             onclick={() => sound.toggleMute()}
         >
             <Icon name={sound.muted ? "muted" : "speaker"} size={layout === "horizon" ? 16 : 18} />
-        </button>
+        </Button>
     {/snippet}
 
     {#snippet right()}
@@ -72,7 +70,7 @@
             value={pct}
             aria-label="Volume"
             aria-valuetext="{pct}%"
-            class={["slider", layout === "horizon" ? "w-[120px]" : "w-full"]}
+            class={["slider", layout]}
             style:--pct="{pct}%"
             oninput={(e) => sound.setVolume(Number(e.currentTarget.value) / 100)}
         />
@@ -81,19 +79,6 @@
 </BottomBar>
 
 <style>
-    .device {
-        gap: 10px;
-        height: 44px;
-        padding: 0 14px 0 6px;
-        max-width: 100%;
-        cursor: pointer;
-    }
-
-    .device:disabled {
-        cursor: default;
-        opacity: 0.7;
-    }
-
     .name {
         display: block;
         text-align: left;
@@ -107,10 +92,6 @@
         color: var(--ink-muted);
     }
 
-    .mute-btn {
-        cursor: pointer;
-    }
-
     .speaker-icon {
         color: var(--ink-soft);
         display: inline-flex;
@@ -118,6 +99,7 @@
     }
 
     .slider {
+        width: 100%;
         appearance: none;
         height: 3px;
         border-radius: 3px;
@@ -129,6 +111,10 @@
             var(--track) 100%
         );
         cursor: pointer;
+    }
+
+    .slider.horizon {
+        width: 120px;
     }
 
     .slider::-webkit-slider-thumb {

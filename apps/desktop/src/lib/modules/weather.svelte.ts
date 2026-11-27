@@ -25,10 +25,11 @@ const initial = loadCache();
 let data = $state<WeatherData | null>(initial?.data ?? null);
 let fetchedAt = $state<number>(initial?.fetchedAt ?? 0);
 let locationDenied = $state(false);
-let loading = $state(false);
+let loadingSince = $state<number | null>(null);
+let lastLoadStart = 0;
 
 async function fetchForecast(lat: number, lon: number) {
-    loading = true;
+    loadingSince = lastLoadStart = Date.now();
     try {
         const res = await fetch(forecastUrl(lat, lon));
         if (!res.ok) return;
@@ -47,7 +48,7 @@ async function fetchForecast(lat: number, lon: number) {
     } catch {
         // Keep last known forecast on network failure.
     } finally {
-        loading = false;
+        loadingSince = null;
     }
 }
 
@@ -70,6 +71,7 @@ async function resolveAndFetch(force = false) {
     await fetchForecast(coords[0], coords[1]);
 }
 
+// Settings can change from reset and undo too, so refresh follows the store rather than one handler.
 $effect.root(() => {
     $effect(() => {
         const mode = settings.weather;
@@ -92,7 +94,13 @@ export const weather = {
         return locationDenied;
     },
     get loading() {
-        return loading;
+        return loadingSince !== null;
+    },
+    get loadingSince() {
+        return loadingSince;
+    },
+    get lastLoadStart() {
+        return lastLoadStart;
     },
     get hasLocation() {
         return settings.weather === "on" && data !== null;

@@ -6,12 +6,12 @@
 </script>
 
 <div class="live">
-    <span class={["side", live.tone]}><Icon name={live.icon} size={16} /></span>
+    <span class={["side", live.tone]}><Icon name={live.icon} size={20} /></span>
     <span class="gap" aria-hidden="true"></span>
     {#if live.text}
-        <span class={["side end display figure", live.tone]}>{live.text}</span>
+        <span class={["side display figure", live.tone]}>{live.text}</span>
     {:else}
-        <span class="side end bars" role="img" aria-label="Music playing">
+        <span class="side bars" role="img" aria-label="Music playing">
             <i></i><i></i><i></i><i></i>
         </span>
     {/if}
@@ -42,11 +42,8 @@
 
     .side {
         display: flex;
+        justify-self: center;
         color: var(--ink-soft);
-    }
-
-    .end {
-        justify-self: end;
     }
 
     .accent {
@@ -54,7 +51,7 @@
     }
 
     .figure {
-        font-size: 15px;
+        font-size: 18px;
         font-weight: 500;
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
@@ -67,13 +64,13 @@
 
     /* shortcut: placeholder bars, not driven by audio; swap for real levels when media exposes them. */
     .bars {
-        gap: 2.5px;
+        gap: 3px;
         align-items: center;
-        height: 16px;
+        height: 20px;
     }
 
     .bars i {
-        width: 2.5px;
+        width: 3px;
         height: 100%;
         border-radius: 2px;
         background: currentColor;

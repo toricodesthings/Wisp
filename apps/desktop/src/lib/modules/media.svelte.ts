@@ -22,6 +22,8 @@ function writeEver() {
 let session = $state<MediaPayload | null>(null);
 let everPlayed = $state(readEver());
 let startedAt = $state<number | null>(null);
+let startGapMs: number | null = null;
+let stoppedAt: number | null = null;
 let coverUrl = $state<string | null>(null);
 let coverColor = $state<string | null>(null);
 let lastCoverId = 0;
@@ -59,23 +61,23 @@ async function refreshCover(id: number) {
     extractColor(nextUrl);
 }
 
-$effect.root(() => {
-    $effect(() =>
-        onMedia((next) => {
-            const wasPlaying = session?.playing ?? false;
-            session = next;
-            if (next) {
-                if (!everPlayed) {
-                    everPlayed = true;
-                    writeEver();
-                }
-                if (next.playing && !wasPlaying) startedAt = Date.now();
-                void refreshCover(next.coverId);
-            } else {
-                void refreshCover(0);
-            }
-        }),
-    );
+onMedia((next) => {
+    const wasPlaying = session?.playing ?? false;
+    if (wasPlaying && !next?.playing) stoppedAt = Date.now();
+    session = next;
+    if (next) {
+        if (!everPlayed) {
+            everPlayed = true;
+            writeEver();
+        }
+        if (next.playing && !wasPlaying) {
+            startGapMs = stoppedAt === null ? null : Date.now() - stoppedAt;
+            startedAt = Date.now();
+        }
+        void refreshCover(next.coverId);
+    } else {
+        void refreshCover(0);
+    }
 });
 
 export const media = {
@@ -87,6 +89,9 @@ export const media = {
     },
     get startedAt() {
         return startedAt;
+    },
+    get startGapMs() {
+        return startGapMs;
     },
     get coverUrl() {
         return coverUrl;

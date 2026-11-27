@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { arrowStep } from "../ui/primitives/arrows.ts";
     import { NEUTRAL, render, TINTS, type Mode, type TintName } from "./rig.ts";
 
     type Props = { value: TintName; mode: Mode; onpick: (tint: TintName) => void };
@@ -15,11 +16,8 @@
     );
 
     function onkeydown(e: KeyboardEvent) {
-        const step =
-            e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-        if (!step) return;
-        e.preventDefault();
-        const next = names[(names.indexOf(value) + step + names.length) % names.length];
+        const next = arrowStep(e, names, value);
+        if (!next) return;
         onpick(next);
         (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-tint="${next}"]`)?.focus();
     }
@@ -96,5 +94,9 @@
         .tint {
             transition-duration: 1ms;
         }
+    }
+
+    :global(:root[data-calm="true"]) .tint {
+        transition-duration: 1ms;
     }
 </style>

@@ -68,6 +68,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         blinkTimer = 0;
     let pointer: [number, number] | null = null,
         blinkStart = -1,
+        blinkSlow = 1,
         raf = 0,
         last = 0,
         dirty = true,
@@ -115,8 +116,10 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     function setEmotion(name: EmotionName, via = true) {
         timers.forEach(clearTimeout);
         timers = [];
+        const from = current,
+            stops = via ? route(current, name) : [name];
         let at = 0;
-        for (const stop of via ? route(current, name) : [name]) {
+        for (const stop of stops) {
             later(() => {
                 current = stop;
                 target(EMOTIONS[stop].params);
@@ -127,6 +130,9 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             }, at);
             at += EMOTIONS[stop].hold ?? 0;
         }
+        // People blink at the seam between expressions, and always once a stretch of focus ends.
+        if (name !== from && !stops.includes("waking") && !isCalm() && (from === "focused" || Math.random() < 0.3))
+            later(() => canBlink() && blink(), at + 120);
     }
 
     function retarget() {
@@ -151,13 +157,15 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         kick();
     }
 
+    const canBlink = () => !document.hidden && state.open.t > 0.25 && state.sleep.t < 0.1;
     function blink() {
         blinkStart = performance.now();
+        blinkSlow = current === "drowsy" ? 2 : 1;
         kick();
     }
     function blinkValue(now: number) {
         if (blinkStart < 0) return 0;
-        const t = now - blinkStart;
+        const t = (now - blinkStart) / blinkSlow;
         if (t < 70) return easeIn(t / 70);
         if (t < 110) return 1;
         if (t < 230) return 1 - easeOut((t - 110) / 120);
@@ -167,14 +175,13 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     function scheduleBlink() {
         blinkTimer = window.setTimeout(
             () => {
-                // Closed or sleeping eyes don't blink.
-                if (!document.hidden && state.open.t > 0.25 && state.sleep.t < 0.1) {
+                if (canBlink()) {
                     blink();
                     if (!isCalm() && Math.random() < 0.15) later(blink, 260);
                 }
                 scheduleBlink();
             },
-            (isCalm() ? 7000 : 2600) + Math.random() * 3400,
+            ((isCalm() ? 7000 : 2600) + Math.random() * 3400) * (current === "focused" ? 1.6 : 1),
         );
     }
 

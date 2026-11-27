@@ -1,6 +1,8 @@
 <script lang="ts" generics="T extends string">
     import Icon from "./Icon.svelte";
     import type { IconName } from "./icons.ts";
+    import { Glide } from "./primitives/glide.svelte.ts";
+    import Mark from "./primitives/Mark.svelte";
 
     type Props = {
         items: { id: T; label: string; icon: IconName }[];
@@ -12,32 +14,11 @@
     let { items, active, size, onselect, onlook }: Props = $props();
 
     let hovered = $state<T | null>(null);
-    let mark = $state<{ x: number; w: number } | null>(null);
-    let glide = $state(false);
     const shown = $derived(hovered ?? active);
-    const els: Partial<Record<T, HTMLButtonElement>> = {};
-
-    function measure() {
-        const el = active && els[active];
-        mark = el ? { x: el.offsetLeft, w: el.offsetWidth } : null;
-    }
-
-    $effect(() => {
-        void active;
-        measure();
-    });
-
-    function track(id: T, el: HTMLButtonElement) {
-        els[id] = el;
-        const observer = new ResizeObserver(measure);
-        observer.observe(el);
-        // First placement lands without sliding in from the edge.
-        requestAnimationFrame(() => (glide = true));
-        return () => {
-            observer.disconnect();
-            delete els[id];
-        };
-    }
+    const glide = new Glide<T>(
+        () => "pages",
+        () => active,
+    );
 
     function enter(id: T, el: HTMLElement) {
         hovered = id;
@@ -51,29 +32,22 @@
     }
 </script>
 
-<div class={["tabs", size]}>
-    {#if mark}
-        <span
-            class={["mark", glide && "glide"]}
-            style:translate="{mark.x}px 0"
-            style:width="{mark.w}px"
-            aria-hidden="true"
-        ></span>
-    {/if}
+<div class={["tabs", size]} {@attach glide.attach}>
+    <Mark {glide} />
     {#each items as item (item.id)}
         <button
             type="button"
             class={["tab", active === item.id && "on"]}
             data-page-tab={item.id}
             aria-current={active === item.id ? "page" : undefined}
-            {@attach (el) => track(item.id, el)}
+            {@attach glide.track(item.id)}
             onclick={() => onselect(item.id)}
             onpointerenter={(e) => enter(item.id, e.currentTarget)}
             onpointerleave={leave}
             onfocus={(e) => enter(item.id, e.currentTarget)}
             onblur={leave}
         >
-            <Icon name={item.icon} size={size === "sm" ? 15 : 16} />
+            <Icon name={item.icon} size={size === "sm" ? 18 : 19} />
             <span class={["label", shown === item.id && "open"]}
                 ><span><span class="text">{item.label}</span></span></span
             >
@@ -91,41 +65,25 @@
         border-radius: 999px;
         background: color-mix(in oklab, var(--ink) 4%, transparent);
         box-shadow: inset 0 0 0 1px var(--glass-edge);
-    }
-
-    .mark {
-        position: absolute;
-        top: 2px;
-        bottom: 2px;
-        left: 0;
-        border-radius: 999px;
-        background: color-mix(in oklab, var(--ink) 11%, transparent);
-        box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
-        pointer-events: none;
-    }
-
-    .mark.glide {
-        transition:
-            translate 460ms var(--ease-unfold),
-            width 460ms var(--ease-unfold);
+        --mark-inset: 2px;
     }
 
     .tab {
         position: relative;
         display: inline-flex;
         align-items: center;
-        height: 26px;
-        padding: 0 5.5px;
+        height: 34px;
+        padding: 0 8px;
         border-radius: 999px;
         color: var(--ink-muted);
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 14px/1 var(--font-display);
         cursor: pointer;
         transition: color 160ms ease;
     }
 
     .md .tab {
-        height: 28px;
-        padding: 0 6px;
+        height: 36px;
+        padding: 0 8.5px;
     }
 
     .tab.on,
@@ -167,14 +125,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .mark.glide,
         .label,
         .label.open {
             transition-duration: 1ms;
         }
     }
 
-    :global(:root[data-calm="true"]) .mark.glide,
     :global(:root[data-calm="true"]) .label,
     :global(:root[data-calm="true"]) .label.open {
         transition-duration: 1ms;

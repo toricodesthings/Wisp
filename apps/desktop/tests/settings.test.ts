@@ -41,3 +41,8 @@ test("eyes start icy blue and keep any known tint", () => {
     assert.equal(DEFAULTS.matchAccent, true);
     assert.equal(parse(JSON.stringify({ tint: "sakura" })).tint, "sakura");
 });
+
+test("an old Sleep at night choice carries over to Sleep when idle", () => {
+    assert.equal(parse(JSON.stringify({ sleepAtNight: false })).sleepWhenIdle, false);
+    assert.equal(parse(JSON.stringify({ sleepAtNight: false, sleepWhenIdle: true })).sleepWhenIdle, true);
+});

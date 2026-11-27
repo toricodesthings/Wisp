@@ -1,14 +1,18 @@
 <script lang="ts">
+    import { untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
     import Shelf from "../island/Shelf.svelte";
     import { TINTS } from "../mascot/rig.ts";
     import TintPicker from "../mascot/TintPicker.svelte";
+    import type { TempUnit } from "../modules/weather.ts";
     import { weather } from "../modules/weather.svelte.ts";
-    import { appVersion, autostart, holdFocus, quitApp } from "../platform/window.ts";
+    import { autostart, holdFocus, quitApp } from "../platform/window.ts";
     import type { Calm, Layout, Place } from "../settings.ts";
     import { reset as resetSettings, settings } from "../settings.svelte.ts";
     import Icon from "../ui/Icon.svelte";
     import Menu from "../ui/Menu.svelte";
+    import Button from "../ui/primitives/Button.svelte";
+    import Segmented from "../ui/primitives/Segmented.svelte";
 
     export type SettingsSection = "general" | "wisp" | "appearance" | "about";
     export type PreviewKind = "follow" | "expressions" | "sleep" | "calm" | "tint";
@@ -31,37 +35,32 @@
         { id: "about", label: "About" },
     ];
 
+    const UNITS: { id: TempUnit; label: string }[] = [
+        { id: "celsius", label: "°C" },
+        { id: "fahrenheit", label: "°F" },
+    ];
+    const LAYOUTS: { id: Layout; label: string }[] = [
+        { id: "horizon", label: "Horizon" },
+        { id: "vertical", label: "Vertical" },
+    ];
+
     let startWithWindows = $state(false);
-    let version = $state("0.3.0");
     let undoReset = $state<(() => void) | null>(null);
     let undoTimer = 0;
     let calmMenuOpen = $state(false);
-    let searchingPlace = $state(false);
+    let searchingPlace = $state(untrack(() => initialSearch));
     let query = $state("");
     let results = $state<Place[]>([]);
-    let searchInput = $state<HTMLInputElement>();
 
-    $effect(() => {
-        if (initialSearch) {
-            onsection("general");
-            searchingPlace = true;
-        }
-    });
+    void autostart().then((v) => (startWithWindows = v));
 
-    $effect(() => {
-        void autostart().then((v) => (startWithWindows = v));
-        void appVersion().then((v) => (version = v));
-    });
+    // Focus and search belong to the field, so they live on it: they start when it mounts and stop when it goes.
+    function focusOnMount(el: HTMLInputElement) {
+        holdFocus(true);
+        el.focus();
+    }
 
-    $effect(() => {
-        if (searchingPlace && searchInput) {
-            holdFocus(true);
-            searchInput.focus();
-        }
-    });
-
-    $effect(() => {
-        if (!searchingPlace) return;
+    function searchPlaces() {
         const q = query.trim();
         if (q.length < 2) {
             results = [];
@@ -95,7 +94,7 @@
             clearTimeout(id);
             ctrl.abort();
         };
-    });
+    }
 
     async function toggleAutostart() {
         startWithWindows = await autostart(!startWithWindows);
@@ -133,31 +132,6 @@
         on: "On",
         off: "Off",
     };
-
-    function onSegKey(e: KeyboardEvent) {
-        const idx = SECTIONS.findIndex((s) => s.id === section);
-        if (e.key === "ArrowRight") {
-            e.preventDefault();
-            onsection(SECTIONS[(idx + 1) % SECTIONS.length].id);
-        } else if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            onsection(SECTIONS[(idx - 1 + SECTIONS.length) % SECTIONS.length].id);
-        }
-    }
-
-    function onUnitKey(e: KeyboardEvent) {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-            e.preventDefault();
-            settings.tempUnit = weather.unit === "celsius" ? "fahrenheit" : "celsius";
-        }
-    }
-
-    function onLayoutKey(e: KeyboardEvent) {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-            e.preventDefault();
-            settings.layout = settings.layout === "horizon" ? "vertical" : "horizon";
-        }
-    }
 </script>
 
 {#snippet toggleRow(title: string, subtitle: string, checked: boolean, onclick: () => void)}
@@ -185,24 +159,20 @@
     {/snippet}
 
     {#snippet headerRight()}
-        <button type="button" class="pill control done" onclick={ondone}>Done</button>
+        <Button size="md" onclick={ondone}>Done</Button>
     {/snippet}
 
     {#snippet body()}
-        <div class="seg section-seg" role="tablist" aria-label="Settings sections" tabindex="-1" onkeydown={onSegKey}>
-            {#each SECTIONS as s (s.id)}
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={section === s.id}
-                    onclick={() => {
-                        searchingPlace = false;
-                        onsection(s.id);
-                    }}
-                >
-                    {s.label}
-                </button>
-            {/each}
+        <div class="mt-2.5">
+            <Segmented
+                items={SECTIONS}
+                value={section}
+                label="Settings sections"
+                onchange={(id) => {
+                    searchingPlace = false;
+                    onsection(id);
+                }}
+            />
         </div>
 
         <div class={["prefs", layout]}>
@@ -210,7 +180,6 @@
                 {#if searchingPlace}
                     <div class="row search-row">
                         <input
-                            bind:this={searchInput}
                             type="text"
                             bind:value={query}
                             placeholder="Search city or region"
@@ -222,10 +191,10 @@
                                     searchingPlace = false;
                                 }
                             }}
+                            {@attach focusOnMount}
+                            {@attach searchPlaces}
                         />
-                        <button type="button" class="pill control chip" onclick={() => (searchingPlace = false)}>
-                            Back
-                        </button>
+                        <Button size="chip" onclick={() => (searchingPlace = false)}>Back</Button>
                     </div>
                     <button type="button" class="row pref-row clickable" onclick={() => pickPlace(null)}>
                         <div><div class="t">Use Windows location</div></div>
@@ -274,24 +243,12 @@
                     {#if settings.weather !== "off"}
                         <div class="row pref-row">
                             <div class="min-w-0"><div class="t">Temperature</div></div>
-                            <div
-                                class="seg"
-                                role="tablist"
-                                aria-label="Temperature unit"
-                                tabindex="-1"
-                                onkeydown={onUnitKey}
-                            >
-                                {#each ["celsius", "fahrenheit"] as const as opt (opt)}
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={weather.unit === opt}
-                                        onclick={() => (settings.tempUnit = opt)}
-                                    >
-                                        {opt === "celsius" ? "°C" : "°F"}
-                                    </button>
-                                {/each}
-                            </div>
+                            <Segmented
+                                items={UNITS}
+                                value={weather.unit}
+                                label="Temperature unit"
+                                onchange={(unit) => (settings.tempUnit = unit)}
+                            />
                         </div>
                     {/if}
 
@@ -357,7 +314,7 @@
 
                 {@render toggleRow(
                     "Expressions",
-                    layout === "horizon" ? "Reacts to music, timers and the time of day" : "Music, timers, time of day",
+                    layout === "horizon" ? "Reacts to you, music, timers and loading" : "You, music, timers",
                     settings.expressions,
                     () => {
                         settings.expressions = !settings.expressions;
@@ -366,11 +323,11 @@
                 )}
 
                 {@render toggleRow(
-                    "Sleep at night",
-                    layout === "horizon" ? "Drowsy from 11 pm, wakes when you return" : "Drowsy from 11 pm",
-                    settings.sleepAtNight,
+                    "Sleep when idle",
+                    layout === "horizon" ? "Dozes when you step away, sooner at night" : "Dozes when you're away",
+                    settings.sleepWhenIdle,
                     () => {
-                        settings.sleepAtNight = !settings.sleepAtNight;
+                        settings.sleepWhenIdle = !settings.sleepWhenIdle;
                         onpreview("sleep");
                     },
                 )}
@@ -415,23 +372,17 @@
                         <div class="t">Layout</div>
                         <div class="s">Wide bar or compact column</div>
                     </div>
-                    <div class="seg" role="tablist" aria-label="Layout" tabindex="-1" onkeydown={onLayoutKey}>
-                        {#each ["horizon", "vertical"] as opt (opt)}
-                            <button
-                                type="button"
-                                role="tab"
-                                aria-selected={settings.layout === opt}
-                                onclick={() => (settings.layout = opt as Layout)}
-                            >
-                                {opt === "horizon" ? "Horizon" : "Vertical"}
-                            </button>
-                        {/each}
-                    </div>
+                    <Segmented
+                        items={LAYOUTS}
+                        value={settings.layout}
+                        label="Layout"
+                        onchange={(next) => (settings.layout = next)}
+                    />
                 </div>
             {:else}
                 <div class="row pref-row">
                     <div><div class="t">Version</div></div>
-                    <span class="version">{version}</span>
+                    <span class="version">{__WISP_VERSION__}</span>
                 </div>
                 <button type="button" class="row pref-row clickable" onclick={() => void quitApp()}>
                     <div><div class="t">Quit Wisp</div></div>
@@ -445,16 +396,6 @@
 <style>
     .title {
         font: 550 22px/1 var(--font-display);
-    }
-
-    .done {
-        height: 30px;
-        padding: 0 14px;
-        cursor: pointer;
-    }
-
-    .section-seg {
-        margin-top: 10px;
     }
 
     .prefs {
@@ -553,12 +494,5 @@
 
     .search-input::placeholder {
         color: var(--ink-muted);
-    }
-
-    .chip {
-        height: 26px;
-        padding: 0 10px;
-        font-size: 12px;
-        cursor: pointer;
     }
 </style>

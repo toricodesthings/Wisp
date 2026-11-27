@@ -1,0 +1,505 @@
+[ 1239051ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1239054ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1241724ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1241730ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1245160ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1245166ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1247123ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1247125ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1248398ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1248401ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1249680ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1249682ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1251131ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1251133ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1252441ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1252444ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1253733ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1253736ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1255083ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1255085ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1256394ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1256396ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1263280ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1263283ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1264594ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1264595ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1265880ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1265882ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1267156ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1267157ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1269187ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1269189ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1270613ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1270615ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1271963ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1271965ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1273523ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1273526ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1275074ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1275076ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1276378ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1276380ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1277665ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1277666ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1279008ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1279010ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1280726ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1280729ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1282007ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1282008ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1283276ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1283280ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1284589ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1284591ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1290148ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1290149ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1291612ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1291615ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1293649ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1293652ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1294929ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1294932ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1296194ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1296197ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1298043ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1298044ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1299428ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1299430ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1300804ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1300805ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1302319ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1302321ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1303687ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1303699ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1304986ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1304988ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1306376ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1306378ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1307644ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1307646ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1308928ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1308929ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1310218ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1310220ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 1311604ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 1311608ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6373690ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6373693ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6375170ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6375172ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6376545ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6376546ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6377863ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6377865ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6379226ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6379229ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6380495ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6380499ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6381794ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6381796ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6383063ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6383064ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6398761ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6398763ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6400086ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6400088ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6401377ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6401379ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6402695ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6402697ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6403981ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6403983ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6405278ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6405280ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6406596ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6406599ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6407876ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6407878ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6752607ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6752610ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6753920ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6753922ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6755248ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6755249ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6756546ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6756547ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6757847ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6757850ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6759155ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6759157ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6760486ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6760489ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6761809ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6761811ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6762387ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6762390ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6763685ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6763687ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6764969ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6764971ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6766259ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6766261ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[ 6767558ms] [ERROR] updated at
+    at set mark (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:14:5)
+    at Glide.measure (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:52:13)
+    at $effect (http://127.0.0.1:1420/src/lib/ui/primitives/glide.svelte.ts?t=1795803539257:44:9) @ http://127.0.0.1:1420/node_modules/.vite/deps/runtime-B17ycR5z.js?v=01b559a2:2901
+[ 6767560ms] effect_update_depth_exceeded
+Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+https://svelte.dev/e/effect_update_depth_exceeded
+[14621352ms] [LOG] [vite] server connection lost. Polling for restart... @ http://127.0.0.1:1420/@vite/client:1078

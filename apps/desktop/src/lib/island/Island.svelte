@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { tick } from "svelte";
+    import { tick, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
     import { accentFor } from "../accent.ts";
     import Wisp from "../mascot/Wisp.svelte";
-    import { isNight, mood } from "../mascot/mood.ts";
+    import { REACTIONS, isNight, mood, sleepAt, type Reaction } from "../mascot/mood.ts";
     import { TINTS, type EmotionName } from "../mascot/rig.ts";
     import { restLift } from "../mascot/wisp.ts";
     import { media } from "../modules/media.svelte.ts";
@@ -38,6 +38,7 @@
     const OUTSIDE_GRACE_MS = 400;
     const GLANCE_HOLD_MS = 4000;
     const GLANCE_QUEUE_MAX_MS = 10 * 60_000;
+    const MOOD_DWELL_MS = 600;
 
     const light = new MediaQuery("(prefers-color-scheme: light)");
     let islandState = $state<Island>("rest");
@@ -63,19 +64,26 @@
     let previewEmotion = $state<EmotionName | null>(null);
     let previewTimer = 0;
 
+    let reaction = $state<EmotionName | null>(null);
+    let reactionTimer = 0;
+    let closedAt: number | null = null;
+    let shownMood = $state<EmotionName>("neutral");
+    let moodAt = 0;
+    let dwellTimer = 0;
+
     const calmOverride = $derived(settings.calm === "system" ? undefined : settings.calm === "on");
 
-    $effect(() => {
+    function syncCalm() {
         if (typeof document === "undefined") return;
         if (settings.calm === "on") document.documentElement.dataset.calm = "true";
         else delete document.documentElement.dataset.calm;
-    });
+    }
 
-    $effect(() => {
+    function syncHideFullscreen() {
         setHideFullscreen(settings.hideFullscreen);
-    });
+    }
 
-    $effect(() => {
+    function syncAccent() {
         if (typeof document === "undefined") return;
         const style = document.documentElement.style;
         if (!settings.matchAccent) {
@@ -90,37 +98,34 @@
         style.setProperty("--accent-soft", `color-mix(in oklab, ${accent} ${day ? 12 : 16}%, transparent)`);
         const glow = TINTS[settings.tint][day ? "day" : "dark"].glow;
         style.setProperty("--glass-glow", `color-mix(in oklab, ${glow} ${day ? 14 : 12}%, transparent)`);
-    });
+    }
 
-    $effect(() => onFullscreen((hidden) => (fullscreenHidden = hidden)));
+    function syncFollow() {
+        followCursor(settings.follow);
+    }
 
-    $effect(() => followCursor(settings.follow));
-    $effect(() => onCursor((x, y) => wispRef?.look(x, y)));
+    // Tauri event subscription; nothing reactive to derive it from.
+    $effect(() =>
+        onFullscreen((hidden) => {
+            fullscreenHidden = hidden;
+            playQueuedGlance();
+        }),
+    );
 
-    // Poll idle time only inside the night window with Sleep at night on.
-    $effect(() => {
-        if (!settings.sleepAtNight || !settings.expressions) {
-            idleS = 0;
-            return;
-        }
-        const nightNow = isNight(now("minute"));
-        if (!nightNow) {
-            idleS = 0;
-            return;
-        }
-        let cancelled = false;
-        const poll = async () => {
-            const s = await idleSeconds();
-            if (!cancelled) idleS = s;
-        };
-        void poll();
-        const intervalMs = idleS >= 300 ? 5000 : 60_000;
-        const id = window.setInterval(() => void poll(), intervalMs);
-        return () => {
-            cancelled = true;
-            clearInterval(id);
-        };
-    });
+    // Tauri event subscription; nothing reactive to derive it from.
+    $effect(() =>
+        onCursor((x, y) => {
+            wispRef?.look(x, y);
+            if (idleS >= sleepTimes.drowsy) idleS = 0;
+        }),
+    );
+
+    function cue(r: Reaction | null) {
+        if (!r || !settings.expressions) return;
+        reaction = r.emotion;
+        clearTimeout(reactionTimer);
+        reactionTimer = window.setTimeout(() => (reaction = null), r.ms);
+    }
 
     function playGlance(minutes: number) {
         activeGlance = { minutes };
@@ -132,6 +137,17 @@
         }, GLANCE_HOLD_MS);
     }
 
+    function playQueuedGlance() {
+        if (islandState === "rest" && !fullscreenHidden && queuedGlance) {
+            const item = queuedGlance;
+            queuedGlance = null;
+            if (Date.now() - item.at <= GLANCE_QUEUE_MAX_MS) {
+                playGlance(item.minutes);
+            }
+        }
+    }
+
+    // Subscribes to the timer module's done listeners; nothing reactive to derive it from.
     $effect(() =>
         onTimerDone((minutes) => {
             if (islandState === "rest" && !fullscreenHidden) {
@@ -141,16 +157,6 @@
             }
         }),
     );
-
-    $effect(() => {
-        if (islandState === "rest" && !fullscreenHidden && queuedGlance) {
-            const item = queuedGlance;
-            queuedGlance = null;
-            if (Date.now() - item.at <= GLANCE_QUEUE_MAX_MS) {
-                playGlance(item.minutes);
-            }
-        }
-    });
 
     const moodNow = $derived(now("second"));
 
@@ -191,6 +197,7 @@
         height: Math.max(target.height, held.height),
     });
 
+    // Holds the largest size until the glass settles, which a derived value cannot remember.
     $effect(() => {
         if (target.width > held.width || target.height > held.height) {
             held = {
@@ -209,21 +216,77 @@
               : -restLift(NOTCH.height),
     );
 
-    const timerRunning = $derived(timer.status(moodNow.getTime()) === "running");
+    const night = $derived(isNight(moodNow));
+    const playing = $derived(media.session?.playing ?? false);
+    const sleepTimes = $derived(sleepAt(night, playing));
+    const idlePollMs = $derived(idleS >= sleepTimes.drowsy ? 5000 : 60_000);
+
+    function pollIdle() {
+        if (!settings.sleepWhenIdle || !settings.expressions) {
+            idleS = 0;
+            return;
+        }
+        let cancelled = false;
+        const poll = async () => {
+            const s = await idleSeconds();
+            if (!cancelled) idleS = s;
+        };
+        void poll();
+        const id = window.setInterval(() => void poll(), idlePollMs);
+        return () => {
+            cancelled = true;
+            clearInterval(id);
+        };
+    }
+
+    const baseMood = $derived(
+        mood({
+            expressions: settings.expressions,
+            glance: islandState === "glance",
+            night,
+            idleS: islandState === "open" ? 0 : idleS,
+            sleepWhenIdle: settings.sleepWhenIdle,
+            timerRunning: timer.status(moodNow.getTime()) === "running",
+            stopwatchRunning: stopwatch.running,
+            playing,
+            loadingMs: weather.loadingSince === null ? null : moodNow.getTime() - weather.loadingSince,
+        }),
+    );
+
+    function onMoodChange(prev: EmotionName, nextMood: EmotionName) {
+        const back = idleS < 60;
+        if (prev === "asleep" && nextMood !== "asleep" && back && !reaction) cue(REACTIONS.wake());
+        else if (prev === "drowsy" && nextMood !== "asleep" && back) wispRef?.blink();
+        const loaded = weather.loadingSince === null && weather.fetchedAt >= weather.lastLoadStart;
+        if ((prev === "confused" || prev === "thinking") && loaded) cue(REACTIONS.relief());
+    }
+
+    // A new mood waits out the dwell; the cleanup cancels a wait that the next mood supersedes.
+    function settleMood() {
+        const m = baseMood;
+        untrack(() => {
+            if (m === shownMood) return;
+            const show = () => {
+                onMoodChange(shownMood, m);
+                shownMood = m;
+                moodAt = Date.now();
+            };
+            const wait = moodAt + MOOD_DWELL_MS - Date.now();
+            if (wait <= 0) show();
+            else dwellTimer = window.setTimeout(show, wait);
+        });
+        return () => clearTimeout(dwellTimer);
+    }
+
+    function cueMusicStart() {
+        if (media.startedAt === null) return;
+        untrack(() => cue(REACTIONS.music(media.startGapMs)));
+    }
 
     const emotion = $derived.by<EmotionName>(() => {
         if (previewEmotion) return previewEmotion;
         if (islandState === "open" && page === "settings" && settingsSection === "wisp") return "content";
-        return mood({
-            expressions: settings.expressions,
-            glance: islandState === "glance",
-            night: isNight(moodNow),
-            idleS: islandState === "open" ? 0 : idleS,
-            sleepAtNight: settings.sleepAtNight,
-            timerRunning,
-            playStartedAt: media.startedAt,
-            now: moodNow.getTime(),
-        });
+        return reaction ?? shownMood;
     });
 
     const peekData = $derived(islandState === "peek" ? peekRight(activity) : null);
@@ -234,13 +297,16 @@
         if (nextState === prev) return;
         islandState = nextState;
         if (prev === "open" && nextState !== "open") {
+            closedAt = Date.now();
             holdFocus(false);
             openLocationSearch = false;
             if (page === "settings") page = returnPage;
         }
         if (nextState === "open") {
             weather.refreshIfNeeded();
+            cue(REACTIONS.open(closedAt === null ? null : Date.now() - closedAt));
         }
+        playQueuedGlance();
     }
 
     async function handleToggle(keyboard: boolean) {
@@ -255,7 +321,10 @@
     }
 
     const isOpen = $derived(islandState === "open");
-    $effect(() => watchOutside(isOpen));
+    function syncWatchOutside() {
+        watchOutside(isOpen);
+    }
+    // Tauri event subscription; nothing reactive to derive it from.
     $effect(() =>
         onOutside(() => {
             closedOutsideAt = Date.now();
@@ -263,7 +332,7 @@
         }),
     );
 
-    // A tray click is also an outside click; without the grace it would close Wisp and instantly reopen it.
+    // Tauri event subscription. A tray click is also an outside click; without the grace it would reopen Wisp.
     $effect(() =>
         onToggle((keyboard) => {
             if (islandState === "rest" && Date.now() - closedOutsideAt < OUTSIDE_GRACE_MS) return;
@@ -357,6 +426,14 @@
     style:width="{stage.width}px"
     style:height="{stage.height}px"
     {@attach fitWindow}
+    {@attach syncCalm}
+    {@attach syncHideFullscreen}
+    {@attach syncAccent}
+    {@attach syncFollow}
+    {@attach syncWatchOutside}
+    {@attach pollIdle}
+    {@attach settleMood}
+    {@attach cueMusicStart}
 >
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <div
@@ -393,7 +470,7 @@
                 tint={settings.tint}
                 follow={settings.follow}
                 calm={calmOverride}
-                class="h-[64px]"
+                class="h-16"
             />
         </button>
 

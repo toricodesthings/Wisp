@@ -14,11 +14,10 @@
     };
     let { items, current, onpick, onclose, align = "start", readonly = false, note = "" }: Props = $props();
 
-    let el = $state<HTMLDivElement>();
-
-    $effect(() => {
+    // Dismisses on outside pointer and Escape, and moves focus between items with the arrow keys.
+    function dismiss(el: HTMLDivElement) {
         const onPointer = (e: PointerEvent) => {
-            if (el && !el.contains(e.target as Node)) onclose();
+            if (!el.contains(e.target as Node)) onclose();
         };
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
@@ -26,7 +25,6 @@
                 onclose();
                 return;
             }
-            if (!el) return;
             const buttons = [...el.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
             if (!buttons.length) return;
             const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -50,10 +48,10 @@
             removeEventListener("pointerdown", onPointer, true);
             removeEventListener("keydown", onKey, true);
         };
-    });
+    }
 </script>
 
-<div bind:this={el} class={["menu", align]} role="menu">
+<div class={["menu", align]} role="menu" {@attach dismiss}>
     {#each items as item (item.id)}
         {@const active = item.id === current}
         <button
@@ -91,7 +89,7 @@
     .menu {
         position: absolute;
         bottom: calc(100% + 10px);
-        z-index: 20;
+        z-index: var(--layer-menu);
         width: 236px;
         padding: 4px;
         border-radius: 14px;

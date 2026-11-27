@@ -1,9 +1,65 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
     "plugins": ["eslint", "typescript", "unicorn", "oxc", "import"],
+    "jsPlugins": ["./tools/oxlint-wisp.mjs"],
     "categories": {
         "correctness": "error",
         "perf": "error"
     },
-    "ignorePatterns": ["**/dist/**", "**/src-tauri/**", "developer-docs/**", ".agents/**", ".claude/**"]
+    "rules": {
+        "typescript/no-explicit-any": "error",
+        "eslint/no-alert": "error",
+        "wisp/no-banner": "error",
+        "wisp/tests-dir": "error"
+    },
+    "overrides": [
+        {
+            "files": ["apps/*/src/**"],
+            "rules": {
+                "eslint/no-console": "error",
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "regex": "^@tauri-apps/",
+                                "message": "Tauri lives behind src/lib/platform/."
+                            }
+                        ]
+                    }
+                ],
+                "wisp/surface-tokens": "error",
+                "wisp/surface-literals": "error",
+                "wisp/focus-ring": "error",
+                "wisp/layers": "error",
+                "wisp/motion": "error",
+                "wisp/fonts": "error",
+                "wisp/no-dom-title": "error",
+                "wisp/icon-label": "error",
+                "wisp/primitives": "error",
+                "wisp/no-arbitrary": "error"
+            }
+        },
+        {
+            "files": ["apps/desktop/src/lib/platform/**", "apps/desktop/src/main.ts"],
+            "rules": {
+                "eslint/no-console": "off",
+                "eslint/no-restricted-imports": "off"
+            }
+        },
+        {
+            "files": ["apps/desktop/src/lib/ui/primitives/**"],
+            "rules": {
+                "wisp/primitives": "off"
+            }
+        }
+    ],
+    "ignorePatterns": [
+        "**/dist/**",
+        "**/tests/fixtures/**",
+        "**/src-tauri/**",
+        "developer-docs/**",
+        ".agents/**",
+        ".claude/**"
+    ]
 }

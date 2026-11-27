@@ -8,6 +8,8 @@
     import { now } from "../tick.svelte.ts";
     import { clockText, parts, zoneLabel } from "../time.ts";
     import Anchor from "../ui/Anchor.svelte";
+    import Button from "../ui/primitives/Button.svelte";
+    import Segmented from "../ui/primitives/Segmented.svelte";
     import Icon from "../ui/Icon.svelte";
     import type { IconName } from "../ui/icons.ts";
     import Widget from "../ui/Widget.svelte";
@@ -27,7 +29,7 @@
     const tickSec = $derived(now("second"));
     const nowSecMs = $derived(tickSec.getTime());
 
-    // Centiseconds rAF runs only while Stopwatch is visible and running.
+    // Browser frame loop with no element to attach to; runs only while Stopwatch is shown and running.
     let rafNow = $state(Date.now());
     $effect(() => {
         if (tool !== "stopwatch" || !stopwatch.running) return;
@@ -68,17 +70,6 @@
         { id: "stopwatch", label: "Stopwatch", icon: "stopwatch" },
     ];
 
-    function onSegKey(e: KeyboardEvent) {
-        const idx = TOOLS.findIndex((t) => t.id === tool);
-        if (e.key === "ArrowRight") {
-            e.preventDefault();
-            ontool(TOOLS[(idx + 1) % TOOLS.length].id);
-        } else if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            ontool(TOOLS[(idx - 1 + TOOLS.length) % TOOLS.length].id);
-        }
-    }
-
     function recordLap() {
         stopwatch.lap();
         onblink?.();
@@ -86,35 +77,24 @@
 </script>
 
 {#snippet horizonPrimary(iconName: IconName, label: string, onclick: () => void)}
-    <button type="button" class="pill lit h-10 cursor-pointer px-[18px] pl-[14px]" {onclick}>
+    <Button variant="lit" size="md" {onclick}>
         <Icon name={iconName} size={15} />
         {label}
-    </button>
+    </Button>
 {/snippet}
 
 {#snippet toolSwitcher()}
     <div class="switch">
-        <div class="seg" role="tablist" aria-label="Clock tools" tabindex="-1" onkeydown={onSegKey}>
-            {#each TOOLS as t (t.id)}
-                {@const active = tool === t.id}
-                {@const showDot =
-                    (t.id === "timer" && timerRunning && !active) ||
-                    (t.id === "stopwatch" && stopwatch.running && !active)}
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    class={["tool-tab", active && "on"]}
-                    onclick={() => ontool(t.id)}
-                >
-                    <Icon name={t.icon} size={15} />
-                    <span>{t.label}</span>
-                    {#if showDot}
-                        <i class="run" aria-label="running"></i>
-                    {/if}
-                </button>
-            {/each}
-        </div>
+        <Segmented
+            items={TOOLS.map((t) => ({
+                ...t,
+                running: (t.id === "timer" && timerRunning) || (t.id === "stopwatch" && stopwatch.running),
+            }))}
+            value={tool}
+            label="Clock tools"
+            size="md"
+            onchange={ontool}
+        />
     </div>
 {/snippet}
 
@@ -127,13 +107,9 @@
     {:else}
         <span class="chips">
             {#each [5, 15, 25] as m (m)}
-                <button
-                    type="button"
-                    class={["pill control chip", timer.preset === m && "selected"]}
-                    onclick={() => timer.setPreset(m)}
-                >
+                <Button size="chip" selected={timer.preset === m} onclick={() => timer.setPreset(m)}>
                     {m} min
-                </button>
+                </Button>
             {/each}
         </span>
     {/if}
@@ -207,7 +183,7 @@
         {/snippet}
 
         {#snippet under()}
-            <div class={["bar", layout === "horizon" ? "w-[150px]" : "w-[180px]"]} aria-hidden="true">
+            <div class={["bar", layout]} aria-hidden="true">
                 <i style:width="{timerPct}%"></i>
             </div>
             {#if layout === "vertical"}
@@ -233,24 +209,15 @@
                                 timerRunning ? "Pause" : timerStatus === "paused" ? "Resume" : "Start",
                                 () => timer.toggle(),
                             )}
-                            <button
-                                type="button"
-                                class="pill control h-10 cursor-pointer px-[14px]"
-                                aria-label="Add 5 minutes"
-                                onclick={() => timer.add5()}
-                            >
-                                +5
-                            </button>
-                            <button
-                                type="button"
-                                class="pill control h-10 w-10 cursor-pointer"
+                            <Button size="md" aria-label="Add 5 minutes" onclick={() => timer.add5()}>+5</Button>
+                            <Button
+                                size={40}
                                 aria-label="Reset"
-                                aria-disabled={timerStatus === "ready"}
                                 disabled={timerStatus === "ready"}
                                 onclick={() => timer.reset()}
                             >
                                 <Icon name="reset" size={16} />
-                            </button>
+                            </Button>
                         </div>
                     {/snippet}
                     {#snippet line()}
@@ -263,32 +230,23 @@
         {#snippet body()}
             {#if layout === "vertical"}
                 <div class="v-controls">
-                    <button
-                        type="button"
-                        class="round control h-11 w-11"
+                    <Button
+                        size={44}
                         aria-label="Reset"
-                        aria-disabled={timerStatus === "ready"}
                         disabled={timerStatus === "ready"}
                         onclick={() => timer.reset()}
                     >
                         <Icon name="reset" size={18} />
-                    </button>
-                    <button
-                        type="button"
-                        class="round lit h-[58px] w-[58px]"
+                    </Button>
+                    <Button
+                        variant="lit"
+                        size={58}
                         aria-label={timerRunning ? "Pause" : timerStatus === "paused" ? "Resume" : "Start"}
                         onclick={() => timer.toggle()}
                     >
                         <Icon name={timerRunning ? "pause" : "play"} size={22} />
-                    </button>
-                    <button
-                        type="button"
-                        class="round control plus-btn h-11 w-11"
-                        aria-label="Add 5 minutes"
-                        onclick={() => timer.add5()}
-                    >
-                        +5
-                    </button>
+                    </Button>
+                    <Button size={44} aria-label="Add 5 minutes" onclick={() => timer.add5()}>+5</Button>
                 </div>
                 <div class="v-chips">{@render presetChips()}</div>
             {/if}
@@ -332,24 +290,19 @@
                                 () => stopwatch.toggle(),
                             )}
                             {#if stopwatch.running}
-                                <button
-                                    type="button"
-                                    class="pill control h-10 cursor-pointer px-[14px]"
-                                    onclick={recordLap}
-                                >
+                                <Button size="md" onclick={recordLap}>
                                     <Icon name="flag" size={15} />
                                     Lap
-                                </button>
+                                </Button>
                             {:else}
-                                <button
-                                    type="button"
-                                    class="pill control h-10 w-10 cursor-pointer"
+                                <Button
+                                    size={40}
                                     aria-label="Reset"
                                     disabled={stopwatch.elapsed(swNow) === 0 && stopwatch.laps.length === 0}
                                     onclick={() => stopwatch.reset()}
                                 >
                                     <Icon name="reset" size={16} />
-                                </button>
+                                </Button>
                             {/if}
                         </div>
                     {/snippet}
@@ -372,32 +325,25 @@
         {#snippet body()}
             {#if layout === "vertical"}
                 <div class="v-controls">
-                    <button
-                        type="button"
-                        class="round control h-11 w-11"
+                    <Button
+                        size={44}
                         aria-label="Reset"
                         disabled={stopwatch.elapsed(swNow) === 0 && stopwatch.laps.length === 0}
                         onclick={() => stopwatch.reset()}
                     >
                         <Icon name="reset" size={18} />
-                    </button>
-                    <button
-                        type="button"
-                        class="round lit h-[58px] w-[58px]"
+                    </Button>
+                    <Button
+                        variant="lit"
+                        size={58}
                         aria-label={stopwatch.running ? "Pause" : "Start"}
                         onclick={() => stopwatch.toggle()}
                     >
                         <Icon name={stopwatch.running ? "pause" : "play"} size={22} />
-                    </button>
-                    <button
-                        type="button"
-                        class="round control h-11 w-11"
-                        aria-label="Lap"
-                        disabled={!stopwatch.running}
-                        onclick={recordLap}
-                    >
+                    </Button>
+                    <Button size={44} aria-label="Lap" disabled={!stopwatch.running} onclick={recordLap}>
                         <Icon name="flag" size={18} />
-                    </button>
+                    </Button>
                 </div>
                 {#if stopwatch.hasUndo}
                     <div class="v-chips">
@@ -429,11 +375,16 @@
     }
 
     .bar {
+        width: 180px;
         position: relative;
         height: 3px;
         border-radius: 3px;
         background: var(--track);
         overflow: hidden;
+    }
+
+    .bar.horizon {
+        width: 150px;
     }
 
     .bar i {
@@ -450,27 +401,10 @@
         align-items: center;
     }
 
-    .controls button:disabled,
-    .v-controls button:disabled {
-        opacity: 0.4;
-        cursor: default;
-    }
-
     .chips {
         display: inline-flex;
         gap: 6px;
         align-items: center;
-    }
-
-    .chip {
-        height: 26px;
-        padding: 0 10px;
-        font-size: 12px;
-        cursor: pointer;
-    }
-
-    .chip.selected {
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 50%, transparent);
     }
 
     .undo-line {
@@ -501,18 +435,6 @@
         margin-top: 22px;
     }
 
-    .round {
-        display: grid;
-        place-items: center;
-        border-radius: 999px;
-        flex: none;
-        cursor: pointer;
-    }
-
-    .plus-btn {
-        font: 500 13px var(--font-display);
-    }
-
     .v-chips {
         display: flex;
         justify-content: center;
@@ -540,22 +462,5 @@
         display: flex;
         justify-content: center;
         align-items: center;
-    }
-
-    .tool-tab {
-        padding: 8px 16px;
-        font: 500 13px/1 var(--font-display);
-    }
-
-    .tool-tab.on :global(svg) {
-        color: var(--accent);
-    }
-
-    .run {
-        width: 6px;
-        height: 6px;
-        border-radius: 999px;
-        background: var(--accent);
-        box-shadow: 0 0 6px var(--accent);
     }
 </style>

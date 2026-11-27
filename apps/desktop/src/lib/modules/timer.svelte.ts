@@ -10,7 +10,7 @@ import {
     status,
     type TimerState,
 } from "./timer.ts";
-import { watchUndo } from "./undo.svelte.ts";
+import { undoTimer } from "./undo.ts";
 
 function load(): TimerState {
     try {
@@ -31,37 +31,37 @@ export function onTimerDone(fn: (minutes: number) => void): () => void {
     return () => doneListeners.delete(fn);
 }
 
-$effect.root(() => {
-    $effect(() => {
-        const snapshot = JSON.stringify({
-            preset: state.preset,
-            durationMs: state.durationMs,
-            endsAt: state.endsAt,
-            pausedLeft: state.pausedLeft,
-        });
-        try {
-            if (typeof localStorage !== "undefined") localStorage.setItem(TIMER_KEY, snapshot);
-        } catch {
-            // Storage may be unavailable.
-        }
-    });
+let doneId = 0;
+const expireUndo = undoTimer(() => commit(reduceTimer(state, { type: "tick", now: Date.now() })));
 
-    $effect(() => {
-        if (state.endsAt === undefined) return;
-        const delay = Math.max(0, state.endsAt - Date.now());
+function commit(next: TimerState) {
+    state = next;
+    const snapshot = JSON.stringify({
+        preset: state.preset,
+        durationMs: state.durationMs,
+        endsAt: state.endsAt,
+        pausedLeft: state.pausedLeft,
+    });
+    try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(TIMER_KEY, snapshot);
+    } catch {
+        // Storage may be unavailable.
+    }
+    clearTimeout(doneId);
+    if (state.endsAt !== undefined) {
         const durationMinutes = Math.max(1, Math.round(state.durationMs / 60_000));
-        const id = window.setTimeout(() => {
-            state = reduceTimer(state, { type: "tick", now: Date.now() });
-            for (const fn of doneListeners) fn(durationMinutes);
-        }, delay);
-        return () => clearTimeout(id);
-    });
+        doneId = window.setTimeout(
+            () => {
+                commit(reduceTimer(state, { type: "tick", now: Date.now() }));
+                for (const fn of doneListeners) fn(durationMinutes);
+            },
+            Math.max(0, state.endsAt - Date.now()),
+        );
+    }
+    expireUndo(state.undo?.expiresAt);
+}
 
-    watchUndo(
-        () => state.undo?.expiresAt,
-        () => (state = reduceTimer(state, { type: "tick", now: Date.now() })),
-    );
-});
+commit(state);
 
 export const timer = {
     get state() {
@@ -92,27 +92,27 @@ export const timer = {
         else this.start();
     },
     start() {
-        state = reduceTimer(state, { type: "start", now: Date.now() });
+        commit(reduceTimer(state, { type: "start", now: Date.now() }));
     },
     pause() {
-        state = reduceTimer(state, { type: "pause", now: Date.now() });
+        commit(reduceTimer(state, { type: "pause", now: Date.now() }));
     },
     resume() {
-        state = reduceTimer(state, { type: "resume", now: Date.now() });
+        commit(reduceTimer(state, { type: "resume", now: Date.now() }));
     },
     add5() {
-        state = reduceTimer(state, { type: "add5", now: Date.now() });
+        commit(reduceTimer(state, { type: "add5", now: Date.now() }));
         if (state.endsAt === undefined && state.pausedLeft === undefined) settings.timerPreset = state.preset;
     },
     reset() {
-        state = reduceTimer(state, { type: "reset", now: Date.now() });
+        commit(reduceTimer(state, { type: "reset", now: Date.now() }));
     },
     undo() {
-        state = reduceTimer(state, { type: "undo", now: Date.now() });
+        commit(reduceTimer(state, { type: "undo", now: Date.now() }));
     },
     setPreset(minutes: number) {
         settings.timerPreset = minutes;
-        state = reduceTimer(state, { type: "preset", minutes, now: Date.now() });
+        commit(reduceTimer(state, { type: "preset", minutes, now: Date.now() }));
     },
 };
 

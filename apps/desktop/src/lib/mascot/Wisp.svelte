@@ -22,7 +22,6 @@
         class: className = "",
     }: Props = $props();
 
-    let el = $state<HTMLDivElement>();
     let wisp = $state.raw<Wisp>();
 
     export function look(x: number | null, y = 0) {
@@ -33,17 +32,20 @@
         wisp?.blink();
     }
 
-    $effect(() => {
-        if (!el) return;
+    function mount(el: HTMLDivElement) {
         const w = createWisp(
             el,
             untrack(() => ({ mode, tint, lod, follow, calm })),
         );
         wisp = w;
         return () => w.destroy();
-    });
-    $effect(() => wisp?.set({ mode, tint, lod, follow, calm }));
-    $effect(() => wisp?.setEmotion(emotion));
+    }
+    function update() {
+        wisp?.set({ mode, tint, lod, follow, calm });
+    }
+    function express() {
+        wisp?.setEmotion(emotion);
+    }
 </script>
 
-<div bind:this={el} class={className}></div>
+<div class={className} {@attach mount} {@attach update} {@attach express}></div>

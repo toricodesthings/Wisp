@@ -9,6 +9,7 @@
     import { clockText, dateLine, parts } from "../time.ts";
     import Anchor from "../ui/Anchor.svelte";
     import Icon from "../ui/Icon.svelte";
+    import Button from "../ui/primitives/Button.svelte";
     import MusicBar from "../ui/MusicBar.svelte";
     import SoundBar from "../ui/SoundBar.svelte";
     import Widget from "../ui/Widget.svelte";
@@ -51,16 +52,14 @@
         figureTone={timerStatus === "running" ? "accent" : "ink"}
     >
         {#snippet lead()}
-            <button
-                type="button"
-                class="pill lit action-orb"
-                style:width="{orbSize}px"
-                style:height="{orbSize}px"
+            <Button
+                variant="lit"
+                size={orbSize}
                 aria-label={timerStatus === "running" ? "Pause timer" : "Start timer"}
                 onclick={() => timer.toggle()}
             >
                 <Icon name={timerStatus === "running" ? "pause" : "play"} size={layout === "horizon" ? 17 : 16} />
-            </button>
+            </Button>
         {/snippet}
         {#snippet line()}
             {#if timerStatus === "running"}
@@ -113,19 +112,17 @@
             {#if weather.locationDenied}
                 <span class="offer-row">
                     <span class="denied">Location is off ·</span>
-                    <button type="button" class="pill lit chip" onclick={onopenlocation}>Choose a place</button>
+                    <Button variant="lit" size="chip" onclick={onopenlocation}>Choose a place</Button>
                 </span>
             {:else}
                 <span class="offer-row" aria-describedby="weather-offer-note">
                     <span id="weather-offer-note" class="sr-only">
                         Uses your location to fetch the forecast from Open-Meteo.
                     </span>
-                    <button type="button" class="pill control chip" onclick={() => weather.dismissOffer()}>
-                        Not now
-                    </button>
-                    <button type="button" class="pill lit chip" onclick={() => void weather.enable()}>
+                    <Button size="chip" onclick={() => weather.dismissOffer()}>Not now</Button>
+                    <Button variant="lit" size="chip" onclick={() => void weather.enable()}>
                         {layout === "horizon" ? "Show weather" : "Show"}
-                    </button>
+                    </Button>
                 </span>
             {/if}
         {/snippet}
@@ -136,16 +133,14 @@
     {@const swText = clockText(stopwatch.elapsed(nowMs)).main}
     <Widget side="r" {layout} figure={swText}>
         {#snippet lead()}
-            <button
-                type="button"
-                class="pill lit action-orb"
-                style:width="{orbSize}px"
-                style:height="{orbSize}px"
+            <Button
+                variant="lit"
+                size={orbSize}
                 aria-label={stopwatch.running ? "Pause stopwatch" : "Start stopwatch"}
                 onclick={() => stopwatch.toggle()}
             >
                 <Icon name={stopwatch.running ? "pause" : "play"} size={layout === "horizon" ? 17 : 16} />
-            </button>
+            </Button>
         {/snippet}
         {#snippet line()}
             {stopwatch.running ? "Stopwatch, running" : "Stopwatch, ready"}
@@ -186,11 +181,6 @@
 </Shelf>
 
 <style>
-    .action-orb {
-        cursor: pointer;
-        flex: none;
-    }
-
     .sky {
         --sky: color-mix(in oklab, var(--sky-warm) var(--sky-warmth), var(--sky-calm));
         position: relative;
@@ -258,10 +248,13 @@
         color: var(--ink-muted);
     }
 
-    .chip {
-        height: 26px;
-        padding: 0 10px;
-        font-size: 12px;
-        cursor: pointer;
+    @media (prefers-reduced-motion: reduce) {
+        .sky {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .sky {
+        transition-duration: 1ms;
     }
 </style>
