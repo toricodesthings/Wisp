@@ -13,7 +13,7 @@ export type Params = { -readonly [K in keyof typeof NEUTRAL]: number };
 export type Param = Exclude<keyof Params, 'blink'>;
 export type Mode = 'dark' | 'day';
 export type Lod = 'full' | 'rest';
-export type EmotionName = 'neutral' | 'happy' | 'blush' | 'confused' | 'thinking' | 'asleep' | 'content' | 'drowsy' | 'waking' | 'puzzled';
+export type EmotionName = 'neutral' | 'happy' | 'blush' | 'confused' | 'thinking' | 'asleep' | 'focused' | 'content' | 'drowsy' | 'waking' | 'puzzled';
 export type Emotion = { label: string; transitional?: boolean; hold?: number; params: Partial<Params> };
 type TintColors = { irisTop: string; irisMid: string; irisBottom: string; irisGlow: string; pupil: string; lidShade: string; line: string; glow: string; glowOpacity: number };
 type Pt = [number, number];
@@ -33,6 +33,7 @@ export const EMOTIONS: Record<EmotionName, Emotion> = {
   confused: { label: 'Confused', params: { open: 0.95, swirl: 1, spark: 0, glow: 0.6, browLift: 0.6, browTilt: 0.35, browSkew: -0.7, headTilt: 7, track: 0 } },
   thinking: { label: 'Thinking', params: { open: 0.72, lowerLift: 0.15, pupil: 0.94, gazeX: 0.55, gazeY: -0.62, track: 0, browSkew: 0.55, browTilt: -0.1, think: 1, headTilt: -3 } },
   asleep: { label: 'Asleep', params: { open: 0, smile: -0.45, lidTilt: -0.1, browLift: 0.05, browTilt: 0.15, browArch: 0.7, glow: 0.55, sleep: 1, gazeY: 0.35, track: 0, headTilt: 2.5 } },
+  focused: { label: 'Focused', params: { open: 0.78, lowerLift: 0.12, browTilt: -0.25, browLift: 0.3, gazeY: 0.5, track: 0.3 } },
   content: { label: 'Content', transitional: true, hold: 160, params: { open: 0.42, smile: 0.8, lowerLift: 0.45, browLift: 0.62, browArch: 1.15, glow: 1.1, track: 0.8 } },
   drowsy: { label: 'Drowsy', transitional: true, hold: 900, params: { open: 0.36, lidTilt: -0.12, lidArch: 0.6, browLift: 0.18, browTilt: 0.18, glow: 0.8, gazeY: 0.2, track: 0.3 } },
   waking: { label: 'Waking', transitional: true, hold: 480, params: { open: 0.95, browLift: 0.8, pupil: 1.12, spark: 1.15, track: 0 } },

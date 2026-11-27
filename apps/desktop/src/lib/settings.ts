@@ -1,0 +1,83 @@
+import { TINTS, type TintName } from "./mascot/rig.ts";
+
+export type Layout = "horizon" | "vertical";
+export type Calm = "system" | "on" | "off";
+export type WeatherMode = "ask" | "on" | "off";
+export type TempUnitSetting = "auto" | "celsius" | "fahrenheit";
+export type Place = { name: string; lat: number; lon: number };
+
+export type Settings = {
+    layout: Layout;
+    hideFullscreen: boolean;
+    follow: boolean;
+    expressions: boolean;
+    sleepAtNight: boolean;
+    calm: Calm;
+    weather: WeatherMode;
+    place: Place | null;
+    timerPreset: number;
+    live: boolean;
+    tempUnit: TempUnitSetting;
+    tint: TintName;
+    matchAccent: boolean;
+};
+
+export const SETTINGS_KEY = "wisp.settings";
+
+export const DEFAULTS: Settings = {
+    layout: "horizon",
+    hideFullscreen: true,
+    follow: true,
+    expressions: true,
+    sleepAtNight: true,
+    calm: "system",
+    weather: "ask",
+    place: null,
+    timerPreset: 25,
+    live: true,
+    tempUnit: "auto",
+    tint: "frost",
+    matchAccent: true,
+};
+
+function parsePlace(value: unknown): Place | null {
+    if (!value || typeof value !== "object") return null;
+    const { name, lat, lon } = value as Record<string, unknown>;
+    if (typeof name !== "string" || !name.trim()) return null;
+    if (typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
+    if (typeof lon !== "number" || !Number.isFinite(lon) || lon < -180 || lon > 180) return null;
+    return { name: name.trim(), lat, lon };
+}
+
+export function parse(raw: string | null): Settings {
+    if (!raw) return { ...DEFAULTS };
+    let data: unknown;
+    try {
+        data = JSON.parse(raw);
+    } catch {
+        return { ...DEFAULTS };
+    }
+    if (!data || typeof data !== "object") return { ...DEFAULTS };
+    const r = data as Record<string, unknown>;
+    return {
+        layout: r.layout === "horizon" || r.layout === "vertical" ? r.layout : DEFAULTS.layout,
+        hideFullscreen: typeof r.hideFullscreen === "boolean" ? r.hideFullscreen : DEFAULTS.hideFullscreen,
+        follow: typeof r.follow === "boolean" ? r.follow : DEFAULTS.follow,
+        expressions: typeof r.expressions === "boolean" ? r.expressions : DEFAULTS.expressions,
+        sleepAtNight: typeof r.sleepAtNight === "boolean" ? r.sleepAtNight : DEFAULTS.sleepAtNight,
+        calm: r.calm === "system" || r.calm === "on" || r.calm === "off" ? r.calm : DEFAULTS.calm,
+        weather: r.weather === "ask" || r.weather === "on" || r.weather === "off" ? r.weather : DEFAULTS.weather,
+        place: parsePlace(r.place),
+        timerPreset:
+            typeof r.timerPreset === "number" && Number.isFinite(r.timerPreset) && r.timerPreset > 0
+                ? Math.round(r.timerPreset)
+                : DEFAULTS.timerPreset,
+        live: typeof r.live === "boolean" ? r.live : DEFAULTS.live,
+        tempUnit:
+            r.tempUnit === "auto" || r.tempUnit === "celsius" || r.tempUnit === "fahrenheit"
+                ? r.tempUnit
+                : DEFAULTS.tempUnit,
+        matchAccent: typeof r.matchAccent === "boolean" ? r.matchAccent : DEFAULTS.matchAccent,
+        tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
+    };
+}

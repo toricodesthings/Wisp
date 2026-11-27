@@ -1,0 +1,31 @@
+export const ICONS = {
+    home: '<path d="M4.5 11 12 5l7.5 6v7.5a1.5 1.5 0 0 1-1.5 1.5h-3.5v-5h-5v5H6a1.5 1.5 0 0 1-1.5-1.5z"/>',
+    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.6 1.6"/>',
+    rain: '<path d="M7.5 15a3.8 3.8 0 1 1 .9-7.5A5 5 0 0 1 17.6 9a3 3 0 0 1-.6 6z"/><path d="m9 18-.8 1.6M12.5 18l-.8 1.6M16 18l-.8 1.6"/>',
+    sun: '<circle cx="12" cy="12" r="3.6"/><path d="M12 4v1.6M12 18.4V20M4 12h1.6M18.4 12H20M6.3 6.3l1.1 1.1M16.6 16.6l1.1 1.1M6.3 17.7l1.1-1.1M16.6 7.4l1.1-1.1"/>',
+    calendar: '<rect x="4.5" y="6" width="15" height="13.5" rx="3"/><path d="M4.5 10.5h15M9 4v3.5M15 4v3.5"/>',
+    music: '<path d="M9.5 17.5V6.5l9-2v11"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="15.5" r="2"/>',
+    timer: '<circle cx="12" cy="13" r="7"/><path d="M12 13V9.5M10 3.5h4M18 6.5l1.2-1.2"/>',
+    stopwatch: '<circle cx="12" cy="13.5" r="6.5"/><path d="m12 13.5 2.8-2.4M12 4v3M10.5 4h3"/>',
+    play: '<path d="M8.5 6.5v11l9-5.5z" fill="currentColor"/>',
+    pause: '<path d="M9 6.5v11M15 6.5v11" stroke-width="2.6"/>',
+    plus: '<path d="M12 6.5v11M6.5 12h11"/>',
+    reset: '<path d="M6.5 12a5.5 5.5 0 1 0 1.8-4.1"/><path d="M6.5 5.5v3h3"/>',
+    flag: '<path d="M7 20V5M7 5.5h9l-1.8 3.2L16 12H7"/>',
+    moon: '<path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8z"/>',
+    pin: '<path d="M12 20s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C17.5 14.8 12 20 12 20z"/><circle cx="12" cy="10.5" r="2"/>',
+    chevron: '<path d="m10 7 5 5-5 5"/>',
+    down: '<path d="m7 10 5 5 5-5"/>',
+    check: '<path d="m6 12.5 4 4 8-9"/>',
+    speaker: '<path d="M5 9.5h3l4-3.5v12l-4-3.5H5z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    muted: '<path d="M5 9.5h3l4-3.5v12l-4-3.5H5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+    headphones:
+        '<path d="M5 15v-3a7 7 0 0 1 14 0v3"/><rect x="4" y="14" width="4" height="6" rx="1.5"/><rect x="16" y="14" width="4" height="6" rx="1.5"/>',
+    monitor: '<rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 19.5h6M12 16v3.5"/>',
+    next: '<path d="M7 6.5v11l7.5-5.5zM16.5 6.5v11" />',
+    cloud: '<path d="M7.5 17.5a3.8 3.8 0 1 1 .9-7.5A5 5 0 0 1 18 11.5a3 3 0 0 1-.5 6z"/>',
+    cog: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    star: '<path d="M12 4 Q12 12 20 12 Q12 12 12 20 Q12 12 4 12 Q12 12 12 4Z" fill="currentColor" stroke="none"/>',
+} as const;
+
+export type IconName = keyof typeof ICONS;

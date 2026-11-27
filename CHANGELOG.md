@@ -9,3 +9,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Added
 
 - Wisp hangs from the top edge of your screen like a notch, stays above other windows and opens with a click.
+- Open Wisp from its tray icon or with Ctrl+Alt+Space.
+- Opening and closing Wisp is a soft spring that pours out of the notch and drains back into it.
+- Wisp starts with Windows; switch that off from the tray icon.
+- Open Wisp to a Home page: the time, weather, a timer and what's playing, all at a glance.
+- Hover the notch to peek at the time and whatever is running; click the peek to open Wisp.
+- A running timer, stopwatch or music stays visible in the notch; switch it off in Settings.
+- Click anywhere outside Wisp to close it.
+- Show temperatures in °C or °F; Wisp picks one for your region until you choose.
+- A Clock page with sunrise and sunset, a timer and a stopwatch.
+- Control music from any player, or pick your sound output and volume before anything has played.
+- When a timer ends, Wisp shows it for a moment with a happy look, then shrinks back.
+- Settings for startup, fullscreen, weather location, the wisp's behaviour and the layout.
+- Choose the wide Horizon layout or the tall Vertical one.
+- Wisp hides while a game or video is fullscreen and comes back when it ends.
+- The wisp looks focused while a timer runs and gets sleepy late at night.
+- The wisp's eyes follow your pointer anywhere on screen.
+- Pick the wisp's eye colour in Settings; it starts icy blue, and the accent colour follows unless you switch it off.

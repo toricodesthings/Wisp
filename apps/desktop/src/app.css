@@ -5,24 +5,123 @@
 @theme {
     --font-sans: "Sora Variable", system-ui, sans-serif;
     --font-display: "Outfit Variable", system-ui, sans-serif;
+    --ease-unfold: linear(
+        0,
+        0.1392,
+        0.2675,
+        0.3841,
+        0.4885,
+        0.5806,
+        0.6611,
+        0.7305,
+        0.7896,
+        0.8394,
+        0.8809,
+        0.915,
+        0.9426,
+        0.9646,
+        0.9818,
+        0.995,
+        1.0049,
+        1.012,
+        1.0168,
+        1.0198,
+        1.0215,
+        1.022,
+        1.0217,
+        1.0209,
+        1.0196,
+        1.0181,
+        1.0164,
+        1.0147,
+        1.0129,
+        1.0113,
+        1.0097,
+        1.0083,
+        1.007,
+        1.0058,
+        1.0048,
+        1.0039,
+        1.0031,
+        1.0024,
+        1.0018,
+        1.0014,
+        1
+    );
+    --ease-fold: linear(
+        0,
+        0.1219,
+        0.2408,
+        0.3522,
+        0.4537,
+        0.5442,
+        0.6234,
+        0.6918,
+        0.75,
+        0.7989,
+        0.8397,
+        0.8734,
+        0.9009,
+        0.9231,
+        0.941,
+        0.9553,
+        0.9665,
+        0.9753,
+        0.9821,
+        0.9873,
+        0.9912,
+        0.9941,
+        0.9963,
+        0.9979,
+        0.999,
+        0.9997,
+        1.0002,
+        1.0006,
+        1
+    );
 }
 
 :root {
     color-scheme: dark light;
+    --ink: #e8edf5;
+    --ink-soft: #b8c5d4;
+    --ink-muted: #8899b0;
+    --accent: #ffc98a;
+    --accent-ink: #2a1608;
+    --accent-soft: color-mix(in oklab, #ffc98a 16%, transparent);
     --glass-fill: color-mix(in oklab, #070e1a 80%, transparent);
     --glass-glow: color-mix(in oklab, #fbeedd 10%, transparent);
     --glass-rim: color-mix(in oklab, white 18%, transparent);
     --glass-edge: color-mix(in oklab, white 8%, transparent);
+    --item: color-mix(in oklab, var(--ink) 7%, transparent);
+    --row-hover: color-mix(in oklab, #e8edf5 6%, transparent);
+    --track: color-mix(in oklab, #e8edf5 12%, transparent);
+    --shadow: 0 28px 70px -24px rgb(2 6 16 / 0.75);
+    --surface-menu: color-mix(in oklab, #1c2f50 94%, transparent);
+    --sky-warm: var(--accent);
+    --sky-calm: #9fb4d8;
     --preview-ground:
         radial-gradient(90% 60% at 80% 0%, #2a3f66, transparent), linear-gradient(175deg, #1c2f50, #070e1a);
 }
 
 @media (prefers-color-scheme: light) {
     :root {
+        --ink: #1e293b;
+        --ink-soft: #475569;
+        --ink-muted: #64748b;
+        --accent: #964200;
+        --accent-ink: #fffaf3;
+        --accent-soft: color-mix(in oklab, #964200 12%, transparent);
         --glass-fill: color-mix(in oklab, #f8f6f3 78%, transparent);
         --glass-glow: color-mix(in oklab, #e8a44a 10%, transparent);
         --glass-rim: color-mix(in oklab, white 70%, transparent);
         --glass-edge: rgb(60 40 10 / 0.12);
+        --item: color-mix(in oklab, white 45%, transparent);
+        --row-hover: rgb(60 40 10 / 0.05);
+        --track: rgb(60 40 10 / 0.12);
+        --shadow: 0 28px 70px -26px rgb(94 72 41 / 0.45);
+        --surface-menu: color-mix(in oklab, #f8f6f3 94%, transparent);
+        --sky-calm: #4f6a94;
         --preview-ground:
             radial-gradient(90% 60% at 80% 0%, #f3dcc0, transparent), linear-gradient(175deg, #ece8e2, #d8d1c8);
     }
@@ -33,6 +132,10 @@ body {
     margin: 0;
     background: transparent;
     overflow: hidden;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
 }
 
 :root[data-preview] body {
@@ -40,9 +143,19 @@ body {
     background: var(--preview-ground);
 }
 
-:root[data-preview] #app {
+#app {
     display: flex;
     justify-content: center;
+}
+
+kbd {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--item);
+    color: var(--ink-soft);
+    box-shadow: inset 0 -1px 0 var(--glass-edge);
 }
 
 @utility glass {
@@ -50,4 +163,151 @@ body {
     box-shadow:
         inset 0 -1px 0 var(--glass-rim),
         inset 0 0 0 1px var(--glass-edge);
+}
+
+@utility display {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+@utility micro {
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+@utility lit {
+    color: var(--accent-ink);
+    background: linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--accent), white 16%),
+        var(--accent) 58%,
+        color-mix(in oklab, var(--accent), black 6%)
+    );
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.4),
+        inset 0 -1px 0 rgb(0 0 0 / 0.12),
+        0 8px 20px -8px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+
+@utility control {
+    background: var(--item);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    color: var(--ink);
+}
+
+@utility pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+@utility orb {
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 999px;
+    background: var(--item);
+    color: var(--ink-soft);
+}
+
+@utility row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 14px;
+    corner-shape: superellipse(1.3);
+}
+
+@utility seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--item);
+}
+
+@utility toggle {
+    position: relative;
+    width: 40px;
+    height: 24px;
+    flex: none;
+    border-radius: 999px;
+    background: var(--track);
+    transition: background-color 160ms ease;
+    &::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        background: var(--ink-soft);
+        transition:
+            translate 180ms var(--ease-fold),
+            background-color 160ms ease;
+    }
+    &[aria-checked="true"] {
+        background: var(--accent);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+    }
+    &[aria-checked="true"]::after {
+        translate: 16px 0;
+        background: var(--accent-ink);
+    }
+}
+
+.seg > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition:
+        color 140ms ease,
+        background-color 140ms ease;
+}
+
+.seg > button[aria-selected="true"],
+.seg > button[aria-pressed="true"] {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--ink) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--glass-rim);
+    outline-offset: 2px;
+}
+
+button:not(:disabled):active {
+    scale: 0.98;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toggle,
+    .toggle::after,
+    .seg > button {
+        transition-duration: 1ms;
+    }
+}
+
+:root[data-calm="true"] .toggle,
+:root[data-calm="true"] .toggle::after,
+:root[data-calm="true"] .seg > button {
+    transition-duration: 1ms;
 }

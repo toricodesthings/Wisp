@@ -1,0 +1,28 @@
+import { DEFAULTS, SETTINGS_KEY, parse, type Settings } from "./settings.ts";
+
+function load(): Settings {
+    try {
+        return parse(typeof localStorage === "undefined" ? null : localStorage.getItem(SETTINGS_KEY));
+    } catch {
+        return { ...DEFAULTS };
+    }
+}
+
+export const settings = $state<Settings>(load());
+
+$effect.root(() => {
+    $effect(() => {
+        const snapshot = JSON.stringify(settings);
+        try {
+            if (typeof localStorage !== "undefined") localStorage.setItem(SETTINGS_KEY, snapshot);
+        } catch {
+            // Storage may be unavailable in restricted contexts.
+        }
+    });
+});
+
+export function reset(): () => void {
+    const previous: Settings = { ...settings, place: settings.place ? { ...settings.place } : null };
+    Object.assign(settings, { ...DEFAULTS });
+    return () => Object.assign(settings, previous);
+}

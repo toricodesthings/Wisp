@@ -3,7 +3,11 @@ import type { EmotionName, Lod, Mode, Param, Params, TintName } from "./rig.ts";
 
 export type Spring = { k: number; c: number };
 export type SpringState = { x: number; v: number; t: number };
-export type WispOptions = { mode?: Mode; tint?: TintName; lod?: Lod; follow?: boolean };
+export type WispOptions = { mode?: Mode; tint?: TintName; lod?: Lod; follow?: boolean; calm?: boolean };
+
+export const lodFor = (height: number): Lod => ((height * 24) / 62 <= 16 ? "rest" : "full");
+// The frame keeps headroom above the brows for raised expressions; at rest the brow-to-lid box centres on y = -4.8.
+export const restLift = (height: number) => ((-4.8 - (-38 + 62 / 2)) * height) / 62;
 
 // Tori house springs as stiffness and damping for a unit mass.
 const spring = (response: number, ratio: number): Spring => {
@@ -40,8 +44,16 @@ const easeIn = (t: number) => t * t,
 let uid = 0;
 
 export function createWisp(el: HTMLElement, options: WispOptions = {}) {
-    const opts = { mode: "dark" as Mode, tint: "lantern" as TintName, lod: "full" as Lod, follow: true, ...options };
+    const opts = {
+        mode: "dark" as Mode,
+        tint: "lantern" as TintName,
+        lod: "full" as Lod,
+        follow: true,
+        calm: undefined as boolean | undefined,
+        ...options,
+    };
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const isCalm = () => opts.calm ?? reduce.matches;
     const id = `wisp${++uid}`;
     const state = Object.fromEntries(KEYS.map((k) => [k, { x: NEUTRAL[k], v: 0, t: NEUTRAL[k] }])) as Record<
         Param,
@@ -88,7 +100,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             later(() => {
                 for (const k of g.keys) {
                     state[k].t = goal[k];
-                    if (reduce.matches) {
+                    if (isCalm()) {
                         state[k].x = goal[k];
                         state[k].v = 0;
                         dirty = true;
@@ -119,18 +131,18 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
 
     function retarget() {
         let look: [number, number] = [state.gazeX.t, state.gazeY.t];
-        if (opts.follow && pointer && !reduce.matches) {
+        if (opts.follow && pointer && !isCalm()) {
             const r = el.getBoundingClientRect();
             // Elliptical saturation: distance d maps to d/(d+1) along the pointer's direction, so diagonals never overshoot.
-            const nx = (pointer[0] - (r.left + r.width / 2)) / 260,
-                ny = (pointer[1] - (r.top + r.height * 0.61)) / 200;
+            const nx = (pointer[0] - (r.left + r.width / 2)) / 140,
+                ny = (pointer[1] - (r.top + r.height * 0.61)) / 110;
             const k = 1 / (Math.hypot(nx, ny) + 1),
                 tr = state.track.t;
             look = [look[0] + (nx * k - look[0]) * tr, look[1] + (ny * k - look[1]) * tr];
         }
         gaze.forEach((g, i) => {
             g.t = look[i];
-            if (reduce.matches) {
+            if (isCalm()) {
                 g.x = g.t;
                 g.v = 0;
                 dirty = true;
@@ -158,11 +170,11 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
                 // Closed or sleeping eyes don't blink.
                 if (!document.hidden && state.open.t > 0.25 && state.sleep.t < 0.1) {
                     blink();
-                    if (!reduce.matches && Math.random() < 0.15) later(blink, 260);
+                    if (!isCalm() && Math.random() < 0.15) later(blink, 260);
                 }
                 scheduleBlink();
             },
-            (reduce.matches ? 7000 : 2600) + Math.random() * 3400,
+            (isCalm() ? 7000 : 2600) + Math.random() * 3400,
         );
     }
 

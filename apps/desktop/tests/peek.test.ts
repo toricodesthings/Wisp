@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { live, peekRight } from "../src/lib/island/peek.ts";
+
+const now = new Date(2026, 10, 26, 14, 32);
+
+test("peekRight obeys priority: timer > stopwatch > playing track > weather > short date", () => {
+    assert.deepEqual(
+        peekRight({
+            timer: { active: true, leftMs: (18 * 60 + 42) * 1000 },
+            stopwatch: { running: true, elapsedMs: 65_000 },
+            media: { playing: true, title: "Holocene" },
+            weather: { temp: 8 },
+            now,
+            locale: "en-US",
+        }),
+        { text: "18:42", tone: "accent" },
+    );
+
+    assert.deepEqual(
+        peekRight({
+            stopwatch: { running: true, elapsedMs: 65_000 },
+            media: { playing: true, title: "Holocene" },
+            weather: { temp: 8 },
+            now,
+            locale: "en-US",
+        }),
+        { text: "1:05", tone: "ink" },
+    );
+
+    assert.deepEqual(
+        peekRight({
+            media: { playing: true, title: "Holocene" },
+            weather: { temp: 8 },
+            now,
+            locale: "en-US",
+        }),
+        { text: "Holocene", tone: "soft", truncate: true },
+    );
+
+    assert.deepEqual(
+        peekRight({
+            media: { playing: false, title: "Holocene" },
+            weather: { temp: 8.4 },
+            now,
+            locale: "en-US",
+        }),
+        { text: "8°", tone: "ink" },
+    );
+
+    assert.deepEqual(peekRight({ now, locale: "en-US" }), { text: "Thu 26", tone: "soft" });
+});
+
+test("live shows timer, then stopwatch, then playing music, and nothing when idle", () => {
+    const all = {
+        timer: { active: true, leftMs: 90_000 },
+        stopwatch: { running: true, elapsedMs: 65_000 },
+        media: { playing: true, title: "Holocene" },
+        now,
+    };
+    assert.deepEqual(live(all), { icon: "timer", text: "1:30", tone: "accent" });
+    assert.deepEqual(live({ ...all, timer: null }), { icon: "stopwatch", text: "1:05", tone: "ink" });
+    assert.deepEqual(live({ ...all, timer: null, stopwatch: null }), { icon: "music", text: null, tone: "ink" });
+    assert.equal(live({ media: { playing: false, title: "Holocene" }, weather: { temp: 8 }, now }), null);
+});

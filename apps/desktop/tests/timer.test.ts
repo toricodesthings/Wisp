@@ -1,0 +1,51 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { UNDO_MS, initialTimer, left, reduceTimer, status } from "../src/lib/modules/timer.ts";
+
+test("start, pause and resume keep the remaining time exact", () => {
+    let s = initialTimer(25);
+    s = reduceTimer(s, { type: "start", now: 1000 });
+    assert.equal(status(s, 1000), "running");
+    assert.equal(left(s, 61_000), 24 * 60_000);
+
+    s = reduceTimer(s, { type: "pause", now: 61_000 });
+    assert.equal(status(s, 120_000), "paused");
+    assert.equal(left(s, 120_000), 24 * 60_000);
+
+    s = reduceTimer(s, { type: "resume", now: 200_000 });
+    assert.equal(status(s, 200_000), "running");
+    assert.equal(left(s, 200_000), 24 * 60_000);
+});
+
+test("add5 works while ready and while running", () => {
+    let s = initialTimer(15);
+    s = reduceTimer(s, { type: "add5", now: 0 });
+    assert.equal(s.preset, 20);
+    s = reduceTimer(s, { type: "start", now: 1000 });
+    s = reduceTimer(s, { type: "add5", now: 2000 });
+    assert.equal(left(s, 2000), 25 * 60_000 - 1000);
+});
+
+test("reset can be undone within 5 s and expires afterwards", () => {
+    let s = reduceTimer(initialTimer(10), { type: "start", now: 1000 });
+    s = reduceTimer(s, { type: "reset", now: 5000 });
+    assert.equal(status(s, 5000), "ready");
+    assert.ok(s.undo);
+
+    const restored = reduceTimer(s, { type: "undo", now: 5000 + UNDO_MS - 1 });
+    assert.equal(status(restored, 5000 + UNDO_MS - 1), "running");
+
+    const expired = reduceTimer(s, { type: "undo", now: 5000 + UNDO_MS + 1 });
+    assert.equal(status(expired, 5000 + UNDO_MS + 1), "ready");
+});
+
+test("done at endsAt and preset restarts a running timer", () => {
+    let s = reduceTimer(initialTimer(5), { type: "start", now: 0 });
+    assert.equal(status(s, 5 * 60_000), "done");
+    const afterTick = reduceTimer(s, { type: "tick", now: 5 * 60_000 });
+    assert.equal(status(afterTick, 5 * 60_000), "ready");
+
+    s = reduceTimer(s, { type: "preset", minutes: 15, now: 10_000 });
+    assert.equal(status(s, 10_000), "running");
+    assert.equal(left(s, 10_000), 15 * 60_000);
+});

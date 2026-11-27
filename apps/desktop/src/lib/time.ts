@@ -1,0 +1,59 @@
+export function parts(date: Date, locale?: string): { main: string; suffix: string; seconds: string } {
+    const formatted = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).formatToParts(date);
+    let suffix = "";
+    const mainParts: string[] = [];
+    for (const p of formatted) {
+        if (p.type === "dayPeriod") {
+            suffix = p.value.trim().toLowerCase();
+        } else {
+            mainParts.push(p.value);
+        }
+    }
+    const main = mainParts.join("").trim();
+    const seconds = String(date.getSeconds()).padStart(2, "0");
+    return { main, suffix, seconds };
+}
+
+export function dateLine(date: Date, locale?: string): string {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
+    const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(date);
+    return `${weekday} · ${date.getDate()} ${month}`;
+}
+
+export function shortDate(date: Date, locale?: string): string {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(date);
+    return `${weekday} ${date.getDate()}`;
+}
+
+export function zoneLabel(tz?: string, locale?: string): string {
+    const zone = tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const city = (zone.split("/").pop() ?? zone).replaceAll("_", " ");
+    const name =
+        new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "longGeneric" })
+            .formatToParts(new Date())
+            .find((p) => p.type === "timeZoneName")?.value ?? zone;
+    return `${city} · ${name}`;
+}
+
+export function duration(ms: number): string {
+    const totalMin = Math.max(0, Math.round(ms / 60_000));
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (h > 0 && m > 0) return `${h} h ${m} min`;
+    if (h > 0) return `${h} h`;
+    return `${m} min`;
+}
+
+export function clockText(ms: number, opts?: { centis?: boolean }): { main: string; centis: string } {
+    const clamped = Math.max(0, ms);
+    const totalSec = Math.floor(clamped / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const main =
+        h > 0
+            ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+            : `${m}:${String(s).padStart(2, "0")}`;
+    const centis = opts?.centis ? `.${String(Math.floor((clamped % 1000) / 10)).padStart(2, "0")}` : "";
+    return { main, centis };
+}

@@ -46,6 +46,7 @@ test("routes pass through the in-between poses", () => {
     assert.deepEqual(route("neutral", "happy"), ["content", "happy"]);
     assert.deepEqual(route("asleep", "asleep"), ["asleep"]);
     assert.deepEqual(route("thinking", "blush"), ["blush"]);
+    assert.deepEqual(route("neutral", "focused"), ["focused"]);
 });
 
 test("springs settle exactly on target, even through long frames", () => {
