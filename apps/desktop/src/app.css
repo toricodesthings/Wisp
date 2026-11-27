@@ -1,1 +1,53 @@
 @import "tailwindcss";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/sora";
+
+@theme {
+    --font-sans: "Sora Variable", system-ui, sans-serif;
+    --font-display: "Outfit Variable", system-ui, sans-serif;
+}
+
+:root {
+    color-scheme: dark light;
+    --glass-fill: color-mix(in oklab, #070e1a 80%, transparent);
+    --glass-glow: color-mix(in oklab, #fbeedd 10%, transparent);
+    --glass-rim: color-mix(in oklab, white 18%, transparent);
+    --glass-edge: color-mix(in oklab, white 8%, transparent);
+    --preview-ground:
+        radial-gradient(90% 60% at 80% 0%, #2a3f66, transparent), linear-gradient(175deg, #1c2f50, #070e1a);
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --glass-fill: color-mix(in oklab, #f8f6f3 78%, transparent);
+        --glass-glow: color-mix(in oklab, #e8a44a 10%, transparent);
+        --glass-rim: color-mix(in oklab, white 70%, transparent);
+        --glass-edge: rgb(60 40 10 / 0.12);
+        --preview-ground:
+            radial-gradient(90% 60% at 80% 0%, #f3dcc0, transparent), linear-gradient(175deg, #ece8e2, #d8d1c8);
+    }
+}
+
+html,
+body {
+    margin: 0;
+    background: transparent;
+    overflow: hidden;
+}
+
+:root[data-preview] body {
+    min-height: 100vh;
+    background: var(--preview-ground);
+}
+
+:root[data-preview] #app {
+    display: flex;
+    justify-content: center;
+}
+
+@utility glass {
+    background: radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 60%), var(--glass-fill);
+    box-shadow:
+        inset 0 -1px 0 var(--glass-rim),
+        inset 0 0 0 1px var(--glass-edge);
+}

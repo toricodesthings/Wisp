@@ -1,0 +1,386 @@
+const RX = 11.5, RY = 12, EYE_X = 27, N = 36;
+const VIEWBOX = '-60 -38 120 62';
+
+export const NEUTRAL = Object.freeze({
+  open: 0.85, lidTilt: 0.2, lidArch: 0.86, lowerLift: 0, smile: 0,
+  pupil: 1, gazeX: 0, gazeY: 0, track: 1, spark: 1, glow: 1,
+  swirl: 0, blush: 0, sleep: 0, think: 0,
+  browLift: 0.43, browTilt: 0, browArch: 1, browSkew: 0, headTilt: 0,
+  blink: 0,
+});
+
+export type Params = { -readonly [K in keyof typeof NEUTRAL]: number };
+export type Param = Exclude<keyof Params, 'blink'>;
+export type Mode = 'dark' | 'day';
+export type Lod = 'full' | 'rest';
+export type EmotionName = 'neutral' | 'happy' | 'blush' | 'confused' | 'thinking' | 'asleep' | 'content' | 'drowsy' | 'waking' | 'puzzled';
+export type Emotion = { label: string; transitional?: boolean; hold?: number; params: Partial<Params> };
+type TintColors = { irisTop: string; irisMid: string; irisBottom: string; irisGlow: string; pupil: string; lidShade: string; line: string; glow: string; glowOpacity: number };
+type Pt = [number, number];
+
+export const RANGES: Record<Param, [number, number]> = {
+  open: [0, 1], lidTilt: [-1.5, 1.5], lidArch: [-1, 2], lowerLift: [0, 1], smile: [-1, 1],
+  pupil: [0.6, 1.4], gazeX: [-1, 1], gazeY: [-1, 1], track: [0, 1], spark: [0, 1.4], glow: [0, 1.5],
+  swirl: [0, 1], blush: [0, 1], sleep: [0, 1], think: [0, 1],
+  browLift: [-1, 1.5], browTilt: [-1.5, 1.5], browArch: [-1, 2], browSkew: [-1, 1], headTilt: [-12, 12],
+};
+
+// Each emotion only overrides Neutral. Transitional ones are stops on the way between two others.
+export const EMOTIONS: Record<EmotionName, Emotion> = {
+  neutral: { label: 'Neutral', params: {} },
+  happy: { label: 'Happy', params: { open: 0, smile: 1, lidTilt: 0, browLift: 0.85, browArch: 1.35, glow: 1.2, track: 0.5 } },
+  blush: { label: 'Blush', params: { open: 0.66, smile: 0.75, lowerLift: 0.3, pupil: 1.08, spark: 1.15, blush: 1, browLift: 0.6, browTilt: 0.5, gazeX: -0.32, gazeY: 0.42, track: 0.15, headTilt: -4 } },
+  confused: { label: 'Confused', params: { open: 0.95, swirl: 1, spark: 0, glow: 0.6, browLift: 0.6, browTilt: 0.35, browSkew: -0.7, headTilt: 7, track: 0 } },
+  thinking: { label: 'Thinking', params: { open: 0.72, lowerLift: 0.15, pupil: 0.94, gazeX: 0.55, gazeY: -0.62, track: 0, browSkew: 0.55, browTilt: -0.1, think: 1, headTilt: -3 } },
+  asleep: { label: 'Asleep', params: { open: 0, smile: -0.45, lidTilt: -0.1, browLift: 0.05, browTilt: 0.15, browArch: 0.7, glow: 0.55, sleep: 1, gazeY: 0.35, track: 0, headTilt: 2.5 } },
+  content: { label: 'Content', transitional: true, hold: 160, params: { open: 0.42, smile: 0.8, lowerLift: 0.45, browLift: 0.62, browArch: 1.15, glow: 1.1, track: 0.8 } },
+  drowsy: { label: 'Drowsy', transitional: true, hold: 900, params: { open: 0.36, lidTilt: -0.12, lidArch: 0.6, browLift: 0.18, browTilt: 0.18, glow: 0.8, gazeY: 0.2, track: 0.3 } },
+  waking: { label: 'Waking', transitional: true, hold: 480, params: { open: 0.95, browLift: 0.8, pupil: 1.12, spark: 1.15, track: 0 } },
+  puzzled: { label: 'Puzzled', transitional: true, hold: 380, params: { open: 0.9, pupil: 0.92, browSkew: -0.5, browTilt: 0.2, headTilt: 4, track: 0.5 } },
+};
+
+// The stops between two emotions: wake before anything else, doze before sleep, puzzle before the swirl, a soft smile before ^ ^.
+export function route(from: EmotionName, to: EmotionName): EmotionName[] {
+  const stops: EmotionName[] = [];
+  if (from === 'asleep' && to !== 'asleep') stops.push('waking');
+  if (to === 'asleep' && from !== 'drowsy' && from !== 'asleep') stops.push('drowsy');
+  if (to === 'confused' && from !== 'puzzled' && from !== 'confused') stops.push('puzzled');
+  if (to === 'happy' && from !== 'content' && from !== 'happy') stops.push('content');
+  if (stops[stops.length - 1] !== to) stops.push(to);
+  return stops;
+}
+
+export const LAYERS = ['glow', 'blush', 'iris', 'pupil', 'lidShade', 'lash', 'catchlights', 'brow', 'ambient'] as const;
+export type Layer = (typeof LAYERS)[number];
+
+export const MODES = {
+  dark: { ink: '#fbeedd', inkOpacity: 0.72, catch: '#fffdf9' },
+  day: { ink: '#3a2820', inkOpacity: 0.8, catch: '#fffdf9' },
+};
+
+export const TINTS = {
+  lantern: {
+    label: 'Lantern',
+    dark: { irisTop: '#6a3a2c', irisMid: '#cf8a4f', irisBottom: '#ffe6b4', irisGlow: '#fff6e0', pupil: '#3a1c1c', lidShade: '#2a1210', line: '#ffd29a', glow: '#ffc98a', glowOpacity: 0.55 },
+    day: { irisTop: '#3a2018', irisMid: '#8a4f2c', irisBottom: '#e3a96e', irisGlow: '#ffe3b8', pupil: '#1e0f0e', lidShade: '#120806', line: '#3a2820', glow: '#f0b26c', glowOpacity: 0.2 },
+  },
+  moonlight: {
+    label: 'Moonlight',
+    dark: { irisTop: '#2c3766', irisMid: '#6c86c8', irisBottom: '#e2ebff', irisGlow: '#f6f9ff', pupil: '#141a38', lidShade: '#0c1024', line: '#d2ddff', glow: '#b9ccff', glowOpacity: 0.5 },
+    day: { irisTop: '#1a2140', irisMid: '#3f548a', irisBottom: '#a6badf', irisGlow: '#e3ebff', pupil: '#0b0e1e', lidShade: '#06070f', line: '#1f2747', glow: '#9fb6ee', glowOpacity: 0.2 },
+  },
+  ember: {
+    label: 'Ember',
+    dark: { irisTop: '#5e2834', irisMid: '#cc6c74', irisBottom: '#ffdcd3', irisGlow: '#fff4f1', pupil: '#2e1018', lidShade: '#1e080c', line: '#ffc2b8', glow: '#ffb1a1', glowOpacity: 0.5 },
+    day: { irisTop: '#34121a', irisMid: '#8e3a44', irisBottom: '#e6a39c', irisGlow: '#ffdcd6', pupil: '#1a070c', lidShade: '#0c0406', line: '#3e1a22', glow: '#ee9a8c', glowOpacity: 0.2 },
+  },
+  grove: {
+    label: 'Grove',
+    dark: { irisTop: '#1d4438', irisMid: '#5aa684', irisBottom: '#dbf8e6', irisGlow: '#f4fff8', pupil: '#0c2219', lidShade: '#06120d', line: '#bfeed4', glow: '#a8f0c8', glowOpacity: 0.45 },
+    day: { irisTop: '#10261f', irisMid: '#2f6a52', irisBottom: '#9cd4b4', irisGlow: '#dcf5e6', pupil: '#06110c', lidShade: '#030806', line: '#14302a', glow: '#8fd6ae', glowOpacity: 0.2 },
+  },
+  frost: {
+    label: 'Frost',
+    dark: { irisTop: '#4f6d88', irisMid: '#a6c6dc', irisBottom: '#f4fbff', irisGlow: '#ffffff', pupil: '#22384c', lidShade: '#14202c', line: '#e4f3ff', glow: '#d6eeff', glowOpacity: 0.5 },
+    day: { irisTop: '#22384a', irisMid: '#5a7f99', irisBottom: '#bcd6e6', irisGlow: '#eef7fd', pupil: '#0f1c27', lidShade: '#081018', line: '#22384a', glow: '#a9cfe8', glowOpacity: 0.2 },
+  },
+  mist: {
+    label: 'Mist',
+    dark: { irisTop: '#4c5578', irisMid: '#a9add2', irisBottom: '#f7f2eb', irisGlow: '#fffaf2', pupil: '#2c3150', lidShade: '#191c30', line: '#ece6f4', glow: '#e6e0f2', glowOpacity: 0.4 },
+    day: { irisTop: '#30364f', irisMid: '#6c7396', irisBottom: '#dcd3c8', irisGlow: '#f6f1ea', pupil: '#1b1f33', lidShade: '#0e1020', line: '#30364f', glow: '#cfc8dc', glowOpacity: 0.2 },
+  },
+  wisteria: {
+    label: 'Wisteria',
+    dark: { irisTop: '#46326a', irisMid: '#9a80d0', irisBottom: '#f1e8ff', irisGlow: '#fbf8ff', pupil: '#21153a', lidShade: '#150d26', line: '#e2d4ff', glow: '#cdb6ff', glowOpacity: 0.5 },
+    day: { irisTop: '#2a1c40', irisMid: '#68519a', irisBottom: '#c3b0e6', irisGlow: '#efe8fb', pupil: '#140c22', lidShade: '#0b0614', line: '#2a1c40', glow: '#b9a2ec', glowOpacity: 0.2 },
+  },
+  sakura: {
+    label: 'Sakura',
+    dark: { irisTop: '#6a3448', irisMid: '#e095ad', irisBottom: '#ffeef3', irisGlow: '#fffafb', pupil: '#341522', lidShade: '#220c16', line: '#ffd3e0', glow: '#ffc4d6', glowOpacity: 0.5 },
+    day: { irisTop: '#3e1a28', irisMid: '#a4566f', irisBottom: '#efb9c8', irisGlow: '#fde9ef', pupil: '#1c0a12', lidShade: '#10050a', line: '#3e1a28', glow: '#f2a9bf', glowOpacity: 0.2 },
+  },
+  tide: {
+    label: 'Tide',
+    dark: { irisTop: '#16424a', irisMid: '#4fb0b8', irisBottom: '#ddfbfb', irisGlow: '#f6ffff', pupil: '#0b2428', lidShade: '#061518', line: '#c4f2f2', glow: '#9eeef0', glowOpacity: 0.45 },
+    day: { irisTop: '#0e2c31', irisMid: '#2f7a82', irisBottom: '#9fd8dc', irisGlow: '#e2f7f8', pupil: '#061518', lidShade: '#030b0d', line: '#0e2c31', glow: '#8cd6da', glowOpacity: 0.2 },
+  },
+  honey: {
+    label: 'Honey',
+    dark: { irisTop: '#5c4114', irisMid: '#e0aa3e', irisBottom: '#fff3c8', irisGlow: '#fffbea', pupil: '#2a1c06', lidShade: '#1a1104', line: '#ffe4a0', glow: '#ffd982', glowOpacity: 0.5 },
+    day: { irisTop: '#3a2a0c', irisMid: '#9a6f1e', irisBottom: '#e8c77a', irisGlow: '#fff3d6', pupil: '#1a1204', lidShade: '#0e0a02', line: '#3a2a0c', glow: '#f0c46a', glowOpacity: 0.2 },
+  },
+} satisfies Record<string, { label: string; dark: TintColors; day: TintColors }>;
+
+export type TintName = keyof typeof TINTS;
+export type RenderOptions = { mode?: Mode; tint?: TintName; lod?: Lod; id?: string; only?: Layer | null; ambient?: 'still' | 'none' };
+
+const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const ss = (e0: number, e1: number, x: number) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+const f = (n: number) => Math.round(n * 100) / 100;
+const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a: string, b: string, t: number) => '#' + rgb(a).map((v, i) => Math.round(lerp(v, rgb(b)[i], t)).toString(16).padStart(2, '0')).join('');
+const pt = (q: Pt) => `${f(q[0])} ${f(q[1])}`;
+
+// Catmull-Rom spline through the points, as cubic Béziers.
+function smooth(pts: Pt[], closed: boolean) {
+  const n = pts.length, at = (i: number) => pts[closed ? (i + n) % n : clamp(i, 0, n - 1)];
+  let d = `M${pt(pts[0])}`;
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${pt(p2)}`;
+  }
+  return closed ? d + 'Z' : d;
+}
+
+// Unit normals of a polyline, all pointing up (−y).
+function normalsUp(pts: Pt[]): Pt[] {
+  return pts.map((_, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    let nx = b[1] - a[1], ny = a[0] - b[0];
+    const len = Math.hypot(nx, ny) || 1;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    return [nx / len, ny / len];
+  });
+}
+
+// A filled stroke reaching hi[i] above and lo[i] below the line: reads as one brush mark, not a uniform vector line.
+function ribbon(line: Pt[], hi: number[], lo: number[]) {
+  const nrm = normalsUp(line), a: Pt[] = [], b: Pt[] = [];
+  line.forEach((q, i) => {
+    a.push([q[0] - nrm[i][0] * lo[i], q[1] - nrm[i][1] * lo[i]]);
+    b.push([q[0] + nrm[i][0] * hi[i], q[1] + nrm[i][1] * hi[i]]);
+  });
+  return { d: smooth(a.concat(b.slice().reverse()), true), upper: b, lower: a, nrm };
+}
+
+const us = Array.from({ length: N }, (_, i) => -Math.cos(Math.PI * i / (N - 1)));
+// Squircle-bean outline: rounder dome, fuller cheeks.
+const hTop = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 2.1), 1 / 2.1));
+const hBot = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 2.05), 1 / 2.05));
+
+type Eye = { cx: number; open: number; top: Pt[]; bot: Pt[]; aperture: string };
+
+// side: -1 left eye, +1 right eye. Local u runs -1 (inner, nose side) to +1 (outer).
+export function eyeShape(p: Params, side: number): Eye {
+  const cx = side * EYE_X;
+  const open = clamp(p.open * (1 - p.blink), 0, 1);
+  // smile bends the closed lid: + into ^ so the lash itself becomes the happy arc, − into a deeper sleeping ‿.
+  const yC = lerp(lerp(0.35 * RY, -0.25 * RY, p.smile), -RY - 1.5, open);
+  const arch = lerp(lerp(-0.18 * RY, 0.62 * RY, p.smile), 0.72 * RY * p.lidArch, open);
+  const yL = lerp(RY + 3, 0.2 * RY, p.lowerLift);
+  const meet = ss(0, 0.4, open);
+  const top: Pt[] = [], bot: Pt[] = [];
+  us.forEach((u, i) => {
+    const lid = clamp(yC + arch * u * u - p.lidTilt * 0.17 * RY * u, -hTop[i], hBot[i]);
+    const b = lerp(lid, Math.min(yL + 0.4 * RY * u * u, hBot[i]), meet);
+    const x = cx + side * u * RX;
+    top.push([x, Math.min(lid, b)]);
+    bot.push([x, b]);
+  });
+  return { cx, open, top, bot, aperture: smooth(top.concat(bot.slice(1, -1).reverse()), true) };
+}
+
+// The upper lash. Its belly hangs inside the eye to hood the iris, and its outer tail sweeps past the corner into a wing.
+function lashShape(e: Eye, side: number, weight: number) {
+  const idx = us.map((_, i) => i).filter((i) => Math.abs(us[i]) <= 0.97);
+  const line = idx.map((i) => e.top[i]);
+  const hood = ss(0.15, 0.7, e.open);
+  const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.4 + 1.9 * Math.pow(t, 1.3) * Math.sqrt(1 - t) / 0.345); });
+  const lo = idx.map((i) => 2.7 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.5));
+  const end = line[line.length - 1];
+  const hEnd = hi[hi.length - 1];
+  for (const s of [0.65, 1.3, 1.95, 2.6]) {
+    line.push([end[0] + side * s, end[1] - 0.2 * s - 0.14 * s * s]);
+    hi.push(hEnd * Math.pow(1 - s / 2.6, 0.8) + 0.08 * weight);
+    lo.push(0);
+  }
+  const r = ribbon(line, hi, lo);
+  let tufts = '';
+  for (const [at, len] of [[0.72, 1.6], [0.9, 2.1]]) {
+    const j = idx.reduce((best, i, k) => (Math.abs(us[i] - at) < Math.abs(us[idx[best]] - at) ? k : best), 0);
+    const q = r.upper[j], n = r.nrm[j], a = r.upper[j - 2], b = r.upper[j + 1];
+    const tg = [r.upper[j + 1][0] - r.upper[j - 1][0], r.upper[j + 1][1] - r.upper[j - 1][1]];
+    const tl = Math.hypot(tg[0], tg[1]), dir = [tg[0] / tl + n[0] * 0.5, tg[1] / tl + n[1] * 0.5], dl = Math.hypot(dir[0], dir[1]);
+    const tip: Pt = [q[0] + (dir[0] / dl) * len * weight, q[1] + (dir[1] / dl) * len * weight];
+    tufts += `M${pt([a[0] - n[0] * 0.7, a[1] - n[1] * 0.7])}Q${pt([lerp(a[0], tip[0], 0.5) + n[0] * 0.5, lerp(a[1], tip[1], 0.5) + n[1] * 0.5])} ${pt(tip)}L${pt([b[0] - n[0] * 0.7, b[1] - n[1] * 0.7])}Z`;
+  }
+  return { d: r.d, tufts, rim: smooth(r.upper, false), edge: r.lower.slice(0, idx.length) };
+}
+
+// The soft outer-lower cradle: a tapered hairline under the outer corner, instead of radial ticks.
+function cradlePath(e: Eye) {
+  const bi = us.map((_, i) => i).filter((i) => us[i] >= 0.4 && us[i] <= 0.96);
+  const line = bi.map((i): Pt => [e.bot[i][0], e.bot[i][1] + 0.7]);
+  const lo = bi.map((i) => 0.85 * Math.sin(Math.PI * Math.pow((us[i] - 0.4) / 0.56, 0.7)));
+  return ribbon(line, lo.map(() => 0), lo).d;
+}
+
+function browPath(p: Params, side: number, weight: number) {
+  const cx = side * EYE_X, line: Pt[] = [], w: number[] = [];
+  const by = -RY - 5.8 - p.browLift * 3.5 + p.blink * 0.7 - side * p.browSkew * 2.4;
+  for (let i = 0; i < 16; i++) {
+    const u = i / 15;
+    line.push([cx + side * lerp(-6, 8, u), by - p.browArch * 1.4 * Math.sin(Math.PI * u) - p.browTilt * (2.2 * (1 - u) - 0.8 * u)]);
+    w.push(weight * (0.1 + 0.8 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.9)));
+  }
+  return ribbon(line, w, w).d;
+}
+
+// @.@: an Archimedean swirl centred in the eye, mirrored per side.
+function swirlPath(cx: number, side: number) {
+  const pts: Pt[] = [];
+  for (let i = 0; i <= 48; i++) {
+    const t = i / 48, a = t * 2.6 * 2 * Math.PI, r = 8.6 * t;
+    pts.push([cx + side * r * Math.cos(a), 0.6 + r * Math.sin(a)]);
+  }
+  return smooth(pts, false);
+}
+
+// The z's rise along one path from beside the right brow, growing as they go; the thought dots climb the same way.
+const Z_FROM = [41, -15], Z_TO = [52, -31], Z_SIZE = 5.5, Z_PERIOD = 4.2;
+const Z_POSES = [0.15, 0.5, 0.85];
+const DOTS = [[40.5, -21, 0.9], [45, -26.5, 1.25], [50.5, -32, 1.65]];
+const zAt = (t: number) => [lerp(Z_FROM[0], Z_TO[0], t), lerp(Z_FROM[1], Z_TO[1], t), Z_SIZE * (0.55 + 0.6 * t)];
+const pct = (n: number) => f(n * 100) + '%';
+
+function zGlyph(x: number, y: number, s: number, ink: string, w: number) {
+  const h = s / 2;
+  return `<path d="M${f(x - h)} ${f(y - h)}H${f(x + h)}L${f(x - h)} ${f(y + h)}H${f(x + h)}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+function ambientInk(o: { mode: Mode; tint: TintName }) {
+  const c: TintColors = TINTS[o.tint][o.mode];
+  return o.mode === 'dark' ? c.line : mix(c.irisTop, c.pupil, 0.55);
+}
+
+const ambientOpacity = (p: Params) => ({ z: ss(0.35, 1, p.sleep), dots: ss(0.3, 1, p.think) });
+
+// The live z's and dots: one HTML wrapper per glyph, so the loops animate only transform and opacity on the compositor.
+export function ambient(params: Partial<Params>, opts?: RenderOptions) {
+  const p: Params = Object.assign({}, NEUTRAL, params);
+  const o = Object.assign({ mode: 'dark' as Mode, tint: 'lantern' as TintName, lod: 'full' as Lod }, opts);
+  const ink = ambientInk(o), rest = o.lod === 'rest', svg = (inner: string) => `<svg viewBox="${VIEWBOX}" overflow="visible" aria-hidden="true">${inner}</svg>`;
+  let html = '';
+  if (p.sleep > 0.01) {
+    html += '<div data-amb="z">' + Z_POSES.map((t, i) => `<div class="wisp-z" style="--t:${t};animation-delay:${f(-i * Z_PERIOD / 3)}s">${svg(zGlyph(Z_FROM[0], Z_FROM[1], Z_SIZE * (rest ? 1.35 : 1), ink, rest ? 1.5 : 0.95))}</div>`).join('') + '</div>';
+  }
+  if (p.think > 0.01) {
+    html += '<div data-amb="dots">' + DOTS.map(([x, y, r], i) => `<div class="wisp-dot" style="animation-delay:${f(i * 0.3)}s">${svg(`<circle cx="${x}" cy="${y}" r="${f(r * (rest ? 1.25 : 1))}" fill="${ink}"/>`)}</div>`).join('') + '</div>';
+  }
+  return { html, opacity: ambientOpacity(p) };
+}
+
+const zOrigin = `${pct((Z_FROM[0] + 60) / 120)} ${pct((Z_FROM[1] + 38) / 62)}`;
+const zTravel = `${pct((Z_TO[0] - Z_FROM[0]) / 120)}, ${pct((Z_TO[1] - Z_FROM[1]) / 62)}`;
+const zPose = `transform: translate(calc(var(--t) * ${pct((Z_TO[0] - Z_FROM[0]) / 120)}), calc(var(--t) * ${pct((Z_TO[1] - Z_FROM[1]) / 62)})) scale(calc(0.55 + var(--t) * 0.6)); opacity: 0.8;`;
+export const STYLE = '.wisp{position:relative;aspect-ratio:120/62}'
+  + '.wisp-svg,.wisp-ambient,.wisp-ambient>div,.wisp-ambient>div>div{position:absolute;inset:0}'
+  + '.wisp-svg>svg,.wisp-ambient svg{display:block;width:100%;height:100%}'
+  + '.wisp-ambient{pointer-events:none}'
+  + `.wisp-z{transform-origin:${zOrigin};opacity:0;animation:wisp-z ${Z_PERIOD}s cubic-bezier(.3,.6,.4,1) infinite}`
+  + `@keyframes wisp-z{0%{opacity:0;transform:translate(0,0) scale(.55)}18%{opacity:1}72%{opacity:.85}100%{opacity:0;transform:translate(${zTravel}) scale(1.15)}}`
+  + '.wisp-dot{opacity:.25;animation:wisp-dot 1.8s ease-in-out infinite}'
+  + '@keyframes wisp-dot{0%,100%{opacity:.25}30%{opacity:1}}'
+  + `@media (prefers-reduced-motion:reduce){.wisp-z{animation:none;${zPose}}.wisp-dot{animation:none;opacity:.75}}`
+  + `:root[data-motion=reduced] .wisp-z{animation:none;${zPose}}:root[data-motion=reduced] .wisp-dot{animation:none;opacity:.75}`;
+
+export function render(params: Partial<Params>, opts?: RenderOptions) {
+  const p: Params = Object.assign({}, NEUTRAL, params);
+  const o = Object.assign({ mode: 'dark' as Mode, tint: 'lantern' as TintName, lod: 'full' as Lod, id: 'wisp', only: null as Layer | null, ambient: 'still' }, opts);
+  const m = MODES[o.mode], c: TintColors = TINTS[o.tint][o.mode], id = o.id, rest = o.lod === 'rest', dark = o.mode === 'dark';
+  const show = (layer: Layer) => !o.only || o.only === layer;
+  const gx = p.gazeX, gy = p.gazeY;
+  // Gaze is only ever a translate on these groups, so a live view can move them without rebuilding a path.
+  const mv = (fx: number, fy: number) => `data-gaze="${fx} ${fy}" transform="translate(${f(gx * fx)} ${f(gy * fy)})"`;
+  const lashInk = mix(c.irisTop, c.pupil, dark ? 0.45 : 0.55), pupilInk = mix(c.irisTop, c.pupil, 0.72);
+  const blushInk = mix('#ff8f9e', c.glow, 0.3);
+
+  let defs = `<linearGradient id="${id}-dome" gradientUnits="userSpaceOnUse" x1="0" y1="${-RY}" x2="0" y2="${RY}">`
+    + `<stop offset=".2" stop-color="${c.irisTop}"/><stop offset=".55" stop-color="${mix(c.irisTop, c.irisMid, 0.62)}"/></linearGradient>`
+    + `<linearGradient id="${id}-crescent" gradientUnits="userSpaceOnUse" x1="0" y1="-2" x2="0" y2="${RY}" data-gaze="0 -1" gradientTransform="translate(0 ${f(-gy)})">`
+    + `<stop offset="0" stop-color="${mix(c.irisMid, c.irisBottom, 0.15)}"/><stop offset=".85" stop-color="${c.irisBottom}"/></linearGradient>`
+    + `<linearGradient id="${id}-pupil" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="${pupilInk}"/><stop offset="1" stop-color="${mix(pupilInk, c.irisMid, 0.3)}"/></linearGradient>`
+    + `<radialGradient id="${id}-iglow"><stop offset="0" stop-color="${c.irisGlow}" stop-opacity=".7"/><stop offset="1" stop-color="${c.irisGlow}" stop-opacity="0"/></radialGradient>`
+    + `<filter id="${id}-bloom" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter>`
+    + `<filter id="${id}-soft" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="1.4"/></filter>`;
+
+  let eyes = '', brows = '';
+  for (const side of [-1, 1]) {
+    const e = eyeShape(p, side), name = side < 0 ? 'left' : 'right';
+    const lash = lashShape(e, side, rest ? 1.25 : 1);
+    defs += `<clipPath id="${id}-ap-${name}"><path d="${e.aperture}"/></clipPath>`
+      + `<clipPath id="${id}-cl-${name}"><path d="${e.aperture}"/><path d="${lash.d}"/></clipPath>`;
+
+    let eye = '';
+    if (show('glow')) {
+      eye += `<ellipse data-part="glow" cx="${e.cx}" cy="4" rx="${RX * 1.5}" ry="${RY * 1.3}" fill="${c.glow}" opacity="${f(c.glowOpacity * p.glow * (0.1 + 0.9 * Math.max(e.open, 0.3 * p.smile)))}" filter="url(#${id}-bloom)"/>`;
+    }
+    if (show('blush') && p.blush > 0.01) {
+      const bx = e.cx + side * 2.5, by = RY + 2.6;
+      let hatch = '';
+      for (let i = 0; i < 3; i++) hatch += `M${f(bx - 2.9 + i * 2.2)} ${f(by + 1)}l1.2 -2.1`;
+      eye += `<g data-part="blush" opacity="${f(p.blush * (dark ? 0.6 : 0.5))}"><ellipse cx="${f(bx)}" cy="${f(by)}" rx="6.2" ry="2.4" fill="${blushInk}" filter="url(#${id}-soft)"/>`
+        + (rest ? '' : `<path d="${hatch}" stroke="${mix(blushInk, '#fffdf9', 0.35)}" stroke-width=".55" stroke-linecap="round" opacity=".8"/>`)
+        + '</g>';
+    }
+
+    let inner = '';
+    const calm = 1 - ss(0.05, 0.5, p.swirl);
+    if (show('iris')) {
+      inner += `<g data-part="iris"><rect x="${e.cx - RX - 1}" y="${-RY - 1}" width="${2 * RX + 2}" height="${2 * RY + 2}" fill="url(#${id}-dome)"/>`
+        + `<path d="M${f(e.cx - RX + 1)} 5.8Q${e.cx} -8.2 ${f(e.cx + RX - 1)} 5.8Q${e.cx} ${RY + 6} ${f(e.cx - RX + 1)} 5.8Z" fill="url(#${id}-crescent)" opacity="${f(1 - 0.8 * p.swirl)}" ${mv(1.2, 1)}/>`
+        + `<ellipse cx="${e.cx}" cy="9.5" rx="6.5" ry="3.5" fill="url(#${id}-iglow)" ${mv(1.5, 1)}/></g>`;
+    }
+    // The pupil carries the gaze; the eye itself moves less.
+    if (show('pupil') && calm > 0.01) {
+      inner += `<ellipse data-part="pupil" cx="${e.cx}" cy="-0.8" rx="${f(3.9 * p.pupil)}" ry="${f(4.8 * p.pupil)}" fill="url(#${id}-pupil)"${calm < 1 ? ` opacity="${f(calm)}"` : ''} ${mv(2.2, 2.2)}/>`;
+    }
+    if (show('pupil') && p.swirl > 0.01) {
+      inner += `<path data-part="swirl" d="${swirlPath(e.cx, side)}" fill="none" stroke="${c.irisBottom}" stroke-width="${rest ? 1.5 : 1.1}" stroke-linecap="round" opacity="${f(ss(0.15, 0.7, p.swirl))}" transform="rotate(${f(side * 300 * p.swirl)} ${e.cx} 0.6)"/>`;
+    }
+    if (show('lidShade') && !rest) {
+      inner += `<path data-part="lid-shade" d="${smooth(lash.edge, false)}" transform="translate(0 1.3)" fill="none" stroke="${c.lidShade}" stroke-width="3.6" opacity=".5" filter="url(#${id}-soft)"/>`;
+    }
+    if (inner) eye += `<g clip-path="url(#${id}-ap-${name})">${inner}</g>`;
+
+    if (show('lash')) {
+      eye += `<g data-part="lash"><path d="${lash.d}${rest ? '' : lash.tufts}" fill="${lashInk}" stroke="${lashInk}" stroke-width=".4" stroke-linejoin="round"/>`
+        + (rest ? '' : `<path d="${cradlePath(e)}" fill="${dark ? c.line : lashInk}" opacity="${f((dark ? 0.35 : 0.3) * ss(0.3, 0.8, e.open))}"/>`)
+        + (dark ? `<path d="${lash.rim}" fill="none" stroke="${c.line}" stroke-width="${rest ? 1.1 : 0.8}" stroke-linecap="round" opacity="${f(lerp(0.95, 0.6, ss(0, 0.5, e.open)))}"/>` : '')
+        + '</g>';
+    }
+
+    // Crisp, drawn over the lash edge so it reads as a reflection on glass; it fades as it shrinks so a small one never reads as a second pupil.
+    if (show('catchlights') && p.spark > 0.01) {
+      const s = p.spark, mx = e.cx - 3.6, my = -4.8;
+      const op = ss(0.2, 0.7, s) * ss(0.35, 0.7, e.open);
+      eye += `<g data-part="catchlights" fill="${m.catch}" opacity="${f(op)}" clip-path="url(#${id}-cl-${name})"><g ${mv(0.5, 0.4)}>`
+        + `<ellipse cx="${f(mx)}" cy="${f(my)}" rx="${f(3.5 * s)}" ry="${f(2.3 * s)}" transform="rotate(-26 ${f(mx)} ${f(my)})"/>`
+        + (rest ? '' : `<circle cx="${f(e.cx + 3.9)}" cy="4.2" r="${f(1.15 * s)}"/>`
+          + `<circle cx="${f(e.cx - 2.4)}" cy="8.6" r="${f(0.5 * s)}"/>`
+          + `<circle cx="${f(e.cx + 0.8)}" cy="9.8" r="${f(0.38 * s)}"/>`)
+        + '</g></g>';
+    }
+    eyes += `<g data-part="eye-${name}">${eye}</g>`;
+
+    if (show('brow')) {
+      brows += `<path data-part="brow-${name}" d="${browPath(p, side, rest ? 1.5 : 1)}" fill="${m.ink}" opacity="${m.inkOpacity}"/>`;
+    }
+  }
+
+  // Stills (exports, thumbnails) draw the z's and dots in place; a live view sets ambient: 'none' and overlays ambient().
+  let still = '';
+  if (o.ambient === 'still' && show('ambient')) {
+    const ink = ambientInk(o), a = ambientOpacity(p);
+    if (a.z > 0.01) still += `<g opacity="${f(a.z)}">` + Z_POSES.map((t) => { const [x, y, s] = zAt(t); return zGlyph(x, y, s * (rest ? 1.35 : 1), ink, rest ? 1.5 : 0.95); }).join('') + '</g>';
+    if (a.dots > 0.01) still += `<g opacity="${f(a.dots)}" fill="${ink}">` + DOTS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${f(r * (rest ? 1.25 : 1))}"/>`).join('') + '</g>';
+    if (still) still = `<g data-part="ambient">${still}</g>`;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEWBOX}" overflow="visible" role="img" aria-label="Wisp">`
+    + `<defs>${defs}</defs>`
+    + `<g data-part="face" transform="rotate(${f(p.headTilt)} 0 -4)">`
+    + `<g data-part="eyes" ${mv(1.3, 0.9)}>${eyes}</g>`
+    + `<g data-part="brows" ${mv(1.6, 1.1)}>${brows}</g></g>${still}</svg>`;
+}

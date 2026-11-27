@@ -1,0 +1,11 @@
+{
+    "path": ["apps"],
+    "format": ["typescript", "javascript", "svelte", "css"],
+    "minTokens": 35,
+    "mode": "weak",
+    "gitignore": true,
+    "ignore": ["**/tests/**", "**/*.d.ts", "**/node_modules/**", "**/dist/**", "**/src-tauri/target/**"],
+    "reporters": ["consoleFull"],
+    "absolute": false,
+    "threshold": 0
+}
