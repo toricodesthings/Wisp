@@ -1,85 +1,83 @@
 # UI Primitives, Accessibility Floor & Lint Enforcement
 
-Every interactive control in Tori Design is built once as a shared primitive and reused everywhere. Feature code configures **size, layout, and content** — never ad-hoc backgrounds, borders, shadows, or focus rings.
+Every interactive control in Tori Design is built **once** as a shared primitive (`ui/primitives/`) and reused everywhere. Feature components supply **layout placement, size choice, and content** — never restyling a primitive's fill, border, focus ring, or hover physics ad hoc.
 
 ---
 
 ## 1. Core Primitive Specifications
 
 ### A. Buttons (`Button` & Editorial `ButtonLink`)
-- **Typography & Base:** `inline-flex items-center justify-center gap-2 font-display font-semibold cursor-pointer select-none press` + visible `:focus-visible` ring (`2px` `--accent-primary` at `50%` alpha).
-- **Sizes (Touch-Safe Floor):**
-  - `sm`: `min-h-11` (`44px` on touch; may step to `36px` only on fine-pointer desktop toolbars), `px-3.5`, `rounded-lg` (`8px`), `text-sm`.
-  - `md`: `min-h-11` (`44px`), `px-5`, `rounded-xl` (`12px`), `text-sm` / `15px`.
-  - `lg`: `min-h-12` (`48px`), `px-8`, `rounded-2xl` (`16px`), `text-base`, `--press-scale: 1.025`.
-  - `icon`: `size-11` (`44×44px`), `rounded-xl` on desktop (`9999px` frosted glass circle automatically on `< 768px` headers).
+- **Base Contract:** `inline-flex items-center justify-center gap-2 font-display font-medium whitespace-nowrap cursor-pointer select-none` + `.press` tactile physics + global `:focus-visible` ring. All buttons on a screen share consistent geometry — never drop sharp rectangular buttons beside capsule/squircle controls.
 - **Variants:**
-  - `primary`: `.accent-fill` (`--primary-foreground` ink, `oklab` top-lit gradient, specular inset, tinted shadow).
-  - `secondary`: `.surface-control` + `border border-(--border-light)` + hover brightening.
-  - `ghost` / `quiet`: Transparent fill, `--ink-soft` → `--ink-primary` + subtle `6%–8%` ink wash on hover (editorial quiet links grow a `1px` centered gradient underline via `scale: 0 1 -> 1 1`).
-  - `danger`: `--feedback-error` tint (`10%–15%` background, `--feedback-error` text/border; solid `--feedback-error` fill only on final destructive confirmation button).
+  - `lit` / `primary` (`.accent-fill` / `.lit`): `--primary-foreground` / `--accent-ink` over `180deg` `oklab` top-lit gradient, `inset 0 1px 0` specular top highlight, subtle bottom lip, and soft tone-tinted shadow. *(Used **once** per view/stage for the primary action!)*
+  - `control` / `secondary` (`.surface-control`): Calm neutral surface tint + `inset 0 1px 0` `8%` white catchlight + `6%–8%` ink hover lift (`selected` state adds a crisp `1px` `50%` `--accent-primary` inner ring, never a neon outer glow).
+  - `ghost` / `quiet`: Transparent fill, `--ink-soft` → `--ink-primary` + subtle hover wash (marketing `Log in` links stay quiet text beside one primary nav button; editorial links reveal a `1px` underline).
+  - `danger`: `10%–15%` `--feedback-error` wash + `--feedback-error` label; solid `--feedback-error` fill reserved strictly for the final destructive confirmation button.
+- **Sizes & Optical Icon Balance:**
+  - `chip`: `26px–28px` height (`padding: 0 10px`, `12px` type) on fine-pointer desktop instruments; expand hit area to `44px` on coarse touch.
+  - `sm`: `32px–36px` fine-pointer toolbar height (`44px` on coarse touch), `px-3.5`, `rounded-lg` (`8px`) or capsule.
+  - `md`: `40px–44px`, `px-4` to `px-5`, `rounded-xl` (`12px`) or capsule, `14px–15px`. *(Optical padding rule: when a button leads with an icon, add `+4px` trailing padding on the far side — e.g., `14px` start / `18px` end — so the glyph's visual weight balances!)*
+  - `lg`: `44px–48px`, `px-6` to `px-8`, `rounded-2xl` (`16px`) or capsule, `15px–16px`, `--press-scale: 1.025`.
+  - `round` / `icon` (`number` diameter or `size-11`): True `9999px` circular button (`38px–58px` on desktop stages, `≥ 44×44px` on touch; frosted `.glass` orb on `< 768px` headers).
 
-### B. Segmented Control (`SegmentedControl`)
-- Outer track: `.surface-control` or `border border-(--border-subtle)` container (`rounded-2xl`, `p-1`), `role="radiogroup"`.
-- Active indicator: Floating `.glass-edge` pill driven by `LensScrub` (`color-mix(in srgb, var(--segment-tone, var(--accent-primary)) 18%, transparent)`), supporting both click selection and touch horizontal scrubbing.
+### B. Segmented Switcher (`Segmented` + `Glide` / `LensScrub`)
+- **Outer Track:** Recessed `.surface-control` or `--track` capsule/squircle (`p-1`, `role="radiogroup"` or `role="tablist"` where semantically appropriate; use dedicated `Tabs` for top-level page navigation).
+- **Active Glider:** Sliding `.glass-edge` / specular indicator driven by `LensScrub` / `Glide` (`translate` + `width` over `200ms–220ms`), supporting click, roving arrow keys, and coarse-touch horizontal scrubbing.
 
-### C. Floating Menus & The `⋮` Page Options Grammar
-`DropdownMenu`, `ContextMenu`, `Select`, and `Popover` share `.surface-floating .layer-floating-ui .glass-edge .morph-surface` (`rounded-xl`, `p-1`, `min-w-[200px]`, `8px` viewport collision padding):
-- **Menu Row (`MENU_ITEM`):** `flex items-center gap-2 px-3 py-2.5 text-[15px] rounded-lg cursor-pointer outline-none` + `8%` `--ink-primary` neutral hover/highlight wash. **Rule:** `MENU_ITEM` owns the `gap-2` (`8px`) icon–label spacing; callers never add `mr-2` or extra gaps on icons (`16px`, `shrink-0`).
-- **One `⋮` (`EllipsisVertical`) per page header maximum.** Inside every `⋮` options menu, enforce one universal grammar:
-  1. **Group labels (`MENU_LABEL`):** `11px` uppercase `tracking-[0.12em]` `--ink-muted`, `px-3 pt-2.5 pb-1`, **no icon** (so it never reads as a clickable item).
-  2. **View mode:** Full-width `SegmentedControl` embedded inside `px-2 pb-1.5`.
-  3. **Sort order:** Checkmark radio rows (`CheckItem`).
-  4. **Visibility toggles:** Inline `SwitchItem` rows (`pointer-events-none h-6 w-11` switch on the right) — never nested bordered sub-cards inside a menu.
-  5. **Destructive item:** Separated by `1px` `bg-(--border-subtle) my-1` divider at the bottom, styled in soft coral/red (`text-(--feedback-error) hover:bg-(--feedback-error)/10`).
+### C. Keycaps (`<kbd>`) & Passive Counts
+- Render keyboard shortcuts as tactile `<kbd>` caps (`12px`, `padding: 3px 8px`, `border-radius: 7px`, `.surface-item` fill, `--ink-soft`, `inset 0 -1px 0 var(--glass-edge-line)`).
+- Render sidebar/tab counts and metadata as quiet `tabular-nums` `--ink-muted` text — **never** glowing neon badge pills.
 
-### D. Dialogs vs AlertDialogs
-- Share `.surface-dialog .layer-system-dialog` (`rounded-[28px]`, `p-6`, `gap-4`) over a `bg-black/55` fade scrim (`200ms` in / `150ms` out).
-- **Desktop (`sm+`):** Centered (`max-w-lg`), `zoom-in-[0.96] + fade-in`.
-- **Touch Phone:** `Dialog` docks to the bottom edge (`rounded-t-[28px] rounded-b-none`, `280ms cubic-bezier(0.32, 0.72, 0, 1)` slide-up, draggable to dismiss); `AlertDialog` stays an inset floating bottom card (`inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))]`) so high-consequence confirmations feel distinct from routine sheets.
-- **No duplicate Cancel controls:** If a mobile sheet dialog renders a `DialogFooter` containing its own `Cancel` button, automatically hide the top-right corner `X` (`[data-dialog-sheet]:has([data-dialog-footer]) > [data-dialog-x] { display: none; }`).
+### D. Floating Menus & The `⋮` Overflow Grammar
+`DropdownMenu`, `ContextMenu`, `Select`, and `Popover` share `.surface-floating .layer-floating-ui .glass-edge .morph-surface` (`12px` outer radius, `4px` padding → `8px` concentric item radius, `min-w-[200px]`, `8px` viewport collision margin):
+- **Menu Item:** `flex items-center gap-2 px-3 py-2.5 text-[15px] rounded-lg` + `8%` `--ink-primary` hover/highlight wash. The primitive owns the `8px` icon–label gap and `16px` icon box — callers never add ad-hoc icon margins.
+- **At most one `⋮` (`EllipsisVertical`) menu per view header**, ordered strictly:
+  1. `11px` uppercase `--ink-muted` group label (**no icon**)
+  2. Embedded `Segmented` view switcher (if applicable)
+  3. Radio sort items (`Check`)
+  4. Inline `Switch` visibility rows (`pointer-events-none` thumb track on `inline-end` — never nested bordered boxes)
+  5. `1px` `--border-subtle` divider + bottom `--feedback-error` destructive row
 
-### E. Unified Composer & Focus Containers (`[data-focus-container]`)
-- Build creation UI once as a shared `Composer` rather than duplicating ad-hoc forms across pages.
-- Mark composite input wrappers (search fields, chat boxes, task composers) with `data-focus-container`: suppress the inner `<input>`/`:focus-visible` ring (`[data-focus-container] input:focus-visible { box-shadow: none; }`) and illuminate the **outer container** via `:focus-within` (`1px` accent rim + `4px` `10%` accent halo).
-- Auto-focus primary inputs on open inside `requestAnimationFrame` with `{ preventScroll: true }`.
+### E. Dialogs vs. AlertDialogs
+- Share `.surface-dialog .layer-system-dialog` (`rounded-[28px]`, `p-6`, `gap-4`) above a `bg-black/55` scrim (`200ms` in / `150ms` out).
+- **Desktop:** Centered (`max-w-lg`), `scale: 0.96 -> 1` + fade.
+- **Touch Phone:** Standard `Dialog` docks as a draggable bottom sheet (`rounded-t-[28px]`); destructive `AlertDialog` floats inset (`inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))]`) so high-consequence choices feel unmistakably distinct. Never render two `Cancel`/`✕` controls simultaneously (`:has([data-dialog-footer]) > [data-dialog-x] { display: none; }`).
 
-### F. Toasts & The "Where Did It Go?" Rule
-- **Do not toast** when an action's result is already visible right where the user clicked (e.g., checking a box in place, editing a title inline).
-- **Do toast** when:
-  1. An action **fails** (`toastError` — human explanation + retry/recovery).
-  2. An item **leaves the current view** (moved to another list, archived, trashed, scheduled to another week): **name the item**, **state where it went**, and attach a **`7000ms` `Undo` pill** (`toastUndo`).
-  3. An invisible background side-effect completes (copied to clipboard, export downloaded, email sent, app update ready).
-- **Toast Visual Anatomy:** `.cadence-toast` / `.tori-toast` (`rounded-[20px]` desktop / `16px` mobile, `blur(18px)`, subtle radial top-left accent wash, `Outfit` `0.9rem` title, `38ch` soft description, capsule action buttons, and a `2px` bottom linear progress bar that **pauses** when hovered, expanded, focused, or swiped!).
+### F. Composite Focus Containers (`[data-focus-container]`)
+Mark composite input shells (search bars, command boxes, inline duration editors) with `data-focus-container`: suppress inner `<input>:focus-visible` rings and illuminate the **outer** shell via `:focus-within` (`1px` accent/specular rim + `4px` `10%` accent halo). Auto-focus inside `requestAnimationFrame` with `{ preventScroll: true }`.
 
-### G. Tooltips (`<Tip>`) & Consistent Semantic Iconography
-- **Never use native HTML `title="..."` tooltips** (they are delayed, unstyled, inaccessible to keyboard/screen-readers in many browsers, and broken on mobile).
-- Wrap icon-only controls in `<Tip>` + explicit `aria-label`:
-  - `125ms–150ms` `scale(0.96 -> 1)` entrance from `--transform-origin`.
-  - **Skip delay & skip animation** (`transition-duration: 0ms`) when moving immediately from an already-open tooltip to a neighboring control.
-  - Set `pointer-events: none` on tooltip popper wrappers so fading tooltips never intercept clicks.
-  - Suppress hover-triggered tooltips on `isTouchFirst()` devices, and **never make a tooltip the sole explanation of a touch control**.
-- **One Meaning = One Icon:** Maintain a strict project-wide icon table (using a clean `1.75–2px` stroke set such as Lucide) so an icon never means two different things on two screens (e.g., `EllipsisVertical` = page options, `SlidersHorizontal` = details/inspector, `Trash2` = trash, `Sparkles` = AI assistant, `Repeat` = repeating item vs `Flame` = routine).
+### G. Toasts (`.tori-toast`) & The "Where Did It Go?" Rule
+- **Silence when obvious:** Never toast actions whose result is already visible at the pointer (toggling a switch, editing text in place).
+- **Toast only when:** (1) an action fails (`Couldn't <verb> <noun>` + retry), (2) an item leaves the active view (name it, state where it went, and attach a `7000ms` **Undo** chip), or (3) an invisible background job completes (copied, exported, update ready).
+- **Anatomy:** `.tori-toast` (`16px–20px` squircle, `blur(18px)`, subtle corner wash, `14.4px` `Outfit` title, `≤ 38ch` `Sora` detail, capsule action chip, and a `2px` bottom progress bar that pauses on hover, focus, or touch hold).
+
+### H. Accessible Tooltips (`<Tip>`)
+- **Ban native HTML `title="..."` attributes** everywhere except `<iframe>` (native tooltips lag, lack styling, fail on touch, and drop keyboard users).
+- Pair every icon-only button with an explicit `aria-label` and optional `<Tip>` (`140ms` `scale(0.96 -> 1)`, `0ms` instant handoff between warm adjacent controls, `pointer-events: none` on wrapper, suppressed on touch-first pointers, and **never** hiding essential information solely inside a tooltip).
 
 ---
 
 ## 2. Non-Negotiable Accessibility Floor
 
-1. **Hit Targets `≥ 44×44px`:** Every button, icon trigger, checkbox label, dock tab, and footer link must provide at least a `44×44px` (`2.75rem`) tappable area (`.touch-target`), using invisible padding or negative margins (`margin-inline: -0.75rem; padding-inline: 0.75rem`) when visual compactness is needed.
-2. **Semantic Elements & Keyboard Operation:** Real `<button type="button">` for actions, real `<a href="...">` for navigation (working before JS hydration on static/SSR pages!), labelled `<input>`s, and `cursor: pointer` on every enabled interactive element (`cursor: not-allowed` when `:disabled`).
-3. **Focus Restoration:** Closing any modal, sheet, popover, or side panel must restore focus cleanly (`focus({ preventScroll: true })`) to its triggering element — or to the nearest logical neighbor if the trigger was deleted/moved.
-4. **Visible `:focus-visible` Everywhere:** `outline-none` is a hard error unless paired in the exact same element/container with a visible `:focus-visible` ring (`0 0 0 2px color-mix(in srgb, var(--accent-primary) 50%, transparent)`).
+1. **Touch Targets `≥ 44×44px`:** Guarantee `44×44px` minimum hit area on coarse pointers (using invisible hit padding or negative margins when visual chrome is compact).
+2. **Semantic DOM & Contrast (`≥ 4.5:1`):** Real `<button type="button">` for actions, real `<a href>` for links, labelled inputs, `≥ 4.5:1` contrast on text and accent fills (adjusting `--primary-foreground` dark/light accordingly), and distinct table/list row states (header, active, selected, keyboard-focused).
+3. **Focus Restoration & Visible `:focus-visible`:** Restore focus (`{ preventScroll: true }`) to the trigger whenever a sheet, dialog, or menu closes. Never strip focus outlines without providing Tori's `:focus-visible` ring in the same scope.
 
 ---
 
 ## 3. Automated Lint / AST Enforcement Blueprint
 
-Rules written only in docs eventually drift. In any TypeScript/JavaScript/Svelte/Vue codebase adopting Tori Design, enforce these **five static-analysis rules** (via Oxlint `jsPlugins`, ESLint custom rules, or Stylelint):
+Encode deterministic Tori Design and anti-slop laws directly into Oxlint (`jsPlugins`), ESLint, or Stylelint so violations fail CI automatically:
 
-| Rule ID | AST / Selector Check | Error Message Guidance |
+| Rule ID | AST / CSS / Template Check | Enforcement Purpose |
 | --- | --- | --- |
-| `tori/surface-tokens` | Flag class strings matching `/^(bg\|from\|to\|via\|border\|ring)-(white\|black)(\/\|$)/`, default Tailwind palette utilities (`-(slate\|gray\|zinc\|neutral\|blue\|red\|... )-\d{2,3}`), or arbitrary color literals (`-[#...]`, `-[rgb...]`). | Use the semantic surface ladder (`surface-shell`, `surface-card`, `surface-item`, `surface-row`, `surface-control`, `surface-dialog`, `surface-floating`) or a CSS token in `backbone.css`. |
-| `tori/no-raw-z-index` | Flag class strings matching `/^-?z-(?!0$\|10$)(\d+\|\[)/`. | Use a named `.layer-*` utility (`backbone.css`); only `z-0` and `z-10` are permitted for local stacking inside one component. |
-| `tori/focus-visible` | Flag any class context containing `outline-none` that lacks a `focus:`, `focus-visible:`, `focus-within:`, or `data-[highlighted]:` replacement. | `outline-none` removes keyboard focus visibility — pair it with a `focus-visible:` ring or `[data-focus-container]` in the same class list. |
-| `tori/no-dom-title` | Flag `title="..."` attributes on lowercase intrinsic HTML elements except `<iframe>`. | Use the accessible `<Tip>` primitive + `aria-label` instead of native browser `title` attributes. |
-| `tori/ui-vocabulary` | Scan user-facing JSX/template text, `label`, `placeholder`, `aria-label`, `description`, and `toast*()` arguments for banned internal schema words. | Speak the user's mental-model glossary (Law 7), never internal database/ORM nouns. |
+| `tori/surface-tokens` | Flag raw hexes (`#...`), non-neutral `rgb/hsl/oklch(...)` literals, `-(white\|black)(\/\|$)`, and default Tailwind palette classes (`-(slate\|zinc\|blue\|violet\|purple\|...)-\d{2,3}`) in components. | Enforce global CSS tokens and the semantic surface ladder across dark, daylight, and wallpaper modes. |
+| `tori/layers` | Flag `z-index` values outside `-1..10` unless referencing `var(--z-*)` / `.layer-*`. | Eliminate arbitrary `z-50` / `z-[9999]` stacking wars. |
+| `tori/focus-ring` | Flag `outline-none` / `outline: 0` unless paired with `:focus-visible` or `[data-focus-container]`, or centralize focus rings in global CSS. | Guarantee keyboard focus visibility on every interactive control. |
+| `tori/motion` | Flag `transition: all` / `transition-all`, entering `ease-in`, and animated components missing `@media (prefers-reduced-motion: reduce)` handling. | Keep transitions compositor-clean, snappy on frame 1, and accessible. |
+| `tori/fonts` | Flag component `font-family` declarations not referencing `var(--font-display)`, `var(--font-sans)`, `var(--font-mono)`, or `inherit`. | Enforce the two-voice typographic system. |
+| `tori/no-dom-title` | Flag `title="..."` on intrinsic HTML elements (except `<iframe>`) and button primitives. | Replace broken native tooltips with `aria-label` + `<Tip>`. |
+| `tori/icon-label` | Flag icon-only `<Button>` / `<button>` elements lacking `aria-label` or `aria-labelledby`. | Guarantee screen-reader names on compact icon controls. |
+| `tori/no-arbitrary-grid` | Flag ad-hoc bracket spacing/sizing utilities (`mt-[13px]`, `py-[11px]`, `w-[31px]`). | Enforce the `4px` spatial rhythm scale and shared primitive sizes. |
+| `tori/no-ui-emoji` | Flag pictographic emoji characters (`\p{Extended_Pictographic}`) inside navigation, button, badge, and heading templates. | Prevent vibecoded emoji chrome (`New ✨`, `🚀`) from entering production UI. |
+| `tori/ui-vocabulary` | Flag banned hype words (*supercharge, seamless, revolutionize, AI-powered*) and leaked backend schema nouns in user-facing strings. | Enforce calm domain copy and Law 7 mental-model vocabulary. |

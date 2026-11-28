@@ -6,6 +6,7 @@
     import { pct, ramp } from "../modules/sky.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { compass, lean, wmo } from "../modules/weather.ts";
+    import { settings } from "../settings.svelte.ts";
     import { now } from "../tick.svelte.ts";
     import { parts } from "../time.ts";
     import Anchor from "../ui/Anchor.svelte";
@@ -37,7 +38,7 @@
     const days = $derived(weather.week);
     const scale = $derived({ min: Math.min(...days.map((d) => d.low)), max: Math.max(...days.map((d) => d.high)) });
     const next = $derived(weather.next(clock));
-    const nextAt = $derived(next ? parts(new Date(next.time)) : null);
+    const nextAt = $derived(next ? parts(new Date(next.time), undefined, settings.clockFormat) : null);
 
     let pick = $state(0);
     let hovered = $state<number | null>(null);
@@ -178,6 +179,7 @@
                     sun={weather.sunEvents}
                     day={pick > 0 ? dayName(days[pick].date, "long") : undefined}
                     unit={weather.unit}
+                    clockFormat={settings.clockFormat}
                     {scale}
                     {mode}
                     onscrub={scrubbed}

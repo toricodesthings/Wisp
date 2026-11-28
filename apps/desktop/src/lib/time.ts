@@ -1,5 +1,27 @@
-export function parts(date: Date, locale?: string): { main: string; suffix: string; seconds: string } {
-    const formatted = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).formatToParts(date);
+export type HourFormat = "12h" | "24h";
+export type ClockFormat = "auto" | HourFormat;
+
+export function hourCycle(format?: ClockFormat): "h12" | "h23" | undefined {
+    if (format === "12h") return "h12";
+    if (format === "24h") return "h23";
+    return undefined;
+}
+
+export function resolveHourFormat(format: ClockFormat, locale?: string): HourFormat {
+    if (format === "12h" || format === "24h") return format;
+    return new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hour12 ? "12h" : "24h";
+}
+
+export function parts(
+    date: Date,
+    locale?: string,
+    format?: ClockFormat,
+): { main: string; suffix: string; seconds: string } {
+    const formatted = new Intl.DateTimeFormat(locale, {
+        hour: "numeric",
+        minute: "2-digit",
+        hourCycle: hourCycle(format),
+    }).formatToParts(date);
     let suffix = "";
     const mainParts: string[] = [];
     for (const p of formatted) {
@@ -18,6 +40,12 @@ export function dateLine(date: Date, locale?: string): string {
     const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
     const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(date);
     return `${weekday} · ${date.getDate()} ${month}`;
+}
+
+export function clockDate(date: Date, locale?: string): string {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
+    const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(date);
+    return `${weekday}, ${date.getDate()} ${month}`;
 }
 
 export function shortDate(date: Date, locale?: string): string {

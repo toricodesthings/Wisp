@@ -4,6 +4,7 @@ import {
     compass,
     describe,
     forecastUrl,
+    hourLabel,
     hours,
     isStale,
     lean,
@@ -74,6 +75,9 @@ test("describe splits condition from clears-by, rain-from and daily high, and wa
     );
     assert.equal(dry.detail, "High 15°");
     assert.ok(dry.warmth > clears.warmth);
+
+    assert.equal(hourLabel("2026-11-26T16:00:00", "en-US", "24h"), "16:00");
+    assert.equal(hourLabel("2026-11-26T16:00:00", "en-GB", "12h"), "4 pm");
 });
 
 test("isStale triggers at 90 minutes", () => {

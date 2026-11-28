@@ -15,6 +15,7 @@ export const ICONS = {
     moon: '<path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8z"/>',
     pin: '<path d="M12 20s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C17.5 14.8 12 20 12 20z"/><circle cx="12" cy="10.5" r="2"/>',
     chevron: '<path d="m10 7 5 5-5 5"/>',
+    arrowUpRight: '<path d="M8 16 16 8M10 8h6v6"/>',
     down: '<path d="m7 10 5 5 5-5"/>',
     check: '<path d="m6 12.5 4 4 8-9"/>',
     speaker: '<path d="M5 9.5h3l4-3.5v12l-4-3.5H5z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',

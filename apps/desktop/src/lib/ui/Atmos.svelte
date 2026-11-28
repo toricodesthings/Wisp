@@ -2,14 +2,20 @@
     import { planes } from "../modules/atmos.ts";
     import type { Sky } from "../modules/weather.ts";
 
-    type Props = { sky: NonNullable<Sky>; lean: number; still: boolean };
-    let { sky, lean, still }: Props = $props();
+    type Props = {
+        sky: NonNullable<Sky>;
+        lean: number;
+        still: boolean;
+        variant?: "shelf" | "alcove";
+        side?: "l" | "r";
+    };
+    let { sky, lean, still, variant = "shelf", side = "r" }: Props = $props();
 
     const layers = $derived(planes(sky.kind, sky.strength));
     const fog = $derived(sky.kind === "fog");
 </script>
 
-<div class={["atmos", sky.kind, still && "still"]} aria-hidden="true">
+<div class={["atmos", sky.kind, still && "still", variant === "alcove" && ["alcove", side]]} aria-hidden="true">
     <div class="tilt" style:rotate="{fog ? 0 : lean}deg">
         {#each layers as plane, i (i)}
             <i
@@ -32,6 +38,15 @@
         border-radius: inherit;
         pointer-events: none;
         mask-image: linear-gradient(to bottom, transparent 70px, black 190px);
+    }
+
+    .alcove {
+        z-index: 0;
+        mask-image: linear-gradient(to left, black 35%, transparent 98%);
+    }
+
+    .alcove.l {
+        mask-image: linear-gradient(to right, black 35%, transparent 98%);
     }
 
     .tilt {

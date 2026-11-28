@@ -1,6 +1,9 @@
 import { TINTS, type TintName } from "./mascot/rig.ts";
+import type { ClockFormat } from "./time.ts";
 
+export type { ClockFormat };
 export type Layout = "horizon" | "vertical";
+export type ClockFace = "digital" | "analog";
 export type Calm = "system" | "on" | "off";
 export type WeatherMode = "ask" | "on" | "off";
 export type TempUnitSetting = "auto" | "celsius" | "fahrenheit";
@@ -8,6 +11,8 @@ export type Place = { name: string; lat: number; lon: number };
 
 export type Settings = {
     layout: Layout;
+    clockFace: ClockFace;
+    clockFormat: ClockFormat;
     hideFullscreen: boolean;
     follow: boolean;
     expressions: boolean;
@@ -26,6 +31,8 @@ export const SETTINGS_KEY = "wisp.settings";
 
 export const DEFAULTS: Settings = {
     layout: "horizon",
+    clockFace: "digital",
+    clockFormat: "auto",
     hideFullscreen: true,
     follow: true,
     expressions: true,
@@ -61,6 +68,11 @@ export function parse(raw: string | null): Settings {
     const r = data as Record<string, unknown>;
     return {
         layout: r.layout === "horizon" || r.layout === "vertical" ? r.layout : DEFAULTS.layout,
+        clockFace: r.clockFace === "digital" || r.clockFace === "analog" ? r.clockFace : DEFAULTS.clockFace,
+        clockFormat:
+            r.clockFormat === "auto" || r.clockFormat === "12h" || r.clockFormat === "24h"
+                ? r.clockFormat
+                : DEFAULTS.clockFormat,
         hideFullscreen: typeof r.hideFullscreen === "boolean" ? r.hideFullscreen : DEFAULTS.hideFullscreen,
         follow: typeof r.follow === "boolean" ? r.follow : DEFAULTS.follow,
         expressions: typeof r.expressions === "boolean" ? r.expressions : DEFAULTS.expressions,

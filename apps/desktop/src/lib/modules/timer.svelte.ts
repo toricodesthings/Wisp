@@ -114,6 +114,9 @@ export const timer = {
         settings.timerPreset = minutes;
         commit(reduceTimer(state, { type: "preset", minutes, now: Date.now() }));
     },
+    setDuration(ms: number) {
+        commit(reduceTimer(state, { type: "setDuration", ms, now: Date.now() }));
+    },
 };
 
 export { UNDO_MS };

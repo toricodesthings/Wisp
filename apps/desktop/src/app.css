@@ -104,6 +104,7 @@
     --layer-menu: 20;
     --sky-warm: var(--accent);
     --sky-calm: #9fb4d8;
+    --lunar: #c8daf5;
     --wx-sun: #ffc98a;
     --wx-sun-top: #ffe5b4;
     --wx-sun-low: #f5a65b;
@@ -146,6 +147,7 @@
         --shadow: 0 28px 70px -26px rgb(94 72 41 / 0.45);
         --surface-menu: color-mix(in oklab, #f8f6f3 94%, transparent);
         --sky-calm: #4f6a94;
+        --lunar: #4e6d99;
         --wx-sun: #d98512;
         --wx-sun-top: #f0a124;
         --wx-sun-low: #c46d0e;

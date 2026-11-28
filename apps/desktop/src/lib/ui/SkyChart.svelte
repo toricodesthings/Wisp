@@ -11,6 +11,7 @@
         type SunEvent,
         type TempUnit,
     } from "../modules/weather.ts";
+    import type { ClockFormat } from "../time.ts";
     import WeatherGlyph from "./WeatherGlyph.svelte";
 
     type Props = {
@@ -18,18 +19,19 @@
         sun: SunEvent[];
         day?: string;
         unit: TempUnit;
+        clockFormat?: ClockFormat;
         scale: { min: number; max: number };
         mode: Mode;
         onscrub?: (i: number | null, dot?: { x: number; y: number }) => void;
     };
-    let { hours, sun, day, unit, scale, mode, onscrub }: Props = $props();
+    let { hours, sun, day, unit, clockFormat, scale, mode, onscrub }: Props = $props();
 
     const uid = $props.id();
     const g = $derived(chartGeometry(hours, sun));
     let scrub = $state<number | null>(null);
 
     const deg = (c: number) => `${Math.round(toUnit(c, unit))}°`;
-    const hourText = (i: number) => (i === 0 && !day ? "Now" : hourLabel(hours[i].time));
+    const hourText = (i: number) => (i === 0 && !day ? "Now" : hourLabel(hours[i].time, undefined, clockFormat));
     const say = (i: number) => {
         const h = hours[i];
         return wmo(h.code).label + (h.precip >= 30 ? ` · ${h.precip}% ${precipWord(h.code)}` : "");
@@ -39,7 +41,7 @@
         ...(day ? [] : [{ x: g.x(0), y: g.y(hours[0].temp), r: 8 }]),
         ...(scrub === null ? [] : [{ x: g.x(scrub), y: g.y(hours[scrub].temp), r: 7.5 }]),
     ]);
-    const label = $derived(summary(hours, (c) => Math.round(toUnit(c, unit))));
+    const label = $derived(summary(hours, (c) => Math.round(toUnit(c, unit)), undefined, clockFormat));
     const spoken = $derived(scrub === null ? "" : `${hourText(scrub)}, ${deg(hours[scrub].temp)}, ${say(scrub)}`);
     const wet = $derived(g.peak?.phase === "snow" ? "--wx-snow" : "--wx-rain");
 

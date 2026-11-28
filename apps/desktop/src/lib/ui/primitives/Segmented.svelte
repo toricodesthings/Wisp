@@ -9,7 +9,7 @@
         items: readonly { id: T; label: string; icon?: IconName; running?: boolean }[];
         value: T;
         label: string;
-        size?: "sm" | "md";
+        size?: "xs" | "sm" | "md";
         onchange: (id: T) => void;
     };
     let { items, value, label, size = "sm", onchange }: Props = $props();
@@ -79,6 +79,11 @@
         transition:
             color 140ms ease,
             background-color 140ms ease;
+    }
+
+    .xs .item {
+        padding: 5px 8px;
+        font-size: 12px;
     }
 
     .md .item {

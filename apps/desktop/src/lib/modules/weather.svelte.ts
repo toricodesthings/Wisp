@@ -135,11 +135,18 @@ export const weather = {
     describe(now: Date) {
         if (!data) return null;
         const max = data.daily?.temperature_2m_max?.[0];
-        return describe(data.current, data.hourly, max === undefined ? max : toUnit(max, this.unit), now);
+        return describe(
+            data.current,
+            data.hourly,
+            max === undefined ? max : toUnit(max, this.unit),
+            now,
+            undefined,
+            settings.clockFormat,
+        );
     },
     sun(now: Date) {
         if (!data?.daily) return null;
-        return sun(data.daily, now);
+        return sun(data.daily, now, undefined, settings.clockFormat);
     },
     get wind() {
         return data ? { kmh: data.current.wind_speed_10m, from: data.current.wind_direction_10m } : null;
@@ -151,7 +158,7 @@ export const weather = {
         return data ? week(data) : [];
     },
     get sunEvents() {
-        return data ? sunEvents(data.daily) : [];
+        return data ? sunEvents(data.daily, undefined, settings.clockFormat) : [];
     },
     hours(now: Date, offset = 0) {
         return data ? hours(data, now, offset) : [];

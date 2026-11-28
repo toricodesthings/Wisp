@@ -68,8 +68,18 @@
     }
 
     .btn:disabled {
-        opacity: 0.4;
         cursor: default;
+    }
+
+    .lit:disabled {
+        opacity: 0.4;
+    }
+
+    .control:disabled {
+        background-color: var(--track);
+        box-shadow: none;
+        color: color-mix(in oklab, var(--ink-muted) 62%, transparent);
+        opacity: 1;
     }
 
     .chip {

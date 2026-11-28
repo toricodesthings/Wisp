@@ -19,6 +19,7 @@ const TOKENS = [
     "--row-hover",
     "--track",
     "--shadow",
+    "--lunar",
     "--wx-sun",
     "--wx-sun-top",
     "--wx-sun-low",

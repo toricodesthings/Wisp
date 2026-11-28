@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { settings } from "../settings.svelte.ts";
     import { parts } from "../time.ts";
     import type { PeekRight } from "./peek.ts";
 
@@ -7,7 +8,7 @@
         right: PeekRight;
     };
     let { now, right }: Props = $props();
-    const t = $derived(parts(now));
+    const t = $derived(parts(now, undefined, settings.clockFormat));
 </script>
 
 <div class="peek">

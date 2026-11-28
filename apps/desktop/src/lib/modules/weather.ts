@@ -1,4 +1,4 @@
-import { duration, parts } from "../time.ts";
+import { duration, hourCycle, parts, type ClockFormat } from "../time.ts";
 import type { IconName } from "../ui/icons.ts";
 
 export type TempUnit = "celsius" | "fahrenheit";
@@ -122,9 +122,9 @@ export function lean(kmh: number, deg: number): number {
     return Math.min(16, 0.6 * kmh) * Math.sin((deg * Math.PI) / 180);
 }
 
-export function hourLabel(iso: string, locale?: string): string {
+export function hourLabel(iso: string, locale?: string, format?: ClockFormat): string {
     const d = new Date(iso);
-    const f = new Intl.DateTimeFormat(locale, { hour: "numeric" }).formatToParts(d);
+    const f = new Intl.DateTimeFormat(locale, { hour: "numeric", hourCycle: hourCycle(format) }).formatToParts(d);
     const h = f.find((p) => p.type === "hour")?.value ?? "";
     const dp =
         f
@@ -175,13 +175,15 @@ export function describe(
     dailyMax: number | undefined,
     now: Date,
     locale?: string,
+    format?: ClockFormat,
 ): WeatherSummary {
     const w = wmo(current.weather_code);
     const base = { icon: w.glyph, label: w.label, warmth: w.warmth };
     const c = change(current.weather_code, hourly, now.getTime());
 
-    if (c?.kind === "clears") return { ...base, detail: `Clears by ${hourLabel(c.time, locale)}` };
-    if (c) return { ...base, detail: `${c.phase === "snow" ? "Snow" : "Rain"} from ${hourLabel(c.time, locale)}` };
+    if (c?.kind === "clears") return { ...base, detail: `Clears by ${hourLabel(c.time, locale, format)}` };
+    if (c)
+        return { ...base, detail: `${c.phase === "snow" ? "Snow" : "Rain"} from ${hourLabel(c.time, locale, format)}` };
 
     if (dailyMax !== undefined && Number.isFinite(dailyMax)) {
         return { ...base, detail: `High ${Math.round(dailyMax)}°` };
@@ -246,9 +248,13 @@ export function week(data: WeatherData): Day[] {
 
 export type SunEvent = { kind: "sunrise" | "sunset"; at: number; label: string };
 
-export function sunEvents(daily: Pick<WeatherDaily, "sunrise" | "sunset">, locale?: string): SunEvent[] {
+export function sunEvents(
+    daily: Pick<WeatherDaily, "sunrise" | "sunset">,
+    locale?: string,
+    format?: ClockFormat,
+): SunEvent[] {
     const at = (kind: SunEvent["kind"], iso: string): SunEvent => {
-        const p = parts(new Date(iso), locale);
+        const p = parts(new Date(iso), locale, format);
         return { kind, at: new Date(iso).getTime(), label: `${p.main} ${p.suffix}`.trim() };
     };
     return [...daily.sunrise.map((t) => at("sunrise", t)), ...daily.sunset.map((t) => at("sunset", t))].sort(
@@ -266,19 +272,24 @@ export function nextChange(data: WeatherData, now: Date): NextChange {
     return { kind: "sunset", phase: null, time: iso.toISOString(), rising: sun?.kind === "sunrise" };
 }
 
-export function summary(list: Hour[], fmt: (celsius: number) => number = Math.round, locale?: string): string {
+export function summary(
+    list: Hour[],
+    fmt: (celsius: number) => number = Math.round,
+    locale?: string,
+    format?: ClockFormat,
+): string {
     if (list.length === 0) return "";
     const bits: string[] = [`${fmt(list[0].temp)}° now`];
     const low = list.reduce((a, h) => (h.temp < a.temp ? h : a));
-    bits.push(`low ${fmt(low.temp)}° at ${hourLabel(low.time, locale)}`);
+    bits.push(`low ${fmt(low.temp)}° at ${hourLabel(low.time, locale, format)}`);
     const first = list.findIndex((h) => h.precip >= 30);
     if (first >= 0) {
         const peak = list.reduce((a, h) => (h.precip > a.precip ? h : a));
         bits.push(
-            `${precipWord(peak.code)} ${peak.precip}% ${first === 0 ? "now" : `from ${hourLabel(list[first].time, locale)}`}`,
+            `${precipWord(peak.code)} ${peak.precip}% ${first === 0 ? "now" : `from ${hourLabel(list[first].time, locale, format)}`}`,
         );
         const end = list.findIndex((h, i) => i > first && h.precip < 30);
-        if (end >= 0) bits.push(`clearing by ${hourLabel(list[end].time, locale)}`);
+        if (end >= 0) bits.push(`clearing by ${hourLabel(list[end].time, locale, format)}`);
     }
     return `Next 24 hours: ${bits.join(", ")}`;
 }
@@ -287,6 +298,7 @@ export function sun(
     daily: Pick<WeatherDaily, "sunrise" | "sunset" | "daylight_duration">,
     now: Date,
     locale?: string,
+    format?: ClockFormat,
 ): {
     sunrise: { main: string; suffix: string; line: string };
     sunset: { main: string; suffix: string; line: string };
@@ -298,8 +310,8 @@ export function sun(
 
     const riseDate = new Date(riseIso);
     const setDate = new Date(setIso);
-    const riseParts = parts(riseDate, locale);
-    const setParts = parts(setDate, locale);
+    const riseParts = parts(riseDate, locale, format);
+    const setParts = parts(setDate, locale, format);
     const diff = setDate.getTime() - now.getTime();
     const sunsetLine = diff >= 0 ? `Sunset · in ${duration(diff)}` : `Sunset · ${duration(-diff)} ago`;
 

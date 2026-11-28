@@ -15,6 +15,7 @@
         onnavigate: (page: Page) => void;
         onlook?: (x: number | null, y?: number) => void;
         wide?: boolean;
+        compactBottom?: boolean;
         stale?: boolean;
         backdrop?: Snippet;
         headerLeft?: Snippet;
@@ -32,6 +33,7 @@
         onnavigate,
         onlook,
         wide,
+        compactBottom,
         stale,
         backdrop,
         headerLeft,
@@ -105,7 +107,7 @@
     {/if}
 
     {#if bottom}
-        <div class="bottom-wrap">
+        <div class={["bottom-wrap", compactBottom && "compact"]}>
             {@render bottom()}
         </div>
     {/if}
@@ -211,5 +213,9 @@
     .bottom-wrap {
         width: 100%;
         margin-top: 22px;
+    }
+
+    .bottom-wrap.compact {
+        margin-top: 12px;
     }
 </style>

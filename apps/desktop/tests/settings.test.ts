@@ -46,3 +46,16 @@ test("an old Sleep at night choice carries over to Sleep when idle", () => {
     assert.equal(parse(JSON.stringify({ sleepAtNight: false })).sleepWhenIdle, false);
     assert.equal(parse(JSON.stringify({ sleepAtNight: false, sleepWhenIdle: true })).sleepWhenIdle, true);
 });
+
+test("clockFace defaults to digital, parses analog, and falls back on invalid values", () => {
+    assert.equal(DEFAULTS.clockFace, "digital");
+    assert.equal(parse(JSON.stringify({ clockFace: "analog" })).clockFace, "analog");
+    assert.equal(parse(JSON.stringify({ clockFace: "sundial" })).clockFace, "digital");
+});
+
+test("clockFormat defaults to auto, parses 12h and 24h, and falls back on invalid values", () => {
+    assert.equal(DEFAULTS.clockFormat, "auto");
+    assert.equal(parse(JSON.stringify({ clockFormat: "12h" })).clockFormat, "12h");
+    assert.equal(parse(JSON.stringify({ clockFormat: "24h" })).clockFormat, "24h");
+    assert.equal(parse(JSON.stringify({ clockFormat: "military" })).clockFormat, "auto");
+});

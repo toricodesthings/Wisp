@@ -403,9 +403,14 @@
         page = nextPage;
     }
 
+    function openClock(tool: ClockTool) {
+        clockTool = tool;
+        navigate("clock");
+    }
+
     function openLocationInSettings() {
         if (page !== "settings") returnPage = page;
-        settingsSection = "general";
+        settingsSection = "privacy";
         openLocationSearch = true;
         page = "settings";
     }
@@ -517,6 +522,7 @@
                 {#if page === "home"}
                     <Home
                         onnavigate={navigate}
+                        onopenclock={openClock}
                         onopenlocation={openLocationInSettings}
                         onlook={(x, y) => wispRef?.look(x, y)}
                     />
@@ -525,6 +531,7 @@
                         tool={clockTool}
                         ontool={(t) => (clockTool = t)}
                         onnavigate={navigate}
+                        onopenlocation={openLocationInSettings}
                         onlook={(x, y) => wispRef?.look(x, y)}
                         onblink={() => wispRef?.blink()}
                     />

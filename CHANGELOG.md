@@ -6,6 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+
+- New 12-hour / 24-hour time format setting under Settings › Appearance.
+- New Privacy tab in Settings for managing weather location.
+
+### Changed
+
+- Reorganised Settings into grouped sections, moving Clock face and Temperature into Appearance.
+- Redesigned Home widgets with backlit radial timer and weather alcoves flanking an open celestial clock.
+- Redesigned Clock page with a 24-hour sky horizon, cool night arc, and a frameless analog face.
+- Timer now has a draggable ember fuse, adaptive time ticks, and direct custom duration entry.
+- Stopwatch now shows laps as a clean horizontal split ribbon with hover inspection and Undo-backed reset.
+
 ## [0.4.0] - 2026-11-27
 
 ### Added

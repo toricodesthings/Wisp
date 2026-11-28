@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { UNDO_MS, initialTimer, left, reduceTimer, status } from "../src/lib/modules/timer.ts";
+import {
+    MAX_DURATION_MS,
+    MIN_DURATION_MS,
+    UNDO_MS,
+    initialTimer,
+    isPreset,
+    left,
+    reduceTimer,
+    status,
+} from "../src/lib/modules/timer.ts";
 
 test("start, pause and resume keep the remaining time exact", () => {
     let s = initialTimer(25);
@@ -48,4 +57,29 @@ test("done at endsAt and preset restarts a running timer", () => {
     s = reduceTimer(s, { type: "preset", minutes: 15, now: 10_000 });
     assert.equal(status(s, 10_000), "running");
     assert.equal(left(s, 10_000), 15 * 60_000);
+});
+
+test("setDuration clamps to 1 s .. 3 h and start/reset preserve custom duration", () => {
+    let s = reduceTimer(initialTimer(25), { type: "setDuration", ms: 200, now: 0 });
+    assert.equal(s.durationMs, MIN_DURATION_MS);
+
+    s = reduceTimer(s, { type: "setDuration", ms: 99_000_000, now: 0 });
+    assert.equal(s.durationMs, MAX_DURATION_MS);
+
+    s = reduceTimer(s, { type: "setDuration", ms: 750_000, now: 0 });
+    assert.equal(s.durationMs, 750_000);
+    assert.equal(isPreset(25 * 60_000), 25);
+    assert.equal(isPreset(750_000), null);
+
+    s = reduceTimer(s, { type: "start", now: 1_000 });
+    assert.equal(status(s, 1_000), "running");
+    assert.equal(left(s, 1_000), 750_000);
+
+    s = reduceTimer(s, { type: "reset", now: 11_000 });
+    assert.equal(status(s, 11_000), "ready");
+    assert.equal(left(s, 11_000), 750_000);
+
+    const undone = reduceTimer(s, { type: "undo", now: 12_000 });
+    assert.equal(status(undone, 12_000), "running");
+    assert.equal(left(undone, 12_000), 739_000);
 });

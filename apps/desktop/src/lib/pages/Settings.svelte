@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { untrack } from "svelte";
+    import { untrack, type Snippet } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
     import Shelf from "../island/Shelf.svelte";
     import { TINTS } from "../mascot/rig.ts";
@@ -7,14 +7,15 @@
     import type { TempUnit } from "../modules/weather.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { autostart, holdFocus, quitApp } from "../platform/window.ts";
-    import type { Calm, Layout, Place } from "../settings.ts";
+    import type { Calm, ClockFace, Layout, Place } from "../settings.ts";
     import { reset as resetSettings, settings } from "../settings.svelte.ts";
+    import { resolveHourFormat, type HourFormat } from "../time.ts";
     import Icon from "../ui/Icon.svelte";
     import Menu from "../ui/Menu.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
 
-    export type SettingsSection = "general" | "wisp" | "appearance" | "about";
+    export type SettingsSection = "general" | "wisp" | "appearance" | "privacy" | "about";
     export type PreviewKind = "follow" | "expressions" | "sleep" | "calm" | "tint";
 
     type Props = {
@@ -32,6 +33,7 @@
         { id: "general", label: "General" },
         { id: "wisp", label: "Wisp" },
         { id: "appearance", label: "Appearance" },
+        { id: "privacy", label: "Privacy" },
         { id: "about", label: "About" },
     ];
 
@@ -43,6 +45,16 @@
         { id: "horizon", label: "Horizon" },
         { id: "vertical", label: "Vertical" },
     ];
+    const CLOCK_FACES: { id: ClockFace; label: string }[] = [
+        { id: "digital", label: "Digital" },
+        { id: "analog", label: "Analog" },
+    ];
+    const CLOCK_FORMATS: { id: HourFormat; label: string }[] = [
+        { id: "12h", label: "12-hour" },
+        { id: "24h", label: "24-hour" },
+    ];
+
+    const activeHourFormat = $derived(resolveHourFormat(settings.clockFormat));
 
     let startWithWindows = $state(false);
     let undoReset = $state<(() => void) | null>(null);
@@ -134,6 +146,20 @@
     };
 </script>
 
+{#snippet group(label: string, content: Snippet, note?: string)}
+    <section class="group">
+        {#if label}
+            <h3 class="micro group-label">{label}</h3>
+        {/if}
+        <div class="group-card">
+            {@render content()}
+        </div>
+        {#if note}
+            <p class="group-note">{note}</p>
+        {/if}
+    </section>
+{/snippet}
+
 {#snippet toggleRow(title: string, subtitle: string, checked: boolean, onclick: () => void)}
     <div class="row pref-row">
         <div class="min-w-0">
@@ -168,6 +194,7 @@
                 items={SECTIONS}
                 value={section}
                 label="Settings sections"
+                size={layout === "vertical" ? "xs" : "sm"}
                 onchange={(id) => {
                     searchingPlace = false;
                     onsection(id);
@@ -177,39 +204,7 @@
 
         <div class={["prefs", layout]}>
             {#if section === "general"}
-                {#if searchingPlace}
-                    <div class="row search-row">
-                        <input
-                            type="text"
-                            bind:value={query}
-                            placeholder="Search city or region"
-                            class="search-input"
-                            onpointerdown={() => holdFocus(true)}
-                            onkeydown={(e) => {
-                                if (e.key === "Escape") {
-                                    e.stopPropagation();
-                                    searchingPlace = false;
-                                }
-                            }}
-                            {@attach focusOnMount}
-                            {@attach searchPlaces}
-                        />
-                        <Button size="chip" onclick={() => (searchingPlace = false)}>Back</Button>
-                    </div>
-                    <button type="button" class="row pref-row clickable" onclick={() => pickPlace(null)}>
-                        <div><div class="t">Use Windows location</div></div>
-                    </button>
-                    {#each results as place (place.name + place.lat)}
-                        <button type="button" class="row pref-row clickable" onclick={() => pickPlace(place)}>
-                            <div class="min-w-0"><div class="t truncate">{place.name}</div></div>
-                        </button>
-                    {/each}
-                    <button type="button" class="row pref-row clickable" onclick={toggleWeatherOnOff}>
-                        <div>
-                            <div class="t">{settings.weather === "off" ? "Turn weather on" : "Turn weather off"}</div>
-                        </div>
-                    </button>
-                {:else}
+                {#snippet systemGroup()}
                     {@render toggleRow("Start with Windows", "", startWithWindows, () => void toggleAutostart())}
 
                     <div class="row pref-row">
@@ -223,7 +218,10 @@
                         </div>
                         <span class="keys"><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd></span>
                     </div>
+                {/snippet}
+                {@render group("System", systemGroup)}
 
+                {#snippet islandGroup()}
                     {@render toggleRow(
                         "Hide during fullscreen",
                         layout === "horizon"
@@ -239,29 +237,10 @@
                         settings.live,
                         () => (settings.live = !settings.live),
                     )}
+                {/snippet}
+                {@render group("Island", islandGroup)}
 
-                    {#if settings.weather !== "off"}
-                        <div class="row pref-row">
-                            <div class="min-w-0"><div class="t">Temperature</div></div>
-                            <Segmented
-                                items={UNITS}
-                                value={weather.unit}
-                                label="Temperature unit"
-                                onchange={(unit) => (settings.tempUnit = unit)}
-                            />
-                        </div>
-                    {/if}
-
-                    <button type="button" class="row pref-row clickable" onclick={() => (searchingPlace = true)}>
-                        <div class="min-w-0">
-                            <div class="t">Weather location</div>
-                            <div class="s truncate">
-                                {settings.weather === "off" ? "Off" : (settings.place?.name ?? "Windows location")}
-                            </div>
-                        </div>
-                        <Icon name="chevron" size={16} />
-                    </button>
-
+                {#snippet resetGroup()}
                     {#if undoReset}
                         <div class="row pref-row">
                             <div class="t">Settings reset</div>
@@ -273,121 +252,230 @@
                             <Icon name="chevron" size={16} />
                         </button>
                     {/if}
-                {/if}
+                {/snippet}
+                {@render group("", resetGroup)}
             {:else if section === "wisp"}
-                <div class="row pref-row">
-                    <div class="min-w-0">
-                        <div class="t">Eye colour</div>
-                        <div class="s">
-                            {TINTS[settings.tint].label}{settings.matchAccent ? " · accent matches" : ""}
+                {#snippet eyesGroup()}
+                    <div class="row pref-row">
+                        <div class="min-w-0">
+                            <div class="t">Eye colour</div>
+                            <div class="s">
+                                {TINTS[settings.tint].label}{settings.matchAccent ? " · accent matches" : ""}
+                            </div>
                         </div>
-                    </div>
-                    <button
-                        type="button"
-                        class="toggle cursor-pointer"
-                        role="switch"
-                        aria-label="Match the accent colour to the eyes"
-                        aria-checked={settings.matchAccent}
-                        onclick={() => (settings.matchAccent = !settings.matchAccent)}
-                    ></button>
-                </div>
-                <TintPicker
-                    value={settings.tint}
-                    mode={light.current ? "day" : "dark"}
-                    onpick={(tint) => {
-                        settings.tint = tint;
-                        onpreview("tint");
-                    }}
-                />
-
-                {@render toggleRow(
-                    "Follow your pointer",
-                    layout === "horizon"
-                        ? "The eyes watch your pointer across the screen"
-                        : "Eyes look where you point",
-                    settings.follow,
-                    () => {
-                        settings.follow = !settings.follow;
-                        onpreview("follow");
-                    },
-                )}
-
-                {@render toggleRow(
-                    "Expressions",
-                    layout === "horizon" ? "Reacts to you, music, timers and loading" : "You, music, timers",
-                    settings.expressions,
-                    () => {
-                        settings.expressions = !settings.expressions;
-                        onpreview("expressions");
-                    },
-                )}
-
-                {@render toggleRow(
-                    "Sleep when idle",
-                    layout === "horizon" ? "Dozes when you step away, sooner at night" : "Dozes when you're away",
-                    settings.sleepWhenIdle,
-                    () => {
-                        settings.sleepWhenIdle = !settings.sleepWhenIdle;
-                        onpreview("sleep");
-                    },
-                )}
-
-                <div class="row pref-row relative">
-                    <div class="min-w-0">
-                        <div class="t">Calm motion</div>
-                        <div class="s">Fewer blinks, no tracking</div>
-                    </div>
-                    <div class="relative">
                         <button
                             type="button"
-                            class="calm-btn"
-                            aria-haspopup="menu"
-                            aria-expanded={calmMenuOpen}
-                            onclick={() => (calmMenuOpen = !calmMenuOpen)}
-                        >
-                            <span>{CALM_LABELS[settings.calm]}</span>
-                            <Icon name="down" size={14} />
-                        </button>
-                        {#if calmMenuOpen}
-                            <Menu
-                                items={[
-                                    { id: "system", label: "Match Windows" },
-                                    { id: "on", label: "On" },
-                                    { id: "off", label: "Off" },
-                                ]}
-                                current={settings.calm}
-                                align="end"
-                                onpick={(id) => {
-                                    settings.calm = id as Calm;
-                                    onpreview("calm");
-                                }}
-                                onclose={() => (calmMenuOpen = false)}
-                            />
-                        {/if}
+                            class="toggle cursor-pointer"
+                            role="switch"
+                            aria-label="Match the accent colour to the eyes"
+                            aria-checked={settings.matchAccent}
+                            onclick={() => (settings.matchAccent = !settings.matchAccent)}
+                        ></button>
                     </div>
-                </div>
-            {:else if section === "appearance"}
-                <div class="row pref-row">
-                    <div class="min-w-0">
-                        <div class="t">Layout</div>
-                        <div class="s">Wide bar or compact column</div>
-                    </div>
-                    <Segmented
-                        items={LAYOUTS}
-                        value={settings.layout}
-                        label="Layout"
-                        onchange={(next) => (settings.layout = next)}
+                    <TintPicker
+                        value={settings.tint}
+                        mode={light.current ? "day" : "dark"}
+                        onpick={(tint) => {
+                            settings.tint = tint;
+                            onpreview("tint");
+                        }}
                     />
-                </div>
+                {/snippet}
+                {@render group("Eyes", eyesGroup)}
+
+                {#snippet behaviourGroup()}
+                    {@render toggleRow(
+                        "Follow your pointer",
+                        layout === "horizon"
+                            ? "The eyes watch your pointer across the screen"
+                            : "Eyes look where you point",
+                        settings.follow,
+                        () => {
+                            settings.follow = !settings.follow;
+                            onpreview("follow");
+                        },
+                    )}
+
+                    {@render toggleRow(
+                        "Expressions",
+                        layout === "horizon" ? "Reacts to you, music, timers and loading" : "You, music, timers",
+                        settings.expressions,
+                        () => {
+                            settings.expressions = !settings.expressions;
+                            onpreview("expressions");
+                        },
+                    )}
+
+                    {@render toggleRow(
+                        "Sleep when idle",
+                        layout === "horizon" ? "Dozes when you step away, sooner at night" : "Dozes when you're away",
+                        settings.sleepWhenIdle,
+                        () => {
+                            settings.sleepWhenIdle = !settings.sleepWhenIdle;
+                            onpreview("sleep");
+                        },
+                    )}
+                {/snippet}
+                {@render group("Behaviour", behaviourGroup)}
+
+                {#snippet motionGroup()}
+                    <div class="row pref-row relative">
+                        <div class="min-w-0">
+                            <div class="t">Calm motion</div>
+                            <div class="s">Fewer blinks, no tracking</div>
+                        </div>
+                        <div class="relative">
+                            <button
+                                type="button"
+                                class="calm-btn"
+                                aria-haspopup="menu"
+                                aria-expanded={calmMenuOpen}
+                                onclick={() => (calmMenuOpen = !calmMenuOpen)}
+                            >
+                                <span>{CALM_LABELS[settings.calm]}</span>
+                                <Icon name="down" size={14} />
+                            </button>
+                            {#if calmMenuOpen}
+                                <Menu
+                                    items={[
+                                        { id: "system", label: "Match Windows" },
+                                        { id: "on", label: "On" },
+                                        { id: "off", label: "Off" },
+                                    ]}
+                                    current={settings.calm}
+                                    align="end"
+                                    onpick={(id) => {
+                                        settings.calm = id as Calm;
+                                        onpreview("calm");
+                                    }}
+                                    onclose={() => (calmMenuOpen = false)}
+                                />
+                            {/if}
+                        </div>
+                    </div>
+                {/snippet}
+                {@render group("Motion", motionGroup)}
+            {:else if section === "appearance"}
+                {#snippet layoutGroup()}
+                    <div class="row pref-row">
+                        <div class="min-w-0">
+                            <div class="t">Layout</div>
+                            <div class="s">Wide bar or compact column</div>
+                        </div>
+                        <Segmented
+                            items={LAYOUTS}
+                            value={settings.layout}
+                            label="Layout"
+                            onchange={(next) => (settings.layout = next)}
+                        />
+                    </div>
+                {/snippet}
+                {@render group("Layout", layoutGroup)}
+
+                {#snippet clockGroup()}
+                    <div class="row pref-row">
+                        <div class="min-w-0"><div class="t">Clock face</div></div>
+                        <Segmented
+                            items={CLOCK_FACES}
+                            value={settings.clockFace}
+                            label="Clock face"
+                            onchange={(face) => (settings.clockFace = face)}
+                        />
+                    </div>
+
+                    <div class="row pref-row">
+                        <div class="min-w-0"><div class="t">Time format</div></div>
+                        <Segmented
+                            items={CLOCK_FORMATS}
+                            value={activeHourFormat}
+                            label="Time format"
+                            onchange={(fmt) => (settings.clockFormat = fmt)}
+                        />
+                    </div>
+                {/snippet}
+                {@render group("Clock", clockGroup)}
+
+                {#if settings.weather !== "off"}
+                    {#snippet unitsGroup()}
+                        <div class="row pref-row">
+                            <div class="min-w-0"><div class="t">Temperature</div></div>
+                            <Segmented
+                                items={UNITS}
+                                value={weather.unit}
+                                label="Temperature unit"
+                                onchange={(unit) => (settings.tempUnit = unit)}
+                            />
+                        </div>
+                    {/snippet}
+                    {@render group("Units", unitsGroup)}
+                {/if}
+            {:else if section === "privacy"}
+                {#snippet locationGroup()}
+                    {#if searchingPlace}
+                        <div class="row search-row">
+                            <input
+                                type="text"
+                                bind:value={query}
+                                placeholder="Search city or region"
+                                class="search-input"
+                                onpointerdown={() => holdFocus(true)}
+                                onkeydown={(e) => {
+                                    if (e.key === "Escape") {
+                                        e.stopPropagation();
+                                        searchingPlace = false;
+                                    }
+                                }}
+                                {@attach focusOnMount}
+                                {@attach searchPlaces}
+                            />
+                            <Button size="chip" onclick={() => (searchingPlace = false)}>Back</Button>
+                        </div>
+                        <button type="button" class="row pref-row clickable" onclick={() => pickPlace(null)}>
+                            <div><div class="t">Use Windows location</div></div>
+                        </button>
+                        {#each results as place (place.name + place.lat)}
+                            <button type="button" class="row pref-row clickable" onclick={() => pickPlace(place)}>
+                                <div class="min-w-0"><div class="t truncate">{place.name}</div></div>
+                            </button>
+                        {/each}
+                        <button type="button" class="row pref-row clickable" onclick={toggleWeatherOnOff}>
+                            <div>
+                                <div class="t">
+                                    {settings.weather === "off" ? "Turn weather on" : "Turn weather off"}
+                                </div>
+                            </div>
+                        </button>
+                    {:else}
+                        <button type="button" class="row pref-row clickable" onclick={() => (searchingPlace = true)}>
+                            <div class="min-w-0">
+                                <div class="t">Weather location</div>
+                                <div class="s truncate">
+                                    {settings.weather === "off" ? "Off" : (settings.place?.name ?? "Windows location")}
+                                </div>
+                            </div>
+                            <Icon name="chevron" size={16} />
+                        </button>
+                    {/if}
+                {/snippet}
+                {@render group(
+                    "Location",
+                    locationGroup,
+                    searchingPlace
+                        ? undefined
+                        : "Used only for local weather and sunrise times. Nothing is shared or tracked.",
+                )}
             {:else}
-                <div class="row pref-row">
-                    <div><div class="t">Version</div></div>
-                    <span class="version">{__WISP_VERSION__}</span>
-                </div>
-                <button type="button" class="row pref-row clickable" onclick={() => void quitApp()}>
-                    <div><div class="t">Quit Wisp</div></div>
-                    <Icon name="chevron" size={16} />
-                </button>
+                {#snippet aboutGroup()}
+                    <div class="row pref-row">
+                        <div><div class="t">Version</div></div>
+                        <span class="version">{__WISP_VERSION__}</span>
+                    </div>
+                    <button type="button" class="row pref-row clickable" onclick={() => void quitApp()}>
+                        <div><div class="t">Quit Wisp</div></div>
+                        <Icon name="chevron" size={16} />
+                    </button>
+                {/snippet}
+                {@render group("Wisp", aboutGroup)}
             {/if}
         </div>
     {/snippet}
@@ -407,20 +495,66 @@
         width: 560px;
     }
 
+    .group + .group {
+        margin-top: 14px;
+    }
+
+    .group-label {
+        margin: 0 0 6px;
+        padding: 0 14px;
+        font-weight: 500;
+    }
+
+    .group-card {
+        display: flex;
+        flex-direction: column;
+        padding: 4px;
+        border-radius: 16px;
+        corner-shape: superellipse(1.3);
+        background: var(--item);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+    }
+
+    .group-note {
+        margin: 7px 0 0;
+        padding: 0 14px;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--ink-muted);
+    }
+
     .pref-row {
+        position: relative;
         width: 100%;
-        padding: 10px 14px;
+        padding: 9px 12px;
+        border-radius: 12px;
         justify-content: space-between;
         text-align: left;
     }
 
     .prefs.vertical .pref-row {
-        padding: 10px 12px;
-        gap: 16px;
+        padding: 9px 10px;
+        gap: 12px;
     }
 
-    .pref-row + .pref-row {
-        margin-top: 2px;
+    .group-card > .pref-row + .pref-row {
+        margin-top: 1px;
+    }
+
+    .group-card > .pref-row + .pref-row::before {
+        content: "";
+        position: absolute;
+        top: -1px;
+        left: 12px;
+        right: 12px;
+        height: 1px;
+        background: var(--glass-edge);
+        pointer-events: none;
+    }
+
+    .group-card > .clickable:hover::before,
+    .group-card > .clickable:hover + .pref-row::before {
+        opacity: 0;
     }
 
     .clickable {
@@ -479,8 +613,9 @@
 
     .search-row {
         padding: 6px 10px;
-        background: var(--item);
-        margin-bottom: 6px;
+        border-radius: 12px;
+        background: var(--row-hover);
+        margin-bottom: 4px;
     }
 
     .search-input {

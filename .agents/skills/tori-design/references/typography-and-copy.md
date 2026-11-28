@@ -1,6 +1,9 @@
-# Typography, Font Pairing & Microcopy Discipline
+# Typography, Iconography & Microcopy Discipline
 
-Tori Design achieves warmth and razor-sharp UI legibility simultaneously by pairing **two variable geometric-humanist typefaces** with strict optical sizing, inverse tracking/leading curves, and ruthless copy economy.
+Tori Design achieves warmth, poise, and razor-sharp UI legibility by pairing **two variable geometric-humanist typefaces** with strict optical sizing, restrained font weights, disciplined iconography, and ruthless copy economy.
+
+> **Order of Operations:** Always edit **Copy before Typography and Layout**. The real length of a headline, label, or metric determines its optical scale and how the layout balances around it.
+> *(For Arabic, Persian, Urdu, or Hebrew interfaces, apply the script overrides in [`./rtl-and-bidi.md`](./rtl-and-bidi.md) — they win wherever they differ from Latin rules below.)*
 
 ---
 
@@ -12,74 +15,72 @@ Tori Design achieves warmth and razor-sharp UI legibility simultaneously by pair
 --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 ```
 
-### When to Use Each Face
-- **`Outfit Variable` (`--font-display`):** Geometric warmth with friendly circular bowls. Use exclusively for:
-  - Page titles (`<h1>`), sheet/dialog headings (`<h2>`), and toast titles
-  - **Primary & CTA buttons** (`font-display font-semibold` gives buttons unmistakable presence without shouting in uppercase)
-  - Large numerical figures, calendar date headers, mastheads, and long-form/note headings (`h1`–`h6`)
-- **`Sora Variable` (`--font-sans`):** Wide apertures and crisp low-x-height clarity at small sizes. Set on `html` as the default font for:
-  - All task/list row titles, card bodies, menu items, form inputs, and badges
-  - Metadata, timestamps, settings descriptions, and long-form body prose
-- **Font Loading Hygiene:**
-  - Preload both Latin variable `.woff2` files in `<head>` (`<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous">`) so first paint never flashes fallback metrics.
-  - Enable `font-optical-sizing: auto` and `-webkit-font-smoothing: antialiased` on `html`.
-  - If a project is strictly forbidden from shipping web fonts (~45 KB total), fall back cleanly to `system-ui, -apple-system, BlinkMacSystemFont, sans-serif` while preserving every size, weight, tracking, and leading rule below.
+- **`Outfit Variable` (`--font-display`):** Geometric warmth with poised circular bowls. Use exclusively for:
+  - Page titles (`<h1>`), sheet/dialog headings (`<h2>`), toast titles, and wordmarks
+  - **Tactile buttons** (`font-display` at `500–600` gives controls unmistakable presence without shouting in uppercase)
+  - **Numerical readouts, dials, clocks, and stat figures** (`tabular-nums`, poised `450–550` weight)
+- **`Sora Variable` (`--font-sans`):** Open apertures and crisp clarity at small sizes. Default on `html` for:
+  - List/table rows, card bodies, navigation items, menus, form inputs, chips, captions, and long-form prose
+- **`--font-mono`:** Reserved strictly for code snippets, commit hashes, raw IDs, `<kbd>` technical tokens, or dense telemetry tables — never as a substitute for `Outfit` figures.
+- **Brand & Fallback Rules:**
+  - If a product has a deliberate, non-slop brand typeface, keep it and apply Tori's scale/weight/tracking discipline. An unchosen default `Inter` or `Arial` may be upgraded to `Outfit` + `Sora`.
+  - Preload variable `.woff2` files in `<head>`, set `font-optical-sizing: auto` and `-webkit-font-smoothing: antialiased` on `html`, and fall back cleanly to `system-ui` when external fonts are disallowed.
 
 ---
 
-## 2. The Optical & Odd-Pixel Type Ladder
+## 2. The Optical Type Ladder & Weight Restraint
 
-Standard Tailwind jumps from `12px` (`text-xs`) to `14px` (`text-sm`) to `16px` (`text-base`). Tori Design intentionally uses **intermediate optical steps** (`10.5px`, `13px`, `15px`, `17px`, `22px`) tuned to human reading distance and pointer modality:
+Hierarchy comes from **scale, placement, and ink contrast (`--ink-primary` / `--ink-soft` / `--ink-muted`) — never heavy bolding**. Keep UI weights between `400` and `600` (`650` max in prose `<strong>`); **ban `800–900` ultra-bold headings, gradient-clipped text, and UI italics**.
 
-| Role | Size | Face & Weight | Leading & Tracking | Notes & Hidden Rules |
+| Role | Size | Face & Weight | Leading & Tracking | Discipline & Hidden Rules |
 | --- | --- | --- | --- | --- |
-| **Micro Category / Menu Label** | `10.5px` – `11px` | `sans`, `500–600`, `uppercase` | `leading-none` (`1`), `tracking-[0.12em]` to `0.22em` | `0.12em` in menus (`MENU_LABEL`), `0.18em` in `PageNameLabel`, `0.20em–0.22em` in sheet/footer eyebrows. **Never pair with an icon** so it never looks clickable. |
-| **Counters, Badges & Pill Actions** | `11.5px` – `12.5px` | `sans`, `600` (`tabular-nums` for numbers) | `leading-tight` (`1.25`), `tracking-[0.01em]` | Always apply `font-variant-numeric: tabular-nums` to times, counts, durations, and TOC numbers (`01`, `02`) so columns never jitter. |
-| **Header Inline Metadata & Banners** | `13px` (`0.8125rem`) | `sans`, `400–500` | `leading-snug` (`1.35`), `0` | Separated from desktop `<h1>` by an `aria-hidden` muted middle dot (`·`). Also the base size of compact density controls (`13.5px`). |
-| **Toast / Helper Description** | `12.3px` – `14px` (`0.77rem–0.875rem`) | `sans`, `400` | `leading-[1.45]` | Constrain toast descriptions to `max-width: 38ch` (2-line clamp on `< 768px`) for instant scannability. |
-| **Signature UI Row / Card / Menu Item** | **`15px`** | `sans`, `400–500` | `leading-[1.35–1.45]`, `0` | **The Tori sweet spot:** `14px` feels cramped for primary content; `16px` wastes vertical rhythm. Use `15px` for list rows, card titles, `MENU_ROW`, and inline notes. |
-| **Mobile Form Input Floor** | **`max(1rem, 16px)`** | `sans`, `400` | `1.4` | **Mandatory on `< 768px` / coarse sheets** (`input`, `select`, `textarea`): anything under `16px` triggers jarring iOS Safari viewport auto-zoom on focus! |
-| **Long-Form Prose / Rich Notes** | `17px` (touch) → **`18px`** (desktop pointer) | `sans`, `400` (`strong` at **`650`**, not `700`) | `leading-[1.70]` → `1.72` | Upgrade to `18px / 1.72` at `@media (pointer: fine) and (min-width: 768px)`. Chat/panel prose steps down to `14px / 1.6`. |
-| **Toast Title** | `14.4px` (`0.9rem`) | `display`, `600` | `leading-[1.1]`, `-0.015em` | Tight negative tracking gives small `Outfit` titles crisp authority. |
-| **Dialog Heading** | `18px` (`1.125rem`) | `display`, `600` | `leading-tight`, `tracking-tight` (`-0.02em`) | Centered on mobile sheets, left-aligned on `sm+` desktop dialogs. |
-| **Desktop Page & Sheet Header** | **`20px`** (`1.25rem`) | `display`, `600` | `leading-tight`, `tracking-tight` | Used in `PageHeader` (`4.5rem` bar) and `UtilitySheet` centered header. |
-| **Phone Page Header** | **`22px`** | `display`, `600` | `leading-tight`, `tracking-tight` | Phone top-level titles step **up** (`22px` vs desktop `20px`) for Apple-style thumb-screen wayfinding clarity. |
-| **Editorial / Marketing Display** | `clamp(2rem, 5vw, 4.25rem)` | `display`, `600–700` | `leading-[1.04–1.12]`, `-0.025em` to `-0.035em` | Scale smoothly with `clamp()`; never leave positive or zero letter-spacing on `> 32px` headings. |
+| **Micro Structural Eyebrow (`.micro`)** | `10.5px` – `11px` | `sans`, `500–600`, `uppercase` | `1`, `+0.12em` to `+0.22em` | `--ink-muted`. **Use sparingly** (group headers in menus, timezone/date anchors, drill-down context). **Never** pair with an icon, and **never** spam on stat cards, chart axes, or buttons! |
+| **Chips, Keycaps, Counts & Meta** | `11.5px` – `12.5px` | `sans`, `400–600` | `1.2–1.35`, `0` to `+0.01em` | Apply `tabular-nums` to all counts, percentages, and TOC indices (`01`, `02`). |
+| **Secondary Captions & Sub-lines** | `13px` – `14px` | `sans`, `400–500` | `1.35–1.45`, `0` | Constrain toast/helper lines to `max-width: 38ch`. Base size for compact density controls (`13.5px`). |
+| **Signature UI Row / Card / Menu** | **`15px`** | `sans`, `400–500` | `1.35–1.45`, `0` | **The Tori sweet spot** for list rows, navigation items, settings rows, and card titles. |
+| **Mobile Form Input Floor** | **`max(1rem, 16px)`** | `sans`, `400` | `1.4`, `0` | **Mandatory on `< 768px` / coarse sheets** (`input`, `select`, `textarea`) to prevent iOS Safari viewport auto-zoom on focus. |
+| **Long-Form Prose** | `17px` → **`18px`** | `sans`, `400` (`strong`: **`650`**) | `1.70` → `1.72`, `0` | Steps to `18px / 1.72` at `@media (pointer: fine) and (min-width: 768px)`. `650` avoids dark-mode halation bloops. |
+| **Dialog / Section Heading** | `18px` – `20px` | `display`, `500–600` | `1.15–1.2`, `-0.015em` to `-0.02em` | Desktop page/panel headers sit at `20px`; phone top-level headers step **up** to **`22px`** for wayfinding clarity. |
+| **Stat Card / Alcove Figures** | `28px` – `32px` | `display`, **`450–500`** | `1`, `-0.02em` | `tabular-nums`. Poised `450–500` weight keeps large numbers instrument-sharp; inline units (`min`, `km/h`) step down to `14px` `--ink-muted` `letter-spacing: 0`. |
+| **Focal Stage / Hero Readout** | `48px` – `56px` | `display`, **`450`** | `1`, `-0.025em` | Used on live clocks, timers, or primary hero metrics; secondary decimals/seconds sit at `18px–22px` `--ink-muted`. |
+| **Editorial / Hero Display** | `clamp(2.25rem, 5vw, 4.5rem)` | `display`, `500–600` (`700` max) | `1.02–1.08`, `-0.025em` to `-0.035em` | Hero subheads sit below at `18px–20px`, `400`, `--ink-soft`, `max-width: 36rem`. |
+
+### Optical & Numeric Laws
+1. **Inverse Tracking Curve:** Never apply negative `letter-spacing` below `16px` (small `Sora` text stays at `0` or `+0.01em`; display headings `≥ 32px` tighten to `-0.02em` to `-0.035em`).
+2. **Uniform Number Formatting:** Every number on screen wears `font-variant-numeric: tabular-nums` and shares **one consistent format** per context (never place `$48,210` beside `$124,860.40`, or `7` beside `07`).
+3. **No Italic UI Emphasis:** Browsers slant UI glyphs poorly and dark ink halates; differentiate secondary values (like forecast lows `12°` beside highs `19°`) via size, weight (`400` vs `550`), and `--ink-muted` (`font-style: normal`).
+4. **Truncation & Contrast Safety:** Always pair `truncate` / `text-overflow: ellipsis` with `min-width: 0` on flex/grid wrappers, and never fade `--ink-muted` below `0.9` opacity (`0.7` allowed only on oversized decorative background type; use `opacity: 0.55–0.58` only to signal explicitly stale/offline data alongside a recovery action).
 
 ---
 
-## 3. Optical Typography Rules
+## 3. Iconography & Zero-Emoji Discipline
 
-1. **Inverse Tracking & Leading Curve:**
-   - As font size **grows** (`≥ 20px`), tighten `letter-spacing` (`-0.015em` to `-0.035em`) and tighten `line-height` (`1.05` to `1.25`).
-   - At UI/body sizes (`13px–18px`), keep `letter-spacing: 0` and comfortable `line-height` (`1.4` to `1.72`).
-   - At micro sizes (`≤ 11px` uppercase), widen `letter-spacing` (`0.12em` to `0.22em`) so glyphs never clump on low-DPI screens.
-2. **Semi-Bold Prose Emphasis (`font-weight: 650`):** Inside variable-font prose (`.note-content strong`), `650` reads cleaner and less bloopy on dark backgrounds than heavy `700` bold, especially in dark mode where light text halates slightly.
-3. **Truncation Safety:** Every flex child holding dynamic user text must pair `truncate` with a `min-w-0` parent wrapper (`.text-truncate-safe`), otherwise long titles blow out flex/grid columns and push trailing action buttons off-screen.
-4. **Muted Contrast Floor (`/90` Rule):** Never fade `--ink-muted` below `0.9` opacity (`--alpha-muted-min: 0.9`) for body/metadata text (`0.7` allowed only for large decorative display text). Use the dedicated `--ink-soft` and `--ink-muted` tokens instead of stacking arbitrary `opacity-50` / `text-white/40` classes.
-5. **Prose Rhythm & Links:**
-   - Space sibling blocks via lobotomized owl (`> * + * { margin-top: 0.85em }`), headings at `margin-top: 1.5em; scroll-margin-top: 5rem;` (`:first-child { margin-top: 0 }`).
-   - Style inline prose links with `color: var(--accent-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;` and `caret-color: var(--accent-primary)`.
+1. **Zero Emoji in Interface Chrome:** Never use emoji (`🏠`, `🚀`, `💰`, `👋`, `🔥`, `⚠️`, `👤`) as navigation icons, section prefixes, status badges, or inside counts (`18`). Replace every UI emoji with a clean single-stroke line icon — or remove it entirely when words or numbers read faster alone.
+2. **No `✨` Sparkle Slop:** Never attach sparkles to buttons, headings, or pills merely to advertise AI; use a concrete tool icon only where it clarifies function.
+3. **One Family, One Size, One Stroke:** Standardize on one stroke icon set (such as Lucide or matching bespoke geometric paths) at **`16px` or `18px`** with **`1.5–1.8` stroke width** (`round` caps and joins).
+4. **Monochrome Ink Roles & Fixed Columns:** Chrome icons inherit `--ink-soft` or `--ink-muted` (stepping to `--ink-primary` or `--accent-primary` on selection) — never give each sidebar row a different rainbow icon. When categories need color, render a quiet `6px–8px` flat dot. Place icons in a fixed-width box with a uniform `8px–10px` label gap so labels align vertically.
+5. **One Concept = One Icon, and Wordmark Integrity:** Never reuse the same icon for two unrelated actions across an app. Keep brand wordmarks clean (`Outfit` text + optional flat solid glyph — never a glossy gradient ball or glowing tile).
 
 ---
 
 ## 4. Information Density Mode (`[data-density="compact"]`)
 
-Power users on desktop often want higher row density without losing the sanctuary aesthetic. Implement compact density purely in CSS via `[data-density="compact"]` on `<html>`:
-
-- Root `font-size` shifts to `14px` (causing all `rem`-based spacing, headers, and gaps to tighten proportionally!).
-- Sidebar width narrows (`224px` → `200px`), nav item padding tightens (`0.375rem 0.625rem`), nav icons step from `18px` → `16px`.
-- Standalone card/row text shifts `15px` → `14px` (`line-height: 1.35`), card padding tightens (`0.625rem 0.875rem`), and large radii step down proportionally (`26px/28px` → `18px` / `1.125rem`) so tighter padding retains concentric corner harmony.
-- **Never** shrink touch targets below `44×44px` on `pointer: coarse` devices even when compact density is set.
+Support desktop power density purely via `[data-density="compact"]` on `<html>`:
+- Root `font-size` shifts to `14px`, tightening `rem`-based spacing proportionally.
+- Sidebar narrows (`240px` → `208px`), nav icons step `18px` → `16px`, row text shifts `15px` → `14px`, and large card radii tighten (`26px` → `18px`) to preserve concentric nesting.
+- **Never** shrink coarse-touch hit targets below `44×44px`.
 
 ---
 
-## 5. Microcopy & Hierarchy Discipline
+## 5. Microcopy, Claims & Data Plausibility
 
-Every word on screen taxes working memory. Enforce these copy rules during both design and code review:
+Every word taxes working memory. Enforce these copy laws across product UI, marketing heroes, and mock previews:
 
-1. **Kill redundant eyebrows and kickers:** Never write a small uppercase label above a heading that merely rephrases the heading, its icon, or the active sidebar item (e.g., delete `SETTINGS` above `Appearance`, delete `TASKS` above `Today`). Reserve `PageNameLabel` strictly for hierarchical drill-downs where context would otherwise be lost (e.g., section name above a sub-view title on phone).
-2. **Empty states are structured, never loose italic text:** Never drop `<p class="italic text-muted">No items found.</p>` into a list. Render a centered `EmptyState` component (`48×48px` or `64×64px` squircle icon tile in `--ground-surface`, calm plain-language title, single sentence of relief/guidance, and an optional soft-accent action pill `bg-accent-primary/10 text-accent-primary`).
-3. **Human error messages:** Never render raw `error.message`, HTTP status codes (`500 Internal Server Error`), or backend validation keys to the user. Format errors as `"Couldn't <verb> <noun>"` (e.g., `"Couldn't save changes — check your connection and try again"`).
-4. **Specific labels over generic chrome:** Name buttons and nav items for their concrete outcome (`Move to Trash`, `Keep Basic`, `Schedule`, `Browse`), never vague placeholders (`Submit`, `OK`, `Manage`, `Misc`).
-5. **Reading-time courtesy on long documents:** On legal, changelog, or documentation pages, display `Last updated <Date> · <N> min read` (computed at `220 WPM`) in the masthead alongside an *"In short"* plain-English summary card before the numbered clauses.
+1. **Sentence Case Everywhere:** Write `Navigation`, `Paid this month`, `Wind from the NW`, `Mon` — never `PAID THIS MONTH` or `MON`.
+2. **Zero Exclamation Marks & Zero Trailing Periods:** Ban `!` and `!!` across UI copy. Headlines, subheads, labels, buttons, chips, tooltips, and single-line captions end **without a period** (periods belong strictly inside multi-sentence paragraphs).
+3. **Context Titles, Never Chatty Greetings:** Delete `Welcome back, Alex! 👋`. Title views by their real subject, place, or time (`October 2026`, `Weather`, or the live clock).
+4. **Terse Labels & Specific Verbs:** Write `Search` (not `Search anything...`), `Move to Trash` or `Set a place` (not `Submit`, `OK`, `Manage`, or `Click here`). State each fact **once** — delete eyebrows or subtitles that merely repeat the heading, active tab, or icon.
+5. **Baseline-Anchored Deltas:** Every change metric states what it compares against (`+12% vs last month`, `3 fewer vs last week`, `Sunset in 2h 14m` — never a bare `+12%`).
+6. **Ban Hype & Verify Every Claim:** Strip AI/SaaS buzzwords (*supercharge, seamless, unlock, magic, revolutionize, game-changing, next-gen, AI-powered*). Headlines state plainly what the product does and for whom using domain nouns. Never invent `Trusted by 10,000+ teams`, `10x faster`, or fake star strips — verify with the user first; make confirmed facts quiet and specific, and delete unverified ones.
+7. **Coherent, Plausible Data:** Never ship `[X]`, `Lorem ipsum`, or `$123,456` in previews, stories, or empty states. Every linked surface on a screen must tell the **same story** (matching client names, invoice numbers, amounts, and timestamps).
+8. **Structured Empty & Error States:** Format errors calmly as `"Couldn't <verb> <noun>"` paired with a direct retry button — never raw stack traces or HTTP codes. Render empty views with a calm squircle icon medallion, one plain title, one helpful line, and an optional action chip — never loose italic `"No items found."` text. On long legal/changelog documents, show `Updated <Date> · <N> min read` (`220 WPM`) above a plain-English `"In short"` summary card.
