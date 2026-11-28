@@ -5,11 +5,15 @@ export type TempUnit = "celsius" | "fahrenheit";
 
 export type WeatherCurrent = {
     temperature_2m: number;
+    apparent_temperature: number;
     weather_code: number;
+    wind_speed_10m: number;
+    wind_direction_10m: number;
 };
 
 export type WeatherHourly = {
     time: string[];
+    temperature_2m: number[];
     weather_code: number[];
     precipitation_probability: number[];
 };
@@ -18,7 +22,10 @@ export type WeatherDaily = {
     sunrise: string[];
     sunset: string[];
     daylight_duration: number[];
+    weather_code: number[];
     temperature_2m_max: number[];
+    temperature_2m_min: number[];
+    precipitation_probability_max: number[];
 };
 
 export type WeatherData = {
@@ -44,11 +51,11 @@ export function forecastUrl(lat: number, lon: number): string {
     const params = new URLSearchParams({
         latitude: String(rLat),
         longitude: String(rLon),
-        current: "temperature_2m,weather_code",
-        hourly: "weather_code,precipitation_probability",
-        daily: "sunrise,sunset,daylight_duration,temperature_2m_max",
+        current: "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m",
+        hourly: "temperature_2m,weather_code,precipitation_probability",
+        daily: "weather_code,sunrise,sunset,daylight_duration,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
         timezone: "auto",
-        forecast_days: "2",
+        forecast_days: "7",
     });
     return `https://api.open-meteo.com/v1/forecast?${params}`;
 }
@@ -57,27 +64,65 @@ export function isStale(fetchedAt: number, nowMs: number): boolean {
     return nowMs - fetchedAt >= 90 * 60_000;
 }
 
-type WmoInfo = { label: string; icon: IconName; precip: boolean; snow: boolean; warmth: number };
+export type Phase = "rain" | "snow";
+export type Glyph = "sun" | "partly" | "cloud" | "rain" | "snow";
+export type Sky = {
+    kind: "rain" | "freezing" | "snow" | "fog";
+    strength: "light" | "moderate" | "heavy";
+} | null;
 
-function wmo(code: number): WmoInfo {
-    if (code === 0) return { label: "Clear", icon: "sun", precip: false, snow: false, warmth: 85 };
-    if (code === 1 || code === 2) return { label: "Mostly clear", icon: "sun", precip: false, snow: false, warmth: 70 };
-    if (code === 3) return { label: "Cloudy", icon: "cloud", precip: false, snow: false, warmth: 35 };
-    if (code === 45 || code === 48) return { label: "Fog", icon: "cloud", precip: false, snow: false, warmth: 25 };
-    if (code >= 51 && code <= 57) return { label: "Drizzle", icon: "rain", precip: true, snow: false, warmth: 20 };
-    if (code === 61 || code === 80) return { label: "Light rain", icon: "rain", precip: true, snow: false, warmth: 20 };
-    if (code === 63 || code === 81) return { label: "Rain", icon: "rain", precip: true, snow: false, warmth: 15 };
-    if (code === 65 || code === 66 || code === 67 || code === 82) {
-        return { label: "Heavy rain", icon: "rain", precip: true, snow: false, warmth: 10 };
-    }
-    if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
-        return { label: "Snow", icon: "rain", precip: true, snow: true, warmth: 5 };
-    }
-    if (code >= 95) return { label: "Thunderstorm", icon: "rain", precip: true, snow: false, warmth: 10 };
-    return { label: "Cloudy", icon: "cloud", precip: false, snow: false, warmth: 35 };
+type WmoInfo = { label: string; glyph: Glyph; phase: Phase | null; sky: Sky; warmth: number };
+
+const info = (label: string, glyph: Glyph, warmth: number, phase: Phase | null = null, sky: Sky = null): WmoInfo => ({
+    label,
+    glyph,
+    phase,
+    sky,
+    warmth,
+});
+const rain = (strength: "light" | "moderate" | "heavy") => ({ kind: "rain", strength }) as const;
+const freezing = (strength: "light" | "moderate" | "heavy") => ({ kind: "freezing", strength }) as const;
+const snow = (strength: "light" | "moderate" | "heavy") => ({ kind: "snow", strength }) as const;
+
+export function wmo(code: number): WmoInfo {
+    if (code === 0) return info("Clear", "sun", 85);
+    if (code === 1 || code === 2) return info("Mostly clear", "partly", 70);
+    if (code === 3) return info("Cloudy", "cloud", 35);
+    if (code === 45 || code === 48) return info("Fog", "cloud", 25, null, { kind: "fog", strength: "moderate" });
+    if (code === 51 || code === 53 || code === 55) return info("Drizzle", "rain", 20, "rain", rain("light"));
+    if (code === 56) return info("Freezing drizzle", "rain", 20, "rain", freezing("light"));
+    if (code === 57) return info("Freezing drizzle", "rain", 20, "rain", freezing("moderate"));
+    if (code === 61 || code === 80) return info("Light rain", "rain", 20, "rain", rain("light"));
+    if (code === 63 || code === 81) return info("Rain", "rain", 15, "rain", rain("moderate"));
+    if (code === 65 || code === 82) return info("Heavy rain", "rain", 10, "rain", rain("heavy"));
+    if (code === 66) return info("Freezing rain", "rain", 10, "rain", freezing("light"));
+    if (code === 67) return info("Freezing rain", "rain", 10, "rain", freezing("heavy"));
+    if (code === 71 || code === 77 || code === 85) return info("Light snow", "snow", 5, "snow", snow("light"));
+    if (code === 73) return info("Snow", "snow", 5, "snow", snow("moderate"));
+    if (code === 75 || code === 86) return info("Heavy snow", "snow", 5, "snow", snow("heavy"));
+    if (code >= 95) return info("Thunderstorm", "rain", 10, "rain", rain("heavy"));
+    return info("Cloudy", "cloud", 35);
 }
 
-function hourLabel(iso: string, locale?: string): string {
+export function precipWord(code: number): string {
+    if (wmo(code).phase === "snow") return "snow";
+    if (code === 56 || code === 57) return "freezing drizzle";
+    if (code === 66 || code === 67) return "freezing rain";
+    if (code >= 51 && code <= 55) return "drizzle";
+    return "rain";
+}
+
+const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+
+export function compass(deg: number): string {
+    return COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+export function lean(kmh: number, deg: number): number {
+    return Math.min(16, 0.6 * kmh) * Math.sin((deg * Math.PI) / 180);
+}
+
+export function hourLabel(iso: string, locale?: string): string {
     const d = new Date(iso);
     const f = new Intl.DateTimeFormat(locale, { hour: "numeric" }).formatToParts(d);
     const h = f.find((p) => p.type === "hour")?.value ?? "";
@@ -90,7 +135,7 @@ function hourLabel(iso: string, locale?: string): string {
 }
 
 function findHour(
-    hourly: WeatherHourly,
+    hourly: Pick<WeatherHourly, "time" | "weather_code" | "precipitation_probability">,
     nowMs: number,
     limitMs: number,
     match: (code: number, prob: number) => boolean,
@@ -105,30 +150,38 @@ function findHour(
     return null;
 }
 
+type Change = { kind: "clears"; phase: Phase; time: string } | { kind: "from"; phase: Phase; time: string };
+
+function change(
+    code: number,
+    hourly: Pick<WeatherHourly, "time" | "weather_code" | "precipitation_probability">,
+    nowMs: number,
+): Change | null {
+    const limitMs = nowMs + 12 * 3600_000;
+    const phase = wmo(code).phase;
+    if (phase) {
+        const clear = findHour(hourly, nowMs, limitMs, (c, prob) => c < 51 && prob < 60);
+        return clear && { kind: "clears", phase, time: clear.time };
+    }
+    const wet = findHour(hourly, nowMs, limitMs, (c, prob) => c >= 51 || prob >= 60);
+    return wet && { kind: "from", phase: wmo(wet.code).phase ?? "rain", time: wet.time };
+}
+
 export type WeatherSummary = { icon: IconName; label: string; detail: string; warmth: number };
 
 export function describe(
-    current: WeatherCurrent,
-    hourly: WeatherHourly,
+    current: Pick<WeatherCurrent, "weather_code">,
+    hourly: Pick<WeatherHourly, "time" | "weather_code" | "precipitation_probability">,
     dailyMax: number | undefined,
     now: Date,
     locale?: string,
 ): WeatherSummary {
-    const info = wmo(current.weather_code);
-    const base = { icon: info.icon, label: info.label, warmth: info.warmth };
-    const nowMs = now.getTime();
-    const limitMs = nowMs + 12 * 3600_000;
+    const w = wmo(current.weather_code);
+    const base = { icon: w.glyph, label: w.label, warmth: w.warmth };
+    const c = change(current.weather_code, hourly, now.getTime());
 
-    if (info.precip) {
-        const clear = findHour(hourly, nowMs, limitMs, (code, prob) => code < 51 && prob < 60);
-        if (clear) return { ...base, detail: `Clears by ${hourLabel(clear.time, locale)}` };
-    } else {
-        const wet = findHour(hourly, nowMs, limitMs, (code, prob) => code >= 51 || prob >= 60);
-        if (wet) {
-            const kind = wmo(wet.code).snow ? "Snow" : "Rain";
-            return { ...base, detail: `${kind} from ${hourLabel(wet.time, locale)}` };
-        }
-    }
+    if (c?.kind === "clears") return { ...base, detail: `Clears by ${hourLabel(c.time, locale)}` };
+    if (c) return { ...base, detail: `${c.phase === "snow" ? "Snow" : "Rain"} from ${hourLabel(c.time, locale)}` };
 
     if (dailyMax !== undefined && Number.isFinite(dailyMax)) {
         return { ...base, detail: `High ${Math.round(dailyMax)}°` };
@@ -136,8 +189,102 @@ export function describe(
     return { ...base, detail: "" };
 }
 
+export type Hour = {
+    time: string;
+    temp: number;
+    code: number;
+    precip: number;
+    phase: Phase | null;
+    night: boolean;
+    sunrise: boolean;
+};
+
+const HOUR_MS = 3600_000;
+const dayOf = (iso: string) => iso.slice(0, 10);
+
+export function hours(data: WeatherData, now: Date, dayOffset = 0): Hour[] {
+    const { hourly, daily } = data;
+    const nowMs = now.getTime();
+    let current = 0;
+    for (let i = 0; i < hourly.time.length; i++) {
+        if (new Date(hourly.time[i]).getTime() <= nowMs) current = i;
+    }
+    // shortcut: the last picked day starts early rather than short, so the chart always has 24 points; upgrade if a longer forecast is requested.
+    const start = Math.max(0, Math.min(current + 24 * dayOffset, hourly.time.length - 24));
+    return hourly.time.slice(start, start + 24).map((time, k) => {
+        const i = start + k;
+        const t = new Date(time).getTime();
+        const d = daily.sunrise.findIndex((r) => dayOf(r) === dayOf(time));
+        const rise = d < 0 ? NaN : new Date(daily.sunrise[d]).getTime();
+        const set = d < 0 ? NaN : new Date(daily.sunset[d]).getTime();
+        const code = hourly.weather_code[i] ?? 0;
+        return {
+            time,
+            temp: hourly.temperature_2m[i],
+            code,
+            precip: hourly.precipitation_probability[i] ?? 0,
+            phase: wmo(code).phase,
+            night: t < rise || t >= set,
+            sunrise: Math.abs(t - rise) <= HOUR_MS / 2,
+        };
+    });
+}
+
+export type Day = { date: string; code: number; high: number; low: number; precip: number; phase: Phase | null };
+
+export function week(data: WeatherData): Day[] {
+    const { daily } = data;
+    return daily.temperature_2m_max.slice(0, 7).map((high, i) => ({
+        date: daily.sunrise[i],
+        code: daily.weather_code[i],
+        high,
+        low: daily.temperature_2m_min[i],
+        precip: daily.precipitation_probability_max[i] ?? 0,
+        phase: wmo(daily.weather_code[i]).phase,
+    }));
+}
+
+export type SunEvent = { kind: "sunrise" | "sunset"; at: number; label: string };
+
+export function sunEvents(daily: Pick<WeatherDaily, "sunrise" | "sunset">, locale?: string): SunEvent[] {
+    const at = (kind: SunEvent["kind"], iso: string): SunEvent => {
+        const p = parts(new Date(iso), locale);
+        return { kind, at: new Date(iso).getTime(), label: `${p.main} ${p.suffix}`.trim() };
+    };
+    return [...daily.sunrise.map((t) => at("sunrise", t)), ...daily.sunset.map((t) => at("sunset", t))].sort(
+        (a, b) => a.at - b.at,
+    );
+}
+
+export type NextChange = Change | { kind: "sunset"; phase: null; time: string; rising: boolean };
+
+export function nextChange(data: WeatherData, now: Date): NextChange {
+    const c = change(data.current.weather_code, data.hourly, now.getTime());
+    if (c) return c;
+    const sun = sunEvents(data.daily).find((e) => e.at > now.getTime());
+    const iso = sun ? new Date(sun.at) : now;
+    return { kind: "sunset", phase: null, time: iso.toISOString(), rising: sun?.kind === "sunrise" };
+}
+
+export function summary(list: Hour[], fmt: (celsius: number) => number = Math.round, locale?: string): string {
+    if (list.length === 0) return "";
+    const bits: string[] = [`${fmt(list[0].temp)}° now`];
+    const low = list.reduce((a, h) => (h.temp < a.temp ? h : a));
+    bits.push(`low ${fmt(low.temp)}° at ${hourLabel(low.time, locale)}`);
+    const first = list.findIndex((h) => h.precip >= 30);
+    if (first >= 0) {
+        const peak = list.reduce((a, h) => (h.precip > a.precip ? h : a));
+        bits.push(
+            `${precipWord(peak.code)} ${peak.precip}% ${first === 0 ? "now" : `from ${hourLabel(list[first].time, locale)}`}`,
+        );
+        const end = list.findIndex((h, i) => i > first && h.precip < 30);
+        if (end >= 0) bits.push(`clearing by ${hourLabel(list[end].time, locale)}`);
+    }
+    return `Next 24 hours: ${bits.join(", ")}`;
+}
+
 export function sun(
-    daily: WeatherDaily,
+    daily: Pick<WeatherDaily, "sunrise" | "sunset" | "daylight_duration">,
     now: Date,
     locale?: string,
 ): {

@@ -10,9 +10,11 @@
     import { stopwatch } from "../modules/stopwatch.svelte.ts";
     import { onTimerDone, timer } from "../modules/timer.svelte.ts";
     import { weather } from "../modules/weather.svelte.ts";
+    import { wmo } from "../modules/weather.ts";
     import Clock, { type ClockTool } from "../pages/Clock.svelte";
     import Home from "../pages/Home.svelte";
     import Settings, { type PreviewKind, type SettingsSection } from "../pages/Settings.svelte";
+    import Weather from "../pages/Weather.svelte";
     import {
         fitWindow,
         holdFocus,
@@ -32,18 +34,19 @@
     import { live, peekRight, type PeekInput } from "./peek.ts";
     import Peek from "./Peek.svelte";
     import type { Page } from "./Shelf.svelte";
-    import { next, type Island, type IslandEvent } from "./state.ts";
+    import { next, pagesFor, type Island, type IslandEvent } from "./state.ts";
 
     const HOVER_DELAY_MS = 120;
     const OUTSIDE_GRACE_MS = 400;
     const GLANCE_HOLD_MS = 4000;
     const GLANCE_QUEUE_MAX_MS = 10 * 60_000;
     const MOOD_DWELL_MS = 600;
+    const HELD_DWELL_MS = 250;
 
     const light = new MediaQuery("(prefers-color-scheme: light)");
     let islandState = $state<Island>("rest");
     let page = $state<Page>("home");
-    let returnPage = $state<"home" | "clock">("home");
+    let returnPage = $state<"home" | "clock" | "weather">("home");
     let clockTool = $state<ClockTool>("clock");
     let settingsSection = $state<SettingsSection>("general");
     let openLocationSearch = $state(false);
@@ -66,6 +69,10 @@
 
     let reaction = $state<EmotionName | null>(null);
     let reactionTimer = 0;
+    let heldEmotion = $state<EmotionName | null>(null);
+    let heldAt = 0;
+    let heldTimer = 0;
+    let weatherOpenedAt: number | null = null;
     let closedAt: number | null = null;
     let shownMood = $state<EmotionName>("neutral");
     let moodAt = 0;
@@ -125,6 +132,21 @@
         reaction = r.emotion;
         clearTimeout(reactionTimer);
         reactionTimer = window.setTimeout(() => (reaction = null), r.ms);
+    }
+
+    function feel(e: EmotionName | null) {
+        clearTimeout(heldTimer);
+        const apply = () => {
+            heldEmotion = e;
+            heldAt = Date.now();
+        };
+        const wait = heldAt + HELD_DWELL_MS - Date.now();
+        if (e === null || heldEmotion === null || wait <= 0) apply();
+        else heldTimer = window.setTimeout(apply, wait);
+    }
+
+    function leaveSettings() {
+        page = pagesFor(weather.hasLocation, settings.layout).includes(returnPage) ? returnPage : "home";
     }
 
     function playGlance(minutes: number) {
@@ -286,7 +308,7 @@
     const emotion = $derived.by<EmotionName>(() => {
         if (previewEmotion) return previewEmotion;
         if (islandState === "open" && page === "settings" && settingsSection === "wisp") return "content";
-        return reaction ?? shownMood;
+        return reaction ?? (settings.expressions ? heldEmotion : null) ?? shownMood;
     });
 
     const peekData = $derived(islandState === "peek" ? peekRight(activity) : null);
@@ -300,7 +322,8 @@
             closedAt = Date.now();
             holdFocus(false);
             openLocationSearch = false;
-            if (page === "settings") page = returnPage;
+            feel(null);
+            if (page === "settings") leaveSettings();
         }
         if (nextState === "open") {
             weather.refreshIfNeeded();
@@ -370,6 +393,13 @@
             returnPage = page;
         }
         if (nextPage !== "settings") openLocationSearch = false;
+        feel(null);
+        if (nextPage === "weather" && weather.data && !weather.isStale()) {
+            const phase = wmo(weather.data.current.weather_code).phase;
+            const r = REACTIONS.weatherOpen(phase, weatherOpenedAt === null ? null : Date.now() - weatherOpenedAt);
+            if (r) weatherOpenedAt = Date.now();
+            cue(r);
+        }
         page = nextPage;
     }
 
@@ -406,7 +436,7 @@
         const typing = targetEl?.tagName === "INPUT" || targetEl?.tagName === "TEXTAREA";
         if (e.key === "Escape") {
             if (page === "settings") {
-                page = returnPage;
+                leaveSettings();
                 openLocationSearch = false;
             } else {
                 dispatch("close");
@@ -498,11 +528,13 @@
                         onlook={(x, y) => wispRef?.look(x, y)}
                         onblink={() => wispRef?.blink()}
                     />
+                {:else if page === "weather"}
+                    <Weather onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} oncue={cue} />
                 {:else}
                     <Settings
                         section={settingsSection}
                         onsection={(s) => (settingsSection = s)}
-                        ondone={() => (page = returnPage)}
+                        ondone={leaveSettings}
                         onpreview={playPreview}
                         initialSearch={openLocationSearch}
                     />

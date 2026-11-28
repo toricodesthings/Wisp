@@ -1,6 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describe, forecastUrl, isStale, sun, toUnit, unitFor } from "../src/lib/modules/weather.ts";
+import {
+    compass,
+    describe,
+    forecastUrl,
+    hours,
+    isStale,
+    lean,
+    nextChange,
+    summary,
+    sun,
+    toUnit,
+    unitFor,
+    week,
+    wmo,
+    type WeatherData,
+} from "../src/lib/modules/weather.ts";
 
 test("unitFor picks the unit by locale and forecastUrl rounds coordinates, always in Celsius", () => {
     assert.equal(unitFor("en-US"), "fahrenheit");
@@ -18,7 +33,7 @@ test("unitFor picks the unit by locale and forecastUrl rounds coordinates, alway
 test("describe splits condition from clears-by, rain-from and daily high, and warms with the sky", () => {
     const now = new Date("2026-11-26T14:00:00");
     const clears = describe(
-        { temperature_2m: 8, weather_code: 61 },
+        { weather_code: 61 },
         {
             time: ["2026-11-26T15:00:00", "2026-11-26T16:00:00"],
             weather_code: [61, 1],
@@ -34,7 +49,7 @@ test("describe splits condition from clears-by, rain-from and daily high, and wa
     assert.ok(clears.warmth < 50);
 
     const rainFrom = describe(
-        { temperature_2m: 12, weather_code: 0 },
+        { weather_code: 0 },
         {
             time: ["2026-11-26T15:00:00", "2026-11-26T17:00:00"],
             weather_code: [0, 61],
@@ -47,7 +62,7 @@ test("describe splits condition from clears-by, rain-from and daily high, and wa
     assert.equal(rainFrom.detail, "Rain from 5 pm");
 
     const dry = describe(
-        { temperature_2m: 12, weather_code: 0 },
+        { weather_code: 0 },
         {
             time: ["2026-11-26T15:00:00"],
             weather_code: [0],
@@ -71,7 +86,6 @@ test("sun formats sunrise and sunset before and after sunset", () => {
         sunrise: ["2026-11-26T07:21:00"],
         sunset: ["2026-11-26T16:38:00"],
         daylight_duration: [9 * 3600 + 17 * 60],
-        temperature_2m_max: [10],
     };
     const before = sun(daily, new Date("2026-11-26T14:32:00"), "en-US")!;
     assert.equal(before.sunrise.main, "7:21");
@@ -82,4 +96,128 @@ test("sun formats sunrise and sunset before and after sunset", () => {
 
     const after = sun(daily, new Date("2026-11-26T18:44:00"), "en-US")!;
     assert.equal(after.sunset.line, "Sunset · 2 h 6 min ago");
+});
+
+test("forecastUrl asks for the sky, wind and a week", () => {
+    const url = new URL(forecastUrl(43.65, -79.38));
+    assert.equal(url.searchParams.get("forecast_days"), "7");
+    assert.equal(
+        url.searchParams.get("current"),
+        "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m",
+    );
+    assert.ok(url.searchParams.get("hourly")!.includes("temperature_2m"));
+    assert.ok(url.searchParams.get("daily")!.includes("precipitation_probability_max"));
+});
+
+test("wmo names ice and snow correctly and picks the backdrop", () => {
+    assert.equal(wmo(56).label, "Freezing drizzle");
+    assert.equal(wmo(66).label, "Freezing rain");
+    assert.equal(wmo(66).sky?.kind, "freezing");
+    assert.equal(wmo(71).phase, "snow");
+    assert.equal(wmo(71).glyph, "snow");
+    assert.equal(wmo(45).sky?.kind, "fog");
+    assert.equal(wmo(1).sky, null);
+});
+
+test("compass and lean follow the wind", () => {
+    assert.equal(compass(270), "west");
+    assert.equal(compass(350), "north");
+    assert.ok(Math.abs(lean(14, 270) + 8.4) < 1e-9);
+    assert.equal(lean(40, 90), 16);
+});
+
+const pad = (n: number) => String(n).padStart(2, "0");
+function forecast(code: (i: number) => number, prob: (i: number) => number): WeatherData {
+    const time = Array.from({ length: 168 }, (_, i) => {
+        const day = 27 + Math.floor(i / 24);
+        return day > 30 ? `2026-12-${pad(day - 30)}T${pad(i % 24)}:00` : `2026-11-${pad(day)}T${pad(i % 24)}:00`;
+    });
+    const dayStr = (d: number, hh: string) => time[d * 24].slice(0, 11) + hh;
+    return {
+        current: {
+            temperature_2m: 8,
+            apparent_temperature: 5,
+            weather_code: code(14),
+            wind_speed_10m: 14,
+            wind_direction_10m: 270,
+        },
+        hourly: {
+            time,
+            temperature_2m: time.map((_, i) => 10 - (i % 24) / 4),
+            weather_code: time.map((_, i) => code(i)),
+            precipitation_probability: time.map((_, i) => prob(i)),
+        },
+        daily: {
+            sunrise: Array.from({ length: 7 }, (_, d) => dayStr(d, "07:12")),
+            sunset: Array.from({ length: 7 }, (_, d) => dayStr(d, "16:44")),
+            daylight_duration: Array(7).fill(34000),
+            weather_code: Array.from({ length: 7 }, (_, d) => (d === 3 ? 73 : 0)),
+            temperature_2m_max: [9, 6, 4, 1, 3, 7, 10],
+            temperature_2m_min: [2, -1, -3, -4, -2, 1, 4],
+            precipitation_probability_max: [80, 10, 0, 70, 20, 10, 60],
+        },
+    };
+}
+
+test("hours starts at the current hour and dayOffset shifts it by a day", () => {
+    const data = forecast(
+        () => 0,
+        () => 0,
+    );
+    const now = new Date("2026-11-27T14:32:00");
+    const today = hours(data, now);
+    assert.equal(today.length, 24);
+    assert.equal(today[0].time, "2026-11-27T14:00");
+    assert.equal(hours(data, now, 1)[0].time, "2026-11-28T14:00");
+    assert.equal(today[0].night, false);
+    assert.equal(today[4].night, true);
+    assert.equal(today[17].sunrise, true);
+});
+
+test("week lists seven days with their range and what falls", () => {
+    const days = week(
+        forecast(
+            () => 0,
+            () => 0,
+        ),
+    );
+    assert.equal(days.length, 7);
+    assert.equal(days[3].high, 1);
+    assert.equal(days[3].low, -4);
+    assert.equal(days[3].phase, "snow");
+    assert.equal(days[0].phase, null);
+});
+
+test("nextChange says clears, from or sunset", () => {
+    const now = new Date("2026-11-27T14:32:00");
+    const raining = forecast(
+        (i) => (i < 16 ? 61 : 0),
+        (i) => (i < 16 ? 80 : 0),
+    );
+    assert.deepEqual(nextChange(raining, now), { kind: "clears", phase: "rain", time: "2026-11-27T16:00" });
+
+    const coming = forecast(
+        (i) => (i === 17 ? 73 : 0),
+        (i) => (i === 17 ? 80 : 0),
+    );
+    assert.deepEqual(nextChange(coming, now), { kind: "from", phase: "snow", time: "2026-11-27T17:00" });
+
+    const dry = nextChange(
+        forecast(
+            () => 0,
+            () => 0,
+        ),
+        now,
+    );
+    assert.equal(dry.kind, "sunset");
+    assert.equal(new Date(dry.time).getTime(), new Date("2026-11-27T16:44").getTime());
+});
+
+test("summary reads the window aloud", () => {
+    const data = forecast(
+        (i) => (i < 16 ? 61 : 0),
+        (i) => (i < 16 ? 80 : 0),
+    );
+    const text = summary(hours(data, new Date("2026-11-27T14:32:00")), Math.round, "en-US");
+    assert.equal(text, "Next 24 hours: 7° now, low 4° at 11 pm, rain 80% now, clearing by 4 pm");
 });

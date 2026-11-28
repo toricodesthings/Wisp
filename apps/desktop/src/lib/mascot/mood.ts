@@ -1,3 +1,4 @@
+import type { Phase } from "../modules/weather.ts";
 import type { EmotionName } from "./rig.ts";
 
 export type MoodInput = {
@@ -13,6 +14,8 @@ export type MoodInput = {
 };
 
 export type Reaction = { emotion: EmotionName; ms: number };
+
+export type SkyHour = { night: boolean; sunrise: boolean; phase: Phase | null; code: number };
 
 export function isNight(date: Date): boolean {
     const h = date.getHours();
@@ -38,6 +41,16 @@ export function mood(input: MoodInput): EmotionName {
     return "neutral";
 }
 
+// What the wisp feels about the hour under the scrub; null leaves the mood showing.
+export function skyMood(h: SkyHour): EmotionName | null {
+    if (h.night) return "drowsy";
+    if (h.sunrise) return "waking";
+    if (h.phase === "snow") return "happy";
+    if (h.code === 66 || h.code === 67 || h.code >= 95) return "puzzled";
+    if (h.code <= 2) return "content";
+    return null;
+}
+
 // Each takes the gap since its last relevant event (null = never); repeats soften or vanish so they never feel canned.
 export const REACTIONS = {
     open: (gapMs: number | null): Reaction | null =>
@@ -48,6 +61,13 @@ export const REACTIONS = {
               : null,
     music: (gapMs: number | null): Reaction | null =>
         gapMs === null || gapMs >= 60_000 ? { emotion: "happy", ms: 1500 } : null,
+    pick: (day: { code: number; phase: Phase | null }, gapMs: number | null, sameDay: boolean): Reaction | null => {
+        if (gapMs !== null && (gapMs < 4000 || (sameDay && gapMs < 20_000))) return null;
+        if (day.phase === "snow") return { emotion: "happy", ms: 1200 };
+        return day.code <= 2 ? { emotion: "content", ms: 800 } : null;
+    },
+    weatherOpen: (phase: Phase | null, gapMs: number | null): Reaction | null =>
+        phase === "snow" && (gapMs === null || gapMs >= 10 * 60_000) ? { emotion: "happy", ms: 1500 } : null,
     wake: (): Reaction => ({ emotion: "content", ms: 1700 }),
     relief: (): Reaction => ({ emotion: "content", ms: 600 }),
 };

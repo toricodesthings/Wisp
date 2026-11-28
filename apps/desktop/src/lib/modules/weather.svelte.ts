@@ -1,9 +1,22 @@
 import { locate } from "../platform/window.ts";
 import { settings } from "../settings.svelte.ts";
-import { describe, forecastUrl, isStale, sun, toUnit, unitFor, type TempUnit, type WeatherData } from "./weather.ts";
+import {
+    describe,
+    forecastUrl,
+    hours,
+    isStale,
+    nextChange,
+    sun,
+    sunEvents,
+    toUnit,
+    unitFor,
+    week,
+    type TempUnit,
+    type WeatherData,
+} from "./weather.ts";
 
-// Cache from before forecasts were always fetched in Celsius may hold Fahrenheit, so it gets a new key.
-const CACHE_KEY = "wisp.weather.c";
+// A forecast cached under the old key lacks the wind, hourly temperature and week, so the new page would render half-empty.
+const CACHE_KEY = "wisp.weather.v2";
 const REFRESH_MS = 30 * 60_000;
 
 type CachedWeather = { data: WeatherData; fetchedAt: number };
@@ -127,6 +140,27 @@ export const weather = {
     sun(now: Date) {
         if (!data?.daily) return null;
         return sun(data.daily, now);
+    },
+    get wind() {
+        return data ? { kmh: data.current.wind_speed_10m, from: data.current.wind_direction_10m } : null;
+    },
+    get feels() {
+        return data ? this.temp(data.current.apparent_temperature) : null;
+    },
+    get week() {
+        return data ? week(data) : [];
+    },
+    get sunEvents() {
+        return data ? sunEvents(data.daily) : [];
+    },
+    hours(now: Date, offset = 0) {
+        return data ? hours(data, now, offset) : [];
+    },
+    next(now: Date) {
+        return data ? nextChange(data, now) : null;
+    },
+    refresh() {
+        void resolveAndFetch(true);
     },
     refreshIfNeeded() {
         void resolveAndFetch(false);

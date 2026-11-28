@@ -8,6 +8,7 @@
     import { now } from "../tick.svelte.ts";
     import { clockText, dateLine, parts } from "../time.ts";
     import Anchor from "../ui/Anchor.svelte";
+    import Halo from "../ui/Halo.svelte";
     import Icon from "../ui/Icon.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import MusicBar from "../ui/MusicBar.svelte";
@@ -82,9 +83,12 @@
             unit={weather.unit === "fahrenheit" ? "F" : "C"}
         >
             {#snippet lead()}
-                <div class="sky" style:--sky-warmth="{weatherSummary.warmth}%" style:--orb="{orbSize}px">
+                <Halo
+                    sky="color-mix(in oklab, var(--sky-warm) {weatherSummary.warmth}%, var(--sky-calm))"
+                    size={orbSize}
+                >
                     <Icon name={weatherSummary.icon} size={orbIcon + 3} />
-                </div>
+                </Halo>
             {/snippet}
             {#snippet line()}
                 <span class="cond">{weatherSummary.label}</span>
@@ -181,34 +185,6 @@
 </Shelf>
 
 <style>
-    .sky {
-        --sky: color-mix(in oklab, var(--sky-warm) var(--sky-warmth), var(--sky-calm));
-        position: relative;
-        display: grid;
-        place-items: center;
-        width: var(--orb);
-        height: var(--orb);
-        flex: none;
-        color: color-mix(in oklab, var(--sky) 70%, var(--ink));
-        filter: drop-shadow(0 0 10px color-mix(in oklab, var(--sky) 45%, transparent));
-        transition: color 450ms ease-out;
-    }
-
-    /* The halo spills past the orb so the icon reads as lit sky, not a boxed badge. */
-    .sky::before {
-        content: "";
-        position: absolute;
-        inset: -14px;
-        z-index: -1;
-        border-radius: 999px;
-        background: radial-gradient(
-            circle closest-side,
-            color-mix(in oklab, var(--sky) 34%, transparent),
-            color-mix(in oklab, var(--sky) 12%, transparent) 62%,
-            transparent
-        );
-    }
-
     .cond,
     .detail {
         display: block;
@@ -246,15 +222,5 @@
 
     .denied {
         color: var(--ink-muted);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .sky {
-            transition-duration: 1ms;
-        }
-    }
-
-    :global(:root[data-calm="true"]) .sky {
-        transition-duration: 1ms;
     }
 </style>

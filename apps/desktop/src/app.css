@@ -104,6 +104,26 @@
     --layer-menu: 20;
     --sky-warm: var(--accent);
     --sky-calm: #9fb4d8;
+    --wx-sun: #ffc98a;
+    --wx-sun-top: #ffe5b4;
+    --wx-sun-low: #f5a65b;
+    --wx-ray: #ffdcb0;
+    --wx-cloud: #cfd8e4;
+    --wx-cloud-belly: #9dabbf;
+    --wx-wet: #aab6c8;
+    --wx-wet-belly: #74839a;
+    --wx-cloud-back: #7d8da6;
+    --wx-rain: #7eb8d4;
+    --wx-snow: #c8e2ff;
+    --wx-moon: #eadfc4;
+    --sky-day: color-mix(in oklab, #8fb6e6 16%, transparent);
+    --sky-night: color-mix(in oklab, #050b16 46%, transparent);
+    --sky-dusk: color-mix(in oklab, #e79a6a 72%, var(--accent));
+    --sky-rim: color-mix(in oklab, white 7%, transparent);
+    --atmos-rain: #b4d3ec;
+    --atmos-ice: #e2f1ff;
+    --atmos-snow: #f4f8ff;
+    --atmos-fog: #c4d0e2;
     --preview-ground:
         radial-gradient(90% 60% at 80% 0%, #2a3f66, transparent), linear-gradient(175deg, #1c2f50, #070e1a);
 }
@@ -126,6 +146,26 @@
         --shadow: 0 28px 70px -26px rgb(94 72 41 / 0.45);
         --surface-menu: color-mix(in oklab, #f8f6f3 94%, transparent);
         --sky-calm: #4f6a94;
+        --wx-sun: #d98512;
+        --wx-sun-top: #f0a124;
+        --wx-sun-low: #c46d0e;
+        --wx-ray: #c46d0e;
+        --wx-cloud: #8796a9;
+        --wx-cloud-belly: #6d7c90;
+        --wx-wet: #6f7e93;
+        --wx-wet-belly: #536178;
+        --wx-cloud-back: #bfc7d1;
+        --wx-rain: #1d6fa5;
+        --wx-snow: #3b78b8;
+        --wx-moon: #8a7444;
+        --sky-day: color-mix(in oklab, #c4dcf0 20%, transparent);
+        --sky-night: color-mix(in oklab, #4e658e 26%, transparent);
+        --sky-dusk: color-mix(in oklab, #e89b68 72%, var(--accent));
+        --sky-rim: color-mix(in oklab, white 60%, transparent);
+        --atmos-rain: #4b7aa3;
+        --atmos-ice: #5d88b0;
+        --atmos-snow: #a3b6cf;
+        --atmos-fog: #9aa7b8;
         --preview-ground:
             radial-gradient(90% 60% at 80% 0%, #f3dcc0, transparent), linear-gradient(175deg, #ece8e2, #d8d1c8);
     }
@@ -163,6 +203,7 @@ kbd {
 }
 
 @utility glass {
+    isolation: isolate;
     background: radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 60%), var(--glass-fill);
     box-shadow:
         inset 0 -1px 0 var(--glass-rim),

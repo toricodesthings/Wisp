@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+
+- New Weather page: the next 24 hours as a sky you can scrub, and the week at a glance.
+- The weather outside now falls softly behind the Weather page: rain, snow, freezing rain and fog.
+- The wisp feels the forecast: scrub into the night and it gets sleepy, find snow and it lights up.
+
+### Fixed
+
+- Freezing rain and snow are now named correctly in the weather widget.
+
 ## [0.3.0] - 2026-11-27
 
 ### Added

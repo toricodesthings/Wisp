@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { next } from "../src/lib/island/state.ts";
+import { next, pagesFor } from "../src/lib/island/state.ts";
 
 test("hover and leave only move between rest and peek", () => {
     assert.equal(next("rest", "hover"), "peek");
@@ -33,4 +33,10 @@ test("close always returns to rest", () => {
     assert.equal(next("peek", "close"), "rest");
     assert.equal(next("glance", "close"), "rest");
     assert.equal(next("rest", "close"), "rest");
+});
+
+test("the Weather tab shows only with a location in the horizon layout", () => {
+    assert.deepEqual(pagesFor(true, "horizon"), ["home", "clock", "weather"]);
+    assert.deepEqual(pagesFor(false, "horizon"), ["home", "clock"]);
+    assert.deepEqual(pagesFor(true, "vertical"), ["home", "clock"]);
 });

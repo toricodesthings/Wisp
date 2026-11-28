@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REACTIONS, isNight, mood, sleepAt } from "../src/lib/mascot/mood.ts";
+import { REACTIONS, isNight, mood, skyMood, sleepAt } from "../src/lib/mascot/mood.ts";
 
 const base = {
     expressions: true,
@@ -66,4 +66,39 @@ test("reactions habituate on repeats", () => {
     assert.equal(REACTIONS.music(59_999), null);
     assert.equal(REACTIONS.wake().emotion, "content");
     assert.equal(REACTIONS.relief().emotion, "content");
+});
+
+const hour = { night: false, sunrise: false, phase: null, code: 3 } as const;
+
+test("skyMood reads each hour, night first", () => {
+    assert.equal(skyMood({ ...hour, night: true, code: 0 }), "drowsy");
+    assert.equal(skyMood({ ...hour, night: true, phase: "snow", code: 73 }), "drowsy");
+    assert.equal(skyMood({ ...hour, sunrise: true, code: 0 }), "waking");
+    assert.equal(skyMood({ ...hour, phase: "snow", code: 71 }), "happy");
+    assert.equal(skyMood({ ...hour, phase: "rain", code: 66 }), "puzzled");
+    assert.equal(skyMood({ ...hour, phase: "rain", code: 95 }), "puzzled");
+    assert.equal(skyMood({ ...hour, code: 0 }), "content");
+    assert.equal(skyMood({ ...hour, code: 2 }), "content");
+    assert.equal(skyMood({ ...hour, phase: "rain", code: 61 }), null);
+    assert.equal(skyMood({ ...hour, code: 45 }), null);
+});
+
+test("picking days habituates, so clicking through the week stays quiet", () => {
+    const snow = { code: 73, phase: "snow" } as const;
+    const clear = { code: 0, phase: null } as const;
+    assert.deepEqual(REACTIONS.pick(snow, null, false), { emotion: "happy", ms: 1200 });
+    assert.deepEqual(REACTIONS.pick(clear, null, false), { emotion: "content", ms: 800 });
+    assert.equal(REACTIONS.pick({ code: 3, phase: null }, null, false), null);
+    assert.equal(REACTIONS.pick(snow, 3000, false), null);
+    assert.equal(REACTIONS.pick(snow, 10_000, true), null);
+    assert.ok(REACTIONS.pick(snow, 10_000, false));
+    assert.ok(REACTIONS.pick(snow, 25_000, true));
+});
+
+test("opening the weather page only cheers for snow, once per 10 minutes", () => {
+    assert.deepEqual(REACTIONS.weatherOpen("snow", null), { emotion: "happy", ms: 1500 });
+    assert.equal(REACTIONS.weatherOpen("snow", 9 * 60_000), null);
+    assert.ok(REACTIONS.weatherOpen("snow", 10 * 60_000));
+    assert.equal(REACTIONS.weatherOpen("rain", null), null);
+    assert.equal(REACTIONS.weatherOpen(null, null), null);
 });

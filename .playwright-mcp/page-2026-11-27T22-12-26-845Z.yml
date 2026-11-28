@@ -1,15 +1,15 @@
 - region "Wisp" [ref=f5e4]:
-  - button "Close Wisp" [expanded] [ref=f5e50] [cursor=pointer]:
-    - img "Wisp" [ref=f5e170]
-  - generic [ref=f5e212]:
-    - generic [ref=f5e214]:
-      - button "Home" [ref=f5e215] [cursor=pointer]
-      - button "Clock" [ref=f5e219] [cursor=pointer]
-    - button "Settings" [ref=f5e228] [cursor=pointer]
-    - generic [ref=f5e233]:
-      - generic [ref=f5e235]: 5:12:26 pm
-      - generic [ref=f5e236]: Toronto · Eastern Time
-    - radiogroup "Clock tools" [ref=f5e240]:
-      - radio "Clock" [checked] [ref=f5e241] [cursor=pointer]
-      - radio "Timer" [ref=f5e246] [cursor=pointer]
-      - radio "Stopwatch" [ref=f5e251] [cursor=pointer]
+      - button "Close Wisp" [expanded] [ref=f5e50] [cursor=pointer]:
+            - img "Wisp" [ref=f5e170]
+      - generic [ref=f5e212]:
+            - generic [ref=f5e214]:
+                  - button "Home" [ref=f5e215] [cursor=pointer]
+                  - button "Clock" [ref=f5e219] [cursor=pointer]
+            - button "Settings" [ref=f5e228] [cursor=pointer]
+            - generic [ref=f5e233]:
+                  - generic [ref=f5e235]: 5:12:26 pm
+                  - generic [ref=f5e236]: Toronto · Eastern Time
+            - radiogroup "Clock tools" [ref=f5e240]:
+                  - radio "Clock" [checked] [ref=f5e241] [cursor=pointer]
+                  - radio "Timer" [ref=f5e246] [cursor=pointer]
+                  - radio "Stopwatch" [ref=f5e251] [cursor=pointer]

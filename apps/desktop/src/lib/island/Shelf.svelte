@@ -1,17 +1,22 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
     import type { Layout } from "../settings.ts";
+    import { weather } from "../modules/weather.svelte.ts";
     import { alignShelf } from "./align.ts";
+    import { pagesFor, type TabId } from "./state.ts";
     import Tabs from "../ui/Tabs.svelte";
     import type { IconName } from "../ui/icons.ts";
 
-    export type Page = "home" | "clock" | "settings";
+    export type Page = TabId | "settings";
 
     type Props = {
         layout: Layout;
         page: Page;
         onnavigate: (page: Page) => void;
         onlook?: (x: number | null, y?: number) => void;
+        wide?: boolean;
+        stale?: boolean;
+        backdrop?: Snippet;
         headerLeft?: Snippet;
         headerRight?: Snippet;
         left?: Snippet;
@@ -21,20 +26,42 @@
         body?: Snippet;
         bottom?: Snippet;
     };
-    let { layout, page, onnavigate, onlook, headerLeft, headerRight, left, right, anchor, under, body, bottom }: Props =
-        $props();
+    let {
+        layout,
+        page,
+        onnavigate,
+        onlook,
+        wide,
+        stale,
+        backdrop,
+        headerLeft,
+        headerRight,
+        left,
+        right,
+        anchor,
+        under,
+        body,
+        bottom,
+    }: Props = $props();
 
-    const PAGES: { id: "home" | "clock"; label: string; icon: IconName }[] = [
-        { id: "home", label: "Home", icon: "home" },
-        { id: "clock", label: "Clock", icon: "clock" },
-    ];
+    const TABS: Record<TabId, { id: TabId; label: string; icon: IconName }> = {
+        home: { id: "home", label: "Home", icon: "home" },
+        clock: { id: "clock", label: "Clock", icon: "clock" },
+        weather: { id: "weather", label: "Weather", icon: "partly" },
+    };
+    const PAGES = $derived(pagesFor(weather.hasLocation, layout).map((id) => TABS[id]));
     const SETTINGS: { id: "settings"; label: string; icon: IconName }[] = [
         { id: "settings", label: "Settings", icon: "cog" },
     ];
     const size = $derived(layout === "horizon" ? "md" : "sm");
 </script>
 
-<div class={["shelf", layout, page === "settings" && "is-settings"]} data-layout={layout} {@attach alignShelf}>
+<div
+    class={["shelf", layout, page === "settings" && "is-settings", wide && "is-wide", stale && "stale"]}
+    data-layout={layout}
+    {@attach alignShelf}
+>
+    {@render backdrop?.()}
     <div class="corner l">
         {#if headerLeft}
             {@render headerLeft()}
@@ -154,8 +181,14 @@
         align-items: center;
     }
 
-    .is-settings .core {
+    .is-settings .core,
+    .is-wide .core {
         width: 100%;
+    }
+
+    .stale :global(.wing),
+    .stale :global([data-anchor]) {
+        opacity: 0.55;
     }
 
     .under {
