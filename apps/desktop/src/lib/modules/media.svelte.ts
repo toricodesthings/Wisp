@@ -1,5 +1,5 @@
-import { control, cover, onMedia, type MediaAction, type MediaPayload } from "../platform/media.ts";
-import { bottomSlot } from "./media.ts";
+import { control, cover, onMedia, seek as seekMedia, type MediaAction, type MediaPayload } from "../platform/media.ts";
+import { bottomSlot, currentPosition } from "./media.ts";
 
 const EVER_KEY = "wisp.everPlayed";
 
@@ -102,7 +102,21 @@ export const media = {
     get slot() {
         return bottomSlot(session !== null, everPlayed);
     },
+    positionAt(nowMs: number): number {
+        return session
+            ? currentPosition(session.positionMs, session.durationMs, session.updatedAt, session.playing, nowMs)
+            : 0;
+    },
     control(action: MediaAction) {
         void control(action);
+    },
+    async seek(positionMs: number): Promise<boolean> {
+        if (!session) return false;
+        const clamped =
+            session.durationMs > 0
+                ? Math.min(session.durationMs, Math.max(0, Math.round(positionMs)))
+                : Math.max(0, Math.round(positionMs));
+        session = { ...session, positionMs: clamped, updatedAt: Date.now() };
+        return seekMedia(clamped);
     },
 };

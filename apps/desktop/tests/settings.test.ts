@@ -59,3 +59,9 @@ test("clockFormat defaults to auto, parses 12h and 24h, and falls back on invali
     assert.equal(parse(JSON.stringify({ clockFormat: "24h" })).clockFormat, "24h");
     assert.equal(parse(JSON.stringify({ clockFormat: "military" })).clockFormat, "auto");
 });
+
+test("glass defaults to mica, parses solid, and falls back on invalid values", () => {
+    assert.equal(DEFAULTS.glass, "mica");
+    assert.equal(parse(JSON.stringify({ glass: "solid" })).glass, "solid");
+    assert.equal(parse(JSON.stringify({ glass: "acrylic" })).glass, "mica");
+});

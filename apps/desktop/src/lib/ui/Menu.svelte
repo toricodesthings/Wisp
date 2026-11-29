@@ -95,10 +95,20 @@
         border-radius: 14px;
         corner-shape: superellipse(1.3);
         background: var(--surface-menu);
+        -webkit-backdrop-filter: blur(20px) saturate(1.4);
+        backdrop-filter: blur(20px) saturate(1.4);
         box-shadow:
             inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
             0 18px 40px -16px rgb(0 0 0 / 0.7);
         text-align: left;
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        .menu {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            background: var(--glass-fallback);
+        }
     }
 
     .menu.start {

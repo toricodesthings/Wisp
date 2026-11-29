@@ -1,8 +1,18 @@
 <script lang="ts">
+    import { waveform } from "../modules/waveform.svelte.ts";
     import Icon from "../ui/Icon.svelte";
     import type { Live } from "./peek.ts";
 
     let { live }: { live: Live } = $props();
+
+    function liveBars(el: HTMLElement) {
+        return waveform.subscribe((frame) => {
+            for (let i = 0; i < 5; i++) {
+                const level = 0.26 + (frame.bands5[i] / 255) * 0.66;
+                el.style.setProperty(`--b${i}`, level.toFixed(3));
+            }
+        });
+    }
 </script>
 
 <div class="live">
@@ -11,8 +21,8 @@
     {#if live.text}
         <span class={["side display figure", live.tone]}>{live.text}</span>
     {:else}
-        <span class="side bars" role="img" aria-label="Music playing">
-            <i></i><i></i><i></i><i></i>
+        <span class="side bars" role="img" aria-label="Music playing" {@attach liveBars}>
+            <i></i><i></i><i></i><i></i><i></i>
         </span>
     {/if}
 </div>
@@ -62,52 +72,55 @@
         color: var(--accent);
     }
 
-    /* shortcut: placeholder bars, not driven by audio; swap for real levels when media exposes them. */
     .bars {
-        gap: 3px;
+        gap: 2.5px;
         align-items: center;
         height: 20px;
     }
 
     .bars i {
-        width: 3px;
+        width: 2.8px;
         height: 100%;
         border-radius: 2px;
         background: currentColor;
         transform-origin: center;
-        scale: 1 0.35;
-        animation: level 1.1s ease-in-out infinite alternate;
+        scale: 1 var(--b0, 0.35);
+        transition: scale 40ms ease-out;
     }
 
     .bars i:nth-child(2) {
-        animation-delay: -0.35s;
-        animation-duration: 0.9s;
+        scale: 1 var(--b1, 0.35);
     }
 
     .bars i:nth-child(3) {
-        animation-delay: -0.7s;
-        animation-duration: 1.3s;
+        scale: 1 var(--b2, 0.35);
     }
 
     .bars i:nth-child(4) {
-        animation-delay: -0.2s;
+        scale: 1 var(--b3, 0.35);
     }
 
-    @keyframes level {
-        to {
-            scale: 1 0.9;
-        }
+    .bars i:nth-child(5) {
+        scale: 1 var(--b4, 0.35);
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .live,
-        .bars i {
+        .live {
             animation: none;
+        }
+
+        .bars i {
+            scale: 1 0.35;
+            transition: none;
         }
     }
 
-    :global(:root[data-calm="true"]) .live,
-    :global(:root[data-calm="true"]) .bars i {
+    :global(:root[data-calm="true"]) .live {
         animation: none;
+    }
+
+    :global(:root[data-calm="true"]) .bars i {
+        scale: 1 0.35;
+        transition: none;
     }
 </style>

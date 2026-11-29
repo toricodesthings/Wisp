@@ -5,14 +5,13 @@
     import Icon from "./Icon.svelte";
     import Button from "./primitives/Button.svelte";
     import Menu from "./Menu.svelte";
+    import VolumeSlider from "./VolumeSlider.svelte";
 
     type Props = { layout: Layout };
     let { layout }: Props = $props();
 
     let menuOpen = $state(false);
     const active = $derived(sound.activeDevice);
-    const pct = $derived(Math.round(sound.volume * 100));
-    const menuItems = $derived(sound.devices.map((d) => ({ id: d.id, label: d.name, detail: d.detail, icon: d.kind })));
 </script>
 
 <BottomBar {layout}>
@@ -34,9 +33,9 @@
             </span>
             <Icon name="down" size={14} />
         </Button>
-        {#if menuOpen && menuItems.length > 0}
+        {#if menuOpen && sound.menuItems.length > 0}
             <Menu
-                items={menuItems}
+                items={sound.menuItems}
                 current={sound.current}
                 align={layout === "horizon" ? "start" : "center"}
                 readonly={sound.switchFailed}
@@ -63,18 +62,8 @@
         <span class="speaker-icon" aria-hidden="true">
             <Icon name={sound.muted ? "muted" : "speaker"} size={14} />
         </span>
-        <input
-            type="range"
-            min="0"
-            max="100"
-            value={pct}
-            aria-label="Volume"
-            aria-valuetext="{pct}%"
-            class={["slider", layout]}
-            style:--pct="{pct}%"
-            oninput={(e) => sound.setVolume(Number(e.currentTarget.value) / 100)}
-        />
-        <span class="pct">{pct}%</span>
+        <VolumeSlider {layout} />
+        <span class="pct">{sound.percent}%</span>
     {/snippet}
 </BottomBar>
 
@@ -96,34 +85,6 @@
         color: var(--ink-soft);
         display: inline-flex;
         align-items: center;
-    }
-
-    .slider {
-        width: 100%;
-        appearance: none;
-        height: 3px;
-        border-radius: 3px;
-        background: linear-gradient(
-            to right,
-            var(--ink-soft) 0%,
-            var(--ink-soft) var(--pct),
-            var(--track) var(--pct),
-            var(--track) 100%
-        );
-        cursor: pointer;
-    }
-
-    .slider.horizon {
-        width: 120px;
-    }
-
-    .slider::-webkit-slider-thumb {
-        appearance: none;
-        width: 12px;
-        height: 12px;
-        border-radius: 999px;
-        background: var(--ink);
-        box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
     }
 
     .pct {

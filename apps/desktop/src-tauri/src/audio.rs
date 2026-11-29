@@ -1,4 +1,24 @@
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use tauri::{App, State};
+
+static MASTER_VOLUME: AtomicU32 = AtomicU32::new(0x3f80_0000); // 1.0f32
+static DEVICE_GEN: AtomicU64 = AtomicU64::new(0);
+
+pub fn master_volume() -> f32 {
+    f32::from_bits(MASTER_VOLUME.load(Ordering::Relaxed))
+}
+
+pub fn device_generation() -> u64 {
+    DEVICE_GEN.load(Ordering::Relaxed)
+}
+
+#[cfg(windows)]
+fn record_audio_state(volume: f32, device_changed: bool) {
+    MASTER_VOLUME.store(volume.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
+    if device_changed {
+        DEVICE_GEN.fetch_add(1, Ordering::Relaxed);
+    }
+}
 
 #[derive(Clone, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -227,6 +247,7 @@ mod imp {
             let vol_cb: IAudioEndpointVolumeCallback = VolumeNotify(tx.clone()).into();
 
             let (mut state, mut active_vol) = snapshot(&enumerator);
+            super::record_audio_state(state.volume, false);
             if let Some(ref v) = active_vol {
                 let _ = unsafe { v.RegisterControlChangeNotify(&vol_cb) };
             }
@@ -263,7 +284,10 @@ mod imp {
                         if let Some(ref prev) = active_vol {
                             let _ = unsafe { prev.UnregisterControlChangeNotify(&vol_cb) };
                         }
+                        let prev_current = state.current.clone();
                         let (next_state, next_vol) = snapshot(&enumerator);
+                        let changed = next_state.current != prev_current;
+                        super::record_audio_state(next_state.volume, changed);
                         state = next_state;
                         active_vol = next_vol;
                         if let Some(ref v) = active_vol {

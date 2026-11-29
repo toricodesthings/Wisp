@@ -12,12 +12,7 @@
     let { layout }: Props = $props();
 
     const session = $derived(media.session);
-    const tickNow = $derived(now("second").getTime());
-    const posMs = $derived(
-        session
-            ? currentPosition(session.positionMs, session.durationMs, session.updatedAt, session.playing, tickNow)
-            : 0,
-    );
+    const posMs = $derived(media.positionAt(now("second").getTime()));
     const elapsedText = $derived(clockText(posMs).main);
     const lengthText = $derived(clockText(session?.durationMs ?? 0).main);
 

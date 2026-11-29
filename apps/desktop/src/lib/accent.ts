@@ -1,6 +1,6 @@
 import { TINTS, type Mode, type TintName } from "./mascot/rig.ts";
 
-export const GROUND: Record<Mode, string> = { dark: "#070e1a", day: "#f8f6f3" };
+export const GROUND: Record<Mode, string> = { dark: "#1c2028", day: "#f5f3ef" };
 export const MIN_CONTRAST = 4.5;
 
 type Rgb = [number, number, number];

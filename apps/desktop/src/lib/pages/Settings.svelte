@@ -7,7 +7,7 @@
     import type { TempUnit } from "../modules/weather.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { autostart, holdFocus, quitApp } from "../platform/window.ts";
-    import type { Calm, ClockFace, Layout, Place } from "../settings.ts";
+    import type { Calm, ClockFace, GlassMode, Layout, Place } from "../settings.ts";
     import { reset as resetSettings, settings } from "../settings.svelte.ts";
     import { resolveHourFormat, type HourFormat } from "../time.ts";
     import Icon from "../ui/Icon.svelte";
@@ -44,6 +44,10 @@
     const LAYOUTS: { id: Layout; label: string }[] = [
         { id: "horizon", label: "Horizon" },
         { id: "vertical", label: "Vertical" },
+    ];
+    const GLASS_MODES: { id: GlassMode; label: string }[] = [
+        { id: "mica", label: "Mica" },
+        { id: "solid", label: "Solid" },
     ];
     const CLOCK_FACES: { id: ClockFace; label: string }[] = [
         { id: "digital", label: "Digital" },
@@ -371,6 +375,19 @@
                     </div>
                 {/snippet}
                 {@render group("Layout", layoutGroup)}
+
+                {#snippet surfaceGroup()}
+                    <div class="row pref-row">
+                        <div class="min-w-0"><div class="t">Glass</div></div>
+                        <Segmented
+                            items={GLASS_MODES}
+                            value={settings.glass}
+                            label="Glass"
+                            onchange={(g) => (settings.glass = g)}
+                        />
+                    </div>
+                {/snippet}
+                {@render group("Surface", surfaceGroup)}
 
                 {#snippet clockGroup()}
                     <div class="row pref-row">

@@ -6,6 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+
+- New Music page with a live silk-wrapped waveform scrubber, timeline seeking, and audio output switching.
+- Wisp now sits on live refractive Windows glass that blurs apps and desktop behind it, with a solid fallback.
+
+### Changed
+
+- The music bars in the folded island now move to the real audio playing on your PC.
+
 ## [0.5.0] - 2026-11-28
 
 ### Added

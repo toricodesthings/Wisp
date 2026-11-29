@@ -1,5 +1,5 @@
 use tauri::PhysicalPosition;
-use wisp_lib::island::{is_outside, should_hide, to_local, top_center};
+use wisp_lib::island::{is_outside, should_hide, stage_offset_x, to_local, top_center};
 
 #[test]
 fn touches_the_top_edge_centred() {
@@ -36,4 +36,21 @@ fn clicks_on_the_window_edge_are_inside() {
 fn cursor_maps_to_css_pixels_in_the_window() {
     assert_eq!(to_local((1300, 450), (1000, 0), 1.5), (200.0, 300.0));
     assert_eq!(to_local((-100, 20), (-2560, 0), 1.0), (2460.0, 20.0));
+}
+
+#[test]
+fn fixed_stage_stays_screen_locked_across_all_island_widths() {
+    for &(screen_w, scale) in &[(1920u32, 1.0_f64), (2560, 1.25), (3840, 1.5)] {
+        let stage_w = (720.0 * scale).round() as u32;
+        let expected_stage_x = top_center(0, 0, screen_w, stage_w).x;
+        for &logical_w in &[128.0_f64, 200.0, 256.0, 344.0, 380.0, 720.0] {
+            let hwnd_w = (logical_w * scale).round() as u32;
+            let hwnd_x = top_center(0, 0, screen_w, hwnd_w).x;
+            let stage_screen_x = hwnd_x + stage_offset_x(hwnd_w as i32, stage_w as i32);
+            assert!(
+                (stage_screen_x - expected_stage_x).abs() <= 1,
+                "screen={screen_w}@{scale} w={logical_w}: got {stage_screen_x}, expected {expected_stage_x}"
+            );
+        }
+    }
 }

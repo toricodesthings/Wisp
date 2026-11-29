@@ -20,8 +20,9 @@ export function next(state: Island, event: IslandEvent): Island {
     }
 }
 
-export type TabId = "home" | "clock" | "weather";
+export type TabId = "home" | "clock" | "weather" | "music";
 
 export function pagesFor(hasWeather: boolean, layout: Layout): TabId[] {
-    return hasWeather && layout === "horizon" ? ["home", "clock", "weather"] : ["home", "clock"];
+    if (layout !== "horizon") return ["home", "clock"];
+    return hasWeather ? ["home", "clock", "weather", "music"] : ["home", "clock", "music"];
 }

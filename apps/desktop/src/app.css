@@ -89,15 +89,21 @@
     --accent: #ffc98a;
     --accent-ink: #2a1608;
     --accent-soft: color-mix(in oklab, #ffc98a 16%, transparent);
-    --glass-fill: color-mix(in oklab, #070e1a 80%, transparent);
-    --glass-glow: color-mix(in oklab, #fbeedd 10%, transparent);
+    --glass-fill: color-mix(in oklab, #181c24 82%, transparent);
+    --glass-live: color-mix(in oklab, #141820 64%, transparent);
+    --glass-fallback: #1c2028;
+    --glass-sheen: color-mix(in oklab, white 7%, transparent);
+    --glass-glow: color-mix(in oklab, white 11%, transparent);
     --glass-rim: color-mix(in oklab, white 18%, transparent);
     --glass-edge: color-mix(in oklab, white 8%, transparent);
+    --glass-edge-hi: color-mix(in oklab, white 16%, transparent);
+    --glass-edge-lo: color-mix(in oklab, white 4%, transparent);
+    --mica-image: var(--mica-dark);
     --item: color-mix(in oklab, var(--ink) 7%, transparent);
     --row-hover: color-mix(in oklab, #e8edf5 6%, transparent);
     --track: color-mix(in oklab, #e8edf5 12%, transparent);
     --shadow: 0 28px 70px -24px rgb(2 6 16 / 0.75);
-    --surface-menu: color-mix(in oklab, #1c2f50 94%, transparent);
+    --surface-menu: color-mix(in oklab, #1a1e26 92%, transparent);
     --cover-wash: #c98a5a;
     --cover-art:
         radial-gradient(70% 70% at 30% 25%, #f4c48a, transparent 70%), linear-gradient(150deg, #5b3f7a, #1e3a5c);
@@ -133,19 +139,25 @@
     :root {
         --ink: #1e293b;
         --ink-soft: #475569;
-        --ink-muted: #64748b;
+        --ink-muted: #56657a;
         --accent: #964200;
         --accent-ink: #fffaf3;
         --accent-soft: color-mix(in oklab, #964200 12%, transparent);
-        --glass-fill: color-mix(in oklab, #f8f6f3 78%, transparent);
-        --glass-glow: color-mix(in oklab, #e8a44a 10%, transparent);
+        --glass-fill: color-mix(in oklab, #f5f3ef 82%, transparent);
+        --glass-live: color-mix(in oklab, #f6f4f0 68%, transparent);
+        --glass-fallback: #f3f1ed;
+        --glass-sheen: color-mix(in oklab, white 42%, transparent);
+        --glass-glow: color-mix(in oklab, white 34%, transparent);
         --glass-rim: color-mix(in oklab, white 70%, transparent);
         --glass-edge: rgb(60 40 10 / 0.12);
+        --glass-edge-hi: color-mix(in oklab, white 72%, transparent);
+        --glass-edge-lo: rgb(60 40 10 / 0.08);
+        --mica-image: var(--mica-light);
         --item: color-mix(in oklab, white 45%, transparent);
         --row-hover: rgb(60 40 10 / 0.05);
         --track: rgb(60 40 10 / 0.12);
         --shadow: 0 28px 70px -26px rgb(94 72 41 / 0.45);
-        --surface-menu: color-mix(in oklab, #f8f6f3 94%, transparent);
+        --surface-menu: color-mix(in oklab, #f5f3ef 94%, transparent);
         --sky-calm: #4f6a94;
         --lunar: #4e6d99;
         --wx-sun: #d98512;
@@ -206,10 +218,61 @@ kbd {
 
 @utility glass {
     isolation: isolate;
-    background: radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 60%), var(--glass-fill);
+    background:
+        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
+        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-fill);
     box-shadow:
         inset 0 -1px 0 var(--glass-rim),
+        inset 1px 0 0 var(--glass-edge-hi),
+        inset -1px 0 0 var(--glass-edge-lo),
         inset 0 0 0 1px var(--glass-edge);
+}
+
+:root[data-mica="live"] .glass {
+    background:
+        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
+        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-live);
+}
+
+:root[data-mica="on"] .glass {
+    background-color: var(--glass-fallback);
+    background-image:
+        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
+        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--mica-image);
+    background-position:
+        center,
+        center,
+        top center;
+    background-size:
+        100% 100%,
+        100% 100%,
+        720px 480px;
+    background-repeat: no-repeat;
+}
+
+:root[data-mica="off"] .glass {
+    background:
+        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
+        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-fallback);
+}
+
+:root[data-preview] .glass {
+    background:
+        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
+        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-fill);
+    -webkit-backdrop-filter: blur(48px) saturate(1.35);
+    backdrop-filter: blur(48px) saturate(1.35);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .glass,
+    :root[data-mica="live"] .glass,
+    :root[data-mica="on"] .glass,
+    :root[data-preview] .glass {
+        background: var(--glass-fallback);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
 }
 
 @utility display {

@@ -4,6 +4,7 @@ import type { ClockFormat } from "./time.ts";
 export type { ClockFormat };
 export type Layout = "horizon" | "vertical";
 export type ClockFace = "digital" | "analog";
+export type GlassMode = "mica" | "solid";
 export type Calm = "system" | "on" | "off";
 export type WeatherMode = "ask" | "on" | "off";
 export type TempUnitSetting = "auto" | "celsius" | "fahrenheit";
@@ -11,6 +12,7 @@ export type Place = { name: string; lat: number; lon: number };
 
 export type Settings = {
     layout: Layout;
+    glass: GlassMode;
     clockFace: ClockFace;
     clockFormat: ClockFormat;
     hideFullscreen: boolean;
@@ -31,6 +33,7 @@ export const SETTINGS_KEY = "wisp.settings";
 
 export const DEFAULTS: Settings = {
     layout: "horizon",
+    glass: "mica",
     clockFace: "digital",
     clockFormat: "auto",
     hideFullscreen: true,
@@ -68,6 +71,7 @@ export function parse(raw: string | null): Settings {
     const r = data as Record<string, unknown>;
     return {
         layout: r.layout === "horizon" || r.layout === "vertical" ? r.layout : DEFAULTS.layout,
+        glass: r.glass === "mica" || r.glass === "solid" ? r.glass : DEFAULTS.glass,
         clockFace: r.clockFace === "digital" || r.clockFace === "analog" ? r.clockFace : DEFAULTS.clockFace,
         clockFormat:
             r.clockFormat === "auto" || r.clockFormat === "12h" || r.clockFormat === "24h"

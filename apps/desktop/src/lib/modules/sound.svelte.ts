@@ -39,6 +39,12 @@ export const sound = {
     get volume() {
         return volume;
     },
+    get percent() {
+        return Math.round(volume * 100);
+    },
+    get menuItems() {
+        return devices.map((d) => ({ id: d.id, label: d.name, detail: d.detail, icon: d.kind }));
+    },
     get muted() {
         return muted;
     },

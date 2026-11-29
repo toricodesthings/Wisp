@@ -7,11 +7,16 @@ use tauri::{App, State};
 pub struct MediaState {
     pub title: String,
     pub artist: String,
+    pub album: String,
+    pub source_app: String,
+    pub source_label: String,
     pub playing: bool,
+    pub can_seek: bool,
     pub position_ms: u64,
     pub duration_ms: u64,
     pub updated_at: u64,
     pub cover_id: u64,
+    pub track_hash: u64,
 }
 
 pub struct MediaStore(pub Mutex<Option<Vec<u8>>>);
@@ -21,6 +26,49 @@ pub fn fraction(position_ms: u64, duration_ms: u64) -> f64 {
         return 0.0;
     }
     (position_ms as f64 / duration_ms as f64).clamp(0.0, 1.0)
+}
+
+pub fn friendly_source(app_id: &str) -> &'static str {
+    let lower = app_id.to_ascii_lowercase();
+    if lower.contains("spotify") {
+        "Spotify"
+    } else if lower.contains("msedge") {
+        "Edge"
+    } else if lower.contains("chrome") {
+        "Chrome"
+    } else if lower.contains("firefox") {
+        "Firefox"
+    } else if lower.contains("applemusic") {
+        "Apple Music"
+    } else if lower.contains("vlc") {
+        "VLC"
+    } else {
+        "Windows Media"
+    }
+}
+
+pub fn track_hash(title: &str, artist: &str, duration_ms: u64) -> u64 {
+    const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+    const PRIME: u64 = 0x0000_0100_0000_01b3;
+    const JS_SAFE_MASK: u64 = 0x001f_ffff_ffff_ffff;
+
+    let mut h = OFFSET;
+    let mut feed = |bytes: &[u8]| {
+        for &b in bytes {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(PRIME);
+        }
+    };
+    for b in title.trim().bytes() {
+        feed(&[b.to_ascii_lowercase()]);
+    }
+    feed(&[0]);
+    for b in artist.trim().bytes() {
+        feed(&[b.to_ascii_lowercase()]);
+    }
+    feed(&[0]);
+    feed(&(duration_ms / 1000).to_le_bytes());
+    h & JS_SAFE_MASK
 }
 
 #[tauri::command]
@@ -79,6 +127,7 @@ mod imp {
             {
                 *guard = None;
             }
+            crate::waveform::notify_media(crate::waveform::MediaHint::default());
             let _ = app.emit("media", Option::<MediaState>::None);
             return;
         };
@@ -91,10 +140,22 @@ mod imp {
             return;
         }
         let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
-        let playing = session
-            .GetPlaybackInfo()
-            .and_then(|i| i.PlaybackStatus())
+        let album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
+        let source_app = session
+            .SourceAppUserModelId()
+            .map(|s| s.to_string())
+            .unwrap_or_default();
+        let source_label = super::friendly_source(&source_app).to_string();
+        let playback_info = session.GetPlaybackInfo().ok();
+        let playing = playback_info
+            .as_ref()
+            .and_then(|i| i.PlaybackStatus().ok())
             .map(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
+            .unwrap_or(false);
+        let can_seek = playback_info
+            .as_ref()
+            .and_then(|i| i.Controls().ok())
+            .and_then(|c| c.IsPlaybackPositionEnabled().ok())
             .unwrap_or(false);
         let (position_ms, duration_ms) = session
             .GetTimelineProperties()
@@ -113,18 +174,31 @@ mod imp {
             *guard = Some(bytes);
             cover_id = COVER_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
         }
-        let _ = app.emit(
-            "media",
-            Some(MediaState {
-                title,
-                artist,
-                playing,
-                position_ms,
-                duration_ms,
-                updated_at: now_ms(),
-                cover_id,
-            }),
-        );
+        let updated_at = now_ms();
+        let hash = super::track_hash(&title, &artist, duration_ms);
+        crate::waveform::notify_media(crate::waveform::MediaHint {
+            playing,
+            track_hash: hash,
+            position_ms,
+            duration_ms,
+            updated_at_ms: updated_at,
+            source_app: source_app.clone(),
+        });
+        let state = MediaState {
+            title,
+            artist,
+            album,
+            source_app,
+            source_label,
+            playing,
+            can_seek,
+            position_ms,
+            duration_ms,
+            updated_at,
+            cover_id,
+            track_hash: hash,
+        };
+        let _ = app.emit("media", Some(state));
     }
 
     fn wire_session(app: AppHandle, manager: GlobalSystemMediaTransportControlsSessionManager) {
@@ -188,6 +262,18 @@ mod imp {
         }
         Ok(())
     }
+
+    pub fn seek(position_ms: u64) -> Result<bool, String> {
+        let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
+            .and_then(|a| a.join())
+            .map_err(|e| e.to_string())?;
+        let session = manager.GetCurrentSession().map_err(|e| e.to_string())?;
+        let ticks = i64::try_from(position_ms).unwrap_or(i64::MAX).saturating_mul(10_000);
+        session
+            .TryChangePlaybackPositionAsync(ticks)
+            .and_then(|a| a.join())
+            .map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(not(windows))]
@@ -202,6 +288,10 @@ mod imp {
     pub fn control(_action: &str) -> Result<(), String> {
         Ok(())
     }
+
+    pub fn seek(_position_ms: u64) -> Result<bool, String> {
+        Ok(false)
+    }
 }
 
 pub fn init(app: &App) {
@@ -211,4 +301,9 @@ pub fn init(app: &App) {
 #[tauri::command]
 pub fn media_control(action: String) -> Result<(), String> {
     imp::control(&action)
+}
+
+#[tauri::command]
+pub fn media_seek(position_ms: u64) -> Result<bool, String> {
+    imp::seek(position_ms)
 }

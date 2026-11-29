@@ -15,6 +15,11 @@ const TOKENS = [
     "--accent",
     "--accent-ink",
     "--accent-soft",
+    "--glass-live",
+    "--glass-fallback",
+    "--glass-sheen",
+    "--glass-edge-hi",
+    "--glass-edge-lo",
     "--item",
     "--row-hover",
     "--track",
@@ -53,5 +58,8 @@ test("every colour token is defined in both dark and light themes", () => {
 test("surfaces carry no hue of their own, so the glass can take on what's beneath it", () => {
     for (const [, value] of css.matchAll(/--item\s*:\s*([^;]+);/g)) {
         assert.ok(!value.includes("#"), `--item has a fixed colour: ${value}`);
+    }
+    for (const [, value] of css.matchAll(/--(?:glass-fill|surface-menu)\s*:\s*([^;]+);/g)) {
+        assert.ok(!/#(070e1a|1c2f50)\b/i.test(value), `fixed blue surface token remains: ${value}`);
     }
 });

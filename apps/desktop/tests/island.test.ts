@@ -35,8 +35,8 @@ test("close always returns to rest", () => {
     assert.equal(next("rest", "close"), "rest");
 });
 
-test("the Weather tab shows only with a location in the horizon layout", () => {
-    assert.deepEqual(pagesFor(true, "horizon"), ["home", "clock", "weather"]);
-    assert.deepEqual(pagesFor(false, "horizon"), ["home", "clock"]);
+test("pagesFor includes Weather with a location and Music in the horizon layout only", () => {
+    assert.deepEqual(pagesFor(true, "horizon"), ["home", "clock", "weather", "music"]);
+    assert.deepEqual(pagesFor(false, "horizon"), ["home", "clock", "music"]);
     assert.deepEqual(pagesFor(true, "vertical"), ["home", "clock"]);
 });

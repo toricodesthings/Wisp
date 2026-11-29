@@ -13,8 +13,10 @@
     import { wmo } from "../modules/weather.ts";
     import Clock, { type ClockTool } from "../pages/Clock.svelte";
     import Home from "../pages/Home.svelte";
+    import Music from "../pages/Music.svelte";
     import Settings, { type PreviewKind, type SettingsSection } from "../pages/Settings.svelte";
     import Weather from "../pages/Weather.svelte";
+    import { backdropState, onBackdrop, updateBackdrop, type BackdropSnapshot } from "../platform/backdrop.ts";
     import {
         fitWindow,
         holdFocus,
@@ -34,7 +36,7 @@
     import { live, peekRight, type PeekInput } from "./peek.ts";
     import Peek from "./Peek.svelte";
     import type { Page } from "./Shelf.svelte";
-    import { next, pagesFor, type Island, type IslandEvent } from "./state.ts";
+    import { next, pagesFor, type Island, type IslandEvent, type TabId } from "./state.ts";
 
     const HOVER_DELAY_MS = 120;
     const OUTSIDE_GRACE_MS = 400;
@@ -44,13 +46,22 @@
     const HELD_DWELL_MS = 250;
 
     const light = new MediaQuery("(prefers-color-scheme: light)");
+    const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
+    const reducedTransparency = new MediaQuery("(prefers-reduced-transparency: reduce)");
+    const forcedColors = new MediaQuery("(forced-colors: active)");
     let islandState = $state<Island>("rest");
     let page = $state<Page>("home");
-    let returnPage = $state<"home" | "clock" | "weather">("home");
+    let returnPage = $state<TabId>("home");
     let clockTool = $state<ClockTool>("clock");
     let settingsSection = $state<SettingsSection>("general");
     let openLocationSearch = $state(false);
     let fullscreenHidden = $state(false);
+    let backdrop = $state<BackdropSnapshot>({
+        liveBlur: false,
+        darkUrl: null,
+        lightUrl: null,
+        transparencyEnabled: false,
+    });
 
     let openContentHeight = $state(260);
     let held = $state({ width: NOTCH.width, height: NOTCH.height });
@@ -111,6 +122,66 @@
         followCursor(settings.follow);
     }
 
+    let appliedDarkUrl: string | null = null;
+    let appliedLightUrl: string | null = null;
+    let backdropSyncedOnce = false;
+
+    function applyBackdrop(s: BackdropSnapshot | null) {
+        if (!s) return;
+        if (
+            s.liveBlur === backdrop.liveBlur &&
+            s.darkUrl === backdrop.darkUrl &&
+            s.lightUrl === backdrop.lightUrl &&
+            s.transparencyEnabled === backdrop.transparencyEnabled
+        ) {
+            return;
+        }
+        backdrop = s;
+    }
+
+    function syncBackdrop() {
+        if (typeof document === "undefined") return;
+        const root = document.documentElement;
+        const allowTransparency =
+            settings.glass === "mica" &&
+            backdrop.transparencyEnabled &&
+            !reducedTransparency.current &&
+            !forcedColors.current;
+        const liveActive = allowTransparency && backdrop.liveBlur;
+        const staticActive = allowTransparency && !backdrop.liveBlur && Boolean(backdrop.darkUrl && backdrop.lightUrl);
+        if (backdrop.darkUrl !== appliedDarkUrl) {
+            appliedDarkUrl = backdrop.darkUrl;
+            if (backdrop.darkUrl) root.style.setProperty("--mica-dark", `url("${backdrop.darkUrl}")`);
+            else root.style.removeProperty("--mica-dark");
+        }
+        if (backdrop.lightUrl !== appliedLightUrl) {
+            appliedLightUrl = backdrop.lightUrl;
+            if (backdrop.lightUrl) root.style.setProperty("--mica-light", `url("${backdrop.lightUrl}")`);
+            else root.style.removeProperty("--mica-light");
+        }
+        const nextMica = liveActive ? "live" : staticActive ? "on" : "off";
+        if (root.dataset.mica !== nextMica) root.dataset.mica = nextMica;
+        if (backdrop.liveBlur) {
+            const instant =
+                !backdropSyncedOnce || settings.calm === "on" || (settings.calm === "system" && reducedMotion.current);
+            backdropSyncedOnce = true;
+            updateBackdrop({
+                width: target.width,
+                height: target.height,
+                radius,
+                unfold: islandState === "open",
+                instant,
+                active: liveActive,
+            });
+        }
+    }
+
+    // Tauri event subscription; nothing reactive to derive it from.
+    $effect(() => {
+        void backdropState().then(applyBackdrop);
+        return onBackdrop(applyBackdrop);
+    });
+
     // Tauri event subscription; nothing reactive to derive it from.
     $effect(() =>
         onFullscreen((hidden) => {
@@ -135,14 +206,17 @@
     }
 
     function feel(e: EmotionName | null) {
-        clearTimeout(heldTimer);
-        const apply = () => {
-            heldEmotion = e;
-            heldAt = Date.now();
-        };
-        const wait = heldAt + HELD_DWELL_MS - Date.now();
-        if (e === null || heldEmotion === null || wait <= 0) apply();
-        else heldTimer = window.setTimeout(apply, wait);
+        untrack(() => {
+            clearTimeout(heldTimer);
+            if (e === heldEmotion) return;
+            const apply = () => {
+                heldEmotion = e;
+                heldAt = Date.now();
+            };
+            const wait = heldAt + HELD_DWELL_MS - Date.now();
+            if (e === null || heldEmotion === null || wait <= 0) apply();
+            else heldTimer = window.setTimeout(apply, wait);
+        });
     }
 
     function leaveSettings() {
@@ -327,6 +401,7 @@
         }
         if (nextState === "open") {
             weather.refreshIfNeeded();
+            void backdropState().then(applyBackdrop);
             cue(REACTIONS.open(closedAt === null ? null : Date.now() - closedAt));
         }
         playQueuedGlance();
@@ -369,9 +444,23 @@
         hoverTimer = window.setTimeout(() => dispatch("hover"), HOVER_DELAY_MS);
     }
 
-    // The widened glass (live activity, Peek) is part of the target; the Wisp button already handles its own click.
-    function openFromGlass(event: MouseEvent) {
-        if (islandState === "open" || event.target !== event.currentTarget) return;
+    let suppressNextClick = false;
+
+    // Opening on pointerdown avoids missed clicks while the island is still expanding from hover.
+    function onGlassPointerDown(event: PointerEvent) {
+        if (islandState === "open" || event.button !== 0) return;
+        suppressNextClick = true;
+        const clear = () => window.setTimeout(() => (suppressNextClick = false), 0);
+        window.addEventListener("pointerup", clear, { once: true });
+        window.addEventListener("pointercancel", clear, { once: true });
+        void handleToggle(false);
+    }
+
+    function onWispClick() {
+        if (suppressNextClick) {
+            suppressNextClick = false;
+            return;
+        }
         void handleToggle(false);
     }
 
@@ -449,8 +538,11 @@
             return;
         }
         if (typing) return;
-        if (e.key === "1") navigate("home");
-        else if (e.key === "2") navigate("clock");
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < 4) {
+            const targetPage = pagesFor(weather.hasLocation, settings.layout)[idx];
+            if (targetPage) navigate(targetPage);
+        }
     }
 </script>
 
@@ -464,6 +556,7 @@
     {@attach syncCalm}
     {@attach syncHideFullscreen}
     {@attach syncAccent}
+    {@attach syncBackdrop}
     {@attach syncFollow}
     {@attach syncWatchOutside}
     {@attach pollIdle}
@@ -485,8 +578,8 @@
         style:border-bottom-right-radius="{radius}px"
         onpointerenter={onEnterRest}
         onpointerleave={onLeaveIsland}
+        onpointerdown={onGlassPointerDown}
         ontransitionend={settle}
-        onclick={openFromGlass}
     >
         <!-- One persistent Wisp instance across Rest, Peek, Glance and Open -->
         <button
@@ -495,7 +588,7 @@
             style:transform="translateY({wispY}px) scale({wispScale})"
             aria-label={islandState === "open" ? "Close Wisp" : "Open Wisp"}
             aria-expanded={islandState === "open"}
-            onclick={() => void handleToggle(false)}
+            onclick={onWispClick}
         >
             <Wisp
                 bind:this={wispRef}
@@ -537,6 +630,8 @@
                     />
                 {:else if page === "weather"}
                     <Weather onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} oncue={cue} />
+                {:else if page === "music"}
+                    <Music onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} />
                 {:else}
                     <Settings
                         section={settingsSection}
