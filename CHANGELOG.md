@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-30
+
 - Wisp no longer says a timer is done at sign-in when it ended long before.
 - Wisp stays hidden behind fullscreen apps when music or a timer changes in the background.
 - Finding your location or skipping a track no longer freezes the island.
