@@ -17,6 +17,7 @@ const STAGE_SUBCLASS_ID: usize = 0x5753_5031;
 pub struct PreviousFocus(pub Mutex<Option<Option<isize>>>);
 pub struct HideFullscreen(pub Arc<AtomicBool>);
 pub struct OutsideWatch(pub Mutex<Option<u32>>);
+pub struct TypingWatch(pub Mutex<Option<u32>>);
 pub struct FollowCursor(pub Arc<AtomicBool>);
 
 type Point = (i32, i32);
@@ -24,6 +25,8 @@ type CursorSample = (Point, Point, f64);
 
 #[cfg(windows)]
 static WATCHED: Mutex<Option<WebviewWindow>> = Mutex::new(None);
+#[cfg(windows)]
+static TYPING_TX: Mutex<Option<std::sync::mpsc::SyncSender<()>>> = Mutex::new(None);
 
 pub fn top_center(screen_x: i32, screen_y: i32, screen_width: u32, width: u32) -> PhysicalPosition<i32> {
     PhysicalPosition::new(screen_x + (screen_width as i32 - width as i32) / 2, screen_y)
@@ -48,6 +51,23 @@ pub fn to_local(cursor: Point, origin: Point, scale: f64) -> (f64, f64) {
 pub fn should_hide(state: i32, enabled: bool) -> bool {
     // QUNS_BUSY (2), QUNS_RUNNING_D3D_FULL_SCREEN (3), QUNS_PRESENTATION_MODE (4).
     enabled && matches!(state, 2..=4)
+}
+
+// Matches text-entry virtual keys only (letters, digits, punctuation, space/edit keys); never logs or emits the key.
+pub fn is_typing_key(vk: u32) -> bool {
+    matches!(
+        vk,
+        0x08 | 0x09
+            | 0x0D
+            | 0x20
+            | 0x2E
+            | 0x30..=0x39
+            | 0x41..=0x5A
+            | 0x60..=0x6F
+            | 0xBA..=0xC0
+            | 0xDB..=0xDF
+            | 0xE2
+    )
 }
 
 fn place(window: &WebviewWindow, width: u32, resize: Option<PhysicalSize<u32>>) -> tauri::Result<()> {
@@ -245,6 +265,106 @@ unsafe extern "system" fn on_mouse(
             && is_outside((rect.left, rect.top, rect.right, rect.bottom), pt.x, pt.y)
         {
             let _ = window.emit("outside", ());
+        }
+    }
+    unsafe { CallNextHookEx(None, code, wparam, lparam) }
+}
+
+#[tauri::command]
+pub fn watch_typing(window: WebviewWindow, on: bool, watch: State<'_, TypingWatch>) {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::{LPARAM, WPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_QUIT};
+        let Ok(mut thread_id) = watch.0.lock() else {
+            return;
+        };
+        if on == thread_id.is_some() {
+            return;
+        }
+        if let Some(id) = thread_id.take() {
+            let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
+        }
+        if let Ok(mut tx) = TYPING_TX.lock() {
+            *tx = None;
+        }
+        if on {
+            let (tx, rx) = std::sync::mpsc::sync_channel::<()>(1);
+            if let Ok(mut guard) = TYPING_TX.lock() {
+                *guard = Some(tx);
+            }
+            let win = window.clone();
+            thread::spawn(move || {
+                const THROTTLE: Duration = Duration::from_millis(400);
+                let mut last: Option<std::time::Instant> = None;
+                while rx.recv().is_ok() {
+                    if last.is_some_and(|t| t.elapsed() < THROTTLE) || is_own_foreground() {
+                        continue;
+                    }
+                    last = Some(std::time::Instant::now());
+                    let _ = win.emit("desktop-typing", ());
+                }
+            });
+            let (started, ready) = std::sync::mpsc::channel();
+            thread::spawn(move || watch_keys(started));
+            *thread_id = ready.recv().ok();
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (window, on, watch);
+}
+
+#[cfg(windows)]
+fn is_own_foreground() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    let fg = unsafe { GetForegroundWindow() };
+    if fg.0.is_null() {
+        return false;
+    }
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(fg, Some(&mut pid)) };
+    pid == std::process::id()
+}
+
+// Low-level keyboard hook for external typing activity; never inspects, stores or transmits which key was pressed.
+#[cfg(windows)]
+fn watch_keys(started: std::sync::mpsc::Sender<u32>) {
+    use windows::Win32::System::Threading::GetCurrentThreadId;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL,
+    };
+    let Ok(hook) = (unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(on_key), None, 0) }) else {
+        return;
+    };
+    let mut msg = MSG::default();
+    let _ = unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE) };
+    let _ = started.send(unsafe { GetCurrentThreadId() });
+    while unsafe { GetMessageW(&mut msg, None, 0, 0) }.as_bool() {}
+    let _ = unsafe { UnhookWindowsHookEx(hook) };
+}
+
+#[cfg(windows)]
+unsafe extern "system" fn on_key(
+    code: i32,
+    wparam: windows::Win32::Foundation::WPARAM,
+    lparam: windows::Win32::Foundation::LPARAM,
+) -> windows::Win32::Foundation::LRESULT {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN};
+    use windows::Win32::UI::WindowsAndMessaging::{CallNextHookEx, KBDLLHOOKSTRUCT, WM_KEYDOWN};
+    if code >= 0 && wparam.0 as u32 == WM_KEYDOWN {
+        let vk = unsafe { (*(lparam.0 as *const KBDLLHOOKSTRUCT)).vkCode };
+        let shortcut = unsafe {
+            GetAsyncKeyState(i32::from(VK_CONTROL.0)) < 0
+                || GetAsyncKeyState(i32::from(VK_MENU.0)) < 0
+                || GetAsyncKeyState(i32::from(VK_LWIN.0)) < 0
+                || GetAsyncKeyState(i32::from(VK_RWIN.0)) < 0
+        };
+        if !shortcut
+            && is_typing_key(vk)
+            && let Ok(guard) = TYPING_TX.try_lock()
+            && let Some(tx) = guard.as_ref()
+        {
+            let _ = tx.try_send(());
         }
     }
     unsafe { CallNextHookEx(None, code, wparam, lparam) }

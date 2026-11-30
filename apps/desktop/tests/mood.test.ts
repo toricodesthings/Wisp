@@ -28,6 +28,7 @@ test("mood follows priority and expressions off overrides everything", () => {
     assert.equal(mood({ ...all, glance: false }), "focused");
     assert.equal(mood({ ...all, glance: false, timerRunning: false }), "asleep");
     assert.equal(mood({ ...all, glance: false, timerRunning: false, idleS: 0 }), "confused");
+    assert.equal(mood({ ...all, glance: false, timerRunning: false, idleS: 0, desktopTyping: true }), "focused");
     assert.equal(mood({ ...all, glance: false, timerRunning: false, idleS: 0, loadingMs: null }), "focused");
     assert.equal(mood(base), "neutral");
 });

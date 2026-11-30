@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
-- Wisp now thinks while you type and reacts across Finance to ticker moves, market sentiment, and slow or offline feeds.
+- Wisp thinks while you type in Wisp, focuses when you type in other apps, and reacts across Finance.
 - Finance splits into All, Stocks and Crypto, with recent searches, headline filters and a search tray to pin markets.
 - Search fields match everywhere and animate one focus ring; Music and Finance view tabs share size and icons.
 - Dark glass and Mica let less light through, so text stays readable over bright wallpapers.

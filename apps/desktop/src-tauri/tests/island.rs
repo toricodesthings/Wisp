@@ -1,5 +1,5 @@
 use tauri::PhysicalPosition;
-use wisp_lib::island::{is_outside, should_hide, stage_offset_x, to_local, top_center};
+use wisp_lib::island::{is_outside, is_typing_key, should_hide, stage_offset_x, to_local, top_center};
 
 #[test]
 fn touches_the_top_edge_centred() {
@@ -52,5 +52,15 @@ fn fixed_stage_stays_screen_locked_across_all_island_widths() {
                 "screen={screen_w}@{scale} w={logical_w}: got {stage_screen_x}, expected {expected_stage_x}"
             );
         }
+    }
+}
+
+#[test]
+fn typing_keys_match_text_entry_and_ignore_modifiers_and_navigation() {
+    for &vk in &[0x41u32, 0x5A, 0x30, 0x39, 0x20, 0x08, 0x0D, 0xBA, 0x60] {
+        assert!(is_typing_key(vk), "expected 0x{vk:X} to count as typing");
+    }
+    for &vk in &[0x10u32, 0x11, 0x12, 0x1B, 0x25, 0x28, 0x5B, 0x70, 0xAD, 0xA0] {
+        assert!(!is_typing_key(vk), "expected 0x{vk:X} not to count as typing");
     }
 }

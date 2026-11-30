@@ -39,6 +39,17 @@ export function onOutside(handler: () => void) {
     return () => void off.then((unlisten) => unlisten());
 }
 
+export function watchTyping(on: boolean) {
+    if (!isTauri()) return;
+    void invoke("watch_typing", { on }).catch(console.error);
+}
+
+export function onDesktopTyping(handler: () => void) {
+    if (!isTauri()) return;
+    const off = listen("desktop-typing", handler);
+    return () => void off.then((unlisten) => unlisten());
+}
+
 export function followCursor(on: boolean) {
     if (!isTauri()) return;
     void invoke("follow_cursor", { on }).catch(console.error);

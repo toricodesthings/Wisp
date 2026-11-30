@@ -3,6 +3,7 @@ import type { Phase } from "../modules/weather.ts";
 import type { EmotionName } from "./rig.ts";
 
 export const TYPING_HOLD_MS = 1600;
+export const DESKTOP_TYPING_HOLD_MS = 2500;
 
 export type MoodInput = {
     expressions: boolean;
@@ -14,6 +15,7 @@ export type MoodInput = {
     stopwatchRunning: boolean;
     playing: boolean;
     loadingMs: number | null;
+    desktopTyping?: boolean;
 };
 
 export type FinanceMoodInput = {
@@ -50,6 +52,7 @@ export function mood(input: MoodInput): EmotionName {
         if (input.idleS >= at.asleep) return "asleep";
         if (input.idleS >= at.drowsy) return "drowsy";
     }
+    if (input.desktopTyping) return "focused";
     if (input.loadingMs !== null && input.loadingMs >= 1000) return input.loadingMs > 8000 ? "thinking" : "confused";
     if (input.stopwatchRunning) return "focused";
     return "neutral";

@@ -80,6 +80,7 @@ pub fn media_cover(store: State<'_, MediaStore>) -> Response {
 #[cfg(windows)]
 mod imp {
     use super::{MediaState, MediaStore};
+    use std::sync::Mutex;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
     use tauri::{App, AppHandle, Emitter, Manager};
@@ -91,6 +92,14 @@ mod imp {
     use windows::Storage::Streams::{Buffer, InputStreamOptions};
 
     static COVER_SEQ: AtomicU64 = AtomicU64::new(0);
+    static LAST_COVER: AtomicU64 = AtomicU64::new(0);
+
+    struct Wired {
+        session: GlobalSystemMediaTransportControlsSession,
+        tokens: [i64; 3],
+    }
+
+    static WIRED: Mutex<Option<Wired>> = Mutex::new(None);
 
     fn now_ms() -> u64 {
         SystemTime::now()
@@ -120,13 +129,18 @@ mod imp {
         Some(out)
     }
 
-    fn emit_current(app: &AppHandle, manager: &GlobalSystemMediaTransportControlsSessionManager) {
+    fn emit_current(
+        app: &AppHandle,
+        manager: &GlobalSystemMediaTransportControlsSessionManager,
+        with_cover: bool,
+    ) {
         let Ok(session) = manager.GetCurrentSession() else {
             if let Some(store) = app.try_state::<MediaStore>()
                 && let Ok(mut guard) = store.0.lock()
             {
                 *guard = None;
             }
+            LAST_COVER.store(0, Ordering::Relaxed);
             crate::waveform::notify_media(crate::waveform::MediaHint::default());
             let _ = app.emit("media", Option::<MediaState>::None);
             return;
@@ -166,14 +180,20 @@ mod imp {
             })
             .unwrap_or((0, 0));
 
-        let mut cover_id = 0;
-        if let Some(bytes) = read_thumbnail(&session)
-            && let Some(store) = app.try_state::<MediaStore>()
-            && let Ok(mut guard) = store.0.lock()
-        {
-            *guard = Some(bytes);
-            cover_id = COVER_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
-        }
+        let cover_id = if with_cover {
+            let mut id = 0;
+            if let Some(bytes) = read_thumbnail(&session)
+                && let Some(store) = app.try_state::<MediaStore>()
+                && let Ok(mut guard) = store.0.lock()
+            {
+                *guard = Some(bytes);
+                id = COVER_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
+            }
+            LAST_COVER.store(id, Ordering::Relaxed);
+            id
+        } else {
+            LAST_COVER.load(Ordering::Relaxed)
+        };
         let updated_at = now_ms();
         let hash = super::track_hash(&title, &artist, duration_ms);
         crate::waveform::notify_media(crate::waveform::MediaHint {
@@ -202,25 +222,49 @@ mod imp {
     }
 
     fn wire_session(app: AppHandle, manager: GlobalSystemMediaTransportControlsSessionManager) {
-        emit_current(&app, &manager);
+        let Ok(mut wired) = WIRED.lock() else {
+            return;
+        };
+        if let Some(old) = wired.take() {
+            let _ = old.session.RemoveMediaPropertiesChanged(old.tokens[0]);
+            let _ = old.session.RemovePlaybackInfoChanged(old.tokens[1]);
+            let _ = old.session.RemoveTimelinePropertiesChanged(old.tokens[2]);
+        }
+        emit_current(&app, &manager, true);
         let Ok(session) = manager.GetCurrentSession() else {
             return;
         };
         let (a1, m1) = (app.clone(), manager.clone());
-        let _ = session.MediaPropertiesChanged(&TypedEventHandler::new(move |_, _| {
-            emit_current(&a1, &m1);
+        let t1 = session.MediaPropertiesChanged(&TypedEventHandler::new(move |_, _| {
+            emit_current(&a1, &m1, true);
             Ok(())
         }));
         let (a2, m2) = (app.clone(), manager.clone());
-        let _ = session.PlaybackInfoChanged(&TypedEventHandler::new(move |_, _| {
-            emit_current(&a2, &m2);
+        let t2 = session.PlaybackInfoChanged(&TypedEventHandler::new(move |_, _| {
+            emit_current(&a2, &m2, false);
             Ok(())
         }));
         let (a3, m3) = (app, manager);
-        let _ = session.TimelinePropertiesChanged(&TypedEventHandler::new(move |_, _| {
-            emit_current(&a3, &m3);
+        let t3 = session.TimelinePropertiesChanged(&TypedEventHandler::new(move |_, _| {
+            emit_current(&a3, &m3, false);
             Ok(())
         }));
+        if let (Ok(t1), Ok(t2), Ok(t3)) = (&t1, &t2, &t3) {
+            *wired = Some(Wired {
+                session,
+                tokens: [*t1, *t2, *t3],
+            });
+            return;
+        }
+        if let Ok(t) = t1 {
+            let _ = session.RemoveMediaPropertiesChanged(t);
+        }
+        if let Ok(t) = t2 {
+            let _ = session.RemovePlaybackInfoChanged(t);
+        }
+        if let Ok(t) = t3 {
+            let _ = session.RemoveTimelinePropertiesChanged(t);
+        }
     }
 
     pub fn init(app: &App) {
@@ -299,11 +343,15 @@ pub fn init(app: &App) {
 }
 
 #[tauri::command]
-pub fn media_control(action: String) -> Result<(), String> {
-    imp::control(&action)
+pub async fn media_control(action: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || imp::control(&action))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-pub fn media_seek(position_ms: u64) -> Result<bool, String> {
-    imp::seek(position_ms)
+pub async fn media_seek(position_ms: u64) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || imp::seek(position_ms))
+        .await
+        .map_err(|e| e.to_string())?
 }

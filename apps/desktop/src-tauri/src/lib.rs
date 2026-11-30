@@ -50,6 +50,7 @@ pub fn run() {
         .manage(island::PreviousFocus(Mutex::new(None)))
         .manage(island::HideFullscreen(hide_fullscreen))
         .manage(island::OutsideWatch(Mutex::new(None)))
+        .manage(island::TypingWatch(Mutex::new(None)))
         .manage(island::FollowCursor(follow))
         .manage(media::MediaStore(Mutex::new(None)))
         .manage(lyrics::LyricsCache::new())
@@ -61,6 +62,7 @@ pub fn run() {
             island::set_hide_fullscreen,
             island::idle_seconds,
             island::watch_outside,
+            island::watch_typing,
             island::follow_cursor,
             controls::autostart,
             controls::quit,

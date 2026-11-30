@@ -3,7 +3,15 @@
     import { MediaQuery } from "svelte/reactivity";
     import { accentFor } from "../accent.ts";
     import Wisp from "../mascot/Wisp.svelte";
-    import { REACTIONS, TYPING_HOLD_MS, isNight, mood, sleepAt, type Reaction } from "../mascot/mood.ts";
+    import {
+        DESKTOP_TYPING_HOLD_MS,
+        REACTIONS,
+        TYPING_HOLD_MS,
+        isNight,
+        mood,
+        sleepAt,
+        type Reaction,
+    } from "../mascot/mood.ts";
     import { TINTS, type EmotionName } from "../mascot/rig.ts";
     import { restLift } from "../mascot/wisp.ts";
     import { media } from "../modules/media.svelte.ts";
@@ -24,11 +32,13 @@
         idleSeconds,
         followCursor,
         onCursor,
+        onDesktopTyping,
         onFullscreen,
         onOutside,
         onToggle,
         setHideFullscreen,
         watchOutside,
+        watchTyping,
     } from "../platform/window.ts";
     import { settings } from "../settings.svelte.ts";
     import { now } from "../tick.svelte.ts";
@@ -94,6 +104,8 @@
     let reactionTimer = 0;
     let typing = $state(false);
     let typingTimer = 0;
+    let desktopTyping = $state(false);
+    let desktopTypingTimer = 0;
     let heldEmotion = $state<EmotionName | null>(null);
     let heldAt = 0;
     let heldTimer = 0;
@@ -134,6 +146,10 @@
 
     function syncFollow() {
         followCursor(settings.follow);
+    }
+
+    function syncWatchTyping() {
+        watchTyping(settings.expressions);
     }
 
     let appliedDarkUrl: string | null = null;
@@ -212,6 +228,16 @@
         }),
     );
 
+    // Tauri event subscription; nothing reactive to derive it from.
+    $effect(() =>
+        onDesktopTyping(() => {
+            desktopTyping = true;
+            if (idleS >= sleepTimes.drowsy) idleS = 0;
+            clearTimeout(desktopTypingTimer);
+            desktopTypingTimer = window.setTimeout(() => (desktopTyping = false), DESKTOP_TYPING_HOLD_MS);
+        }),
+    );
+
     function isTextInput(target: EventTarget | null): boolean {
         if (!(target instanceof HTMLElement)) return false;
         if (target.tagName === "TEXTAREA" || target.isContentEditable) return true;
@@ -225,6 +251,8 @@
 
     function onIslandInput(event: Event) {
         if (islandState !== "open" || !isTextInput(event.target)) return;
+        desktopTyping = false;
+        clearTimeout(desktopTypingTimer);
         typing = true;
         clearTimeout(typingTimer);
         typingTimer = window.setTimeout(() => (typing = false), TYPING_HOLD_MS);
@@ -384,6 +412,7 @@
             stopwatchRunning: stopwatch.running,
             playing,
             loadingMs: weather.loadingSince === null ? null : moodNow.getTime() - weather.loadingSince,
+            desktopTyping,
         }),
     );
 
@@ -604,6 +633,7 @@
     {@attach syncAccent}
     {@attach syncBackdrop}
     {@attach syncFollow}
+    {@attach syncWatchTyping}
     {@attach syncWatchOutside}
     {@attach pollIdle}
     {@attach settleMood}
