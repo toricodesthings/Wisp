@@ -1,0 +1,26 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "symbol": "NVDA",
+          "instrumentType": "EQUITY",
+          "currentTradingPeriod": {
+            "regular": { "start": 1000, "end": 2000 }
+          }
+        },
+        "timestamp": [1000, 1300, 1600, 1900],
+        "indicators": {
+          "quote": [
+            {
+              "open": [140.0, 141.0, 142.0, 142.5],
+              "high": [141.2, 142.1, 143.0, 143.2],
+              "low": [139.5, 140.8, 141.7, 142.1],
+              "close": [141.0, null, 142.5, 142.84]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

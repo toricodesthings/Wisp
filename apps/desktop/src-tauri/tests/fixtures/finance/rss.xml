@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Finance Feed</title>
+    <item>
+      <title><![CDATA[AI data-center demand lifts <b>NVIDIA</b> outlook]]></title>
+      <link>https://example.com/nvda-outlook</link>
+      <source>Reuters</source>
+    </item>
+    <item>
+      <title>AI data-center demand lifts NVIDIA outlook!</title>
+      <link>https://example.com/nvda-duplicate</link>
+      <source>CNBC</source>
+    </item>
+    <item>
+      <title>Malicious script link</title>
+      <link>javascript:alert(1)</link>
+      <source>Bad</source>
+    </item>
+    <item>
+      <title>Local file link</title>
+      <link>file:///C:/Windows/win.ini</link>
+      <source>Bad</source>
+    </item>
+    <item>
+      <title>Spot Bitcoin inflows top $620M</title>
+      <link>https://coindesk.com/btc-inflows</link>
+      <source>CoinDesk</source>
+    </item>
+  </channel>
+</rss>

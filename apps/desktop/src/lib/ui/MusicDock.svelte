@@ -1,17 +1,28 @@
+<script lang="ts" module>
+    export type MusicView = "playing" | "lyrics" | "browse" | "connect";
+</script>
+
 <script lang="ts">
     import { sound } from "../modules/sound.svelte.ts";
     import Icon from "./Icon.svelte";
     import Menu from "./Menu.svelte";
     import VolumeSlider from "./VolumeSlider.svelte";
 
+    import type { IconName } from "./icons.ts";
+
+    type Props = { view: MusicView; linked: boolean; onview: (view: MusicView) => void };
+    let { view, linked, onview }: Props = $props();
+
+    const views = $derived<{ id: MusicView; label: string; icon: IconName }[]>([
+        { id: "playing", label: "Playing", icon: "disc" },
+        { id: "lyrics", label: "Lyrics", icon: "lyrics" },
+        linked
+            ? { id: "browse", label: "Browse", icon: "library" }
+            : { id: "connect", label: "Connect", icon: "spotify" },
+    ]);
+
     let menuOpen = $state(false);
     const active = $derived(sound.activeDevice);
-
-    function onVolumeWheel(e: WheelEvent) {
-        e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.02 : -0.02;
-        sound.setVolume(sound.volume + delta);
-    }
 </script>
 
 <div class="dock">
@@ -46,28 +57,21 @@
 
     <div class="dock-c">
         <div class="view-pill" role="group" aria-label="Music views">
-            <span class="pill-item on">
-                <Icon name="disc" size={14} />
-                <span>Playing</span>
-            </span>
-            <button type="button" class="pill-item off" disabled aria-disabled="true" aria-label="Lyrics (coming soon)">
-                <Icon name="lyrics" size={14} />
-                <span>Lyrics</span>
-            </button>
-            <button
-                type="button"
-                class="pill-item off"
-                disabled
-                aria-disabled="true"
-                aria-label="Connect Spotify (coming soon)"
-            >
-                <Icon name="spotify" size={14} />
-                <span>Connect</span>
-            </button>
+            {#each views as v (v.id)}
+                <button
+                    type="button"
+                    class={["pill-item", view === v.id && "on"]}
+                    aria-pressed={view === v.id}
+                    onclick={() => onview(v.id)}
+                >
+                    <Icon name={v.icon} size={14} />
+                    <span>{v.label}</span>
+                </button>
+            {/each}
         </div>
     </div>
 
-    <div class="dock-r" onwheel={onVolumeWheel}>
+    <div class="dock-r" onwheel={(e) => sound.wheel(e)}>
         <button
             type="button"
             class="mute-btn"
@@ -75,7 +79,7 @@
             aria-pressed={sound.muted}
             onclick={() => sound.toggleMute()}
         >
-            <Icon name={sound.muted ? "muted" : "speaker"} size={14} />
+            <Icon name={sound.muted ? "muted" : "speaker"} size={17} />
         </button>
         <VolumeSlider compact />
         <span class="vol-pct">{sound.percent}%</span>
@@ -111,7 +115,7 @@
         display: flex;
         align-items: center;
         justify-self: end;
-        gap: 8px;
+        gap: 9px;
     }
 
     .out-pill {
@@ -183,6 +187,7 @@
         font: 500 12.5px/1 var(--font-display);
         color: var(--ink-muted);
         white-space: nowrap;
+        cursor: pointer;
     }
 
     .pill-item.on {
@@ -195,33 +200,34 @@
         color: var(--accent);
     }
 
-    .pill-item.off {
-        opacity: 0.46;
-        cursor: default;
+    @media (hover: hover) {
+        .pill-item:not(.on):hover {
+            color: var(--ink);
+        }
     }
 
     .mute-btn {
         display: inline-grid;
         place-items: center;
-        width: 24px;
-        height: 24px;
+        width: 28px;
+        height: 28px;
         border-radius: 999px;
-        color: var(--ink-soft);
+        color: var(--ink);
         cursor: pointer;
-        transition: color 140ms ease;
+        transition: background-color 140ms ease;
     }
 
     @media (hover: hover) {
         .mute-btn:hover {
-            color: var(--ink);
+            background: var(--row-hover);
         }
     }
 
     .vol-pct {
-        font: 400 11.5px/1 var(--font-sans);
-        color: var(--ink-muted);
+        font: 500 12.5px/1 var(--font-sans);
+        color: var(--ink);
         font-variant-numeric: tabular-nums;
-        min-width: 28px;
+        min-width: 34px;
         text-align: right;
     }
 

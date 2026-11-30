@@ -5,9 +5,19 @@
     import { TINTS } from "../mascot/rig.ts";
     import TintPicker from "../mascot/TintPicker.svelte";
     import type { TempUnit } from "../modules/weather.ts";
+    import { spotify } from "../modules/spotify.svelte.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { autostart, holdFocus, quitApp } from "../platform/window.ts";
-    import type { Calm, ClockFace, GlassMode, Layout, Place } from "../settings.ts";
+    import {
+        CURRENCIES,
+        type Calm,
+        type ClockFace,
+        type CurrencyCode,
+        type GlassMode,
+        type Layout,
+        type LyricsMode,
+        type Place,
+    } from "../settings.ts";
     import { reset as resetSettings, settings } from "../settings.svelte.ts";
     import { resolveHourFormat, type HourFormat } from "../time.ts";
     import Icon from "../ui/Icon.svelte";
@@ -37,6 +47,11 @@
         { id: "about", label: "About" },
     ];
 
+    const LYRICS: { id: LyricsMode; label: string }[] = [
+        { id: "ask", label: "Ask" },
+        { id: "on", label: "On" },
+        { id: "off", label: "Off" },
+    ];
     const UNITS: { id: TempUnit; label: string }[] = [
         { id: "celsius", label: "°C" },
         { id: "fahrenheit", label: "°F" },
@@ -64,6 +79,7 @@
     let undoReset = $state<(() => void) | null>(null);
     let undoTimer = 0;
     let calmMenuOpen = $state(false);
+    let currencyMenuOpen = $state(false);
     let searchingPlace = $state(untrack(() => initialSearch));
     let query = $state("");
     let results = $state<Place[]>([]);
@@ -412,8 +428,8 @@
                 {/snippet}
                 {@render group("Clock", clockGroup)}
 
-                {#if settings.weather !== "off"}
-                    {#snippet unitsGroup()}
+                {#snippet unitsGroup()}
+                    {#if settings.weather !== "off"}
                         <div class="row pref-row">
                             <div class="min-w-0"><div class="t">Temperature</div></div>
                             <Segmented
@@ -423,9 +439,33 @@
                                 onchange={(unit) => (settings.tempUnit = unit)}
                             />
                         </div>
-                    {/snippet}
-                    {@render group("Units", unitsGroup)}
-                {/if}
+                    {/if}
+                    <div class="row pref-row relative">
+                        <div class="min-w-0"><div class="t">Currency</div></div>
+                        <div class="relative">
+                            <button
+                                type="button"
+                                class="calm-btn"
+                                aria-haspopup="menu"
+                                aria-expanded={currencyMenuOpen}
+                                onclick={() => (currencyMenuOpen = !currencyMenuOpen)}
+                            >
+                                <span>{settings.currency}</span>
+                                <Icon name="down" size={14} />
+                            </button>
+                            {#if currencyMenuOpen}
+                                <Menu
+                                    items={CURRENCIES.map((c) => ({ id: c, label: c }))}
+                                    current={settings.currency}
+                                    align="end"
+                                    onpick={(id) => (settings.currency = id as CurrencyCode)}
+                                    onclose={() => (currencyMenuOpen = false)}
+                                />
+                            {/if}
+                        </div>
+                    </div>
+                {/snippet}
+                {@render group("Units", unitsGroup)}
             {:else if section === "privacy"}
                 {#snippet locationGroup()}
                     {#if searchingPlace}
@@ -481,6 +521,44 @@
                         ? undefined
                         : "Used only for local weather and sunrise times. Nothing is shared or tracked.",
                 )}
+                {#snippet spotifyGroup()}
+                    <div class="row pref-row">
+                        <div class="min-w-0">
+                            <div class="t">Spotify</div>
+                            <div class="s truncate">
+                                {spotify.connected
+                                    ? spotify.status?.accountName || "Connected"
+                                    : "Connect from the Music page"}
+                            </div>
+                        </div>
+                        {#if spotify.connected}
+                            <Button size="chip" onclick={() => void spotify.disconnect()}>Disconnect</Button>
+                        {/if}
+                    </div>
+                {/snippet}
+                {@render group(
+                    "Spotify",
+                    spotifyGroup,
+                    "Your sign-in is kept in Windows Credential Manager. Reconnect any time from the Music page.",
+                )}
+
+                {#snippet lyricsGroup()}
+                    <div class="row pref-row">
+                        <div class="min-w-0">
+                            <div class="t">Synced lyrics</div>
+                            <div class="s">
+                                Looks up the playing song on LRCLIB and NetEase only while Lyrics is open
+                            </div>
+                        </div>
+                        <Segmented
+                            items={LYRICS}
+                            value={settings.lyrics}
+                            label="Synced lyrics"
+                            onchange={(mode) => (settings.lyrics = mode)}
+                        />
+                    </div>
+                {/snippet}
+                {@render group("Lyrics", lyricsGroup)}
             {:else}
                 {#snippet aboutGroup()}
                     <div class="row pref-row">

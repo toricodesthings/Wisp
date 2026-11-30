@@ -64,6 +64,10 @@ export const sound = {
         volume = clamped;
         void setVolume(clamped);
     },
+    wheel(e: WheelEvent) {
+        e.preventDefault();
+        this.setVolume(volume + (e.deltaY < 0 ? 0.02 : -0.02));
+    },
     toggleMute() {
         muted = !muted;
         void setMute(muted);

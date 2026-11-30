@@ -11,9 +11,8 @@ pub const CACHE_LIMIT: usize = 2000;
 pub const SAMPLE_RATE: f32 = 48_000.0;
 
 const CACHE_MAGIC: &[u8; 4] = b"WSPW";
-const CACHE_VERSION: u8 = 1;
+const CACHE_VERSION: u8 = 2;
 const RECORD_BYTES: usize = 96;
-const CREST_FLOOR: f32 = 0.008;
 
 #[derive(Clone, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -75,6 +74,7 @@ pub struct SmoothState {
     pub bands5: [f32; 5],
     pub avg5: [f32; 5],
     pub bars16: [f32; 16],
+    pub avg16: [f32; 16],
 }
 
 fn hann_window() -> &'static [f32; FFT_SIZE] {
@@ -112,10 +112,10 @@ fn band_level(mags: &[f32; FFT_SIZE / 2], start: usize, end: usize, peak_weight:
     linear.powf(1.4)
 }
 
-fn smooth_ppm(prev: f32, target: f32) -> f32 {
+fn smooth_ballistic(prev: f32, target: f32, attack: f32, release: f32) -> f32 {
     let safe_prev = if prev.is_finite() { prev } else { 0.0 };
     let safe_target = if target.is_finite() { target } else { 0.0 };
-    let coeff = if safe_target > safe_prev { 0.84 } else { 0.30 };
+    let coeff = if safe_target > safe_prev { attack } else { release };
     let next = safe_prev + (safe_target - safe_prev) * coeff;
     if next < 0.004 && safe_target == 0.0 {
         0.0
@@ -124,27 +124,38 @@ fn smooth_ppm(prev: f32, target: f32) -> f32 {
     }
 }
 
+fn smooth_ppm(prev: f32, target: f32) -> f32 {
+    smooth_ballistic(prev, target, 0.84, 0.30)
+}
+
 pub fn compute_spectrum_frame(samples: &[f32; FFT_SIZE], prev: &mut SmoothState) -> ([u8; 5], [u8; 16], f32) {
-    let mut energy = 0.0f32;
     let mut buf = [0.0f32; FFT_SIZE];
     let hann = hann_window();
     for i in 0..FFT_SIZE {
         let s = if samples[i].is_finite() { samples[i] } else { 0.0 };
-        energy += s * s;
         buf[i] = s * hann[i];
     }
-    let rms = (energy / FFT_SIZE as f32).sqrt();
 
     let spectrum = microfft::real::rfft_1024(&mut buf);
     let mut mags = [0.0f32; FFT_SIZE / 2];
     let bin_hz = SAMPLE_RATE / FFT_SIZE as f32;
     let norm = 1.0 / (FFT_SIZE as f32 * 0.25);
+    let mut k_weighted_sq = 0.0f32;
     for (k, c) in spectrum.iter().enumerate().skip(1) {
         let mag = (c.re * c.re + c.im * c.im).sqrt() * norm;
         let freq = k as f32 * bin_hz;
         let tilt = (freq / 220.0).max(0.3).sqrt();
         mags[k] = mag * tilt;
+
+        // K-weighting curve (ITU-R BS.1770 approximation, 1.0 at 1 kHz) for human perceived loudness.
+        let hp = freq / (freq + 95.0);
+        let pres = 1.0 + 0.55 * (freq / (freq + 1_200.0));
+        let lp = 1.0 / (1.0 + (freq / 11_000.0).powi(2));
+        let kw = (hp * pres * lp) / 1.13;
+        let wm = mag * kw;
+        k_weighted_sq += wm * wm;
     }
+    let perceived_rms = (k_weighted_sq / 3.0).sqrt();
 
     // 5 perceptually calibrated bands: Kick, Kick/Snare body, Vocals (center), Presence, Air/Hats.
     const BANDS5: [(usize, usize, f32, f32); 5] = [
@@ -175,21 +186,30 @@ pub fn compute_spectrum_frame(samples: &[f32; FFT_SIZE], prev: &mut SmoothState)
         bands5[i] = (next * 255.0).round() as u8;
     }
 
+    // 16 perceptual bands (ISO 226 / equal-loudness balance + slow-average transient contrast for limited masters).
+    const GAIN16: [f32; 16] = [
+        1.75, 1.55, 1.35, 1.20, 1.15, 1.25, 1.40, 1.55, 1.70, 1.85, 1.95, 2.05, 2.15, 2.30, 2.45, 2.60,
+    ];
     let mut bars16 = [0u8; 16];
-    let min_hz = 47.0f32;
+    let min_hz = 45.0f32;
     let ratio = (14_000.0f32 / min_hz).powf(1.0 / 16.0);
     for i in 0..16 {
         let f0 = min_hz * ratio.powi(i as i32);
         let f1 = f0 * ratio;
         let lo = (f0 / bin_hz).floor() as usize;
         let hi = (f1 / bin_hz).ceil() as usize;
-        let gain = 1.15 + (i as f32 / 15.0) * 0.9;
-        let next = smooth_ppm(prev.bars16[i], band_level(&mags, lo, hi, 0.70, gain));
+        let lvl = band_level(&mags, lo, hi, 0.76, GAIN16[i]);
+        let avg = prev.avg16[i];
+        let punch = (lvl - avg).max(0.0);
+        let dip = (avg - lvl).max(0.0);
+        prev.avg16[i] += (lvl - avg) * 0.05;
+        let target = (lvl * 0.46 + punch * 2.85 - dip * 0.65).clamp(0.0, 1.0);
+        let next = smooth_ballistic(prev.bars16[i], target, 0.92, 0.44);
         prev.bars16[i] = next;
         bars16[i] = (next * 255.0).round() as u8;
     }
 
-    (bands5, bars16, rms)
+    (bands5, bars16, perceived_rms)
 }
 
 pub fn decay_frame(prev: &mut SmoothState) -> VisualizerFrame {
@@ -212,22 +232,18 @@ pub fn decay_frame(prev: &mut SmoothState) -> VisualizerFrame {
     }
 }
 
-pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, rms: f32, crest: &mut f32) {
-    if dur_ms < 5_000 || !rms.is_finite() {
+pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, perceived_rms: f32) {
+    if dur_ms < 5_000 || !perceived_rms.is_finite() {
         return;
     }
-    let level = rms.max(0.0);
-    if !crest.is_finite() || *crest < CREST_FLOOR {
-        *crest = CREST_FLOOR;
-    }
-    if level > *crest {
-        *crest += (level - *crest) * 0.35;
+    // Store monotonic K-weighted dBFS (-52..0 dB -> 1..=255) so early quiet buckets never invert when loud drops arrive.
+    let db = if perceived_rms > 1e-5 {
+        20.0 * perceived_rms.log10()
     } else {
-        *crest = (*crest * 0.9985).max(CREST_FLOOR);
-    }
-    let norm = (level / (*crest).max(CREST_FLOOR)).clamp(0.0, 1.0);
-    let shaped = norm.powf(1.35);
-    let q = ((shaped * 254.0).round() as u8).saturating_add(1);
+        -52.0
+    };
+    let norm_db = ((db + 52.0) / 52.0).clamp(0.0, 1.0);
+    let q = ((norm_db * 254.0).round() as u8).saturating_add(1);
 
     let b = ((u128::from(pos_ms) * BUCKETS as u128) / u128::from(dur_ms)).min((BUCKETS - 1) as u128) as usize;
     let bit = 1u128 << b;
@@ -235,9 +251,10 @@ pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, rms: f3
         rec.peaks[b] = q;
         rec.observed |= bit;
     } else {
-        let cur = rec.peaks[b];
-        let blend = (f32::from(cur) * 0.72 + f32::from(q) * 0.28).round() as u8;
-        rec.peaks[b] = blend.max(1);
+        let cur = f32::from(rec.peaks[b]);
+        let target = f32::from(q);
+        let alpha = if target > cur { 0.38 } else { 0.10 };
+        rec.peaks[b] = (cur + (target - cur) * alpha).round().clamp(1.0, 255.0) as u8;
     }
 }
 
@@ -477,7 +494,7 @@ mod imp {
             let _ = initialize_mta();
             let (lock, cvar) = &*shared;
             let mut smooth = SmoothState::default();
-            let mut crest = super::CREST_FLOOR;
+            let mut momentary_sq: Option<f32> = None;
             let mut last_track_hash = 0u64;
 
             loop {
@@ -497,7 +514,7 @@ mod imp {
                 };
 
                 if hint.track_hash != last_track_hash {
-                    crest = super::CREST_FLOOR;
+                    momentary_sq = None;
                     last_track_hash = hint.track_hash;
                 }
 
@@ -529,7 +546,7 @@ mod imp {
                         break;
                     }
                     if cur_hint.track_hash != last_track_hash {
-                        crest = super::CREST_FLOOR;
+                        momentary_sq = None;
                         last_track_hash = cur_hint.track_hash;
                     }
 
@@ -579,11 +596,18 @@ mod imp {
                             rms /= crate::audio::master_volume().max(0.06);
                         }
                         if cur_hint.track_hash != 0 && cur_hint.duration_ms >= 5_000 {
+                            let sq = rms * rms;
+                            let mom_sq = match momentary_sq {
+                                Some(prev) => prev + (sq - prev) * 0.14,
+                                None => sq,
+                            };
+                            momentary_sq = Some(mom_sq);
+                            let momentary_rms = mom_sq.max(0.0).sqrt();
                             let elapsed = now_ms().saturating_sub(cur_hint.updated_at_ms);
                             let pos_ms = cur_hint.position_ms.saturating_add(elapsed).min(cur_hint.duration_ms);
                             if let Ok(mut guard) = lock.lock() {
                                 let rec = guard.get_or_insert(cur_hint.track_hash);
-                                record_bucket(rec, pos_ms, cur_hint.duration_ms, rms, &mut crest);
+                                record_bucket(rec, pos_ms, cur_hint.duration_ms, momentary_rms);
                                 guard.dirty = true;
                             }
                         }

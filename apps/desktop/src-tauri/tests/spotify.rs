@@ -1,0 +1,91 @@
+use wisp_lib::spotify::*;
+
+#[test]
+fn pkce_challenge_matches_rfc7636_vector() {
+    assert_eq!(
+        pkce_challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+    );
+    assert_eq!(pkce_pair([7; 32]).0.len(), 43);
+}
+
+#[test]
+fn authorize_url_uses_loopback_ip_s256_and_the_eight_scopes() {
+    let url = build_authorize_url("abc", 51234, "chal", "st");
+    assert!(url.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A51234%2Fcallback"));
+    assert!(!url.contains("localhost"));
+    assert!(url.contains("code_challenge_method=S256"));
+    assert!(!url.contains("user-read-private"));
+    assert_eq!(SCOPES.len(), 8);
+    assert!(SCOPES.iter().all(|s| url.contains(&s.replace(' ', "%20"))));
+}
+
+#[test]
+fn refresh_keeps_the_previous_token_when_omitted() {
+    let t = parse_token_response(r#"{"access_token":"a","expires_in":3600}"#, "old").unwrap();
+    assert_eq!((t.access.as_str(), t.refresh.as_str()), ("a", "old"));
+    let t = parse_token_response(r#"{"access_token":"a","refresh_token":"new"}"#, "old").unwrap();
+    assert_eq!(t.refresh, "new");
+    assert!(parse_token_response("{}", "old").is_err());
+}
+
+#[test]
+fn callback_parser_extracts_code_and_checks_state() {
+    let req = "GET /callback?code=XYZ&state=s1 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n";
+    assert_eq!(parse_callback_request(req, "s1").unwrap(), "XYZ");
+    assert!(parse_callback_request(req, "other").is_err());
+    assert!(parse_callback_request("GET /callback?error=access_denied&state=s1 HTTP/1.1", "s1").is_err());
+    assert_eq!(
+        parse_callback_request("GET /favicon.ico HTTP/1.1", "s1").unwrap_err(),
+        "bad path"
+    );
+}
+
+#[test]
+fn urls_encode_uris_and_clamp_search_to_four() {
+    assert!(library_url(&["spotify:track:1"]).ends_with("/me/library?uris=spotify%3Atrack%3A1"));
+    assert!(search_url("a b").contains("limit=4"));
+}
+
+#[test]
+fn rate_limit_reads_retry_after_and_reason() {
+    assert_eq!(
+        parse_rate_limit(Some("12"), r#"{"error":{"reason":"QUOTA_EXCEEDED"}}"#),
+        (12, Some("QUOTA_EXCEEDED".into()))
+    );
+    assert_eq!(parse_rate_limit(None, "").0, 30);
+    assert_eq!(parse_rate_limit(Some("99999"), "").0, 3600);
+}
+
+#[test]
+fn playlist_card_falls_back_to_owner_when_items_are_absent() {
+    let with = serde_json::json!({"uri":"spotify:playlist:1","name":"P","items":{"total":34}});
+    assert_eq!(playlist_card(&with).unwrap().subline, "Playlist · 34 tracks");
+    let without = serde_json::json!({"uri":"spotify:playlist:2","name":"Q","owner":{"display_name":"Ann"}});
+    assert_eq!(playlist_card(&without).unwrap().subline, "Playlist · Ann");
+}
+
+#[test]
+fn only_well_formed_spotify_uris_are_accepted() {
+    assert!(valid_spotify_uri("spotify:playlist:37i9dQZF1DX"));
+    assert!(valid_spotify_uri("spotify:collection:tracks"));
+    for bad in [
+        "calc.exe",
+        "https://evil",
+        "spotify:track:a b",
+        "spotify:x:1",
+        "spotify:track:1&cmd",
+    ] {
+        assert!(!valid_spotify_uri(bad), "{bad}");
+    }
+}
+
+#[test]
+fn callback_page_escapes_the_spotify_profile() {
+    let page = callback_page(true, "<script>x</script>", "javascript:alert(1)");
+    assert!(page.contains("&lt;script&gt;x&lt;/script&gt;"));
+    assert!(!page.contains("javascript:"));
+    assert!(page.contains("Spotify connected"));
+    let denied = callback_page(false, "", "");
+    assert!(denied.contains("Connection cancelled") && !denied.contains(r#"class="meta""#));
+}

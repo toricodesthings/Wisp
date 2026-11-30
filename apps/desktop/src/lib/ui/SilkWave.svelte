@@ -1,52 +1,118 @@
 <script lang="ts">
+    import { untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
-    import { silkWaveGeometry } from "../modules/silkWave.ts";
+    import { resolveEnvelope, silkWaveFromEnvelope, type SilkWaveVariant } from "../modules/silkWave.ts";
     import { clockText } from "../time.ts";
 
     type Props = {
         peaks: readonly number[];
         observed: readonly boolean[];
-        bars16: readonly number[];
-        playing: boolean;
         frac: number;
         durationMs: number;
         canSeek: boolean;
         wash?: string;
         mini?: boolean;
+        variant?: SilkWaveVariant;
         onseek?: (positionMs: number) => void;
     };
 
     let {
         peaks,
         observed,
-        bars16,
-        playing,
         frac,
         durationMs,
         canSeek,
         wash = "var(--cover-wash)",
         mini = false,
+        variant,
         onseek,
     }: Props = $props();
 
     const light = new MediaQuery("(prefers-color-scheme: light)");
+    const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
     const uid = $props.id();
 
     let dragging = $state(false);
     let dragFrac = $state(0);
 
+    const mode = $derived<SilkWaveVariant>(variant ?? (mini ? "mini" : "full"));
+    const compact = $derived(mode !== "full");
     const seekable = $derived(canSeek && durationMs > 0 && Boolean(onseek));
     const activeFrac = $derived(dragging ? dragFrac : Math.min(1, Math.max(0, frac)));
-    const geom = $derived(silkWaveGeometry(peaks, observed, bars16, playing, activeFrac, { mini }));
+    const samples = $derived(mode === "ribbon" ? 30 : mode === "mini" ? 34 : 78);
+    const targetEnv = $derived(resolveEnvelope(peaks, observed, activeFrac, samples));
+
+    let smoothEnv = $state<number[] | null>(null);
+    let latestGoal: readonly number[] = [];
+    let animRaf = 0;
+    let lastTick = 0;
+
+    function tickSmooth(now: number) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
+        lastTick = now;
+        const goal = latestGoal;
+        const cur = smoothEnv && smoothEnv.length === goal.length ? smoothEnv : goal;
+        const k = 1 - Math.exp(-dt * 9);
+        let maxDiff = 0;
+        const next = goal.map((g, i) => {
+            const c = cur[i] ?? g;
+            const d = g - c;
+            const ad = Math.abs(d);
+            if (ad > maxDiff) maxDiff = ad;
+            return ad < 0.0008 ? g : c + d * k;
+        });
+        smoothEnv = next;
+        animRaf = maxDiff >= 0.0008 ? requestAnimationFrame(tickSmooth) : 0;
+    }
+
+    // Glides newly observed loudness buckets into place at 60fps without snapping, sleeping at 0% CPU once settled.
+    function syncSmoothEnv() {
+        const goal = targetEnv;
+        const calm = reducedMotion.current || document.documentElement.dataset.calm === "true";
+        latestGoal = goal;
+        if (calm) {
+            if (animRaf) {
+                cancelAnimationFrame(animRaf);
+                animRaf = 0;
+            }
+            untrack(() => {
+                if (smoothEnv !== null) smoothEnv = null;
+            });
+            return;
+        }
+        const initial = untrack(() => smoothEnv === null || smoothEnv.length !== goal.length);
+        if (initial) {
+            untrack(() => {
+                smoothEnv = [...goal];
+            });
+            return;
+        }
+        if (!animRaf) {
+            lastTick = performance.now();
+            animRaf = requestAnimationFrame(tickSmooth);
+        }
+    }
+
+    function stopSmoothEnv() {
+        return () => {
+            if (animRaf) {
+                cancelAnimationFrame(animRaf);
+                animRaf = 0;
+            }
+        };
+    }
+
+    const geom = $derived(silkWaveFromEnvelope(smoothEnv ?? targetEnv, activeFrac, { variant: mode }));
 
     const isDay = $derived(light.current);
-    const topSw = $derived(mini ? 1.55 : 1.9);
-    const botSw = $derived(mini ? 1.1 : 1.45);
-    const restTopSw = $derived(mini ? 1.1 : 1.35);
-    const restBotSw = $derived(mini ? 0.9 : 1.15);
-    const dotR = $derived(mini ? 3.5 : 4.6);
-    const padY = $derived(mini ? 3 : 6);
-    const blurSd = $derived(mini ? 2.4 : 3.4);
+    const topSw = $derived(mode === "ribbon" ? 1.5 : mode === "mini" ? 1.55 : 1.9);
+    const botSw = $derived(mode === "ribbon" ? 1.05 : mode === "mini" ? 1.1 : 1.45);
+    const restTopSw = $derived(compact ? 1.1 : 1.35);
+    const restBotSw = $derived(compact ? 0.9 : 1.15);
+    const dotR = $derived(mode === "ribbon" ? 3.3 : mode === "mini" ? 3.5 : 4.6);
+    const padY = $derived(compact ? 3 : 6);
+    const blurSd = $derived(compact ? 2.4 : 3.4);
+    const lineSw = $derived(mode === "ribbon" ? 1.15 : 1.2);
 
     const durationSec = $derived(Math.round(durationMs / 1000));
     const elapsedMs = $derived(Math.round(activeFrac * durationMs));
@@ -96,7 +162,7 @@
 </script>
 
 <div
-    class={["wave-hit", mini && "mini", seekable && "seekable"]}
+    class={["wave-hit", compact && "mini", seekable && "seekable"]}
     role="slider"
     tabindex={seekable ? 0 : -1}
     aria-label="Track position"
@@ -105,6 +171,8 @@
     aria-valuenow={elapsedSec}
     aria-valuetext={valueText}
     aria-disabled={!seekable}
+    {@attach syncSmoothEnv}
+    {@attach stopSmoothEnv}
     {onpointerdown}
     {onpointermove}
     {onpointerup}
@@ -112,10 +180,10 @@
     {onkeydown}
 >
     <svg
-        class={mini ? "mini-svg" : "silk-svg"}
+        class={mode === "ribbon" ? "ribbon-svg" : mode === "mini" ? "mini-svg" : "silk-svg"}
         viewBox="0 0 {geom.width} {geom.height}"
-        width={mini ? undefined : geom.width}
-        height={mini ? undefined : geom.height}
+        width={compact ? undefined : geom.width}
+        height={compact ? undefined : geom.height}
         aria-hidden="true"
     >
         <defs>
@@ -200,7 +268,7 @@
             y2={geom.height - padY}
             stroke="var(--accent)"
             stroke-opacity=".42"
-            stroke-width="1.2"
+            stroke-width={lineSw}
             stroke-linecap="round"
         />
         <circle
@@ -244,6 +312,13 @@
         display: block;
         width: 100%;
         height: 28px;
+        overflow: visible;
+    }
+
+    .ribbon-svg {
+        display: block;
+        width: 100%;
+        height: 26px;
         overflow: visible;
     }
 </style>

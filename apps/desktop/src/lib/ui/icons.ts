@@ -46,8 +46,30 @@ export const ICONS = {
     spotify:
         '<path fill="currentColor" stroke="none" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.59 14.42c-.18.3-.56.39-.86.21-2.35-1.44-5.31-1.76-8.8-.96-.34.08-.67-.13-.75-.47-.08-.34.13-.67.47-.75 3.82-.87 7.1-.5 9.73 1.11.3.18.39.56.21.86zm1.22-2.72c-.23.37-.71.48-1.08.26-2.69-1.65-6.79-2.13-9.97-1.17-.42.13-.86-.11-.99-.53-.13-.42.11-.86.53-.99 3.63-1.1 8.15-.57 11.25 1.34.37.23.49.71.26 1.09zm.11-2.83C14.7 8.95 9.38 8.78 6.3 9.71c-.5.15-1.02-.13-1.17-.62-.15-.5.13-1.02.62-1.17 3.53-1.07 9.41-.86 13.12 1.34.45.27.59.84.33 1.29-.26.44-.84.59-1.28.32z"/>',
     arrowRight: '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>',
+    arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    key: '<circle cx="8.5" cy="15.5" r="3.5"/><path d="M11.2 12.8 19 5M16 8l2 2M18.5 5.5l1.5 1.5"/>',
+    alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/>',
+    external: '<path d="M14 5h5v5M19 5l-8 8"/><path d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     prev: '<path d="M17 6.5v11L9.5 12zM7.5 6.5v11"/>',
     wave: '<path d="M4 12v0M8 8v8M12 5v14M16 9v6M20 12v0" stroke-width="1.9"/>',
+    finance: '<path d="M4 16.5 9.2 11.3 12.8 14.8 19.5 7.5"/><path d="M15.5 7.5h4v4"/>',
+    back: '<path d="M15 6l-6 6 6 6"/>',
+    expand: '<path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5 13.5 10.5M4.5 19.5l6-6"/>',
+    pinFill: '<path d="M12 17v4M7 13h10l-1.3-3.5V5.5h1.3V4H7v1.5h1.3v4z" fill="currentColor" stroke-linejoin="round"/>',
+    pinLine: '<path d="M12 17v4M7.5 13h9l-1.2-3.5V5.5h1.2V4h-9v1.5h1.2v4z"/>',
+    pinOff: '<path d="M12 17v4M7.5 13h9l-1.2-3.5V5.5h1.2V4h-9v1.5h1.2v4z"/><path d="M4 4l16 16"/>',
+    reorder: '<path d="M4.5 7h9M4.5 12h9M4.5 17h9"/><path d="M17.5 5.5v13M15.5 7.5l2-2 2 2M15.5 16.5l2 2 2-2"/>',
+    wifiOff:
+        '<path d="M4 4l16 16M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-2.4-1.7M12 19.5h.01"/>',
+    candle: '<path d="M7 5v14M17 5v14"/><rect x="5" y="8" width="4" height="6" rx="1" fill="currentColor"/><rect x="15" y="9" width="4" height="5" rx="1"/>',
+    lineChart: '<path d="M4 15.5c2.8-1 4-6.5 6.8-6.5s3.5 4 6.2 2.5L20 8"/>',
+    grip: '<circle cx="9" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="16" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="16" r="1" fill="currentColor" stroke="none"/>',
+    retry: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5v4h-4"/>',
+    history: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.8V9h4.2"/><path d="M12 8.2V12l2.6 1.5"/>',
+    close: '<path d="m7 7 10 10M17 7 7 17"/>',
+    arrowDownRight: '<path d="M8 8 16 16M16 10v6h-6"/>',
+    minus: '<path d="M5 12h14"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

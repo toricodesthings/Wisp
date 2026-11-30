@@ -131,6 +131,16 @@
     --atmos-ice: #e2f1ff;
     --atmos-snow: #f4f8ff;
     --atmos-fog: #c4d0e2;
+    --fin-up: #7dd4a8;
+    --fin-down: #e88b88;
+    --fin-up-bg: color-mix(in oklab, var(--fin-up) 13%, transparent);
+    --fin-down-bg: color-mix(in oklab, var(--fin-down) 13%, transparent);
+    --fin-fear-warm: #d4a373;
+    --fin-greed-warm: #b6d18a;
+    --fin-card: color-mix(in oklab, var(--ink) 4.2%, transparent);
+    --fin-card-hi: color-mix(in oklab, var(--ink) 7.5%, transparent);
+    --fin-card-rim: color-mix(in oklab, white 9%, transparent);
+    --fin-card-edge: color-mix(in oklab, white 4.5%, transparent);
     --preview-ground:
         radial-gradient(90% 60% at 80% 0%, #2a3f66, transparent), linear-gradient(175deg, #1c2f50, #070e1a);
 }
@@ -180,6 +190,16 @@
         --atmos-ice: #5d88b0;
         --atmos-snow: #a3b6cf;
         --atmos-fog: #9aa7b8;
+        --fin-up: #157a4e;
+        --fin-down: #b83c38;
+        --fin-up-bg: color-mix(in oklab, var(--fin-up) 10%, transparent);
+        --fin-down-bg: color-mix(in oklab, var(--fin-down) 9.5%, transparent);
+        --fin-fear-warm: #b86c28;
+        --fin-greed-warm: #4d8c4a;
+        --fin-card: color-mix(in oklab, white 50%, transparent);
+        --fin-card-hi: color-mix(in oklab, white 74%, transparent);
+        --fin-card-rim: color-mix(in oklab, white 88%, transparent);
+        --fin-card-edge: rgb(60 40 10 / 0.065);
         --preview-ground:
             radial-gradient(90% 60% at 80% 0%, #f3dcc0, transparent), linear-gradient(175deg, #ece8e2, #d8d1c8);
     }
@@ -304,6 +324,15 @@ kbd {
     gap: 12px;
     border-radius: 14px;
     corner-shape: superellipse(1.3);
+}
+
+@utility carved {
+    border-radius: 18px;
+    corner-shape: superellipse(1.3);
+    background: var(--fin-card);
+    box-shadow:
+        inset 0 1px 0 var(--fin-card-rim),
+        inset 0 0 0 1px var(--fin-card-edge);
 }
 
 @utility toggle {

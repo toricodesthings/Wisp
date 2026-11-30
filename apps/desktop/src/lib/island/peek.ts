@@ -4,7 +4,7 @@ import type { IconName } from "../ui/icons.ts";
 export type PeekInput = {
     timer?: { active: boolean; leftMs: number } | null;
     stopwatch?: { running: boolean; elapsedMs: number } | null;
-    media?: { playing: boolean; title: string } | null;
+    media?: { playing: boolean; title: string; coverUrl?: string | null } | null;
     weather?: { temp: number } | null;
     now: Date;
     locale?: string;
@@ -32,12 +32,19 @@ export function peekRight(input: PeekInput): PeekRight {
     return { text: shortDate(input.now, input.locale), tone: "soft" };
 }
 
-export type Live = { icon: IconName; text: string | null; tone: "accent" | "ink" };
+export type Live = { icon: IconName; art?: string; text: string | null; tone: "accent" | "ink" };
 
 export function live(input: PeekInput): Live | null {
     if (input.timer?.active) return { icon: "timer", text: clockText(input.timer.leftMs).main, tone: "accent" };
     if (input.stopwatch?.running)
         return { icon: "stopwatch", text: clockText(input.stopwatch.elapsedMs).main, tone: "ink" };
-    if (input.media?.playing) return { icon: "music", text: null, tone: "ink" };
+    if (input.media?.playing) {
+        return {
+            icon: "music",
+            ...(input.media.coverUrl ? { art: input.media.coverUrl } : {}),
+            text: null,
+            tone: "ink",
+        };
+    }
     return null;
 }

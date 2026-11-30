@@ -1,0 +1,6 @@
+{
+  "method": "subscribe",
+  "success": false,
+  "error": "Currency pair not supported FOOBAR/USD",
+  "symbol": "FOOBAR/USD"
+}

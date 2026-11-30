@@ -1,11 +1,35 @@
 export const WAVE_BUCKETS = 78;
 
+export type SilkWaveVariant = "full" | "mini" | "ribbon";
+
 export type SilkWaveOptions = {
     width?: number;
     height?: number;
     samples?: number;
     mini?: boolean;
+    variant?: SilkWaveVariant;
 };
+
+type VariantPreset = {
+    width: number;
+    height: number;
+    samples: number;
+    amp: number;
+    barCount: number;
+    barW: number;
+    minH: number;
+};
+
+const PRESETS: Record<SilkWaveVariant, VariantPreset> = {
+    full: { width: 632, height: 56, samples: 78, amp: 24, barCount: 78, barW: 2.6, minH: 3.4 },
+    mini: { width: 248, height: 28, samples: 34, amp: 11.5, barCount: 42, barW: 1.8, minH: 2.2 },
+    ribbon: { width: 166, height: 26, samples: 30, amp: 10.5, barCount: 32, barW: 1.8, minH: 2.2 },
+};
+
+function presetFor(opts: SilkWaveOptions): VariantPreset {
+    if (opts.variant) return PRESETS[opts.variant];
+    return opts.mini ? PRESETS.mini : PRESETS.full;
+}
 
 export type SilkWaveBar = {
     x: number;
@@ -35,8 +59,8 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Maps observed track loudness buckets through the silk acoustic curve and C1-tapers
- * unobserved future buckets from the playhead's live energy into a calm 0.20 horizon.
+ * Maps observed K-weighted dBFS buckets (1..=255 => -52..0 dB) through a psychoacoustic
+ * sone curve (Stevens's power law) and C1-tapers unobserved future buckets into a calm 0.16 horizon.
  */
 export function resolveEnvelope(
     peaks: readonly number[],
@@ -47,34 +71,48 @@ export function resolveEnvelope(
     const count = Math.max(2, Math.floor(samples));
     const frac = clamp01(playFrac);
     const len = WAVE_BUCKETS;
-    const REST = 0.2;
+    const REST = 0.16;
+    const MIN_REF = 172;
+    const DB_PER_STEP = 52 / 254;
 
     let maxPeak = 0;
+    let minPeak = Infinity;
+    let obsCount = 0;
     for (let i = 0; i < len; i++) {
         if (observed[i]) {
             const v = Number.isFinite(peaks[i]) ? Math.max(0, peaks[i]) : 0;
             if (v > maxPeak) maxPeak = v;
+            if (v < minPeak) minPeak = v;
+            obsCount++;
         }
     }
-    const denom = maxPeak > 0 ? maxPeak : 255;
+    const refPeak = Math.max(MIN_REF, maxPeak);
+    const loudWall = obsCount >= 8 && minPeak > 165 ? clamp01((minPeak - 165) / 55) : 0;
+    const divisor = 7.5 - 3.3 * loudWall;
 
     const bucketEnv = Array.from({ length: len }, (_, i) => {
         if (observed[i]) {
-            const raw = clamp01((Number.isFinite(peaks[i]) ? peaks[i] : 0) / denom);
-            return 0.12 + 0.88 * Math.pow(raw, 1.5);
+            const v = Number.isFinite(peaks[i]) ? Math.max(1, peaks[i]) : 1;
+            const relDb = (v - refPeak) * DB_PER_STEP;
+            const sone = Math.pow(2, relDb / divisor);
+            return 0.12 + 0.88 * clamp01(sone);
         }
         return -1;
     });
 
-    const playBucket = Math.min(len - 1, Math.floor(frac * len));
-    let playLevel = REST;
-    for (let d = 0; d <= 3; d++) {
-        const idx = playBucket - d;
-        if (idx >= 0 && bucketEnv[idx] >= 0) {
-            playLevel = bucketEnv[idx];
-            break;
+    const nearestObservedBehind = (from: number): number => {
+        for (let d = 0; d <= 3; d++) {
+            const idx = from - d;
+            if (idx >= 0 && bucketEnv[idx] >= 0) return bucketEnv[idx];
         }
-    }
+        return REST;
+    };
+
+    const exactPos = frac * (len - 1);
+    const p0 = Math.floor(exactPos);
+    const p1 = Math.min(len - 1, p0 + 1);
+    const pt = exactPos - p0;
+    const playLevel = nearestObservedBehind(p0) * (1 - pt) + nearestObservedBehind(p1) * pt;
 
     for (let i = 0; i < len; i++) {
         if (bucketEnv[i] >= 0) continue;
@@ -82,7 +120,7 @@ export function resolveEnvelope(
         if (frac <= 0 || u < frac) {
             bucketEnv[i] = REST;
         } else {
-            const t = smoothstep(0, 0.12, u - frac);
+            const t = smoothstep(0, 0.09, u - frac);
             bucketEnv[i] = playLevel * (1 - t) + REST * t;
         }
     }
@@ -111,32 +149,29 @@ function smoothPath(pts: [number, number][], move: boolean): string {
     return `${d} T${last[0].toFixed(1)},${last[1].toFixed(1)}`;
 }
 
-export function silkWaveGeometry(
-    peaks: readonly number[],
-    observed: readonly boolean[],
-    bars16: readonly number[],
-    playing: boolean,
+export function silkWaveFromEnvelope(
+    env: readonly number[],
     frac: number,
     opts: SilkWaveOptions = {},
 ): SilkWaveGeometry {
-    const mini = opts.mini ?? false;
-    const width = opts.width ?? (mini ? 248 : 632);
-    const height = opts.height ?? (mini ? 28 : 56);
-    const samples = opts.samples ?? (mini ? 34 : 64);
+    const preset = presetFor(opts);
+    const width = opts.width ?? preset.width;
+    const height = opts.height ?? preset.height;
+    const samples = Math.max(2, env.length);
     const mid = height / 2;
-    const amp = mini ? 11.5 : 24;
-    const barCount = mini ? 42 : 78;
-    const barW = mini ? 1.8 : 2.6;
-    const minH = mini ? 2.2 : 3.4;
+    const amp = preset.amp;
+    const barCount = preset.barCount;
+    const barW = preset.barW;
+    const minH = preset.minH;
 
-    const env = resolveEnvelope(peaks, observed, frac, samples);
+    const clampedFrac = clamp01(frac);
     const ptsTop: [number, number][] = env.map((v, i) => [(i / (samples - 1)) * width, mid - v * amp]);
     const ptsBot: [number, number][] = env.map((v, i) => [(i / (samples - 1)) * width, mid + v * amp]);
 
     const topPath = smoothPath(ptsTop, true);
     const botPath = smoothPath(ptsBot, true);
     const areaPath = `${topPath} ${smoothPath([...ptsBot].reverse(), false)} Z`;
-    const playheadX = +(clamp01(frac) * width).toFixed(1);
+    const playheadX = +(clampedFrac * width).toFixed(2);
 
     const step = width / barCount;
     const bars: SilkWaveBar[] = Array.from({ length: barCount }, (_, i) => {
@@ -147,16 +182,8 @@ export function silkWaveGeometry(
         const t = f - i0;
         const envVal = env[i0] * (1 - t) + env[i1] * t;
 
-        const baseRhythm = 0.42 + 0.34 * Math.abs(Math.sin(i * 2.17 + 0.55));
-        let factor = baseRhythm;
-        if (playing && bars16.length > 0) {
-            const bandIdx = Math.min(bars16.length - 1, Math.floor((1 - Math.abs(u * 2 - 1)) * bars16.length));
-            const liveNorm = clamp01((bars16[bandIdx] ?? 0) / 255);
-            factor = Math.min(0.96, baseRhythm * 0.28 + (0.14 + liveNorm * 0.86) * 0.72);
-        }
-
         const maxH = envVal * amp * 2;
-        const bh = Math.min(maxH, Math.max(minH, +(maxH * factor).toFixed(1)));
+        const bh = Math.min(maxH, Math.max(minH, +(maxH * 0.86).toFixed(1)));
         const clampedH = Math.max(minH, +bh.toFixed(1));
         const x = +(i * step + (step - barW) / 2).toFixed(2);
         const y = +(mid - clampedH / 2).toFixed(2);
@@ -165,4 +192,15 @@ export function silkWaveGeometry(
     });
 
     return { width, height, mid, amp, playheadX, topPath, botPath, areaPath, bars };
+}
+
+export function silkWaveGeometry(
+    peaks: readonly number[],
+    observed: readonly boolean[],
+    frac: number,
+    opts: SilkWaveOptions = {},
+): SilkWaveGeometry {
+    const samples = opts.samples ?? presetFor(opts).samples;
+    const env = resolveEnvelope(peaks, observed, clamp01(frac), samples);
+    return silkWaveFromEnvelope(env, frac, opts);
 }

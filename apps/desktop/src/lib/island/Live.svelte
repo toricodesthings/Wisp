@@ -16,12 +16,18 @@
 </script>
 
 <div class="live">
-    <span class={["side", live.tone]}><Icon name={live.icon} size={20} /></span>
+    <span class={["lead", live.tone]}>
+        {#if live.art}
+            <img class="art" src={live.art} alt="" width="28" height="28" />
+        {:else}
+            <Icon name={live.icon} size={20} />
+        {/if}
+    </span>
     <span class="gap" aria-hidden="true"></span>
     {#if live.text}
-        <span class={["side display figure", live.tone]}>{live.text}</span>
+        <span class={["tail display figure", live.tone]}>{live.text}</span>
     {:else}
-        <span class="side bars" role="img" aria-label="Music playing" {@attach liveBars}>
+        <span class="tail bars" role="img" aria-label="Music playing" {@attach liveBars}>
             <i></i><i></i><i></i><i></i><i></i>
         </span>
     {/if}
@@ -34,7 +40,7 @@
         display: grid;
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
-        padding: 0 18px;
+        padding: 0 12px;
         pointer-events: none;
         animation: arrive 360ms var(--ease-unfold) both;
     }
@@ -50,9 +56,28 @@
         width: 96px;
     }
 
-    .side {
+    .lead {
+        display: grid;
+        place-items: center;
+        justify-self: start;
+        width: 28px;
+        height: 28px;
+        color: var(--ink-soft);
+    }
+
+    .art {
+        display: block;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        corner-shape: superellipse(1.3);
+        object-fit: cover;
+        box-shadow: 0 0 0 1px var(--glass-edge);
+    }
+
+    .tail {
         display: flex;
-        justify-self: center;
+        justify-self: end;
         color: var(--ink-soft);
     }
 

@@ -7,7 +7,10 @@ export type ClockFace = "digital" | "analog";
 export type GlassMode = "mica" | "solid";
 export type Calm = "system" | "on" | "off";
 export type WeatherMode = "ask" | "on" | "off";
+export type LyricsMode = "ask" | "on" | "off";
 export type TempUnitSetting = "auto" | "celsius" | "fahrenheit";
+export const CURRENCIES = ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "CHF"] as const;
+export type CurrencyCode = (typeof CURRENCIES)[number];
 export type Place = { name: string; lat: number; lon: number };
 
 export type Settings = {
@@ -21,10 +24,12 @@ export type Settings = {
     sleepWhenIdle: boolean;
     calm: Calm;
     weather: WeatherMode;
+    lyrics: LyricsMode;
     place: Place | null;
     timerPreset: number;
     live: boolean;
     tempUnit: TempUnitSetting;
+    currency: CurrencyCode;
     tint: TintName;
     matchAccent: boolean;
 };
@@ -42,10 +47,12 @@ export const DEFAULTS: Settings = {
     sleepWhenIdle: true,
     calm: "system",
     weather: "ask",
+    lyrics: "ask",
     place: null,
     timerPreset: 25,
     live: true,
     tempUnit: "auto",
+    currency: "USD",
     tint: "frost",
     matchAccent: true,
 };
@@ -88,6 +95,7 @@ export function parse(raw: string | null): Settings {
                   : DEFAULTS.sleepWhenIdle,
         calm: r.calm === "system" || r.calm === "on" || r.calm === "off" ? r.calm : DEFAULTS.calm,
         weather: r.weather === "ask" || r.weather === "on" || r.weather === "off" ? r.weather : DEFAULTS.weather,
+        lyrics: r.lyrics === "ask" || r.lyrics === "on" || r.lyrics === "off" ? r.lyrics : DEFAULTS.lyrics,
         place: parsePlace(r.place),
         timerPreset:
             typeof r.timerPreset === "number" && Number.isFinite(r.timerPreset) && r.timerPreset > 0
@@ -98,6 +106,10 @@ export function parse(raw: string | null): Settings {
             r.tempUnit === "auto" || r.tempUnit === "celsius" || r.tempUnit === "fahrenheit"
                 ? r.tempUnit
                 : DEFAULTS.tempUnit,
+        currency:
+            typeof r.currency === "string" && (CURRENCIES as readonly string[]).includes(r.currency)
+                ? (r.currency as CurrencyCode)
+                : DEFAULTS.currency,
         matchAccent: typeof r.matchAccent === "boolean" ? r.matchAccent : DEFAULTS.matchAccent,
         tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
     };

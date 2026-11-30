@@ -1,0 +1,164 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+    computeScrubIndex,
+    convertible,
+    convertQuotePrice,
+    diffFlipDigits,
+    FIXTURE_QUOTES,
+    formatAge,
+    formatAssetPrice,
+    fxPair,
+    isStale,
+    matchAssets,
+    normalizeMinor,
+    parseCache,
+    predictDropSlot,
+    recordRecent,
+    reorderPins,
+    sentimentBand,
+    STALE_AFTER_MS,
+} from "../src/lib/modules/finance.ts";
+import { logoFor } from "../src/lib/modules/financeLogos.ts";
+
+test("diffFlipDigits anchors unchanged leading characters and rolls changed digits", () => {
+    const slots = diffFlipDigits("$142.81", "$142.84", "up");
+    assert.deepEqual(
+        slots.map((s) => [s.char, s.rolling, s.prev ?? null, s.dir ?? null]),
+        [
+            ["$", false, null, null],
+            ["1", false, null, null],
+            ["4", false, null, null],
+            ["2", false, null, null],
+            [".", false, null, null],
+            ["8", false, null, null],
+            ["4", true, "1", "up"],
+        ],
+    );
+    const flat = diffFlipDigits("$142.81", "$142.84", "flat");
+    assert.ok(flat.every((s) => !s.rolling));
+});
+
+test("predictDropSlot uses velocity lead and 20% hysteresis without flickering on seams", () => {
+    const rects = [
+        { x: 0, y: 0, w: 200, h: 44 },
+        { x: 208, y: 0, w: 200, h: 44 },
+        { x: 416, y: 0, w: 200, h: 44 },
+    ];
+    // Barely past the boundary (<20% of 200 = 40px) stays on slot 0
+    assert.equal(predictDropSlot({ x: 220, y: 22 }, { vx: 0, vy: 0 }, rects, 0), 0);
+    // Past 20% penetration switches to slot 1
+    assert.equal(predictDropSlot({ x: 260, y: 22 }, { vx: 0, vy: 0 }, rects, 0), 1);
+    // Positive velocity projects forward 45ms and crosses hysteresis
+    assert.equal(predictDropSlot({ x: 210, y: 22 }, { vx: 1.0, vy: 0 }, rects, 0), 1);
+});
+
+test("reorderPins moves an item cleanly and ignores out-of-range indices", () => {
+    assert.deepEqual(reorderPins(["NVDA", "BTC", "AAPL"], 2, 0), ["AAPL", "NVDA", "BTC"]);
+    assert.deepEqual(reorderPins(["NVDA", "BTC"], 0, 5), ["NVDA", "BTC"]);
+});
+
+test("recordRecent moves to front, dedupes, and caps at 5", () => {
+    let recent: string[] = [];
+    for (const s of ["NVDA", "BTC", "AAPL", "ETH", "SOL", "MSFT"]) {
+        recent = recordRecent(recent, s);
+    }
+    assert.deepEqual(recent, ["MSFT", "SOL", "ETH", "AAPL", "BTC"]);
+    recent = recordRecent(recent, "ETH");
+    assert.deepEqual(recent, ["ETH", "MSFT", "SOL", "AAPL", "BTC"]);
+});
+
+test("matchAssets ranks symbol prefix before name contains", () => {
+    const hits = matchAssets(FIXTURE_QUOTES, "so");
+    assert.equal(hits[0]?.symbol, "SOL");
+    const msft = matchAssets(FIXTURE_QUOTES, "micro");
+    assert.equal(msft[0]?.symbol, "MSFT");
+});
+
+test("sentimentBand, formatAge, and computeScrubIndex cover edge cases", () => {
+    assert.equal(sentimentBand(44), "fear");
+    assert.equal(sentimentBand(45), "neutral");
+    assert.equal(sentimentBand(55), "neutral");
+    assert.equal(sentimentBand(56), "greed");
+
+    assert.equal(formatAge(40), "Updated 40s ago");
+    assert.equal(formatAge(18 * 60), "Updated 18m ago");
+    assert.equal(formatAge(2 * 3600), "Updated 2h ago");
+
+    assert.equal(computeScrubIndex(0, 10, 100, 11), 0);
+    assert.equal(computeScrubIndex(60, 10, 100, 11), 5);
+    assert.equal(computeScrubIndex(999, 10, 100, 11), 10);
+});
+
+test("logoFor returns bespoke SVG for known assets and accent monogram for unknown tickers", () => {
+    const nvda = logoFor("NVDA", "dark");
+    assert.ok(nvda.svg);
+    assert.equal(nvda.monogram, null);
+
+    const custom = logoFor("PLTR", "dark");
+    assert.equal(custom.svg, null);
+    assert.equal(custom.monogram, "PL");
+    assert.equal(custom.tone, "var(--accent)");
+});
+
+test("currency conversion normalises minor units, converts via FX, skips bonds/indices, and falls back when rate missing", () => {
+    const vod = normalizeMinor(103.95, "GBp");
+    assert.equal(vod.currency, "GBP");
+    assert.equal(formatAssetPrice(vod.price, vod.currency, "stock"), "£1.04");
+
+    assert.equal(fxPair("USD", "CAD"), "USDCAD=X");
+    assert.equal(fxPair("USD", "USD"), null);
+
+    const cad = convertQuotePrice(100, { market: "stock", instrumentType: "EQUITY", currency: "USD" }, "CAD", {
+        "USDCAD=X": 1.4255,
+    });
+    assert.equal(cad.currency, "CAD");
+    assert.ok(Math.abs(cad.price - 142.55) < 1e-6);
+
+    assert.equal(convertible({ market: "bond", instrumentType: "INDEX", currency: "" }), false);
+    assert.equal(convertible({ market: "stock", instrumentType: "INDEX", currency: "USD" }), false);
+
+    const bond = convertQuotePrice(4.936, { market: "bond", instrumentType: "INDEX", currency: "USD" }, "CAD", {
+        "USDCAD=X": 1.4255,
+    });
+    assert.equal(bond.price, 4.936);
+    assert.equal(formatAssetPrice(bond.price, "", "bond"), "4.936%");
+
+    assert.equal(formatAssetPrice(15420.8, "JPY", "stock"), "¥15,421");
+
+    const missingFx = convertQuotePrice(100, { market: "stock", instrumentType: "EQUITY", currency: "USD" }, "EUR", {});
+    assert.equal(missingFx.currency, "USD");
+    assert.equal(missingFx.price, 100);
+});
+
+test("parseCache rejects malformed shapes and isStale derives from fetchedAt, not marketTime", () => {
+    assert.equal(parseCache(null), null);
+    assert.equal(parseCache("not-json"), null);
+    assert.equal(parseCache(JSON.stringify({ fetchedAt: "bad", quotes: {} })), null);
+    assert.equal(parseCache(JSON.stringify({ fetchedAt: 1000, quotes: [] })), null);
+
+    const good = parseCache(
+        JSON.stringify({
+            fetchedAt: 1_000_000,
+            quotes: {
+                NVDA: {
+                    symbol: "NVDA",
+                    price: 142.8,
+                    prevClose: 139.4,
+                    currency: "USD",
+                    market: "stock",
+                    marketTime: 0,
+                },
+                BAD: { symbol: "BAD", price: "nope" },
+            },
+        }),
+    );
+    assert.ok(good);
+    assert.ok(good.quotes.NVDA);
+    assert.equal(good.quotes.BAD, undefined);
+
+    const now = 2_000_000;
+    assert.equal(isStale(now - 30_000, now, 0), false);
+    assert.equal(isStale(now - STALE_AFTER_MS - 1, now, 0), true);
+    assert.equal(isStale(now - 10_000, now, 3), true);
+});

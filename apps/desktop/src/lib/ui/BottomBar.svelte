@@ -5,26 +5,38 @@
     type Props = {
         layout: Layout;
         wash?: string | null;
+        cols?: "playing" | "idle";
+        popover?: Snippet;
         left: Snippet;
         center: Snippet;
         right: Snippet;
     };
-    let { layout, wash = null, left, center, right }: Props = $props();
+    let { layout, wash = null, cols = "playing", popover, left, center, right }: Props = $props();
 </script>
 
-<div class={["bar", layout, wash && "tinted"]} style:--cover={wash ?? undefined}>
-    {#if layout === "horizon"}
+{#if layout === "horizon"}
+    <div class="hm-wrap">
+        {@render popover?.()}
+        <div class={["bar horizon", cols, wash && "tinted"]} style:--cover={wash ?? undefined}>
+            <div class="slot-left">{@render left()}</div>
+            <div class="slot-center">{@render center()}</div>
+            <div class="slot-right">{@render right()}</div>
+        </div>
+    </div>
+{:else}
+    <div class={["bar vertical", wash && "tinted"]} style:--cover={wash ?? undefined}>
         <div class="slot-left">{@render left()}</div>
-        <div class="slot-center">{@render center()}</div>
-        <div class="slot-right">{@render right()}</div>
-    {:else}
-        <div class="slot-left">{@render left()}</div>
         <div class="slot-right">{@render right()}</div>
         <div class="slot-center">{@render center()}</div>
-    {/if}
-</div>
+    </div>
+{/if}
 
 <style>
+    .hm-wrap {
+        position: relative;
+        width: 100%;
+    }
+
     .bar {
         position: relative;
         width: 100%;
@@ -35,18 +47,53 @@
     }
 
     .bar.horizon {
-        height: 60px;
+        --hb-base: color-mix(in oklab, var(--ink) 4.2%, transparent);
+        --hb-idle-op: 7%;
+        --hb-wash-op: 16%;
+        height: 64px;
+        border-radius: 22px;
+        overflow: hidden;
         display: grid;
-        grid-template-columns: 1fr auto 1fr;
+        grid-template-columns: 200px minmax(0, 1fr) 200px;
         align-items: center;
-        gap: 16px;
-        padding: 0 12px;
+        gap: 14px;
+        padding: 0 14px 0 12px;
+        background:
+            radial-gradient(
+                48% 170% at 50% 50%,
+                color-mix(in oklab, var(--accent) var(--hb-idle-op), transparent),
+                transparent 72%
+            ),
+            var(--hb-base);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, white 3.2%, transparent);
+    }
+
+    .bar.horizon.idle {
+        grid-template-columns: 196px minmax(0, 1fr) 196px;
+        padding: 0 16px 0 12px;
     }
 
     .bar.horizon.tinted {
         background:
-            radial-gradient(55% 160% at 6% 50%, color-mix(in oklab, var(--cover) 20%, transparent), transparent 70%),
-            color-mix(in oklab, var(--item) 70%, transparent);
+            radial-gradient(
+                56% 180% at 8% 50%,
+                color-mix(in oklab, var(--cover) var(--hb-wash-op), transparent),
+                transparent 72%
+            ),
+            var(--hb-base);
+    }
+
+    @media (prefers-color-scheme: light) {
+        .bar.horizon {
+            --hb-base: color-mix(in oklab, white 48%, transparent);
+            --hb-idle-op: 5%;
+            --hb-wash-op: 12%;
+            box-shadow:
+                inset 0 1px 0 color-mix(in oklab, white 90%, transparent),
+                inset 0 0 0 1px var(--row-hover);
+        }
     }
 
     .bar.vertical {
@@ -77,7 +124,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 8px;
+        min-width: 0;
     }
 
     .bar.vertical .slot-center {

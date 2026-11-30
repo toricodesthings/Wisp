@@ -1,0 +1,30 @@
+- region "Wisp" [ref=e4]:
+      - button "Close Wisp" [expanded] [ref=e94] [cursor=pointer]:
+            - img "Wisp" [ref=e445]
+      - generic [ref=e326]:
+            - generic [ref=e328]:
+                  - button "Home" [ref=e329] [cursor=pointer]
+                  - button "Clock" [ref=e333] [cursor=pointer]
+                  - button "Music" [ref=e338] [cursor=pointer]
+            - button "Settings" [ref=e348] [cursor=pointer]
+            - generic [ref=e489]:
+                  - generic [ref=e494]:
+                        - generic [ref=e495]:
+                              - text: Connect Spotify
+                              - button "Works with Spotify Premium" [ref=e496]:
+                                    - text: i
+                                    - generic [aria-hidden]: Works with Spotify Premium
+                        - generic [ref=e497]: Playlists, Up Next, and liked tracks in Wisp.
+                  - generic [ref=e498]:
+                        - button "Connect to Spotify" [ref=e499] [cursor=pointer]
+                        - button "Use personal Client ID" [ref=e504] [cursor=pointer]
+            - generic [ref=e367]:
+                  - button "System output" [disabled] [ref=e369]
+                  - group "Music views" [ref=e379]:
+                        - button "Playing" [ref=e380] [cursor=pointer]
+                        - button "Lyrics" [ref=e385] [cursor=pointer]
+                        - button "Connect" [active] [pressed] [ref=e390] [cursor=pointer]
+                  - generic [ref=e394]:
+                        - button "Mute" [ref=e395] [cursor=pointer]
+                        - slider "Volume" [ref=e399] [cursor=pointer]: "68"
+                        - generic [ref=e400]: 68%

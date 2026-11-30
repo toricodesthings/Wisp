@@ -1,0 +1,8 @@
+{
+  "quotes": [
+    { "symbol": "SOL-USD", "shortname": "Solana USD", "quoteType": "CRYPTOCURRENCY", "exchDisp": "CCC" },
+    { "symbol": "SOFI", "shortname": "SoFi Technologies", "quoteType": "EQUITY", "exchDisp": "NASDAQ" },
+    { "symbol": "GC=F", "shortname": "Gold Futures", "quoteType": "FUTURE", "exchDisp": "COMEX" },
+    { "symbol": "IGNORED", "shortname": "Some Option", "quoteType": "OPTION", "exchDisp": "OPR" }
+  ]
+}

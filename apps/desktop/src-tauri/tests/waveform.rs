@@ -60,19 +60,23 @@ fn silence_decays_smoothly_without_nans() {
 }
 
 #[test]
-fn record_bucket_sets_bits_and_preserves_dynamic_contrast_under_gain_scaling() {
+fn quiet_intro_before_loud_drop_never_inverts_and_preserves_db_spacing() {
     let dur = 78_000u64;
-    let verse_rms = 10.0f32.powf(-24.0 / 20.0);
-    let chorus_rms = 10.0f32.powf(-6.0 / 20.0);
+    let intro_rms = 10.0f32.powf(-30.0 / 20.0);
+    let drop_rms = 10.0f32.powf(-5.0 / 20.0);
 
     let measure = |scale: f32| {
         let mut rec = EnvelopeRecord::new(42);
-        let mut crest = 0.008f32;
-        for _ in 0..15 {
-            record_bucket(&mut rec, 50_000, dur, chorus_rms * scale, &mut crest);
+        // Play quiet intro FIRST (the exact order that broke causal crest trackers), then the loud drop.
+        for b_ms in [0u64, 5_000, 10_000] {
+            for _ in 0..10 {
+                record_bucket(&mut rec, b_ms, dur, intro_rms * scale);
+            }
         }
-        for _ in 0..5 {
-            record_bucket(&mut rec, 10_000, dur, verse_rms * scale, &mut crest);
+        for b_ms in [45_000u64, 50_000] {
+            for _ in 0..10 {
+                record_bucket(&mut rec, b_ms, dur, drop_rms * scale);
+            }
         }
         rec
     };
@@ -80,13 +84,22 @@ fn record_bucket_sets_bits_and_preserves_dynamic_contrast_under_gain_scaling() {
     let full = measure(1.0);
     let quiet = measure(0.25);
 
+    assert_ne!(full.observed & (1u128 << 0), 0);
     assert_ne!(full.observed & (1u128 << 10), 0);
     assert_ne!(full.observed & (1u128 << 50), 0);
-    assert_eq!(full.observed & (1u128 << 0), 0);
-    assert!(full.peaks[50] > full.peaks[10] * 3);
-    assert!(quiet.peaks[50] > quiet.peaks[10] * 3);
-    let diff = (i16::from(full.peaks[10]) - i16::from(quiet.peaks[10])).abs();
-    assert!(diff <= 8, "gain scaling shifted normalized verse peak too much: {diff}");
+    assert_eq!(full.observed & (1u128 << 30), 0);
+    assert!(
+        full.peaks[50] > full.peaks[0].saturating_add(100),
+        "loud drop must sit far above quiet intro played first: intro={}, drop={}",
+        full.peaks[0],
+        full.peaks[50]
+    );
+    let span_full = i16::from(full.peaks[50]) - i16::from(full.peaks[10]);
+    let span_quiet = i16::from(quiet.peaks[50]) - i16::from(quiet.peaks[10]);
+    assert!(
+        (span_full - span_quiet).abs() <= 2,
+        "dB span must stay invariant under gain scaling: full={span_full}, quiet={span_quiet}"
+    );
 }
 
 #[test]
@@ -105,4 +118,28 @@ fn cache_round_trips_and_evicts_oldest_past_limit() {
     assert_eq!(decoded.len(), CACHE_LIMIT);
     assert_eq!(decoded[0].hash, 6);
     assert_eq!(decoded[CACHE_LIMIT - 1], records[CACHE_LIMIT + 4]);
+}
+
+#[test]
+fn bars16_punches_above_sustained_loud_bed_on_transient_hit() {
+    let bed = sine_wave(180.0, 0.45);
+    let mut hit = bed;
+    let kick = sine_wave(80.0, 0.4);
+    for i in 0..FFT_SIZE {
+        hit[i] = (hit[i] + kick[i]).clamp(-1.0, 1.0);
+    }
+
+    let mut state = SmoothState::default();
+    let mut steady = [0u8; 16];
+    for _ in 0..40 {
+        let (_, bars16, _) = compute_spectrum_frame(&bed, &mut state);
+        steady = bars16;
+    }
+    let (_, after_hit, _) = compute_spectrum_frame(&hit, &mut state);
+    assert!(
+        after_hit[1] > steady[1].saturating_add(40),
+        "expected transient kick to punch bars16[1] above steady bed: steady={}, hit={}",
+        steady[1],
+        after_hit[1]
+    );
 }

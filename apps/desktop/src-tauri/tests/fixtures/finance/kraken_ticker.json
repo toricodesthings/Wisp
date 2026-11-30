@@ -1,0 +1,7 @@
+{
+  "channel": "ticker",
+  "type": "snapshot",
+  "data": [
+    { "symbol": "XMR/USD", "last": 192.45 }
+  ]
+}

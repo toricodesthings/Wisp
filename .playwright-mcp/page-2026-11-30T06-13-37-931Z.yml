@@ -1,0 +1,22 @@
+- region "Wisp" [ref=e4]:
+      - button "Close Wisp" [expanded] [ref=e94] [cursor=pointer]:
+            - img "Wisp" [ref=e282]
+      - generic [ref=e326]:
+            - generic [ref=e328]:
+                  - button "Home" [ref=e329] [cursor=pointer]
+                  - button "Clock" [ref=e333] [cursor=pointer]
+                  - button "Music" [ref=e338] [cursor=pointer]
+            - button "Settings" [ref=e348] [cursor=pointer]
+            - generic [ref=e357]:
+                  - generic [ref=e364]: Quiet on the desk
+                  - generic [ref=e365]: Play music in any app to see it here, or connect Spotify from the dock
+            - generic [ref=e367]:
+                  - button "System output" [disabled] [ref=e369]
+                  - group "Music views" [ref=e379]:
+                        - button "Playing" [pressed] [ref=e380] [cursor=pointer]
+                        - button "Lyrics" [ref=e385] [cursor=pointer]
+                        - button "Connect" [ref=e390] [cursor=pointer]
+                  - generic [ref=e394]:
+                        - button "Mute" [ref=e395] [cursor=pointer]
+                        - slider "Volume" [ref=e399] [cursor=pointer]: "68"
+                        - generic [ref=e400]: 68%

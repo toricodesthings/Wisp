@@ -35,8 +35,8 @@ test("close always returns to rest", () => {
     assert.equal(next("rest", "close"), "rest");
 });
 
-test("pagesFor includes Weather with a location and Music in the horizon layout only", () => {
-    assert.deepEqual(pagesFor(true, "horizon"), ["home", "clock", "weather", "music"]);
-    assert.deepEqual(pagesFor(false, "horizon"), ["home", "clock", "music"]);
+test("pagesFor includes Weather with a location, Music and Finance in the horizon layout only", () => {
+    assert.deepEqual(pagesFor(true, "horizon"), ["home", "clock", "weather", "music", "finance"]);
+    assert.deepEqual(pagesFor(false, "horizon"), ["home", "clock", "music", "finance"]);
     assert.deepEqual(pagesFor(true, "vertical"), ["home", "clock"]);
 });

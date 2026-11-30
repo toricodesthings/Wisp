@@ -1,0 +1,676 @@
+<script lang="ts">
+    import { MediaQuery } from "svelte/reactivity";
+    import {
+        formatRelativeTime,
+        sentimentBand,
+        sentimentLabel,
+        type HeadlineItem,
+        type MoodKind,
+        type SentimentSnapshot,
+    } from "../../modules/finance.ts";
+    import Icon from "../Icon.svelte";
+    import AssetBadge from "./AssetBadge.svelte";
+
+    type Props = {
+        headlines: readonly HeadlineItem[];
+        sentiment: SentimentSnapshot;
+        nowMs: number;
+        onopen: (id: string) => void;
+    };
+    let { headlines, sentiment, nowMs, onopen }: Props = $props();
+
+    const light = new MediaQuery("(prefers-color-scheme: light)");
+    const uid = $props.id();
+
+    let listEl = $state<HTMLDivElement>();
+    let thumbTop = $state(0);
+    let thumbHeight = $state(0);
+    let hasMore = $state(false);
+    let scrolling = $state(false);
+    let scrollTimer = 0;
+
+    function updateRail() {
+        const el = listEl;
+        if (!el) return;
+        const { scrollTop, clientHeight, scrollHeight } = el;
+        hasMore = scrollTop + clientHeight < scrollHeight - 2;
+        if (scrollHeight <= clientHeight + 2) {
+            thumbHeight = 0;
+            return;
+        }
+        const track = Math.max(1, clientHeight - 18);
+        thumbHeight = Math.max(28, Math.round((clientHeight / scrollHeight) * track));
+        const maxScroll = Math.max(1, scrollHeight - clientHeight);
+        thumbTop = Math.round((scrollTop / maxScroll) * (track - thumbHeight));
+    }
+
+    function onScroll() {
+        updateRail();
+        scrolling = true;
+        clearTimeout(scrollTimer);
+        scrollTimer = window.setTimeout(() => (scrolling = false), 500);
+    }
+
+    function watchList(el: HTMLDivElement) {
+        listEl = el;
+        updateRail();
+        const ro = new ResizeObserver(updateRail);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }
+
+    const moodAccent = (m: MoodKind) =>
+        m === "up" ? "var(--fin-up)" : m === "down" ? "var(--fin-down)" : "var(--ink-muted)";
+    const moodLabel = (m: MoodKind) => (m === "up" ? "Bullish" : m === "down" ? "Bearish" : "Neutral");
+    const moodIcon = (m: MoodKind): "arrowUpRight" | "arrowDownRight" | "minus" =>
+        m === "up" ? "arrowUpRight" : m === "down" ? "arrowDownRight" : "minus";
+
+    const band = $derived(sentimentBand(sentiment.score));
+    const bandColor = $derived(
+        band === "greed" ? "var(--fin-up)" : band === "fear" ? "var(--fin-down)" : "var(--accent)",
+    );
+    const gauge = $derived.by(() => {
+        const cx = 132;
+        const cy = 108;
+        const r = 82;
+        const clamped = Math.max(0, Math.min(100, sentiment.score));
+        const theta = Math.PI * (1 - clamped / 100);
+        const px = cx + r * Math.cos(theta);
+        const py = cy - r * Math.sin(theta);
+        const ticks = [0, 25, 50, 75, 100].map((v) => {
+            const t = Math.PI * (1 - v / 100);
+            return {
+                x1: (cx + (r - 15) * Math.cos(t)).toFixed(1),
+                y1: (cy - (r - 15) * Math.sin(t)).toFixed(1),
+                x2: (cx + (r - 20) * Math.cos(t)).toFixed(1),
+                y2: (cy - (r - 20) * Math.sin(t)).toFixed(1),
+            };
+        });
+        return { cx, cy, r, px, py, ticks };
+    });
+
+    const vixText = $derived.by(() => {
+        if (sentiment.vix === null) return "—";
+        const tag = sentiment.vix < 16 ? "Calm" : sentiment.vix < 24 ? "Normal" : "Elevated";
+        return `${sentiment.vix.toFixed(1)} · ${tag}`;
+    });
+</script>
+
+<div class="sent-split">
+    <section class="carved news-folio" aria-label="Market headlines">
+        <header class="news-head">
+            <span class="news-title">Market headlines</span>
+            <span class="news-attrib">Tone by Wisp</span>
+        </header>
+        <div class={["news-scroll-wrap", hasMore && "has-more"]}>
+            <div class="news-list" onscroll={onScroll} {@attach watchList}>
+                {#each headlines as story, i (story.id)}
+                    <article class={["story", i === 0 && "lead"]} style:--story-accent={moodAccent(story.mood)}>
+                        <button type="button" class="story-btn" onclick={() => onopen(story.id)}>
+                            <div class="story-emblem">
+                                <AssetBadge symbol={story.symbol} market={story.market} size={26} />
+                            </div>
+                            <div class="story-body">
+                                <div class="story-hl">{story.title}</div>
+                                <div class="story-foot">
+                                    <span class="story-by">
+                                        <b>{story.symbol}</b>
+                                        <span class="story-sep">·</span>
+                                        <span class="truncate">{story.source}</span>
+                                        <span class="story-sep">·</span>
+                                        <span>{formatRelativeTime(story.publishedAt, nowMs)}</span>
+                                    </span>
+                                    <span class={["story-mood", story.mood]}>
+                                        <Icon name={moodIcon(story.mood)} size={11} />
+                                        <span>{moodLabel(story.mood)}</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </button>
+                    </article>
+                {/each}
+            </div>
+            {#if thumbHeight > 0}
+                <div class="scroll-rail" aria-hidden="true">
+                    <div
+                        class={["scroll-thumb", scrolling && "active"]}
+                        style:height="{thumbHeight}px"
+                        style:transform="translateY({thumbTop}px)"
+                    ></div>
+                </div>
+            {/if}
+        </div>
+    </section>
+
+    <section class="carved sent-pane" style:--sent-wash={bandColor} aria-label="Market sentiment">
+        <header class="sent-head">
+            <span class="sent-head-t">Market sentiment</span>
+        </header>
+
+        <div class="gauge-wrap">
+            <svg width="264" height="128" viewBox="0 0 264 128" class="gauge-svg" aria-hidden="true">
+                <defs>
+                    <linearGradient id="{uid}-arc" x1="0%" y1="50%" x2="100%" y2="50%">
+                        <stop offset="0%" stop-color="var(--fin-down)" />
+                        <stop offset="30%" stop-color="var(--fin-fear-warm)" />
+                        <stop offset="50%" stop-color="var(--ink-muted)" />
+                        <stop offset="72%" stop-color="var(--fin-greed-warm)" />
+                        <stop offset="100%" stop-color="var(--fin-up)" />
+                    </linearGradient>
+                </defs>
+                <path
+                    d="M {gauge.cx - gauge.r} {gauge.cy} A {gauge.r} {gauge.r} 0 0 1 {gauge.cx + gauge.r} {gauge.cy}"
+                    fill="none"
+                    stroke="var(--ink)"
+                    stroke-opacity={light.current ? 0.08 : 0.09}
+                    stroke-width="13"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M {gauge.cx - gauge.r} {gauge.cy} A {gauge.r} {gauge.r} 0 0 1 {gauge.cx + gauge.r} {gauge.cy}"
+                    fill="none"
+                    stroke="url(#{uid}-arc)"
+                    stroke-opacity={light.current ? 0.85 : 0.88}
+                    stroke-width="9"
+                    stroke-linecap="round"
+                />
+                {#each gauge.ticks as t (t.x1 + t.y1)}
+                    <line
+                        x1={t.x1}
+                        y1={t.y1}
+                        x2={t.x2}
+                        y2={t.y2}
+                        stroke="var(--ink-muted)"
+                        stroke-opacity="0.34"
+                        stroke-width="1.2"
+                        stroke-linecap="round"
+                    />
+                {/each}
+                <circle
+                    cx={gauge.px.toFixed(1)}
+                    cy={gauge.py.toFixed(1)}
+                    r="7.5"
+                    fill="var(--surface-menu)"
+                    stroke={bandColor}
+                    stroke-width="2.6"
+                />
+                <circle cx={gauge.px.toFixed(1)} cy={gauge.py.toFixed(1)} r="2.6" fill={bandColor} />
+                <text x={gauge.cx} y={gauge.cy - 16} text-anchor="middle" class="gauge-score" fill="var(--ink)">
+                    {sentiment.score}
+                </text>
+                <text x={gauge.cx} y={gauge.cy + 4} text-anchor="middle" class="gauge-band" fill={bandColor}>
+                    {sentimentLabel(sentiment.score)}
+                </text>
+                <text
+                    x={gauge.cx - gauge.r}
+                    y={gauge.cy + 17}
+                    text-anchor="middle"
+                    class="gauge-end"
+                    fill="var(--ink-muted)"
+                >
+                    Fear
+                </text>
+                <text
+                    x={gauge.cx + gauge.r}
+                    y={gauge.cy + 17}
+                    text-anchor="middle"
+                    class="gauge-end"
+                    fill="var(--ink-muted)"
+                >
+                    Greed
+                </text>
+            </svg>
+        </div>
+
+        <div class="sub-meters">
+            {#each [{ label: "Equities", score: sentiment.equities }, { label: "Crypto", score: sentiment.crypto }] as m (m.label)}
+                {@const mBand = m.score !== null ? sentimentBand(m.score) : "neutral"}
+                <div class="meter-card">
+                    <div class="meter-top">
+                        <span>{m.label}</span>
+                        <span class={["meter-val", mBand]}>{m.score ?? "—"}</span>
+                    </div>
+                    <div class="meter-bar">
+                        {#if m.score !== null}
+                            <span class="meter-notch" style:left="{Math.max(0, Math.min(100, m.score))}%"></span>
+                        {/if}
+                    </div>
+                </div>
+            {/each}
+        </div>
+
+        <footer class="sent-foot">
+            <div class="stat-cell">
+                <span class="stat-k">Yesterday</span>
+                <span class="stat-v">{sentiment.yesterday ?? "—"}</span>
+            </div>
+            <div class="stat-cell">
+                <span class="stat-k">Last week</span>
+                <span class="stat-v">{sentiment.lastWeek ?? "—"}</span>
+            </div>
+            <div class="stat-cell">
+                <span class="stat-k">VIX</span>
+                <span class="stat-v">{vixText}</span>
+            </div>
+        </footer>
+    </section>
+</div>
+
+<style>
+    .sent-split {
+        flex: 1;
+        min-height: 0;
+        height: 292px;
+        display: grid;
+        grid-template-columns: 336px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .news-folio {
+        position: relative;
+        overflow: hidden;
+        height: 292px;
+        padding: 13px 15px 10px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .news-folio::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+            radial-gradient(76% 54% at 14% 6%, color-mix(in oklab, var(--accent) 9.5%, transparent), transparent 72%),
+            radial-gradient(60% 48% at 92% 96%, color-mix(in oklab, var(--fin-up) 6%, transparent), transparent 74%);
+    }
+
+    .news-folio > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    .news-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 20px;
+        padding-bottom: 10px;
+        box-sizing: content-box;
+        flex: none;
+        position: relative;
+    }
+
+    .news-head::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        background: linear-gradient(
+            90deg,
+            color-mix(in oklab, var(--accent) 26%, var(--fin-card-edge)) 0%,
+            var(--fin-card-edge) 72%,
+            transparent 100%
+        );
+    }
+
+    .news-title {
+        font: 540 13px/1 var(--font-display);
+        color: var(--ink);
+        letter-spacing: -0.01em;
+    }
+
+    .news-attrib {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .news-scroll-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .news-list {
+        height: 100%;
+        overflow-y: auto;
+        scrollbar-width: none;
+        display: flex;
+        flex-direction: column;
+        padding-right: 10px;
+    }
+
+    .news-list::-webkit-scrollbar {
+        display: none;
+    }
+
+    .news-scroll-wrap.has-more .news-list {
+        mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 97%);
+    }
+
+    .scroll-rail {
+        position: absolute;
+        top: 10px;
+        right: 0;
+        bottom: 8px;
+        width: 3px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 6%, transparent);
+        pointer-events: none;
+    }
+
+    .scroll-thumb {
+        width: 100%;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink-muted) 48%, transparent);
+        transition: background-color 180ms ease;
+    }
+
+    .scroll-thumb.active {
+        background: color-mix(in oklab, var(--accent) 55%, var(--ink-muted));
+    }
+
+    .story {
+        position: relative;
+        padding-left: 10px;
+    }
+
+    .story::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 14px;
+        bottom: 14px;
+        width: 2px;
+        border-radius: 999px;
+        background: var(--story-accent, var(--ink-muted));
+        opacity: 0.58;
+    }
+
+    .story.lead::before {
+        opacity: 0.92;
+        box-shadow: 0 0 8px color-mix(in oklab, var(--story-accent, var(--fin-up)) 55%, transparent);
+    }
+
+    .story + .story::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 4px;
+        top: 0;
+        height: 1px;
+        background: linear-gradient(
+            90deg,
+            transparent 0%,
+            var(--fin-card-edge) 10%,
+            var(--fin-card-edge) 88%,
+            transparent 100%
+        );
+    }
+
+    .story-btn {
+        width: 100%;
+        text-align: left;
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+        padding: 12px 0;
+        cursor: pointer;
+        border-radius: 10px;
+    }
+
+    .story-emblem {
+        display: grid;
+        place-items: center;
+    }
+
+    .story-body {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .story-hl {
+        font: 430 12.2px/1.36 var(--font-sans);
+        color: var(--ink);
+        letter-spacing: -0.005em;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .story.lead .story-hl {
+        font: 510 13px/1.32 var(--font-display);
+        letter-spacing: -0.01em;
+    }
+
+    .story-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 15px;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .story-by {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        white-space: nowrap;
+        line-height: 1;
+    }
+
+    .story-by b {
+        font-family: var(--font-sans);
+        font-weight: 600;
+        color: var(--ink-soft);
+        letter-spacing: 0.01em;
+    }
+
+    .story-sep {
+        opacity: 0.45;
+        line-height: 1;
+    }
+
+    .story-mood {
+        display: inline-flex;
+        align-items: center;
+        gap: 3.5px;
+        font: 500 11.5px/1 var(--font-sans);
+        white-space: nowrap;
+        flex: none;
+    }
+
+    .story-mood.up {
+        color: var(--fin-up);
+    }
+
+    .story-mood.flat {
+        color: var(--ink-muted);
+    }
+
+    .story-mood.down {
+        color: var(--fin-down);
+    }
+
+    .sent-pane {
+        padding: 13px 16px 12px;
+        height: 292px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .sent-pane::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+            75% 65% at 50% 34%,
+            color-mix(in oklab, var(--sent-wash, var(--fin-up)) 12%, transparent),
+            transparent 72%
+        );
+    }
+
+    .sent-pane > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    .sent-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 20px;
+    }
+
+    .sent-head-t {
+        font: 550 13px/1 var(--font-display);
+        color: var(--ink);
+    }
+
+    .gauge-wrap {
+        display: flex;
+        justify-content: center;
+        margin: -2px 0 -4px;
+    }
+
+    .gauge-svg {
+        display: block;
+        overflow: visible;
+    }
+
+    .gauge-score {
+        font-family: var(--font-display);
+        font-size: 38px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .gauge-band {
+        font-family: var(--font-display);
+        font-size: 13.5px;
+        font-weight: 550;
+    }
+
+    .gauge-end {
+        font-family: var(--font-sans);
+        font-size: 11.5px;
+    }
+
+    .sub-meters {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .meter-card {
+        padding: 8px 10px;
+        border-radius: 13px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    @media (prefers-color-scheme: light) {
+        .meter-card {
+            background: color-mix(in oklab, white 48%, transparent);
+        }
+    }
+
+    .meter-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font: 500 11.5px/1 var(--font-display);
+        color: var(--ink-soft);
+    }
+
+    .meter-val {
+        font: 600 12.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+    }
+
+    .meter-val.greed {
+        color: var(--fin-up);
+    }
+
+    .meter-val.fear {
+        color: var(--fin-down);
+    }
+
+    .meter-bar {
+        position: relative;
+        height: 4px;
+        border-radius: 999px;
+        background: linear-gradient(
+            90deg,
+            color-mix(in oklab, var(--fin-down) 65%, transparent) 0%,
+            color-mix(in oklab, var(--ink-muted) 40%, transparent) 48%,
+            color-mix(in oklab, var(--fin-up) 82%, transparent) 100%
+        );
+    }
+
+    .meter-notch {
+        position: absolute;
+        top: 50%;
+        width: 2px;
+        height: 12px;
+        border-radius: 1px;
+        transform: translate(-50%, -50%);
+        background: var(--ink);
+    }
+
+    .sent-foot {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        padding-top: 9px;
+        border-top: 1px solid var(--fin-card-edge);
+    }
+
+    .stat-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .stat-k {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .stat-v {
+        font: 500 12.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .scroll-thumb {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .scroll-thumb {
+        transition-duration: 1ms;
+    }
+</style>

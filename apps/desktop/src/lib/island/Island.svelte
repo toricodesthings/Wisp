@@ -12,6 +12,7 @@
     import { weather } from "../modules/weather.svelte.ts";
     import { wmo } from "../modules/weather.ts";
     import Clock, { type ClockTool } from "../pages/Clock.svelte";
+    import Finance from "../pages/Finance.svelte";
     import Home from "../pages/Home.svelte";
     import Music from "../pages/Music.svelte";
     import Settings, { type PreviewKind, type SettingsSection } from "../pages/Settings.svelte";
@@ -263,7 +264,9 @@
             timer:
                 timerStatus === "running" || timerStatus === "paused" ? { active: true, leftMs: timer.left(ms) } : null,
             stopwatch: stopwatch.running ? { running: true, elapsedMs: stopwatch.elapsed(ms) } : null,
-            media: media.session ? { playing: media.session.playing, title: media.session.title } : null,
+            media: media.session
+                ? { playing: media.session.playing, title: media.session.title, coverUrl: media.coverUrl }
+                : null,
             weather: weather.data ? { temp: weather.temp(weather.data.current.temperature_2m) } : null,
             now: moodNow,
         };
@@ -539,8 +542,9 @@
         }
         if (typing) return;
         const idx = Number(e.key) - 1;
-        if (idx >= 0 && idx < 4) {
-            const targetPage = pagesFor(weather.hasLocation, settings.layout)[idx];
+        const pages = pagesFor(weather.hasLocation, settings.layout);
+        if (idx >= 0 && idx < pages.length) {
+            const targetPage = pages[idx];
             if (targetPage) navigate(targetPage);
         }
     }
@@ -632,6 +636,13 @@
                     <Weather onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} oncue={cue} />
                 {:else if page === "music"}
                     <Music onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} />
+                {:else if page === "finance"}
+                    <Finance
+                        onnavigate={navigate}
+                        onlook={(x, y) => wispRef?.look(x, y)}
+                        onfeel={feel}
+                        hidden={fullscreenHidden}
+                    />
                 {:else}
                     <Settings
                         section={settingsSection}

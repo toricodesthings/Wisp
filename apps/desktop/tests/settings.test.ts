@@ -65,3 +65,18 @@ test("glass defaults to mica, parses solid, and falls back on invalid values", (
     assert.equal(parse(JSON.stringify({ glass: "solid" })).glass, "solid");
     assert.equal(parse(JSON.stringify({ glass: "acrylic" })).glass, "mica");
 });
+
+test("lyrics defaults to ask and round-trips ask, on and off", () => {
+    assert.equal(DEFAULTS.lyrics, "ask");
+    for (const mode of ["ask", "on", "off"]) assert.equal(parse(JSON.stringify({ lyrics: mode })).lyrics, mode);
+    assert.equal(parse(JSON.stringify({ lyrics: "maybe" })).lyrics, "ask");
+});
+
+test("currency defaults to USD, parses supported codes, and falls back on invalid values", () => {
+    assert.equal(DEFAULTS.currency, "USD");
+    for (const code of ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "CHF"]) {
+        assert.equal(parse(JSON.stringify({ currency: code })).currency, code);
+    }
+    assert.equal(parse(JSON.stringify({ currency: "BTC" })).currency, "USD");
+    assert.equal(parse(JSON.stringify({ currency: 123 })).currency, "USD");
+});

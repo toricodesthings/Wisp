@@ -1,5 +1,6 @@
 import { control, cover, onMedia, seek as seekMedia, type MediaAction, type MediaPayload } from "../platform/media.ts";
-import { bottomSlot, currentPosition } from "./media.ts";
+import type { Layout } from "../settings.ts";
+import { bottomSlot, currentPosition, type BottomSlot } from "./media.ts";
 
 const EVER_KEY = "wisp.everPlayed";
 
@@ -101,6 +102,9 @@ export const media = {
     },
     get slot() {
         return bottomSlot(session !== null, everPlayed);
+    },
+    slotFor(layout: Layout): BottomSlot {
+        return bottomSlot(session !== null, everPlayed, layout);
     },
     positionAt(nowMs: number): number {
         return session

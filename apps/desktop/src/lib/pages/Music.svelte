@@ -1,14 +1,28 @@
 <script lang="ts">
-    import { untrack } from "svelte";
+    import { flushSync, untrack } from "svelte";
+    import { MediaQuery } from "svelte/reactivity";
     import Shelf, { type Page } from "../island/Shelf.svelte";
     import type { EmotionName } from "../mascot/rig.ts";
+    import { activeLineIndex } from "../modules/lyrics.ts";
+    import { lyrics } from "../modules/lyrics.svelte.ts";
+    import { currentPosition, trackTiming } from "../modules/media.ts";
     import { media } from "../modules/media.svelte.ts";
+    import { connectFailure, mergePlaybackSource } from "../modules/spotify.ts";
+    import { spotify } from "../modules/spotify.svelte.ts";
     import { waveform } from "../modules/waveform.svelte.ts";
+    import { holdFocus } from "../platform/window.ts";
+    import type { SpotifyCard } from "../platform/spotify.ts";
+    import { settings } from "../settings.svelte.ts";
     import { now } from "../tick.svelte.ts";
     import { clockText } from "../time.ts";
+    import ConnectCrest from "../ui/ConnectCrest.svelte";
     import Icon from "../ui/Icon.svelte";
-    import MusicDock from "../ui/MusicDock.svelte";
+    import Marquee from "../ui/Marquee.svelte";
+    import MusicDock, { type MusicView } from "../ui/MusicDock.svelte";
     import Button from "../ui/primitives/Button.svelte";
+    import { HoverPlate } from "../ui/primitives/hover.svelte.ts";
+    import Plate from "../ui/primitives/Plate.svelte";
+    import Segmented from "../ui/primitives/Segmented.svelte";
     import SilkWave from "../ui/SilkWave.svelte";
     import SlumberHorizon from "../ui/SlumberHorizon.svelte";
 
@@ -20,17 +34,103 @@
 
     let { onnavigate, onlook, onfeel }: Props = $props();
 
-    const session = $derived(media.session);
-    const posMs = $derived(media.positionAt(now("second").getTime()));
-    const durationMs = $derived(session?.durationMs ?? 0);
-    const frac = $derived(durationMs > 0 ? Math.min(1, Math.max(0, posMs / durationMs)) : 0);
-    const elapsedText = $derived(clockText(posMs).main);
-    const remainingText = $derived(durationMs > 0 ? `-${clockText(Math.max(0, durationMs - posMs)).main}` : "0:00");
-    const wash = $derived(media.coverColor ?? "var(--cover-wash)");
-    const isSpotifySource = $derived(session?.sourceLabel === "Spotify");
+    type Filter = "recent" | "playlists" | "queue";
+    const SHELVES = [
+        { id: "recent", label: "Recently played" },
+        { id: "playlists", label: "Playlists" },
+        { id: "queue", label: "Up next" },
+    ] as const;
 
-    function watchLevels() {
-        return waveform.watchReactive();
+    let view = $state<MusicView>("playing");
+    let filter = $state<Filter>("playlists");
+    let searchText = $state("");
+    let step = $state<"ready" | "byo1" | "byo2">("ready");
+    let clientId = $state("");
+    let copied = $state(false);
+    let confirmed = $state(false);
+    let lastCustom = $state<string | undefined>();
+    let clockMs = $state(Date.now());
+
+    const session = $derived(media.session);
+    const playback = $derived(mergePlaybackSource(session, spotify.player));
+    const linked = $derived(spotify.connected);
+    const rich = $derived(Boolean(playback?.isSpotify && linked));
+    const shown = $derived<"idle" | MusicView>(
+        view === "connect" && !linked
+            ? "connect"
+            : view === "browse" && linked
+              ? confirmed
+                  ? "connect"
+                  : "browse"
+              : !playback
+                ? "idle"
+                : view === "lyrics"
+                  ? "lyrics"
+                  : "playing",
+    );
+    const posMs = $derived(
+        playback
+            ? currentPosition(
+                  playback.positionMs,
+                  playback.durationMs,
+                  playback.updatedAt,
+                  playback.playing,
+                  playback.playing ? Math.max(clockMs, playback.updatedAt) : now("second").getTime(),
+              )
+            : 0,
+    );
+    const durationMs = $derived(playback?.durationMs ?? 0);
+    const timing = $derived(trackTiming(posMs, durationMs));
+    const coverUrl = $derived(playback?.origin === "smtc" ? media.coverUrl : playback?.coverUrl || null);
+    const wash = $derived((playback?.origin === "smtc" && media.coverColor) || "var(--cover-wash)");
+    const nextUp = $derived(rich ? (playback?.queue[0] ?? null) : null);
+    const activeLine = $derived(activeLineIndex(lyrics.lines, posMs));
+    const cards = $derived<SpotifyCard[]>(
+        spotify.results ??
+            (filter === "queue" ? (playback?.queue ?? []) : filter === "recent" ? spotify.recent : spotify.playlists),
+    );
+    const waitSeconds = $derived(
+        spotify.limitedUntil > Date.now() ? Math.ceil((spotify.limitedUntil - now("second").getTime()) / 1000) : 0,
+    );
+    const stale = $derived(waitSeconds > 0);
+    const failure = $derived(connectFailure(spotify.error));
+    const phase = $derived(
+        confirmed && linked
+            ? "connected"
+            : spotify.busy
+              ? "waiting"
+              : step !== "ready"
+                ? step
+                : failure
+                  ? "error"
+                  : "ready",
+    );
+
+    const targetFeel = $derived<EmotionName | null>(
+        shown === "connect"
+            ? phase === "connected"
+                ? "happy"
+                : phase === "waiting"
+                  ? "focused"
+                  : "neutral"
+            : shown === "idle"
+              ? "drowsy"
+              : shown === "playing" || shown === "lyrics"
+                ? playback?.playing
+                    ? "content"
+                    : null
+                : "neutral",
+    );
+
+    function syncClock() {
+        if (!playback?.playing) return;
+        let raf = 0;
+        const tick = () => {
+            clockMs = Date.now();
+            raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
     }
 
     function syncTrackWaveform() {
@@ -38,105 +138,627 @@
         const playing = session?.playing ?? false;
         untrack(() => void waveform.loadTrack(hash));
         if (!hash || !playing) return;
-        const id = window.setInterval(() => void waveform.loadTrack(hash), 500);
+        const id = window.setInterval(() => void waveform.loadTrack(hash), 150);
         return () => clearInterval(id);
     }
-
-    const targetFeel = $derived<EmotionName | null>(!session ? "drowsy" : session.playing ? "content" : null);
 
     function syncFeel() {
         const next = targetFeel;
         untrack(() => onfeel?.(next));
         return () => untrack(() => onfeel?.(null));
     }
+
+    // Spotify is asked only on track boundaries, or every 5/15 s when no local session exists; zero calls once the island folds.
+    let lastHash = 0;
+    const trackHash = $derived(session?.trackHash ?? 0);
+    const local = $derived(session !== null);
+    const remotePlaying = $derived(spotify.player?.playing ?? false);
+    function syncSpotify() {
+        if (!linked) return;
+        const hash = trackHash;
+        const playing = remotePlaying;
+        let timer = 0;
+        untrack(() => {
+            void spotify.loadShelf();
+            if (hash !== lastHash) {
+                lastHash = hash;
+                timer = window.setTimeout(() => void spotify.sync(true), 600);
+            } else void spotify.sync();
+        });
+        let poll = 0;
+        if (!local) {
+            poll = window.setInterval(() => void spotify.sync(true), playing ? 5000 : 15000);
+            untrack(() => void spotify.sync(true));
+        }
+        return () => {
+            clearTimeout(timer);
+            clearInterval(poll);
+        };
+    }
+
+    function syncLyrics() {
+        const p = playback;
+        if (!p || settings.lyrics !== "on") return;
+        untrack(() => void lyrics.load({ title: p.title, artist: p.artist, album: p.album, durationMs: p.durationMs }));
+    }
+
+    function control(action: "previous" | "toggle" | "next") {
+        if (!playback) return;
+        if (playback.origin === "smtc") return media.control(action);
+        void spotify.transport(action === "toggle" ? { type: "toggle", playing: playback.playing } : { type: action });
+    }
+
+    function seek(ms: number) {
+        if (playback?.origin === "smtc") void media.seek(ms);
+        else void spotify.transport({ type: "seek", ms: Math.round(ms) });
+    }
+
+    const still = new MediaQuery("(prefers-reduced-motion: reduce)");
+    const cardHover = new HoverPlate();
+    const resumeHover = new HoverPlate();
+
+    // Playing and Lyrics share art, title and transport, so switching morphs them into place instead of cutting.
+    function go(next: MusicView) {
+        const morph = (shown === "playing" && next === "lyrics") || (shown === "lyrics" && next === "playing");
+        const calm = still.current || document.documentElement.dataset.calm === "true";
+        if (!morph || calm || !document.startViewTransition) {
+            view = next;
+            return;
+        }
+        document.startViewTransition(() => {
+            view = next;
+            flushSync();
+        });
+    }
+
+    // Keeps the sung line centred; the first placement lands instantly, later ones glide.
+    function follow(index: number) {
+        return (track: HTMLElement) => {
+            const line = track.children[Math.max(0, index)] as HTMLElement | undefined;
+            const stream = track.parentElement;
+            if (!line || !stream) return;
+            track.style.translate = `0 ${stream.clientHeight / 2 - (line.offsetTop + line.offsetHeight / 2)}px`;
+            if (!("glide" in track.dataset)) requestAnimationFrame(() => (track.dataset.glide = ""));
+        };
+    }
+
+    function openQueue() {
+        filter = "queue";
+        searchText = "";
+        spotify.query("");
+        view = "browse";
+    }
+
+    async function connect(custom?: string) {
+        lastCustom = custom;
+        await spotify.connect(custom);
+        if (spotify.connected) {
+            step = "ready";
+            confirmed = true;
+            view = "browse";
+        } else if (spotify.status?.needsCustomClientId && !custom) step = "byo1";
+        else step = "ready";
+    }
+
+    function toStep(next: typeof step) {
+        spotify.clearError();
+        step = next;
+    }
+
+    async function copyRedirect() {
+        try {
+            await navigator.clipboard.writeText(REDIRECT);
+            copied = true;
+        } catch {
+            copied = false;
+        }
+    }
+
+    const REDIRECT = "http://127.0.0.1:8888/callback";
+    const validId = $derived(/^[0-9a-f]{32}$/i.test(clientId.trim()));
 </script>
+
+{#snippet art(card: SpotifyCard, marker?: "live" | "cue")}
+    <span class="art-box">
+        <span class="art-frame">
+            {#if card.imageUrl}
+                <img class="card-art" src={card.imageUrl} alt="" />
+            {:else}
+                <span class="card-art" aria-hidden="true"><Icon name="music" size={22} /></span>
+            {/if}
+        </span>
+        {#if marker}
+            <span class={["badge", marker]} aria-hidden="true">
+                <Button variant="lit" size={30} tabindex={-1}>
+                    <Icon name={marker === "live" ? "wave" : "play"} size={marker === "live" ? 13 : 14} />
+                </Button>
+            </span>
+        {/if}
+    </span>
+{/snippet}
 
 <Shelf layout="horizon" page="music" wide compactBottom {onnavigate} {onlook}>
     {#snippet backdrop()}
-        {#if session}
+        {#if playback && shown !== "browse" && shown !== "connect"}
             <div class="cover-atmos" style:--wash={wash}></div>
         {:else}
-            <div class="sanctuary-atmos"></div>
+            <div
+                class={[
+                    "sanctuary-atmos",
+                    shown === "connect" && "auth",
+                    shown === "connect" && (phase === "error" || phase === "byo1" || phase === "byo2") && "calm",
+                ]}
+            ></div>
         {/if}
     {/snippet}
 
     {#snippet body()}
         <div
-            class={["stage", !session && "compact"]}
-            {@attach watchLevels}
+            class={["stage", (shown === "idle" || shown === "connect") && "compact", shown === "connect" && "fit"]}
+            {@attach syncClock}
             {@attach syncTrackWaveform}
             {@attach syncFeel}
+            {@attach syncSpotify}
+            {@attach syncLyrics}
         >
-            {#if session}
-                <div class={["hero-band", !isSpotifySource && "solo"]}>
+            {#if waitSeconds > 0}
+                <div class="status-line">Spotify rate limit · resumes in {waitSeconds}s</div>
+            {/if}
+
+            {#if shown === "playing" && playback}
+                <div class={["hero-band", stale && "stale"]}>
                     <div class="hero-main">
                         <div class="art-halo" style:--wash={wash}>
-                            {#if media.coverUrl}
-                                <img class="art" src={media.coverUrl} alt="" width="86" height="86" />
+                            {#if coverUrl}
+                                <img
+                                    class="art"
+                                    src={coverUrl}
+                                    alt=""
+                                    width="86"
+                                    height="86"
+                                    style:view-transition-name="music-art"
+                                />
                             {:else}
-                                <div class="art placeholder" aria-hidden="true">
+                                <div class="art placeholder" aria-hidden="true" style:view-transition-name="music-art">
                                     <Icon name="music" size={28} />
                                 </div>
                             {/if}
                         </div>
                         <div class="meta">
                             <span class="source-tag">
-                                <Icon name={isSpotifySource ? "spotify" : "music"} size={isSpotifySource ? 16 : 14} />
-                                <span>{session.sourceLabel || "Windows Media"}</span>
+                                <Icon
+                                    name={playback.isSpotify ? "spotify" : "music"}
+                                    size={playback.isSpotify ? 16 : 14}
+                                />
+                                <span>{playback.sourceLabel || "Windows Media"}</span>
                             </span>
                             <div class="title-row">
-                                <div class="title truncate">{session.title}</div>
+                                <span class="title" style:view-transition-name="music-title"
+                                    ><Marquee text={playback.title} /></span
+                                >
+                                {#if rich && playback.trackUri}
+                                    <button
+                                        type="button"
+                                        class={["heart", playback.liked && "saved"]}
+                                        aria-label={playback.liked ? "Remove from Liked Songs" : "Save to Liked Songs"}
+                                        aria-pressed={playback.liked}
+                                        onclick={() => void spotify.toggleSaved()}
+                                    >
+                                        <Icon name={playback.liked ? "heartFill" : "heart"} size={17} />
+                                    </button>
+                                {/if}
                             </div>
-                            {#if session.artist || session.album}
-                                <div class="artist-line truncate">
-                                    {session.artist}{#if session.artist && session.album}<span
+                            {#if playback.artist || playback.album}
+                                <div class="artist-line truncate" style:view-transition-name="music-artist">
+                                    {playback.artist}{#if playback.artist && playback.album}<span
                                             class="sep"
                                             aria-hidden="true">·</span
-                                        >{/if}{#if session.album}<span class="album">{session.album}</span>{/if}
+                                        >{/if}{#if playback.album}<span class="album">{playback.album}</span>{/if}
                                 </div>
                             {/if}
                         </div>
                     </div>
+                    {#if nextUp}
+                        <button type="button" class="upnext" onclick={openQueue}>
+                            <span class="upnext-head"
+                                ><span>Up next</span><span>{clockText(nextUp.durationMs).main}</span></span
+                            >
+                            <span class="upnext-body">
+                                {#if nextUp.imageUrl}<img class="mini-art" src={nextUp.imageUrl} alt="" />{/if}
+                                <span class="min-w-0">
+                                    <span class="mini-name block truncate">{nextUp.name}</span>
+                                    <span class="mini-sub block truncate">{nextUp.subline}</span>
+                                </span>
+                            </span>
+                        </button>
+                    {/if}
                 </div>
 
-                <div class="silk-block">
+                <div class="silk-block" style:view-transition-name="music-wave">
                     <SilkWave
                         peaks={waveform.peaks}
                         observed={waveform.observed}
-                        bars16={waveform.bars16}
-                        playing={session.playing}
-                        {frac}
+                        frac={timing.frac}
                         {durationMs}
-                        canSeek={session.canSeek}
+                        canSeek={playback.canSeek}
                         {wash}
-                        onseek={(ms) => void media.seek(ms)}
+                        onseek={seek}
                     />
                     <div class="silk-times">
-                        <span>{elapsedText}</span>
-                        <span>{remainingText}</span>
+                        <span>{timing.elapsed}</span>
+                        <span>{timing.remaining}</span>
                     </div>
                 </div>
 
                 <div class="transport-row">
+                    {#if rich}
+                        <button
+                            type="button"
+                            class={["mode", playback.shuffle && "on"]}
+                            aria-label="Shuffle"
+                            aria-pressed={playback.shuffle}
+                            onclick={() => void spotify.transport({ type: "shuffle", on: !playback.shuffle })}
+                        >
+                            <Icon name="shuffle" size={17} />
+                        </button>
+                    {/if}
                     <button
                         type="button"
                         class="ghost-btn"
                         aria-label="Previous"
-                        onclick={() => media.control("previous")}
+                        style:view-transition-name="music-prev"
+                        onclick={() => control("previous")}
                     >
-                        <Icon name="prev" size={19} />
+                        <Icon name="prev" size={23} />
                     </button>
-                    <Button
-                        variant="lit"
-                        size={46}
-                        aria-label={session.playing ? "Pause" : "Play"}
-                        onclick={() => media.control("toggle")}
+                    <span class="vt-play" style:view-transition-name="music-play">
+                        <Button
+                            variant="lit"
+                            size={46}
+                            aria-label={playback.playing ? "Pause" : "Play"}
+                            onclick={() => control("toggle")}
+                        >
+                            <Icon name={playback.playing ? "pause" : "play"} size={22} />
+                        </Button>
+                    </span>
+                    <button
+                        type="button"
+                        class="ghost-btn"
+                        aria-label="Next"
+                        style:view-transition-name="music-next"
+                        onclick={() => control("next")}
                     >
-                        <Icon name={session.playing ? "pause" : "play"} size={18} />
-                    </Button>
-                    <button type="button" class="ghost-btn" aria-label="Next" onclick={() => media.control("next")}>
-                        <Icon name="next" size={19} />
+                        <Icon name="next" size={23} />
                     </button>
+                    {#if rich}
+                        <button
+                            type="button"
+                            class={["mode", playback.repeat !== "off" && "on"]}
+                            aria-label="Repeat {playback.repeat}"
+                            onclick={() =>
+                                void spotify.transport({
+                                    type: "repeat",
+                                    mode:
+                                        playback.repeat === "off"
+                                            ? "context"
+                                            : playback.repeat === "context"
+                                              ? "track"
+                                              : "off",
+                                })}
+                        >
+                            <Icon name="repeat" size={17} />
+                        </button>
+                    {/if}
+                </div>
+            {:else if shown === "lyrics" && playback}
+                <div class="mini-bar">
+                    <div class="mini-track">
+                        {#if coverUrl}
+                            <img
+                                class="art"
+                                src={coverUrl}
+                                alt=""
+                                width="36"
+                                height="36"
+                                style:view-transition-name="music-art"
+                            />
+                        {:else}
+                            <div class="art placeholder" aria-hidden="true" style:view-transition-name="music-art">
+                                <Icon name="music" size={16} />
+                            </div>
+                        {/if}
+                        <div class="min-w-0">
+                            <span class="mini-title" style:view-transition-name="music-title"
+                                ><Marquee text={playback.title} /></span
+                            >
+                            <div class="mini-artist truncate" style:view-transition-name="music-artist">
+                                {playback.artist}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mini-scrub" style:view-transition-name="music-wave">
+                        <span>{timing.elapsed}</span>
+                        <SilkWave
+                            mini
+                            peaks={waveform.peaks}
+                            observed={waveform.observed}
+                            frac={timing.frac}
+                            {durationMs}
+                            canSeek={playback.canSeek}
+                            {wash}
+                            onseek={seek}
+                        />
+                        <span>{timing.remaining}</span>
+                    </div>
+                    <div class="mini-ctl">
+                        <button
+                            type="button"
+                            class="ghost-btn"
+                            aria-label="Previous"
+                            style:view-transition-name="music-prev"
+                            onclick={() => control("previous")}
+                        >
+                            <Icon name="prev" size={18} />
+                        </button>
+                        <span class="vt-play" style:view-transition-name="music-play">
+                            <Button
+                                variant="lit"
+                                size={34}
+                                aria-label={playback.playing ? "Pause" : "Play"}
+                                onclick={() => control("toggle")}
+                            >
+                                <Icon name={playback.playing ? "pause" : "play"} size={16} />
+                            </Button>
+                        </span>
+                        <button
+                            type="button"
+                            class="ghost-btn"
+                            aria-label="Next"
+                            style:view-transition-name="music-next"
+                            onclick={() => control("next")}
+                        >
+                            <Icon name="next" size={18} />
+                        </button>
+                    </div>
+                </div>
+
+                {#if settings.lyrics === "ask"}
+                    <div class="quiet">
+                        <span>Look up synced lyrics for playing tracks via LRCLIB?</span>
+                        <span class="quiet-actions">
+                            <Button variant="lit" size="chip" onclick={() => (settings.lyrics = "on")}>Turn on</Button>
+                            <Button size="chip" onclick={() => (settings.lyrics = "off")}>Not now</Button>
+                        </span>
+                    </div>
+                {:else if settings.lyrics === "off"}
+                    <div class="quiet">
+                        <span class="muted">Synced lyrics are off</span>
+                        <Button size="chip" onclick={() => (settings.lyrics = "on")}>Turn on</Button>
+                    </div>
+                {:else if lyrics.loading}
+                    <div class="quiet muted">Looking for lyrics…</div>
+                {:else if lyrics.kind === "synced" && lyrics.lines.length > 0}
+                    <div class="lyric-stream" aria-live="off" style:view-transition-name="music-lyrics">
+                        <div class="lyric-track" {@attach follow(activeLine)}>
+                            {#each lyrics.lines as line, i (i)}
+                                <button
+                                    type="button"
+                                    class={["lyric", i < activeLine ? "past" : i === activeLine ? "now" : "next"]}
+                                    tabindex={Math.abs(i - activeLine) <= 2 ? 0 : -1}
+                                    onclick={() => seek(line.timeMs)}>{line.text}</button
+                                >
+                            {/each}
+                        </div>
+                    </div>
+                {:else if lyrics.kind === "plain"}
+                    <div class="lyric-stream plain">
+                        <span class="muted">Unsynced lyrics</span>
+                        {#each lyrics.plain as line, i (i)}
+                            <div>{line || " "}</div>
+                        {/each}
+                    </div>
+                {:else if lyrics.kind === "instrumental"}
+                    <div class="quiet">Instrumental</div>
+                {:else}
+                    <div class="quiet muted">
+                        {lyrics.kind === "offline" ? "Offline · lyrics unavailable" : "No lyrics found"}
+                    </div>
+                {/if}
+            {:else if shown === "browse"}
+                <div class="browse-top">
+                    <Segmented
+                        size="xs"
+                        label="Spotify shelves"
+                        items={SHELVES}
+                        value={filter}
+                        onchange={(id) => {
+                            filter = id;
+                            searchText = "";
+                            spotify.query("");
+                        }}
+                    />
+                    <input
+                        class="search"
+                        type="search"
+                        placeholder="Search Spotify…"
+                        aria-label="Search Spotify"
+                        bind:value={searchText}
+                        oninput={() => spotify.query(searchText)}
+                        onfocus={() => holdFocus(true)}
+                        onblur={() => holdFocus(false)}
+                        onkeydown={(e) => {
+                            if (e.key !== "Escape") return;
+                            e.stopPropagation();
+                            if (searchText) {
+                                searchText = "";
+                                spotify.query("");
+                            } else e.currentTarget.blur();
+                        }}
+                    />
+                </div>
+                <div
+                    class={["cards", stale && "stale"]}
+                    role="group"
+                    aria-label="Spotify shelf"
+                    onpointerleave={cardHover.leave}
+                >
+                    <Plate hover={cardHover} />
+                    {#each cards.slice(0, 4) as card (card.uri)}
+                        {@const active = card.uri === playback?.trackUri || card.uri === spotify.player?.contextUri}
+                        <button
+                            type="button"
+                            class={["card", active && "active"]}
+                            aria-label="Play {card.name}"
+                            onpointerenter={cardHover.enter}
+                            onclick={() => void spotify.play(card.uri)}
+                        >
+                            {@render art(card, active ? "live" : "cue")}
+                            <span class="min-w-0">
+                                <span class="card-name block truncate">{card.name}</span>
+                                <span class="card-sub block truncate">{card.subline}</span>
+                            </span>
+                        </button>
+                    {:else}
+                        <div class="quiet" style:grid-column="1 / -1">
+                            <span class="muted">{filter === "queue" ? "Nothing queued" : "Nothing here yet"}</span>
+                        </div>
+                    {/each}
+                </div>
+            {:else if shown === "connect"}
+                <div class="connect">
+                    <ConnectCrest
+                        tone={phase === "ready" || phase === "waiting" || phase === "connected" ? phase : "muted"}
+                        badge={phase === "connected"}
+                    >
+                        {#if phase === "connected"}
+                            {#if spotify.status?.avatarUrl}
+                                <img src={spotify.status.avatarUrl} alt="" />
+                            {:else}
+                                <span class="monogram">{(spotify.status?.accountName || "S").slice(0, 1)}</span>
+                            {/if}
+                        {:else if phase === "byo1" || phase === "byo2"}
+                            <Icon name="key" size={22} />
+                        {:else if phase === "error"}
+                            <Icon name="alert" size={22} />
+                        {:else}
+                            <Icon name="spotify" size={24} />
+                        {/if}
+                    </ConnectCrest>
+                    <div class="connect-copy">
+                        {#if phase === "byo1" || phase === "byo2"}
+                            <span class="step-dots" role="img" aria-label="Step {phase === 'byo1' ? 1 : 2} of 2">
+                                <i class:on={phase === "byo1"}></i><i class:on={phase === "byo2"}></i>
+                            </span>
+                        {/if}
+                        <div class="connect-title">
+                            {#if phase === "ready"}
+                                Connect Spotify
+                                <button type="button" class="info" aria-label="Works with Spotify Premium">
+                                    i<span class="bubble" aria-hidden="true">Works with Spotify Premium</span>
+                                </button>
+                            {:else if phase === "waiting"}
+                                Waiting for Spotify
+                            {:else if phase === "connected"}
+                                Spotify <span class="accent-word">connected</span>
+                            {:else if phase === "byo1"}
+                                Create a Spotify app
+                            {:else if phase === "byo2"}
+                                Paste your Client ID
+                            {:else}
+                                Couldn't connect
+                            {/if}
+                        </div>
+                        <div class="connect-sub">
+                            {#if phase === "ready"}
+                                Playlists, Up Next, and liked tracks in Wisp.
+                            {:else if phase === "waiting"}
+                                Finish sign-in in your browser.
+                            {:else if phase === "connected"}
+                                Signed in as {spotify.status?.accountName}
+                            {:else if phase === "byo1"}
+                                Add this Redirect URI at developer.spotify.com
+                            {:else if phase === "byo2"}
+                                Found in your app's Settings on Spotify.
+                            {:else}
+                                {failure}
+                            {/if}
+                        </div>
+                    </div>
+                    <div class={["connect-footer", (phase === "byo1" || phase === "byo2") && "tight"]}>
+                        {#if phase === "ready"}
+                            <Button variant="lit" size="lg" class="cta" onclick={() => void connect()}>
+                                <Icon name="spotify" size={18} />
+                                Connect to Spotify
+                                <Icon name="arrowRight" size={16} />
+                            </Button>
+                            <button type="button" class="link" onclick={() => toStep("byo1")}
+                                >Use personal Client ID</button
+                            >
+                        {:else if phase === "waiting"}
+                            <span class="connect-row">
+                                <Button size="md" onclick={() => spotify.reopen()}>
+                                    <Icon name="external" size={14} /> Reopen browser
+                                </Button>
+                                <button type="button" class="text-btn" onclick={() => spotify.cancel()}>Cancel</button>
+                            </span>
+                        {:else if phase === "connected"}
+                            <Button variant="lit" size="md" onclick={() => (confirmed = false)}>
+                                <Icon name="library" size={15} /> Open Browse <Icon name="arrowRight" size={14} />
+                            </Button>
+                        {:else if phase === "byo1"}
+                            <button type="button" class="copy-chip" onclick={copyRedirect}>
+                                <Icon name="copy" size={12} />
+                                <span class="mono">{REDIRECT}</span>
+                                <span class="tag">{copied ? "Copied" : "Copy"}</span>
+                            </button>
+                            <span class="connect-row">
+                                <Button size="md" onclick={() => toStep("ready")}>
+                                    <Icon name="arrowLeft" size={14} /> Back
+                                </Button>
+                                <Button variant="lit" size="md" onclick={() => toStep("byo2")}>
+                                    Next <Icon name="arrowRight" size={14} />
+                                </Button>
+                            </span>
+                        {:else if phase === "byo2"}
+                            <label class="id-input">
+                                <input
+                                    class="mono"
+                                    placeholder="32-character Client ID"
+                                    aria-label="Spotify Client ID"
+                                    spellcheck="false"
+                                    autocomplete="off"
+                                    bind:value={clientId}
+                                    onfocus={() => holdFocus(true)}
+                                    onblur={() => holdFocus(false)}
+                                />
+                                <span class={["count", validId && "ok"]}>
+                                    {validId ? "32 hex" : `${clientId.trim().length}/32`}
+                                </span>
+                            </label>
+                            <span class="connect-row">
+                                <Button size="md" onclick={() => toStep("byo1")}>
+                                    <Icon name="arrowLeft" size={14} /> Back
+                                </Button>
+                                <Button
+                                    variant="lit"
+                                    size="md"
+                                    disabled={!validId}
+                                    onclick={() => void connect(clientId.trim())}
+                                >
+                                    Done <Icon name="check" size={14} />
+                                </Button>
+                            </span>
+                        {:else}
+                            <span class="connect-row">
+                                <Button variant="lit" size="md" onclick={() => void connect(lastCustom)}>
+                                    Try again <Icon name="arrowRight" size={14} />
+                                </Button>
+                                <Button size="md" onclick={() => toStep("byo1")}>
+                                    <Icon name="key" size={14} /> Personal Client ID
+                                </Button>
+                            </span>
+                        {/if}
+                    </div>
                 </div>
             {:else}
                 <div class="sanctuary">
@@ -148,15 +770,44 @@
                             </div>
                         </div>
                         <div class="sanctuary-title">Quiet on the desk</div>
-                        <div class="sanctuary-sub">Play music in any app to see it here</div>
+                        <div class="sanctuary-sub">
+                            {linked
+                                ? "Start playing anywhere, or pick up a playlist"
+                                : "Play music in any app to see it here, or connect Spotify from the dock"}
+                        </div>
                     </div>
+                    {#if linked && spotify.quickResume.length > 0}
+                        <div
+                            class="resume"
+                            role="group"
+                            aria-label="Pick up where you left off"
+                            onpointerleave={resumeHover.leave}
+                        >
+                            <Plate hover={resumeHover} />
+                            {#each spotify.quickResume as card (card.uri)}
+                                <button
+                                    type="button"
+                                    class="card"
+                                    aria-label="Play {card.name}"
+                                    onpointerenter={resumeHover.enter}
+                                    onclick={() => void spotify.play(card.uri)}
+                                >
+                                    {@render art(card)}
+                                    <span class="text">
+                                        <span class="card-name block truncate">{card.name}</span>
+                                        <span class="card-sub block truncate">{card.subline}</span>
+                                    </span>
+                                </button>
+                            {/each}
+                        </div>
+                    {/if}
                 </div>
             {/if}
         </div>
     {/snippet}
 
     {#snippet bottom()}
-        <MusicDock />
+        <MusicDock {view} {linked} onview={go} />
     {/snippet}
 </Shelf>
 
@@ -200,12 +851,18 @@
         margin: 8px auto 0;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
+        justify-content: flex-start;
     }
 
     .stage.compact {
         height: 152px;
         margin-top: 4px;
+    }
+
+    .stage.fit {
+        height: auto;
+        min-height: 152px;
+        margin-top: 6px;
     }
 
     .hero-band {
@@ -218,21 +875,12 @@
         gap: 20px;
     }
 
-    .hero-band.solo {
-        justify-content: center;
-    }
-
     .hero-main {
         flex: 1;
         min-width: 0;
         display: flex;
         align-items: center;
         gap: 18px;
-    }
-
-    .hero-band.solo .hero-main {
-        flex: 0 1 auto;
-        max-width: 520px;
     }
 
     .art-halo {
@@ -298,6 +946,8 @@
     }
 
     .title {
+        display: block;
+        min-width: 0;
         font: 500 24.5px/1.12 var(--font-display);
         letter-spacing: -0.02em;
         color: var(--ink);
@@ -320,17 +970,17 @@
     .silk-block {
         width: 100%;
         max-width: 632px;
-        margin: 0 auto;
+        margin: 22px auto 0;
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 6px;
     }
 
     .silk-times {
         display: flex;
         justify-content: space-between;
-        font: 400 11.5px/1 var(--font-sans);
-        color: var(--ink-muted);
+        font: 500 12px/1 var(--font-sans);
+        color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
     }
 
@@ -338,15 +988,15 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 28px;
-        padding-bottom: 4px;
+        gap: 32px;
+        margin-top: 10px;
     }
 
     .ghost-btn {
         display: inline-grid;
         place-items: center;
-        width: 36px;
-        height: 36px;
+        width: 44px;
+        height: 44px;
         border-radius: 999px;
         color: var(--ink-soft);
         cursor: pointer;
@@ -430,7 +1080,650 @@
         color: var(--ink-muted);
     }
 
+    .title-row .heart {
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        color: var(--ink-muted);
+        cursor: pointer;
+    }
+
+    .heart.saved {
+        color: var(--accent);
+    }
+
+    .note {
+        margin-left: 8px;
+        color: var(--ink-muted);
+        font-weight: 400;
+    }
+
+    .upnext {
+        flex: none;
+        width: 196px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        padding: 9px 11px;
+        border-radius: 17px;
+        corner-shape: superellipse(1.3);
+        text-align: left;
+        cursor: pointer;
+        background: color-mix(in oklab, var(--ink) 4%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
+    }
+
+    .upnext-head {
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .upnext-body {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+    }
+
+    .mini-art {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        corner-shape: superellipse(1.3);
+        object-fit: cover;
+        background: var(--cover-art);
+    }
+
+    .mini-name {
+        font: 500 12.5px/1.2 var(--font-display);
+        color: var(--ink);
+    }
+
+    .mini-sub {
+        font: 400 11px/1.2 var(--font-sans);
+        color: var(--ink-soft);
+    }
+
+    .transport-row .mode {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        display: inline-grid;
+        place-items: center;
+        border-radius: 999px;
+        color: var(--ink-muted);
+        cursor: pointer;
+    }
+
+    .mode.on {
+        color: var(--accent);
+    }
+
+    .mode.on::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        width: 4px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--accent);
+    }
+
+    .mini-bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 4px 10px 0;
+    }
+
+    .mini-track {
+        flex: none;
+        width: 178px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .mini-track .art {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+    }
+
+    .mini-title {
+        display: block;
+        font: 500 14px/1.2 var(--font-display);
+        color: var(--ink);
+    }
+
+    .mini-artist {
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-soft);
+    }
+
+    .mini-scrub {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        font: 500 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .mini-ctl {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .lyric-stream {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        max-width: 540px;
+        margin: 0 auto;
+        overflow: hidden;
+        mask-image: linear-gradient(to bottom, transparent, black 24%, black 76%, transparent);
+    }
+
+    .lyric-stream.plain {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        overflow-y: auto;
+        scrollbar-width: none;
+        gap: 8px;
+        text-align: center;
+        font: 400 14.5px/1.4 var(--font-sans);
+        color: var(--ink-soft);
+    }
+
+    .lyric-track {
+        position: absolute;
+        top: 0;
+        inset-inline: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .lyric-track:global([data-glide]) {
+        transition: translate 680ms var(--ease-lyric);
+    }
+
+    /* Every line is set at the sung size and scaled down, so a line grows into place instead of reflowing its neighbours. */
+    .lyric {
+        min-height: 20px;
+        font: 500 22px/1.22 var(--font-display);
+        letter-spacing: -0.015em;
+        text-align: center;
+        color: var(--ink-soft);
+        opacity: 0.8;
+        scale: 0.66;
+        cursor: pointer;
+        transition:
+            scale 680ms var(--ease-lyric),
+            color 320ms ease,
+            opacity 320ms ease,
+            text-shadow 320ms ease;
+    }
+
+    .lyric.past {
+        color: var(--ink-muted);
+        opacity: 0.68;
+    }
+
+    .lyric.now {
+        color: var(--ink);
+        opacity: 1;
+        scale: 1;
+        text-shadow: 0 0 24px color-mix(in oklab, var(--accent) 26%, transparent);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .lyric:not(.now):hover {
+            color: var(--ink);
+            opacity: 1;
+        }
+    }
+
+    .quiet {
+        margin: auto;
+        text-align: center;
+        font: 400 13.5px/1.4 var(--font-sans);
+        color: var(--ink-soft);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .quiet .muted {
+        color: var(--ink-muted);
+    }
+
+    .quiet-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .browse-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        max-width: 632px;
+        margin: 6px auto 0;
+    }
+
+    .search {
+        width: 176px;
+        height: 28px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+        color: var(--ink);
+        font: 400 12.5px/1 var(--font-sans);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+    }
+
+    .search::placeholder {
+        color: var(--ink-muted);
+    }
+
+    .cards {
+        --plate-radius: 20px;
+        position: relative;
+        flex: 1;
+        width: 100%;
+        max-width: 632px;
+        margin: 14px auto 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        align-content: start;
+    }
+
+    .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px;
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        text-align: left;
+        min-width: 0;
+        cursor: pointer;
+        background: color-mix(in oklab, var(--ink) 4%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
+        transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .card:active {
+        scale: 0.98;
+    }
+
+    .card.active {
+        background: color-mix(in oklab, var(--accent) 8%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 36%, transparent);
+    }
+
+    .art-box {
+        position: relative;
+        display: block;
+    }
+
+    .art-frame {
+        display: block;
+        overflow: hidden;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        background: var(--cover-art);
+    }
+
+    .card-art {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        display: grid;
+        place-items: center;
+        color: var(--ink-soft);
+        transition: scale 420ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .badge {
+        position: absolute;
+        right: 7px;
+        bottom: 7px;
+        transition:
+            opacity 180ms ease,
+            translate 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .badge.cue {
+        opacity: 0;
+        translate: 0 6px;
+    }
+
+    .card:focus-visible .badge.cue {
+        opacity: 1;
+        translate: 0 0;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .card:hover .card-art {
+            scale: 1.045;
+        }
+
+        .card:hover .badge.cue {
+            opacity: 1;
+            translate: 0 0;
+        }
+    }
+
+    .card-name {
+        font: 500 13.5px/1.2 var(--font-display);
+        color: var(--ink);
+    }
+
+    .card-sub {
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-soft);
+    }
+
+    .resume {
+        --plate-radius: 16px;
+        position: relative;
+        width: 616px;
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .resume .card {
+        flex-direction: row;
+        align-items: center;
+        gap: 9px;
+        height: 52px;
+        padding: 8px 10px;
+        border-radius: 16px;
+    }
+
+    .resume .art-box {
+        width: 36px;
+        flex: none;
+    }
+
+    .resume .art-frame {
+        border-radius: 10px;
+    }
+
+    .vt-play {
+        display: inline-grid;
+    }
+
+    .resume .text {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .sanctuary-atmos.auth {
+        background:
+            radial-gradient(50% 68% at 50% 34%, color-mix(in oklab, var(--accent) 13%, transparent), transparent 72%),
+            radial-gradient(64% 50% at 50% 94%, color-mix(in oklab, var(--lunar) 9%, transparent), transparent 76%);
+        mask-image: linear-gradient(to bottom, transparent 42px, black 112px);
+    }
+
+    .sanctuary-atmos.auth.calm {
+        background:
+            radial-gradient(50% 68% at 50% 34%, color-mix(in oklab, var(--lunar) 13%, transparent), transparent 72%),
+            radial-gradient(64% 50% at 50% 94%, color-mix(in oklab, var(--accent) 6%, transparent), transparent 76%);
+    }
+
+    .connect {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2px 0 6px;
+        text-align: center;
+    }
+
+    .connect-copy {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .connect-title {
+        font: 500 20.5px/1.15 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+
+    .accent-word {
+        color: var(--accent);
+    }
+
+    .connect-sub {
+        max-width: 480px;
+        font: 400 13px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .connect-footer {
+        margin-top: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .connect-footer.tight {
+        margin-top: 12px;
+        gap: 12px;
+    }
+
+    .connect-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .connect :global(.cta) {
+        min-width: 248px;
+        gap: 10px;
+        padding: 0 26px;
+        font-weight: 600;
+        font-size: 14.5px;
+        letter-spacing: -0.01em;
+    }
+
+    .step-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 2px;
+    }
+
+    .step-dots i {
+        display: block;
+        width: 5px;
+        height: 4px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink-muted) 42%, transparent);
+    }
+
+    .step-dots i.on {
+        width: 16px;
+        background: var(--accent);
+    }
+
+    .monogram {
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font: 600 18px/1 var(--font-display);
+        color: var(--accent);
+        background: var(--accent-soft);
+    }
+
+    .info {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: 17px;
+        height: 17px;
+        margin-left: 8px;
+        vertical-align: 2px;
+        border-radius: 999px;
+        border: 1px solid color-mix(in oklab, var(--accent) 62%, transparent);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font: 600 11px/1 var(--font-display);
+        cursor: help;
+    }
+
+    .info .bubble {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 50%;
+        z-index: 5;
+        padding: 7px 11px;
+        border-radius: 12px;
+        white-space: nowrap;
+        font: 400 12px/1.2 var(--font-sans);
+        letter-spacing: 0;
+        color: var(--ink);
+        background: var(--surface-menu);
+        border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+        box-shadow: 0 10px 26px -10px rgb(0 0 0 / 0.55);
+        opacity: 0;
+        transform: translateX(-50%) scale(0.96);
+        pointer-events: none;
+        transition:
+            opacity 140ms ease,
+            transform 140ms ease;
+    }
+
+    .info:hover .bubble,
+    .info:focus-visible .bubble {
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+    }
+
+    .link {
+        font: 500 12px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: color-mix(in oklab, var(--ink-muted) 40%, transparent);
+        cursor: pointer;
+    }
+
+    .text-btn {
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 999px;
+        font: 500 13px/1 var(--font-display);
+        color: var(--ink-muted);
+        cursor: pointer;
+    }
+
+    .mono {
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+    }
+
+    .copy-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 26px;
+        padding: 0 11px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--ink-soft);
+        background: color-mix(in oklab, var(--ink) 7%, transparent);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        cursor: pointer;
+    }
+
+    .copy-chip .tag {
+        margin-left: 2px;
+        font-family: var(--font-display);
+        color: var(--accent);
+    }
+
+    .id-input {
+        width: 368px;
+        height: 38px;
+        padding: 0 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--surface-menu) 56%, var(--item));
+        box-shadow:
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 44%, var(--glass-edge)),
+            0 0 0 3px color-mix(in oklab, var(--accent) 12%, transparent);
+    }
+
+    .id-input input {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        color: var(--ink);
+        background: transparent;
+    }
+
+    .id-input .count {
+        flex: none;
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .id-input .count.ok {
+        color: var(--accent);
+    }
+
+    .status-line {
+        position: absolute;
+        top: 0;
+        right: 4px;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .stale {
+        opacity: 0.75;
+    }
+
     @media (prefers-color-scheme: light) {
+        .id-input {
+            background: var(--item);
+        }
+
         .cover-atmos {
             --music-wash-op: 13%;
         }
@@ -470,13 +1763,56 @@
         }
     }
 
+    .stage {
+        --ease-lyric: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :global(::view-transition-group(*)) {
+        animation-duration: 520ms;
+        animation-timing-function: var(--ease-unfold);
+    }
+
+    :global(::view-transition-old(*)),
+    :global(::view-transition-new(*)) {
+        animation-duration: 260ms;
+    }
+
+    /* Text keeps its proportions while it travels; the waveform stretches to its new size. */
+    :global(::view-transition-old(music-title)),
+    :global(::view-transition-new(music-title)),
+    :global(::view-transition-old(music-artist)),
+    :global(::view-transition-new(music-artist)) {
+        width: auto;
+        height: 100%;
+    }
+
+    :global(::view-transition-old(music-wave)),
+    :global(::view-transition-new(music-wave)) {
+        width: 100%;
+        height: 100%;
+    }
+
     @media (prefers-reduced-motion: reduce) {
-        .ghost-btn {
+        .ghost-btn,
+        .card,
+        .card-art,
+        .badge,
+        .lyric,
+        .lyric-track:global([data-glide]) {
             transition-duration: 1ms;
+        }
+
+        .card:active {
+            scale: 1;
         }
     }
 
-    :global(:root[data-calm="true"]) .ghost-btn {
+    :global(:root[data-calm="true"]) .ghost-btn,
+    :global(:root[data-calm="true"]) .card,
+    :global(:root[data-calm="true"]) .card-art,
+    :global(:root[data-calm="true"]) .badge,
+    :global(:root[data-calm="true"]) .lyric,
+    :global(:root[data-calm="true"]) .lyric-track:global([data-glide]) {
         transition-duration: 1ms;
     }
 </style>

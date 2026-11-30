@@ -1,0 +1,192 @@
+import * as api from "../platform/spotify.ts";
+import type { SpotifyCard, SpotifyCmd, SpotifyPlayer, SpotifyStatus } from "../platform/spotify.ts";
+import { dedupeRecentCards, quickResumeCards } from "./spotify.ts";
+
+const SHELF_KEY = "wisp.spotify.shelf.v1";
+const PLAYLISTS_TTL = 5 * 60_000;
+const RECENT_TTL = 2 * 60_000;
+const SYNC_GAP = 60_000;
+
+function readShelf(): { playlists: SpotifyCard[]; recent: SpotifyCard[] } {
+    try {
+        const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(SHELF_KEY);
+        const v = raw ? JSON.parse(raw) : null;
+        if (v && Array.isArray(v.playlists) && Array.isArray(v.recent)) return v;
+    } catch {
+        // Storage may be unavailable or hold stale data.
+    }
+    return { playlists: [], recent: [] };
+}
+
+function writeShelf() {
+    try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(SHELF_KEY, JSON.stringify({ playlists, recent }));
+    } catch {
+        // Storage may be unavailable.
+    }
+}
+
+const cached = readShelf();
+let status = $state<SpotifyStatus | null>(null);
+let player = $state<SpotifyPlayer | null>(null);
+let playlists = $state<SpotifyCard[]>(cached.playlists);
+let recent = $state<SpotifyCard[]>(cached.recent);
+let results = $state<SpotifyCard[] | null>(null);
+let busy = $state(false);
+let error = $state("");
+let limitedUntil = $state(0);
+let lastSync = 0;
+let playlistsAt = 0;
+let recentAt = 0;
+let searchTimer = 0;
+let searchSeq = 0;
+const searchCache = new Map<string, SpotifyCard[]>();
+
+function fail(e: unknown) {
+    const message = String(e);
+    if (message.includes("rate limited")) {
+        void api.status().then((s) => (limitedUntil = s?.rateLimitedUntil ?? 0));
+    } else if (message.includes("reconnect")) {
+        status = status && { ...status, connected: false };
+    }
+    return message;
+}
+
+void api
+    .status()
+    .then((s) => {
+        status = s;
+        limitedUntil = s?.rateLimitedUntil ?? 0;
+    })
+    .catch(() => {});
+
+api.onSpotifyAuth(({ displayName, avatarUrl }) => {
+    if (status) status = { ...status, connected: true, accountName: displayName, avatarUrl };
+});
+
+export const spotify = {
+    get status() {
+        return status;
+    },
+    get connected() {
+        return status?.connected ?? false;
+    },
+    get player() {
+        return player;
+    },
+    get playlists() {
+        return playlists;
+    },
+    get recent() {
+        return recent;
+    },
+    get quickResume() {
+        return quickResumeCards(playlists, recent);
+    },
+    get results() {
+        return results;
+    },
+    get busy() {
+        return busy;
+    },
+    get error() {
+        return error;
+    },
+    get limitedUntil() {
+        return limitedUntil;
+    },
+    async connect(customClientId?: string) {
+        busy = true;
+        error = "";
+        try {
+            status = await api.connect(customClientId);
+        } catch (e) {
+            error = fail(e);
+        } finally {
+            busy = false;
+        }
+    },
+    cancel() {
+        void api.cancelConnect();
+    },
+    clearError() {
+        error = "";
+    },
+    reopen() {
+        void api.reopenBrowser().catch(() => {});
+    },
+    async disconnect() {
+        await api.disconnect().catch(() => {});
+        status = status && { ...status, connected: false, accountName: "", avatarUrl: "", customClientId: false };
+        player = null;
+        playlists = [];
+        recent = [];
+        writeShelf();
+    },
+    async sync(force = false) {
+        if (!status?.connected || (!force && Date.now() - lastSync < SYNC_GAP)) return;
+        lastSync = Date.now();
+        try {
+            player = await api.syncPlayer();
+        } catch (e) {
+            error = fail(e);
+        }
+    },
+    async loadShelf() {
+        if (!status?.connected) return;
+        const now = Date.now();
+        try {
+            if (now - playlistsAt > PLAYLISTS_TTL) {
+                playlistsAt = now;
+                playlists = await api.browse("playlists");
+            }
+            if (now - recentAt > RECENT_TTL) {
+                recentAt = now;
+                recent = dedupeRecentCards(await api.browse("recent"));
+            }
+            writeShelf();
+        } catch (e) {
+            error = fail(e);
+        }
+    },
+    async transport(cmd: SpotifyCmd) {
+        try {
+            await api.transport(cmd);
+            setTimeout(() => void this.sync(true), 600);
+        } catch (e) {
+            error = fail(e);
+        }
+    },
+    play(uri: string) {
+        return this.transport({ type: "play", uri });
+    },
+    async toggleSaved() {
+        if (!player?.trackUri) return;
+        const save = !player.liked;
+        player = { ...player, liked: save };
+        const ok = await api.toggleSaved(player.trackUri, save).catch(() => false);
+        if (!ok && player) player = { ...player, liked: !save };
+    },
+    query(text: string) {
+        clearTimeout(searchTimer);
+        const q = text.trim();
+        const seq = ++searchSeq;
+        if (q.length < 2) {
+            results = null;
+            return;
+        }
+        searchTimer = window.setTimeout(async () => {
+            const hit = searchCache.get(q);
+            const found = hit ?? (await api.search(q).catch((e) => ((error = fail(e)), null)));
+            if (seq !== searchSeq || !found) return;
+            if (!hit) {
+                searchCache.set(q, found);
+                if (searchCache.size > 20) searchCache.delete(searchCache.keys().next().value!);
+            }
+            results = found;
+        }, 320);
+    },
+    async queue(): Promise<SpotifyCard[]> {
+        return api.browse("queue").catch((e) => ((error = fail(e)), []));
+    },
+};

@@ -99,10 +99,11 @@
 </script>
 
 {#snippet bottomBar()}
-    {#if media.slot === "music"}
-        <MusicBar {layout} />
-    {:else if media.slot === "sound"}
-        <SoundBar {layout} />
+    {@const slot = media.slotFor(layout)}
+    {#if slot === "music"}
+        <MusicBar {layout} onopenmusic={() => onnavigate("music")} />
+    {:else if slot === "sound"}
+        <SoundBar {layout} onopenmusic={() => onnavigate("music")} />
     {/if}
 {/snippet}
 

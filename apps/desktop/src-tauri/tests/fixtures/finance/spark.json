@@ -1,0 +1,92 @@
+{
+  "spark": {
+    "result": [
+      {
+        "symbol": "AAPL",
+        "response": [
+          {
+            "meta": {
+              "symbol": "AAPL",
+              "shortName": "Apple Inc.",
+              "exchangeName": "NMS",
+              "instrumentType": "EQUITY",
+              "currency": "USD",
+              "regularMarketPrice": 234.18,
+              "chartPreviousClose": 232.23,
+              "regularMarketTime": 1796014000
+            },
+            "indicators": {
+              "quote": [
+                { "close": [232.4, null, 233.1, 234.18] }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "symbol": "BTC-USD",
+        "response": [
+          {
+            "meta": {
+              "symbol": "BTC-USD",
+              "shortName": "Bitcoin USD",
+              "instrumentType": "CRYPTOCURRENCY",
+              "currency": "USD",
+              "regularMarketPrice": 96428.0,
+              "chartPreviousClose": 93494.0,
+              "regularMarketTime": 1796014100
+            },
+            "indicators": {
+              "quote": [
+                { "close": [93500.0, 95100.0, 96428.0] }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "symbol": "^TNX",
+        "response": [
+          {
+            "meta": {
+              "symbol": "^TNX",
+              "shortName": "CBOE Interest Rate 10 Year T No",
+              "instrumentType": "INDEX",
+              "currency": "USD",
+              "regularMarketPrice": 4.936,
+              "chartPreviousClose": 4.912,
+              "regularMarketTime": 1796014000
+            },
+            "indicators": {
+              "quote": [
+                { "close": [4.91, 4.92, 4.936] }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "symbol": "VOD.L",
+        "response": [
+          {
+            "meta": {
+              "symbol": "VOD.L",
+              "shortName": "Vodafone Group Plc",
+              "exchangeName": "LSE",
+              "instrumentType": "EQUITY",
+              "currency": "GBp",
+              "regularMarketPrice": 103.95,
+              "chartPreviousClose": 102.50,
+              "regularMarketTime": 1796014000
+            },
+            "indicators": {
+              "quote": [
+                { "close": [102.5, 103.2, 103.95] }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

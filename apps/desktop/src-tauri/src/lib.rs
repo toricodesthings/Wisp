@@ -4,10 +4,35 @@ use tauri::Manager;
 pub mod audio;
 pub mod backdrop;
 pub mod controls;
+pub mod finance;
 pub mod island;
 pub mod location;
+pub mod lyrics;
 pub mod media;
+pub mod spotify;
 pub mod waveform;
+
+pub(crate) fn open_url(url: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::Shell::ShellExecuteW;
+        use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        use windows::core::{PCWSTR, w};
+        let wide: Vec<u16> = url.encode_utf16().chain(std::iter::once(0)).collect();
+        let result = unsafe { ShellExecuteW(None, w!("open"), PCWSTR(wide.as_ptr()), None, None, SW_SHOWNORMAL) };
+        if result.0 as usize > 32 {
+            Ok(())
+        } else {
+            Err("could not open the browser".into())
+        }
+    }
+    #[cfg(not(windows))]
+    std::process::Command::new("xdg-open")
+        .arg(url)
+        .spawn()
+        .map(drop)
+        .map_err(|e| e.to_string())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -27,6 +52,9 @@ pub fn run() {
         .manage(island::OutsideWatch(Mutex::new(None)))
         .manage(island::FollowCursor(follow))
         .manage(media::MediaStore(Mutex::new(None)))
+        .manage(lyrics::LyricsCache::new())
+        .manage(spotify::SpotifyState::default())
+        .manage(finance::FinanceState::default())
         .invoke_handler(tauri::generate_handler![
             island::fit,
             island::focus,
@@ -49,6 +77,25 @@ pub fn run() {
             backdrop::backdrop_state,
             backdrop::backdrop_update,
             location::locate,
+            lyrics::fetch_lyrics,
+            spotify::spotify_status,
+            spotify::spotify_connect,
+            spotify::spotify_reopen_browser,
+            spotify::spotify_cancel_connect,
+            spotify::spotify_disconnect,
+            spotify::spotify_sync_player,
+            spotify::spotify_toggle_saved,
+            spotify::spotify_transport,
+            spotify::spotify_browse,
+            spotify::spotify_search,
+            finance::finance_watch,
+            finance::finance_retry,
+            finance::finance_chart,
+            finance::finance_search,
+            finance::finance_btc_dominance,
+            finance::finance_sentiment,
+            finance::finance_news,
+            finance::finance_open,
         ])
         .setup(move |app| {
             let window = island::create(app)?;

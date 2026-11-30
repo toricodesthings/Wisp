@@ -1,0 +1,12 @@
+{
+  "channel": "ticker",
+  "events": [
+    {
+      "type": "snapshot",
+      "tickers": [
+        { "product_id": "BTC-USD", "price": "96428.50" },
+        { "product_id": "ETH-USD", "price": "3412.50" }
+      ]
+    }
+  ]
+}

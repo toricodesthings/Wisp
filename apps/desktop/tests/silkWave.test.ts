@@ -19,7 +19,7 @@ test("silkWaveGeometry keeps coordinates finite and inside bounds for empty, par
         [partialPeaks, partialObs, 0.38],
         [fullPeaks, fullObs, 0.72],
     ] as const) {
-        const g = silkWaveGeometry(peaks, obs, filled(16, 180), true, frac);
+        const g = silkWaveGeometry(peaks, obs, frac);
         assert.equal(g.bars.length, 78);
         assert.ok(Number.isFinite(g.playheadX) && g.playheadX >= 0 && g.playheadX <= g.width);
         for (const b of g.bars) {
@@ -33,12 +33,26 @@ test("silkWaveGeometry keeps coordinates finite and inside bounds for empty, par
 test("silkWaveGeometry produces 42 bars in mini mode with minH >= 2.2", () => {
     const peaks = filled(WAVE_BUCKETS, 160);
     const obs = filled(WAVE_BUCKETS, true);
-    const g = silkWaveGeometry(peaks, obs, filled(16, 100), false, 0.4, { mini: true });
+    const g = silkWaveGeometry(peaks, obs, 0.4, { mini: true });
     assert.equal(g.bars.length, 42);
     assert.equal(g.width, 248);
     assert.equal(g.height, 28);
     for (const b of g.bars) {
         assert.ok(b.h >= 2.2);
+    }
+});
+
+test("silkWaveGeometry produces 32 bars in ribbon mode (166x26) with minH >= 2.2", () => {
+    const peaks = filled(WAVE_BUCKETS, 160);
+    const obs = filled(WAVE_BUCKETS, true);
+    const g = silkWaveGeometry(peaks, obs, 0.41, { variant: "ribbon" });
+    assert.equal(g.bars.length, 32);
+    assert.equal(g.width, 166);
+    assert.equal(g.height, 26);
+    for (const b of g.bars) {
+        assert.ok(b.h >= 2.2);
+        assert.ok(b.x >= 0 && b.x + b.w <= g.width + 0.1);
+        assert.ok(b.y >= 0 && b.y + b.h <= g.height + 0.1);
     }
 });
 
@@ -50,4 +64,30 @@ test("resolveEnvelope keeps unobserved tail at or below 0.26 when playhead is at
     for (const v of env) {
         assert.ok(v <= 0.26, `expected unobserved tail <= 0.26, got ${v}`);
     }
+});
+
+test("resolveEnvelope expands contrast on heavily limited tracks instead of flattening", () => {
+    const peaks = Array.from({ length: WAVE_BUCKETS }, (_, i) => 205 + ((i * 17) % 51));
+    const obs = filled(WAVE_BUCKETS, true);
+    const env = resolveEnvelope(peaks, obs, 0.8, 78);
+    const min = Math.min(...env);
+    const max = Math.max(...env);
+    assert.ok(max - min >= 0.4, `expected dynamic spread >= 0.4 on limited master, got ${(max - min).toFixed(3)}`);
+});
+
+test("resolveEnvelope keeps quiet intro small before drop and surges when loud drop arrives", () => {
+    const introOnlyPeaks = Array.from({ length: WAVE_BUCKETS }, (_, i) => (i < 16 ? 95 : 0));
+    const introOnlyObs = Array.from({ length: WAVE_BUCKETS }, (_, i) => i < 16);
+    const duringIntro = resolveEnvelope(introOnlyPeaks, introOnlyObs, 15 / WAVE_BUCKETS, 78);
+    assert.ok(
+        Math.max(...duringIntro) <= 0.36,
+        `quiet intro alone must stay low, got max ${Math.max(...duringIntro).toFixed(3)}`,
+    );
+
+    const afterDropPeaks = Array.from({ length: WAVE_BUCKETS }, (_, i) => (i < 16 ? 95 : i < 28 ? 232 : 0));
+    const afterDropObs = Array.from({ length: WAVE_BUCKETS }, (_, i) => i < 28);
+    const afterDrop = resolveEnvelope(afterDropPeaks, afterDropObs, 27 / WAVE_BUCKETS, 78);
+    assert.ok(afterDrop[22] >= 0.9, `loud drop should reach >= 0.9, got ${afterDrop[22].toFixed(3)}`);
+    assert.ok(afterDrop[2] <= 0.25, `quiet intro should stay <= 0.25 after drop, got ${afterDrop[2].toFixed(3)}`);
+    assert.ok(afterDrop[22] > afterDrop[2] * 3.5);
 });

@@ -1,5 +1,5 @@
 export const NOTCH = { width: 128, height: 48 };
-export const LIVE = { width: 256, height: 48 };
+export const LIVE = { width: 232, height: 48 };
 export const PEEK = { width: 344, height: 48 };
 export const GLANCE = { width: 200, height: 84 };
 export const OPEN_WIDTH = { horizon: 720, vertical: 380 } as const;

@@ -1,0 +1,3 @@
+- region "Wisp" [ref=f3e4]:
+      - button "Open Wisp" [ref=f3e5] [cursor=pointer]:
+            - img "Wisp" [ref=f3e8]

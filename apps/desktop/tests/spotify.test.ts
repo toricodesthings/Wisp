@@ -1,0 +1,86 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+    connectFailure,
+    dedupeRecentCards,
+    mergePlaybackSource,
+    quickResumeCards,
+} from "../src/lib/modules/spotify.ts";
+import type { MediaPayload } from "../src/lib/platform/media.ts";
+import type { SpotifyCard, SpotifyPlayer } from "../src/lib/platform/spotify.ts";
+
+const smtc = (over: Partial<MediaPayload> = {}): MediaPayload => ({
+    title: "Song",
+    artist: "A",
+    album: "Al",
+    sourceApp: "Spotify.exe",
+    sourceLabel: "Spotify",
+    playing: true,
+    canSeek: true,
+    positionMs: 5000,
+    durationMs: 200_000,
+    updatedAt: 1,
+    coverId: 1,
+    trackHash: 9,
+    ...over,
+});
+
+const remote = (over: Partial<SpotifyPlayer> = {}): SpotifyPlayer => ({
+    trackUri: "spotify:track:1",
+    contextUri: "",
+    title: "song",
+    liked: true,
+    shuffle: true,
+    repeat: "track",
+    playing: false,
+    progressMs: 99,
+    durationMs: 1,
+    timestamp: 7,
+    album: "",
+    artist: "",
+    imageUrl: "u",
+    queue: [],
+    ...over,
+});
+
+const card = (n: number, name = `c${n}`): SpotifyCard => ({
+    uri: `spotify:playlist:${n}`,
+    name,
+    subline: "",
+    imageUrl: "",
+    durationMs: 0,
+});
+
+test("SMTC keeps the clock and Spotify adds liked, shuffle and repeat", () => {
+    const m = mergePlaybackSource(smtc(), remote())!;
+    assert.equal(m.positionMs, 5000);
+    assert.equal(m.playing, true);
+    assert.deepEqual([m.liked, m.shuffle, m.repeat], [true, true, "track"]);
+});
+
+test("another app's SMTC session stays isolated from Spotify data", () => {
+    const m = mergePlaybackSource(smtc({ sourceLabel: "Edge" }), remote())!;
+    assert.deepEqual([m.isSpotify, m.liked, m.trackUri], [false, false, ""]);
+    assert.equal(mergePlaybackSource(smtc(), remote({ title: "Other" }))!.liked, false);
+});
+
+test("the remote Connect session shows only when SMTC is empty", () => {
+    const m = mergePlaybackSource(null, remote())!;
+    assert.deepEqual([m.origin, m.positionMs, m.coverUrl], ["spotify", 99, "u"]);
+    assert.equal(mergePlaybackSource(null, null), null);
+});
+
+test("shelves cap at 4 unique cards and 3 resume cards", () => {
+    const many = [1, 2, 3, 4, 5, 6].map((n) => card(n));
+    assert.equal(dedupeRecentCards([...many, card(1)]).length, 4);
+    assert.equal(dedupeRecentCards([card(1, "same"), card(2, "same")]).length, 1);
+    assert.equal(quickResumeCards(many, many).length, 3);
+});
+
+test("a failed sign-in reads as one neutral sentence, and a user cancel as none", () => {
+    assert.equal(connectFailure("cancelled"), null);
+    assert.equal(connectFailure(""), null);
+    assert.equal(connectFailure("timed out"), "Sign-in timed out. Local controls still work.");
+    assert.match(connectFailure("Port 8888 is busy; close the app using it and try again") ?? "", /port 8888/);
+    assert.equal(connectFailure("error sending request"), "Sign-in didn't finish. Local controls still work.");
+});

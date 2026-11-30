@@ -1,0 +1,99 @@
+import type { MediaPayload } from "../platform/media.ts";
+import type { SpotifyCard, SpotifyPlayer } from "../platform/spotify.ts";
+
+export type Playback = {
+    origin: "smtc" | "spotify";
+    isSpotify: boolean;
+    title: string;
+    artist: string;
+    album: string;
+    sourceLabel: string;
+    playing: boolean;
+    canSeek: boolean;
+    positionMs: number;
+    durationMs: number;
+    updatedAt: number;
+    coverUrl: string;
+    trackUri: string;
+    liked: boolean;
+    shuffle: boolean;
+    repeat: SpotifyPlayer["repeat"];
+    queue: SpotifyCard[];
+};
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Local SMTC is the real-time clock; Spotify's snapshot only adds what SMTC cannot know. */
+export function mergePlaybackSource(smtc: MediaPayload | null, remote: SpotifyPlayer | null): Playback | null {
+    if (smtc) {
+        const spotify = smtc.sourceLabel === "Spotify";
+        const extra = spotify && remote && same(remote.title, smtc.title) ? remote : null;
+        return {
+            origin: "smtc",
+            isSpotify: spotify,
+            title: smtc.title,
+            artist: smtc.artist,
+            album: smtc.album,
+            sourceLabel: smtc.sourceLabel,
+            playing: smtc.playing,
+            canSeek: smtc.canSeek,
+            positionMs: smtc.positionMs,
+            durationMs: smtc.durationMs,
+            updatedAt: smtc.updatedAt,
+            coverUrl: "",
+            trackUri: extra?.trackUri ?? "",
+            liked: extra?.liked ?? false,
+            shuffle: extra?.shuffle ?? false,
+            repeat: extra?.repeat ?? "off",
+            queue: extra?.queue ?? [],
+        };
+    }
+    if (!remote) return null;
+    return {
+        origin: "spotify",
+        isSpotify: true,
+        title: remote.title,
+        artist: remote.artist,
+        album: remote.album,
+        sourceLabel: "Spotify",
+        playing: remote.playing,
+        canSeek: true,
+        positionMs: remote.progressMs,
+        durationMs: remote.durationMs,
+        updatedAt: remote.timestamp,
+        coverUrl: remote.imageUrl,
+        trackUri: remote.trackUri,
+        liked: remote.liked,
+        shuffle: remote.shuffle,
+        repeat: remote.repeat,
+        queue: remote.queue,
+    };
+}
+
+function unique(cards: readonly SpotifyCard[], limit: number): SpotifyCard[] {
+    const seen = new Set<string>();
+    const out: SpotifyCard[] = [];
+    for (const card of cards) {
+        const key = `${card.name}|${card.subline}`.toLowerCase();
+        if (seen.has(card.uri) || seen.has(key)) continue;
+        seen.add(card.uri);
+        seen.add(key);
+        out.push(card);
+        if (out.length === limit) break;
+    }
+    return out;
+}
+
+export const dedupeRecentCards = (items: readonly SpotifyCard[]) => unique(items, 4);
+
+export const quickResumeCards = (playlists: readonly SpotifyCard[], recent: readonly SpotifyCard[]) =>
+    unique([...playlists, ...recent], 3);
+
+/** One calm sentence for a failed sign-in, or null when the user cancelled it themselves. */
+export function connectFailure(error: string): string | null {
+    if (!error || error === "cancelled") return null;
+    if (error.includes("timed out")) return "Sign-in timed out. Local controls still work.";
+    if (error.includes("is busy")) return "Another app is using port 8888. Close it, then try again.";
+    if (error.includes("browser")) return "Wisp couldn't open your browser. Local controls still work.";
+    return "Sign-in didn't finish. Local controls still work.";
+}

@@ -6,6 +6,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+
+- New Finance page with live multi-market watchlists, rolling prices, line and candle charts, sentiment, and headlines.
+- Display currency setting (USD, CAD, EUR, GBP, JPY, AUD, CHF) under Settings › Appearance › Units.
+- Music page now has synced lyrics, Spotify browsing, search and one-tap resume, and a Spotify sign-in.
+- Settings › Privacy shows your Spotify account and a lyrics lookup choice.
+
+### Changed
+
+- Refined Home's bottom music bar with a centered silk waveform, circular volume ring, and idle output switcher.
+- The music bars in the folded island now move to the real audio playing on your PC.
+- The folded music pill now shows album artwork in a squircle frame and tighter, unified live-pill spacing.
+- Lyrics glide line to line, Playing and Lyrics morph into each other, and long song titles scroll.
+- Spotify shelves slide a hover highlight between cards and show a play button on hover.
+
 ## [0.6.0] - 2026-11-28
 
 ### Added

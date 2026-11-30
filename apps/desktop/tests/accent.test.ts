@@ -20,3 +20,10 @@ test("every tint's accent stays readable on the glass, and its ink on the accent
 test("an accent that already passes keeps the tint's own colour", () => {
     assert.equal(accentFor("lantern", "dark").accent, TINTS.lantern.dark.glow);
 });
+
+test("finance directional tokens meet WCAG AA contrast on both dark and day grounds", () => {
+    assert.ok(contrast("#7dd4a8", GROUND.dark) >= MIN_CONTRAST, "dark --fin-up");
+    assert.ok(contrast("#e88b88", GROUND.dark) >= MIN_CONTRAST, "dark --fin-down");
+    assert.ok(contrast("#157a4e", GROUND.day) >= MIN_CONTRAST, "day --fin-up");
+    assert.ok(contrast("#b83c38", GROUND.day) >= MIN_CONTRAST, "day --fin-down");
+});

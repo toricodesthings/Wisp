@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snippet } from "svelte";
     import Icon from "./Icon.svelte";
     import type { IconName } from "./icons.ts";
 
@@ -11,13 +12,26 @@
         align?: "start" | "center" | "end";
         readonly?: boolean;
         note?: string;
+        header?: Snippet;
+        trigger?: HTMLElement | null;
     };
-    let { items, current, onpick, onclose, align = "start", readonly = false, note = "" }: Props = $props();
+    let {
+        items,
+        current,
+        onpick,
+        onclose,
+        align = "start",
+        readonly = false,
+        note = "",
+        header,
+        trigger = null,
+    }: Props = $props();
 
     // Dismisses on outside pointer and Escape, and moves focus between items with the arrow keys.
     function dismiss(el: HTMLDivElement) {
         const onPointer = (e: PointerEvent) => {
-            if (!el.contains(e.target as Node)) onclose();
+            const target = e.target as Node;
+            if (!el.contains(target) && !trigger?.contains(target)) onclose();
         };
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
@@ -52,6 +66,14 @@
 </script>
 
 <div class={["menu", align]} role="menu" {@attach dismiss}>
+    {#if header}
+        <div class="menu-header">
+            {@render header()}
+        </div>
+        {#if items.length > 0 || note}
+            <hr class="menu-rule" />
+        {/if}
+    {/if}
     {#each items as item (item.id)}
         {@const active = item.id === current}
         <button
@@ -98,9 +120,30 @@
         -webkit-backdrop-filter: blur(20px) saturate(1.4);
         backdrop-filter: blur(20px) saturate(1.4);
         box-shadow:
-            inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge),
             0 18px 40px -16px rgb(0 0 0 / 0.7);
         text-align: left;
+    }
+
+    @media (prefers-color-scheme: light) {
+        .menu {
+            box-shadow:
+                inset 0 1px 0 white,
+                inset 0 0 0 1px var(--glass-edge),
+                0 18px 36px -14px rgb(0 0 0 / 0.22);
+        }
+    }
+
+    .menu-header {
+        padding: 2px 2px 3px;
+    }
+
+    .menu-rule {
+        border: 0;
+        height: 1px;
+        margin: 2px 6px 4px;
+        background: var(--glass-edge);
     }
 
     @media (prefers-reduced-transparency: reduce) {

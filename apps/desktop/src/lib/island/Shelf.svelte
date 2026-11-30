@@ -51,6 +51,7 @@
         clock: { id: "clock", label: "Clock", icon: "clock" },
         weather: { id: "weather", label: "Weather", icon: "partly" },
         music: { id: "music", label: "Music", icon: "music" },
+        finance: { id: "finance", label: "Finance", icon: "finance" },
     };
     const PAGES = $derived(pagesFor(weather.hasLocation, layout).map((id) => TABS[id]));
     const SETTINGS: { id: "settings"; label: string; icon: IconName }[] = [

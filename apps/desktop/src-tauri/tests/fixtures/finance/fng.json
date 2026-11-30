@@ -1,0 +1,7 @@
+{
+  "name": "Fear and Greed Index",
+  "data": [
+    { "value": "74", "value_classification": "Greed" },
+    { "value": "68", "value_classification": "Greed" }
+  ]
+}

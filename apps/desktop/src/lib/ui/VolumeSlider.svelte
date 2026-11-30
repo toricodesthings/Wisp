@@ -5,9 +5,10 @@
     type Props = {
         layout?: Layout;
         compact?: boolean;
+        variant?: "default" | "ribbon" | "fluid";
     };
 
-    let { layout, compact = false }: Props = $props();
+    let { layout, compact = false, variant = "default" }: Props = $props();
 </script>
 
 <input
@@ -17,7 +18,7 @@
     value={sound.percent}
     aria-label="Volume"
     aria-valuetext="{sound.percent}%"
-    class={["slider", layout, compact && "compact"]}
+    class={["slider", layout, compact && "compact", variant !== "default" && variant]}
     style:--pct="{sound.percent}%"
     oninput={(e) => sound.setVolume(Number(e.currentTarget.value) / 100)}
 />
@@ -42,9 +43,28 @@
         width: 120px;
     }
 
-    .slider.compact {
-        width: 84px;
+    .slider.ribbon {
+        width: 94px;
         height: 3.5px;
+    }
+
+    .slider.fluid {
+        flex: 1;
+        min-width: 0;
+        width: auto;
+        height: 3.5px;
+    }
+
+    .slider.compact {
+        width: 104px;
+        height: 5px;
+        background: linear-gradient(
+            to right,
+            var(--ink) 0%,
+            var(--ink) var(--pct),
+            var(--track) var(--pct),
+            var(--track) 100%
+        );
     }
 
     .slider::-webkit-slider-thumb {
@@ -56,9 +76,31 @@
         box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
     }
 
-    .slider.compact::-webkit-slider-thumb {
+    .slider.ribbon::-webkit-slider-thumb,
+    .slider.fluid::-webkit-slider-thumb {
         width: 10px;
         height: 10px;
         box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+    }
+
+    .slider.compact::-webkit-slider-thumb {
+        width: 14px;
+        height: 14px;
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.42);
+    }
+
+    .slider::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--ink);
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+    }
+
+    .slider.ribbon::-moz-range-thumb,
+    .slider.fluid::-moz-range-thumb {
+        width: 10px;
+        height: 10px;
     }
 </style>

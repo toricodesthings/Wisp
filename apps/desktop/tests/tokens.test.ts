@@ -45,6 +45,16 @@ const TOKENS = [
     "--atmos-ice",
     "--atmos-snow",
     "--atmos-fog",
+    "--fin-up",
+    "--fin-down",
+    "--fin-up-bg",
+    "--fin-down-bg",
+    "--fin-fear-warm",
+    "--fin-greed-warm",
+    "--fin-card",
+    "--fin-card-hi",
+    "--fin-card-rim",
+    "--fin-card-edge",
 ];
 
 test("every colour token is defined in both dark and light themes", () => {

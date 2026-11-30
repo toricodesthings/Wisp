@@ -1,0 +1,167 @@
+use base64::{Engine, engine::general_purpose::STANDARD};
+use std::collections::HashSet;
+use wisp_lib::finance::{
+    FinanceState, KrakenFrame, MarketKind, STALE_AFTER_MS, SocketKind, backoff_secs, dedupe_headlines, is_stale,
+    parse_chart, parse_coinbase, parse_coinbase_ack, parse_fng, parse_kraken, parse_paprika, parse_rss, parse_search,
+    parse_spark, parse_yahoo_frame, rest_backoff_secs, route, timeframe,
+};
+
+#[test]
+fn spark_parses_equities_crypto_yields_and_minor_currency() {
+    let quotes = parse_spark(include_str!("fixtures/finance/spark.json"));
+    assert_eq!(quotes.len(), 4);
+
+    let aapl = quotes.iter().find(|q| q.symbol == "AAPL").unwrap();
+    assert_eq!(aapl.currency, "USD");
+    assert!((aapl.price - 234.18).abs() < 1e-6);
+    assert!((aapl.prev_close - 232.23).abs() < 1e-6);
+    assert_eq!(aapl.spark.len(), 3);
+
+    let btc = quotes.iter().find(|q| q.symbol == "BTC-USD").unwrap();
+    assert_eq!(btc.kind, MarketKind::Crypto);
+    assert!(btc.open);
+
+    let tnx = quotes.iter().find(|q| q.symbol == "^TNX").unwrap();
+    assert_eq!(tnx.kind, MarketKind::Bond);
+    assert!((tnx.price - 4.936).abs() < 1e-6);
+
+    let vod = quotes.iter().find(|q| q.symbol == "VOD.L").unwrap();
+    assert_eq!(vod.currency, "GBp");
+    assert!((vod.price - 103.95).abs() < 1e-6);
+}
+
+#[test]
+fn chart_drops_nulls_slices_keep_and_computes_market_open() {
+    let body = include_str!("fixtures/finance/chart.json");
+    let open = parse_chart(body, None, 1500).unwrap();
+    assert!(open.open);
+    assert_eq!(open.candles.len(), 3);
+
+    let closed = parse_chart(body, Some(2), 2500).unwrap();
+    assert!(!closed.open);
+    assert_eq!(closed.candles.len(), 2);
+    assert!((closed.candles[1].c - 142.84).abs() < 1e-6);
+
+    assert_eq!(timeframe("1H"), ("5d", "1m", Some(60)));
+    assert_eq!(timeframe("4H"), ("5d", "5m", Some(48)));
+    assert_eq!(timeframe("All"), ("max", "1wk", None));
+}
+
+#[test]
+fn search_maps_kinds_and_filters_unsupported_quote_types() {
+    let hits = parse_search(include_str!("fixtures/finance/search.json"));
+    assert_eq!(hits.len(), 3);
+    assert_eq!(hits[0].kind, MarketKind::Crypto);
+    assert_eq!(hits[1].kind, MarketKind::Stock);
+    assert_eq!(hits[2].kind, MarketKind::Metal);
+}
+
+fn push_varint(buf: &mut Vec<u8>, mut v: u64) {
+    loop {
+        let mut b = (v & 0x7f) as u8;
+        v >>= 7;
+        if v != 0 {
+            b |= 0x80;
+        }
+        buf.push(b);
+        if v == 0 {
+            break;
+        }
+    }
+}
+
+#[test]
+fn yahoo_v2_protobuf_frame_decodes_and_skips_unknown_fields() {
+    let mut pb = Vec::new();
+    // field 1 (string): "BTC-USD"
+    push_varint(&mut pb, (1 << 3) | 2);
+    push_varint(&mut pb, 7);
+    pb.extend_from_slice(b"BTC-USD");
+    // field 2 (fixed32 f32): 60255.01
+    push_varint(&mut pb, (2 << 3) | 5);
+    pb.extend_from_slice(&60255.01_f32.to_le_bytes());
+    // field 3 (zigzag sint64): 1796014177000
+    let ts: i64 = 1_796_014_177_000;
+    let zz = ((ts << 1) ^ (ts >> 63)) as u64;
+    push_varint(&mut pb, 3 << 3);
+    push_varint(&mut pb, zz);
+    // unknown field 99 (varint) to verify skipping
+    push_varint(&mut pb, 99 << 3);
+    push_varint(&mut pb, 42);
+    // field 4 (string): "USD"
+    push_varint(&mut pb, (4 << 3) | 2);
+    push_varint(&mut pb, 3);
+    pb.extend_from_slice(b"USD");
+
+    let envelope = format!(r#"{{"type":"pricing","message":"{}"}}"#, STANDARD.encode(pb));
+    let tick = parse_yahoo_frame(&envelope).unwrap();
+    assert_eq!(tick.symbol, "BTC-USD");
+    assert!((tick.price - 60255.01).abs() < 0.05);
+    assert_eq!(tick.time_ms, 1_796_014_177_000);
+    assert_eq!(tick.currency.as_deref(), Some("USD"));
+}
+
+#[test]
+fn coinbase_kraken_paprika_and_routing_work() {
+    let cb_ticks = parse_coinbase(include_str!("fixtures/finance/coinbase_ticker.json"));
+    assert_eq!(cb_ticks.len(), 2);
+    assert_eq!(cb_ticks[0].symbol, "BTC-USD");
+    assert!((cb_ticks[0].price - 96428.50).abs() < 1e-6);
+
+    let ack = parse_coinbase_ack(include_str!("fixtures/finance/coinbase_ack.json")).unwrap();
+    assert_eq!(ack, vec!["BTC-USD", "ETH-USD"]);
+
+    let kr = parse_kraken(include_str!("fixtures/finance/kraken_ticker.json"));
+    assert!(matches!(kr, KrakenFrame::Ticks(ref t) if t[0].symbol == "XMR-USD" && (t[0].price - 192.45).abs() < 1e-6));
+
+    let kr_err = parse_kraken(include_str!("fixtures/finance/kraken_error.json"));
+    assert_eq!(kr_err, KrakenFrame::Rejected("FOOBAR-USD".to_string()));
+    assert_eq!(parse_kraken(r#"{"channel":"heartbeat"}"#), KrakenFrame::Ignore);
+
+    let dom = parse_paprika(include_str!("fixtures/finance/paprika_global.json")).unwrap();
+    assert!((dom - 56.18).abs() < 1e-6);
+
+    let cb_set: HashSet<String> = ["BTC-USD".to_string()].into_iter().collect();
+    let kr_set: HashSet<String> = ["XMR-USD".to_string()].into_iter().collect();
+    assert_eq!(route("BTC-USD", true, &cb_set, &kr_set), SocketKind::Coinbase);
+    assert_eq!(route("XMR-USD", true, &cb_set, &kr_set), SocketKind::Kraken);
+    assert_eq!(route("RARE-USD", true, &cb_set, &kr_set), SocketKind::Yahoo);
+    assert_eq!(route("NVDA", false, &cb_set, &kr_set), SocketKind::Yahoo);
+}
+
+#[test]
+fn backoff_and_stale_rules_match_spec() {
+    assert_eq!(
+        (0..7).map(backoff_secs).collect::<Vec<_>>(),
+        vec![1, 2, 4, 8, 16, 30, 30]
+    );
+    assert_eq!(
+        (1..=5).map(rest_backoff_secs).collect::<Vec<_>>(),
+        vec![15, 30, 60, 120, 120]
+    );
+    assert!(!is_stale(Some(1_000_000), 1_000_000 + STALE_AFTER_MS, 0));
+    assert!(is_stale(Some(1_000_000), 1_000_000 + STALE_AFTER_MS + 1, 0));
+    assert!(is_stale(Some(1_000_000), 1_001_000, 3));
+}
+
+#[test]
+fn rss_fng_and_headline_lookup_enforce_security_and_dedupe() {
+    let fng = parse_fng(include_str!("fixtures/finance/fng.json"));
+    assert_eq!(fng, vec![74, 68]);
+
+    let raw = parse_rss(include_str!("fixtures/finance/rss.xml"), Some("NVDA"), "Feed");
+    let deduped = dedupe_headlines(raw, 12);
+    assert_eq!(deduped.len(), 2);
+    assert_eq!(deduped[0].0.symbol, "NVDA");
+    assert_eq!(deduped[0].0.title, "AI data-center demand lifts NVIDIA outlook");
+    assert_eq!(deduped[1].0.symbol, "BTC");
+    assert_eq!(deduped[1].0.market, MarketKind::Crypto);
+
+    let state = FinanceState::default();
+    state.insert_headline_url(deduped[0].0.id.clone(), deduped[0].1.clone());
+    assert_eq!(
+        state.lookup_headline_url(&deduped[0].0.id).as_deref(),
+        Some("https://example.com/nvda-outlook")
+    );
+    assert_eq!(state.lookup_headline_url("unknown-id"), None);
+}

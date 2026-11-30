@@ -1,0 +1,1504 @@
+use base64::{Engine, engine::general_purpose::STANDARD};
+use futures_util::{SinkExt, StreamExt};
+use quick_xml::Reader;
+use quick_xml::events::Event;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, State};
+use tokio::sync::{Notify, mpsc, watch};
+use tokio_tungstenite::tungstenite::{Message, client::IntoClientRequest};
+
+const USER_AGENT: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const YAHOO_SPARK: &str = "https://query1.finance.yahoo.com/v7/finance/spark";
+const YAHOO_CHART: &str = "https://query1.finance.yahoo.com/v8/finance/chart";
+const YAHOO_SEARCH: &str = "https://query1.finance.yahoo.com/v1/finance/search";
+const YAHOO_WS: &str = "wss://streamer.finance.yahoo.com/?version=2";
+const COINBASE_WS: &str = "wss://advanced-trade-ws.coinbase.com";
+const KRAKEN_WS: &str = "wss://ws.kraken.com/v2";
+const COINPAPRIKA_GLOBAL: &str = "https://api.coinpaprika.com/v1/global";
+const ALTERNATIVE_FNG: &str = "https://api.alternative.me/fng/?limit=8";
+const CNBC_RSS: &str = "https://www.cnbc.com/id/10000664/device/rss/rss.html";
+const COINDESK_RSS: &str = "https://www.coindesk.com/arc/outboundfeeds/rss";
+const COINTELEGRAPH_RSS: &str = "https://cointelegraph.com/rss";
+
+pub const STALE_AFTER_MS: u64 = 90_000;
+const GRACE_STOP_SECS: u64 = 5;
+const LIVE_TICK_WINDOW_MS: u64 = 60_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MarketKind {
+    Stock,
+    Crypto,
+    Metal,
+    Bond,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SocketKind {
+    Coinbase,
+    Kraken,
+    Yahoo,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Quote {
+    pub symbol: String,
+    pub name: Option<String>,
+    pub exchange: Option<String>,
+    pub instrument_type: Option<String>,
+    pub price: f64,
+    pub prev_close: f64,
+    pub currency: String,
+    pub kind: MarketKind,
+    pub market_time: i64,
+    pub open: bool,
+    pub delayed: bool,
+    pub spark: Vec<f32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Candle {
+    pub t: i64,
+    pub o: f64,
+    pub h: f64,
+    pub l: f64,
+    pub c: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartPayload {
+    pub candles: Vec<Candle>,
+    pub open: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchHit {
+    pub symbol: String,
+    pub name: String,
+    pub kind: MarketKind,
+    pub exchange: String,
+    pub instrument_type: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Tick {
+    pub symbol: String,
+    pub price: f64,
+    pub time_ms: i64,
+    pub currency: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum KrakenFrame {
+    Ticks(Vec<Tick>),
+    Rejected(String),
+    Ignore,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuotesPayload {
+    pub quotes: HashMap<String, Quote>,
+    pub fx: HashMap<String, f64>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusPayload {
+    pub live: bool,
+    pub fetched_at: Option<u64>,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SentimentPayload {
+    pub spy: Vec<f64>,
+    pub vix: Vec<f64>,
+    pub fng: Vec<u8>,
+    pub fetched_at: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Headline {
+    pub id: String,
+    pub symbol: String,
+    pub market: MarketKind,
+    pub source: String,
+    pub published_at: u64,
+    pub title: String,
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
+fn now_secs() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+pub fn timeframe(tf: &str) -> (&'static str, &'static str, Option<usize>) {
+    match tf {
+        "1H" => ("5d", "1m", Some(60)),
+        "4H" => ("5d", "5m", Some(48)),
+        "1D" => ("1d", "5m", None),
+        "1W" => ("5d", "30m", None),
+        "1M" => ("1mo", "60m", None),
+        "3M" => ("3mo", "1d", None),
+        "1Y" => ("1y", "1d", None),
+        "All" => ("max", "1wk", None),
+        _ => ("1d", "5m", None),
+    }
+}
+
+fn chart_ttl(tf: &str) -> Duration {
+    match tf {
+        "1H" | "4H" => Duration::from_secs(30),
+        "1D" => Duration::from_secs(60),
+        "1W" | "1M" => Duration::from_secs(300),
+        _ => Duration::from_secs(1800),
+    }
+}
+
+pub fn backoff_secs(attempt: u32) -> u64 {
+    match attempt {
+        0 => 1,
+        1 => 2,
+        2 => 4,
+        3 => 8,
+        4 => 16,
+        _ => 30,
+    }
+}
+
+pub fn rest_backoff_secs(failures: u32) -> u64 {
+    match failures {
+        0 | 1 => 15,
+        2 => 30,
+        3 => 60,
+        _ => 120,
+    }
+}
+
+pub fn is_stale(fetched_at_ms: Option<u64>, now: u64, failures: u32) -> bool {
+    if failures >= 3 {
+        return true;
+    }
+    let Some(at) = fetched_at_ms else {
+        return true;
+    };
+    now.saturating_sub(at) > STALE_AFTER_MS
+}
+
+pub fn route(
+    symbol: &str,
+    is_crypto: bool,
+    coinbase_accepted: &HashSet<String>,
+    kraken_accepted: &HashSet<String>,
+) -> SocketKind {
+    if !is_crypto {
+        return SocketKind::Yahoo;
+    }
+    if coinbase_accepted.contains(symbol) {
+        return SocketKind::Coinbase;
+    }
+    if kraken_accepted.contains(symbol) {
+        return SocketKind::Kraken;
+    }
+    SocketKind::Yahoo
+}
+
+fn kind_from_yahoo(symbol: &str, instrument_type: Option<&str>) -> MarketKind {
+    if matches!(symbol, "^TNX" | "^FVX" | "^TYX" | "^IRX") {
+        return MarketKind::Bond;
+    }
+    if matches!(symbol, "GC=F" | "SI=F") {
+        return MarketKind::Metal;
+    }
+    match instrument_type.unwrap_or("") {
+        "CRYPTOCURRENCY" => MarketKind::Crypto,
+        "FUTURE" => MarketKind::Metal,
+        _ => MarketKind::Stock,
+    }
+}
+
+pub fn parse_spark(body: &str) -> Vec<Quote> {
+    let Ok(v) = serde_json::from_str::<Value>(body) else {
+        return Vec::new();
+    };
+    let Some(results) = v.pointer("/spark/result").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for item in results {
+        let Some(resp) = item.pointer("/response/0") else {
+            continue;
+        };
+        let Some(meta) = resp.get("meta") else {
+            continue;
+        };
+        let Some(symbol) = meta.get("symbol").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(price) = meta.get("regularMarketPrice").and_then(Value::as_f64) else {
+            continue;
+        };
+        let prev_close = meta
+            .get("chartPreviousClose")
+            .or_else(|| meta.get("previousClose"))
+            .and_then(Value::as_f64)
+            .unwrap_or(price);
+        let instrument_type = meta.get("instrumentType").and_then(Value::as_str);
+        let kind = kind_from_yahoo(symbol, instrument_type);
+        let currency = if kind == MarketKind::Bond {
+            String::new()
+        } else {
+            meta.get("currency")
+                .and_then(Value::as_str)
+                .unwrap_or("USD")
+                .to_string()
+        };
+        let market_time = meta.get("regularMarketTime").and_then(Value::as_i64).unwrap_or(0);
+        let spark: Vec<f32> = resp
+            .pointer("/indicators/quote/0/close")
+            .and_then(Value::as_array)
+            .map(|arr| arr.iter().filter_map(Value::as_f64).map(|x| x as f32).collect())
+            .unwrap_or_default();
+        let delayed = instrument_type == Some("FUTURE");
+        let exchange = meta.get("exchangeName").and_then(Value::as_str).map(ToOwned::to_owned);
+        let name = meta
+            .get("shortName")
+            .or_else(|| meta.get("longName"))
+            .and_then(Value::as_str)
+            .map(ToOwned::to_owned);
+        out.push(Quote {
+            symbol: symbol.to_string(),
+            name,
+            exchange,
+            instrument_type: instrument_type.map(ToOwned::to_owned),
+            price,
+            prev_close,
+            currency,
+            kind,
+            market_time,
+            open: kind == MarketKind::Crypto,
+            delayed,
+            spark,
+        });
+    }
+    out
+}
+
+pub fn parse_chart(body: &str, keep: Option<usize>, now_sec: i64) -> Option<ChartPayload> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    let res = v.pointer("/chart/result/0")?;
+    let meta = res.get("meta")?;
+    let instrument_type = meta.get("instrumentType").and_then(Value::as_str).unwrap_or("");
+    let open = if instrument_type == "CRYPTOCURRENCY" {
+        true
+    } else {
+        let start = meta
+            .pointer("/currentTradingPeriod/regular/start")
+            .and_then(Value::as_i64);
+        let end = meta
+            .pointer("/currentTradingPeriod/regular/end")
+            .and_then(Value::as_i64);
+        match (start, end) {
+            (Some(s), Some(e)) => s <= now_sec && now_sec < e,
+            _ => false,
+        }
+    };
+
+    let timestamps = res.get("timestamp").and_then(Value::as_array)?;
+    let quote = res.pointer("/indicators/quote/0")?;
+    let opens = quote.get("open").and_then(Value::as_array);
+    let highs = quote.get("high").and_then(Value::as_array);
+    let lows = quote.get("low").and_then(Value::as_array);
+    let closes = quote.get("close").and_then(Value::as_array)?;
+
+    let mut candles = Vec::with_capacity(timestamps.len());
+    for (i, ts) in timestamps.iter().enumerate() {
+        let Some(t_sec) = ts.as_i64() else { continue };
+        let Some(c) = closes.get(i).and_then(Value::as_f64) else {
+            continue;
+        };
+        let o = opens.and_then(|a| a.get(i)).and_then(Value::as_f64).unwrap_or(c);
+        let h = highs.and_then(|a| a.get(i)).and_then(Value::as_f64).unwrap_or(o.max(c));
+        let l = lows.and_then(|a| a.get(i)).and_then(Value::as_f64).unwrap_or(o.min(c));
+        candles.push(Candle {
+            t: t_sec * 1000,
+            o,
+            h,
+            l,
+            c,
+        });
+    }
+    if let Some(n) = keep
+        && candles.len() > n
+    {
+        candles = candles.split_off(candles.len() - n);
+    }
+    Some(ChartPayload { candles, open })
+}
+
+pub fn parse_search(body: &str) -> Vec<SearchHit> {
+    let Ok(v) = serde_json::from_str::<Value>(body) else {
+        return Vec::new();
+    };
+    let Some(quotes) = v.get("quotes").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for q in quotes {
+        let Some(qt) = q.get("quoteType").and_then(Value::as_str) else {
+            continue;
+        };
+        if !matches!(
+            qt,
+            "EQUITY" | "ETF" | "MUTUALFUND" | "FUTURE" | "INDEX" | "CRYPTOCURRENCY"
+        ) {
+            continue;
+        }
+        let Some(symbol) = q.get("symbol").and_then(Value::as_str) else {
+            continue;
+        };
+        let name = q
+            .get("shortname")
+            .or_else(|| q.get("longname"))
+            .and_then(Value::as_str)
+            .unwrap_or(symbol)
+            .to_string();
+        let exchange = q
+            .get("exchDisp")
+            .or_else(|| q.get("exchange"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let kind = kind_from_yahoo(symbol, Some(qt));
+        out.push(SearchHit {
+            symbol: symbol.to_string(),
+            name,
+            kind,
+            exchange,
+            instrument_type: Some(qt.to_string()),
+        });
+    }
+    out
+}
+
+fn read_varint(buf: &[u8], pos: &mut usize) -> Option<u64> {
+    let mut result = 0u64;
+    let mut shift = 0u32;
+    while *pos < buf.len() && shift < 64 {
+        let b = buf[*pos];
+        *pos += 1;
+        result |= u64::from(b & 0x7f) << shift;
+        if b & 0x80 == 0 {
+            return Some(result);
+        }
+        shift += 7;
+    }
+    None
+}
+
+fn zigzag_decode(n: u64) -> i64 {
+    ((n >> 1) as i64) ^ (-((n & 1) as i64))
+}
+
+pub fn parse_yahoo_frame(text: &str) -> Option<Tick> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    let b64 = v.get("message").and_then(Value::as_str)?;
+    let bytes = STANDARD.decode(b64).ok()?;
+    let mut pos = 0usize;
+    let mut id: Option<String> = None;
+    let mut price: Option<f64> = None;
+    let mut time_ms: i64 = 0;
+    let mut currency: Option<String> = None;
+
+    while pos < bytes.len() {
+        let tag = read_varint(&bytes, &mut pos)?;
+        let field = tag >> 3;
+        let wire = tag & 0x07;
+        match (field, wire) {
+            (1, 2) => {
+                let len = read_varint(&bytes, &mut pos)? as usize;
+                if pos + len > bytes.len() {
+                    return None;
+                }
+                id = std::str::from_utf8(&bytes[pos..pos + len]).ok().map(ToOwned::to_owned);
+                pos += len;
+            }
+            (2, 5) => {
+                if pos + 4 > bytes.len() {
+                    return None;
+                }
+                let raw = f32::from_le_bytes(bytes[pos..pos + 4].try_into().ok()?);
+                price = Some(f64::from(raw));
+                pos += 4;
+            }
+            (3, 0) => {
+                let raw = read_varint(&bytes, &mut pos)?;
+                time_ms = zigzag_decode(raw);
+            }
+            (4, 2) => {
+                let len = read_varint(&bytes, &mut pos)? as usize;
+                if pos + len > bytes.len() {
+                    return None;
+                }
+                currency = std::str::from_utf8(&bytes[pos..pos + len]).ok().map(ToOwned::to_owned);
+                pos += len;
+            }
+            (_, 0) => {
+                let _ = read_varint(&bytes, &mut pos)?;
+            }
+            (_, 1) => {
+                if pos + 8 > bytes.len() {
+                    return None;
+                }
+                pos += 8;
+            }
+            (_, 2) => {
+                let len = read_varint(&bytes, &mut pos)? as usize;
+                if pos + len > bytes.len() {
+                    return None;
+                }
+                pos += len;
+            }
+            (_, 5) => {
+                if pos + 4 > bytes.len() {
+                    return None;
+                }
+                pos += 4;
+            }
+            _ => return None,
+        }
+    }
+    Some(Tick {
+        symbol: id?,
+        price: price?,
+        time_ms,
+        currency,
+    })
+}
+
+pub fn parse_coinbase(text: &str) -> Vec<Tick> {
+    let Ok(v) = serde_json::from_str::<Value>(text) else {
+        return Vec::new();
+    };
+    if v.get("channel").and_then(Value::as_str) != Some("ticker") {
+        return Vec::new();
+    }
+    let Some(events) = v.get("events").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for ev in events {
+        let Some(tickers) = ev.get("tickers").and_then(Value::as_array) else {
+            continue;
+        };
+        for t in tickers {
+            let Some(sym) = t.get("product_id").and_then(Value::as_str) else {
+                continue;
+            };
+            let Some(price) = t
+                .get("price")
+                .and_then(Value::as_str)
+                .and_then(|s| s.parse::<f64>().ok())
+            else {
+                continue;
+            };
+            out.push(Tick {
+                symbol: sym.to_string(),
+                price,
+                time_ms: now_ms() as i64,
+                currency: Some("USD".to_string()),
+            });
+        }
+    }
+    out
+}
+
+pub fn parse_coinbase_ack(text: &str) -> Option<Vec<String>> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    if v.get("channel").and_then(Value::as_str) != Some("subscriptions") {
+        return None;
+    }
+    let list = v.pointer("/events/0/subscriptions/ticker").and_then(Value::as_array)?;
+    Some(list.iter().filter_map(Value::as_str).map(ToOwned::to_owned).collect())
+}
+
+pub fn parse_kraken(text: &str) -> KrakenFrame {
+    let Ok(v) = serde_json::from_str::<Value>(text) else {
+        return KrakenFrame::Ignore;
+    };
+    if v.get("success").and_then(Value::as_bool) == Some(false) {
+        if let Some(sym) = v.get("symbol").and_then(Value::as_str) {
+            return KrakenFrame::Rejected(sym.replace('/', "-"));
+        }
+        return KrakenFrame::Ignore;
+    }
+    if v.get("channel").and_then(Value::as_str) != Some("ticker") {
+        return KrakenFrame::Ignore;
+    }
+    let Some(data) = v.get("data").and_then(Value::as_array) else {
+        return KrakenFrame::Ignore;
+    };
+    let mut ticks = Vec::new();
+    for item in data {
+        let Some(sym) = item.get("symbol").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(price) = item.get("last").and_then(Value::as_f64) else {
+            continue;
+        };
+        ticks.push(Tick {
+            symbol: sym.replace('/', "-"),
+            price,
+            time_ms: now_ms() as i64,
+            currency: Some("USD".to_string()),
+        });
+    }
+    if ticks.is_empty() {
+        KrakenFrame::Ignore
+    } else {
+        KrakenFrame::Ticks(ticks)
+    }
+}
+
+pub fn parse_paprika(body: &str) -> Option<f64> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    v.get("bitcoin_dominance_percentage").and_then(Value::as_f64)
+}
+
+pub fn parse_fng(body: &str) -> Vec<u8> {
+    let Ok(v) = serde_json::from_str::<Value>(body) else {
+        return Vec::new();
+    };
+    let Some(data) = v.get("data").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    data.iter()
+        .filter_map(|d| {
+            d.get("value")
+                .and_then(Value::as_str)
+                .and_then(|s| s.trim().parse::<u8>().ok())
+                .map(|n| n.min(100))
+        })
+        .collect()
+}
+
+fn strip_html(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut in_tag = false;
+    for ch in input.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out.replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn tag_symbol(title: &str, default_symbol: Option<&str>) -> (String, MarketKind) {
+    let lower = title.to_lowercase();
+    const ALIASES: [(&str, &str, MarketKind); 12] = [
+        ("nvidia", "NVDA", MarketKind::Stock),
+        ("nvda", "NVDA", MarketKind::Stock),
+        ("bitcoin", "BTC", MarketKind::Crypto),
+        ("btc", "BTC", MarketKind::Crypto),
+        ("ethereum", "ETH", MarketKind::Crypto),
+        ("ether ", "ETH", MarketKind::Crypto),
+        ("solana", "SOL", MarketKind::Crypto),
+        ("apple", "AAPL", MarketKind::Stock),
+        ("microsoft", "MSFT", MarketKind::Stock),
+        ("tesla", "TSLA", MarketKind::Stock),
+        ("gold", "XAU", MarketKind::Metal),
+        ("treasury", "US10Y", MarketKind::Bond),
+    ];
+    for (needle, sym, kind) in ALIASES {
+        if lower.contains(needle) {
+            return (sym.to_string(), kind);
+        }
+    }
+    if let Some(def) = default_symbol {
+        return (def.to_string(), MarketKind::Stock);
+    }
+    ("SPY".to_string(), MarketKind::Stock)
+}
+
+fn hash_id(link: &str) -> String {
+    let digest = Sha256::digest(link.as_bytes());
+    let mut hex = String::with_capacity(16);
+    for b in &digest[..8] {
+        use std::fmt::Write;
+        let _ = write!(&mut hex, "{b:02x}");
+    }
+    hex
+}
+
+fn normalize_title_key(title: &str) -> String {
+    title
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+pub fn parse_rss(xml: &str, default_symbol: Option<&str>, fallback_source: &str) -> Vec<(Headline, String)> {
+    let mut reader = Reader::from_str(xml);
+    let mut in_item = false;
+    let mut current_tag = String::new();
+    let mut title = String::new();
+    let mut link = String::new();
+    let mut source = String::new();
+    let mut out = Vec::new();
+    let now = now_ms();
+
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e)) => {
+                let name = e.name().as_ref().to_lowercase();
+                if name == "item" {
+                    in_item = true;
+                    title.clear();
+                    link.clear();
+                    source.clear();
+                } else if in_item {
+                    current_tag = name;
+                }
+            }
+            Ok(Event::End(e)) => {
+                let name = e.name().as_ref().to_lowercase();
+                if name == "item" && in_item {
+                    in_item = false;
+                    let clean_link = link.trim().to_string();
+                    let clean_title = strip_html(&title);
+                    if clean_link.starts_with("https://") && !clean_title.is_empty() {
+                        let (symbol, market) = tag_symbol(&clean_title, default_symbol);
+                        let src = if source.trim().is_empty() {
+                            fallback_source.to_string()
+                        } else {
+                            strip_html(&source)
+                        };
+                        let id = hash_id(&clean_link);
+                        out.push((
+                            Headline {
+                                id,
+                                symbol,
+                                market,
+                                source: src,
+                                published_at: now,
+                                title: clean_title,
+                            },
+                            clean_link,
+                        ));
+                    }
+                } else if in_item {
+                    current_tag.clear();
+                }
+            }
+            Ok(Event::Text(e)) if in_item => {
+                let t = e.as_ref();
+                match current_tag.as_str() {
+                    "title" => title.push_str(t),
+                    "link" => link.push_str(t),
+                    "source" => source.push_str(t),
+                    _ => {}
+                }
+            }
+            Ok(Event::CData(e)) if in_item => {
+                let t = e.as_ref();
+                match current_tag.as_str() {
+                    "title" => title.push_str(t),
+                    "link" => link.push_str(t),
+                    "source" => source.push_str(t),
+                    _ => {}
+                }
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+    }
+    out
+}
+
+pub fn dedupe_headlines(items: Vec<(Headline, String)>, limit: usize) -> Vec<(Headline, String)> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for (h, url) in items {
+        let key = normalize_title_key(&h.title);
+        if key.is_empty() || !seen.insert(key) {
+            continue;
+        }
+        out.push((h, url));
+        if out.len() >= limit {
+            break;
+        }
+    }
+    out
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct WatchConfig {
+    symbols: Vec<String>,
+    currency: String,
+}
+
+struct WatchHandle {
+    tx: watch::Sender<WatchConfig>,
+    retry: Arc<Notify>,
+}
+
+type ChartCache = HashMap<String, (Instant, Duration, ChartPayload)>;
+
+pub struct FinanceState {
+    http: reqwest::Client,
+    charts: Mutex<ChartCache>,
+    dominance: Mutex<Option<(Instant, f64)>>,
+    sentiment: Mutex<Option<(Instant, SentimentPayload)>>,
+    news: Mutex<Option<(Instant, String, Vec<Headline>)>>,
+    headline_urls: Mutex<HashMap<String, String>>,
+    watch: Mutex<Option<WatchHandle>>,
+}
+
+impl Default for FinanceState {
+    fn default() -> Self {
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(5))
+            .user_agent(USER_AGENT)
+            .build()
+            .expect("finance http client");
+        Self {
+            http,
+            charts: Mutex::new(HashMap::new()),
+            dominance: Mutex::new(None),
+            sentiment: Mutex::new(None),
+            news: Mutex::new(None),
+            headline_urls: Mutex::new(HashMap::new()),
+            watch: Mutex::new(None),
+        }
+    }
+}
+
+impl FinanceState {
+    pub fn insert_headline_url(&self, id: String, url: String) {
+        if let Ok(mut map) = self.headline_urls.lock() {
+            map.insert(id, url);
+        }
+    }
+
+    pub fn lookup_headline_url(&self, id: &str) -> Option<String> {
+        let map = self.headline_urls.lock().ok()?;
+        let url = map.get(id)?;
+        if url.starts_with("https://") {
+            Some(url.clone())
+        } else {
+            None
+        }
+    }
+}
+
+fn classify_reqwest_err(err: &reqwest::Error) -> &'static str {
+    if err.is_connect() || err.is_timeout() {
+        "offline"
+    } else {
+        "unavailable"
+    }
+}
+
+async fn fetch_spark_batch(
+    http: &reqwest::Client,
+    symbols: &[String],
+) -> Result<Vec<Quote>, (&'static str, Option<u64>)> {
+    let mut all = Vec::new();
+    for chunk in symbols.chunks(20) {
+        let csv = chunk.join(",");
+        let resp = http
+            .get(YAHOO_SPARK)
+            .query(&[("symbols", csv.as_str()), ("range", "1d"), ("interval", "5m")])
+            .send()
+            .await
+            .map_err(|e| (classify_reqwest_err(&e), None))?;
+        if resp.status().as_u16() == 429 {
+            let wait = resp
+                .headers()
+                .get("retry-after")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.trim().parse::<u64>().ok())
+                .unwrap_or(60);
+            return Err(("unavailable", Some(wait)));
+        }
+        if !resp.status().is_success() {
+            return Err(("unavailable", None));
+        }
+        let body = resp.text().await.map_err(|_| ("unavailable", None))?;
+        all.extend(parse_spark(&body));
+    }
+    Ok(all)
+}
+
+async fn run_coinbase_stream(
+    symbols: Vec<String>,
+    tick_tx: mpsc::UnboundedSender<Tick>,
+    rejected_tx: mpsc::UnboundedSender<Vec<String>>,
+    mut stop: watch::Receiver<bool>,
+) {
+    let mut attempt = 0u32;
+    loop {
+        if *stop.borrow() || symbols.is_empty() {
+            return;
+        }
+        let conn = tokio_tungstenite::connect_async(COINBASE_WS).await;
+        let Ok((mut ws, _)) = conn else {
+            attempt += 1;
+            if attempt >= 3 {
+                return;
+            }
+            let wait = Duration::from_secs(backoff_secs(attempt - 1));
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = stop.changed() => return,
+            }
+            continue;
+        };
+        attempt = 0;
+        let sub_ticker = json!({
+            "type": "subscribe",
+            "product_ids": symbols,
+            "channel": "ticker",
+        });
+        let sub_hb = json!({
+            "type": "subscribe",
+            "product_ids": symbols,
+            "channel": "heartbeats",
+        });
+        if ws.send(Message::Text(sub_ticker.to_string().into())).await.is_err()
+            || ws.send(Message::Text(sub_hb.to_string().into())).await.is_err()
+        {
+            continue;
+        }
+        let mut acked = false;
+        loop {
+            tokio::select! {
+                _ = stop.changed() => {
+                    let _ = ws.close(None).await;
+                    return;
+                }
+                msg = ws.next() => {
+                    match msg {
+                        Some(Ok(Message::Text(txt))) => {
+                            if !acked
+                                && let Some(accepted) = parse_coinbase_ack(&txt)
+                            {
+                                acked = true;
+                                let set: HashSet<&str> = accepted.iter().map(String::as_str).collect();
+                                let missing: Vec<String> = symbols
+                                    .iter()
+                                    .filter(|s| !set.contains(s.as_str()))
+                                    .cloned()
+                                    .collect();
+                                if !missing.is_empty() {
+                                    let _ = rejected_tx.send(missing);
+                                }
+                            }
+                            for tick in parse_coinbase(&txt) {
+                                let _ = tick_tx.send(tick);
+                            }
+                        }
+                        Some(Ok(Message::Ping(p))) => {
+                            let _ = ws.send(Message::Pong(p)).await;
+                        }
+                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+}
+
+async fn run_kraken_stream(
+    symbols: Vec<String>,
+    tick_tx: mpsc::UnboundedSender<Tick>,
+    rejected_tx: mpsc::UnboundedSender<String>,
+    mut stop: watch::Receiver<bool>,
+) {
+    let mut attempt = 0u32;
+    loop {
+        if *stop.borrow() || symbols.is_empty() {
+            return;
+        }
+        let conn = tokio_tungstenite::connect_async(KRAKEN_WS).await;
+        let Ok((mut ws, _)) = conn else {
+            attempt += 1;
+            if attempt >= 3 {
+                return;
+            }
+            let wait = Duration::from_secs(backoff_secs(attempt - 1));
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = stop.changed() => return,
+            }
+            continue;
+        };
+        attempt = 0;
+        let pairs: Vec<String> = symbols.iter().map(|s| s.replace('-', "/")).collect();
+        let sub = json!({
+            "method": "subscribe",
+            "params": {
+                "channel": "ticker",
+                "symbol": pairs,
+                "event_trigger": "trades",
+            }
+        });
+        if ws.send(Message::Text(sub.to_string().into())).await.is_err() {
+            continue;
+        }
+        loop {
+            tokio::select! {
+                _ = stop.changed() => {
+                    let _ = ws.close(None).await;
+                    return;
+                }
+                msg = ws.next() => {
+                    match msg {
+                        Some(Ok(Message::Text(txt))) => {
+                            match parse_kraken(&txt) {
+                                KrakenFrame::Ticks(ticks) => {
+                                    for tick in ticks {
+                                        let _ = tick_tx.send(tick);
+                                    }
+                                }
+                                KrakenFrame::Rejected(sym) => {
+                                    let _ = rejected_tx.send(sym);
+                                }
+                                KrakenFrame::Ignore => {}
+                            }
+                        }
+                        Some(Ok(Message::Ping(p))) => {
+                            let _ = ws.send(Message::Pong(p)).await;
+                        }
+                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+}
+
+async fn run_yahoo_stream(symbols: Vec<String>, tick_tx: mpsc::UnboundedSender<Tick>, mut stop: watch::Receiver<bool>) {
+    let mut attempt = 0u32;
+    loop {
+        if *stop.borrow() || symbols.is_empty() {
+            return;
+        }
+        let Ok(mut req) = YAHOO_WS.into_client_request() else {
+            return;
+        };
+        if let Ok(ua) = USER_AGENT.parse() {
+            req.headers_mut().insert("User-Agent", ua);
+        }
+        if let Ok(origin) = "https://finance.yahoo.com".parse() {
+            req.headers_mut().insert("Origin", origin);
+        }
+        let conn = tokio_tungstenite::connect_async(req).await;
+        let Ok((mut ws, _)) = conn else {
+            attempt += 1;
+            if attempt >= 3 {
+                return;
+            }
+            let wait = Duration::from_secs(backoff_secs(attempt - 1));
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = stop.changed() => return,
+            }
+            continue;
+        };
+        attempt = 0;
+        let sub = json!({ "subscribe": symbols });
+        if ws.send(Message::Text(sub.to_string().into())).await.is_err() {
+            continue;
+        }
+        loop {
+            tokio::select! {
+                _ = stop.changed() => {
+                    let _ = ws.close(None).await;
+                    return;
+                }
+                msg = ws.next() => {
+                    match msg {
+                        Some(Ok(Message::Text(txt))) => {
+                            if let Some(tick) = parse_yahoo_frame(&txt) {
+                                let _ = tick_tx.send(tick);
+                            }
+                        }
+                        Some(Ok(Message::Ping(p))) => {
+                            let _ = ws.send(Message::Pong(p)).await;
+                        }
+                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+}
+
+async fn watch_loop(
+    app: AppHandle,
+    http: reqwest::Client,
+    mut cfg_rx: watch::Receiver<WatchConfig>,
+    retry: Arc<Notify>,
+) {
+    let mut quotes: HashMap<String, Quote> = HashMap::new();
+    let mut fx: HashMap<String, f64> = HashMap::new();
+    let mut fetched_at: Option<u64> = None;
+    let mut last_tick_at: Option<u64> = None;
+    let mut failures = 0u32;
+    let mut last_error: Option<String> = None;
+    let mut dirty_quotes: HashMap<String, Quote> = HashMap::new();
+
+    let (tick_tx, mut tick_rx) = mpsc::unbounded_channel::<Tick>();
+    let (cb_rej_tx, mut cb_rej_rx) = mpsc::unbounded_channel::<Vec<String>>();
+    let (kr_rej_tx, mut kr_rej_rx) = mpsc::unbounded_channel::<String>();
+
+    let mut stream_stop: Option<watch::Sender<bool>> = None;
+    let mut emit_interval = tokio::time::interval(Duration::from_secs(1));
+    emit_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+
+    let mut next_poll = tokio::time::Instant::now();
+    let mut grace_deadline: Option<tokio::time::Instant> = None;
+
+    let spawn_streams = |symbols: &[String],
+                         stream_stop: &mut Option<watch::Sender<bool>>,
+                         tick_tx: &mpsc::UnboundedSender<Tick>,
+                         cb_rej_tx: &mpsc::UnboundedSender<Vec<String>>| {
+        if let Some(prev) = stream_stop.take() {
+            let _ = prev.send(true);
+        }
+        if symbols.is_empty() {
+            return;
+        }
+        let (stop_tx, stop_rx) = watch::channel(false);
+        *stream_stop = Some(stop_tx);
+        let crypto: Vec<String> = symbols.iter().filter(|s| s.ends_with("-USD")).cloned().collect();
+        let other: Vec<String> = symbols.iter().filter(|s| !s.ends_with("-USD")).cloned().collect();
+        if !crypto.is_empty() {
+            tauri::async_runtime::spawn(run_coinbase_stream(
+                crypto,
+                tick_tx.clone(),
+                cb_rej_tx.clone(),
+                stop_rx.clone(),
+            ));
+        }
+        if !other.is_empty() {
+            tauri::async_runtime::spawn(run_yahoo_stream(other, tick_tx.clone(), stop_rx));
+        }
+    };
+
+    let mut current = cfg_rx.borrow().clone();
+    spawn_streams(&current.symbols, &mut stream_stop, &tick_tx, &cb_rej_tx);
+
+    loop {
+        let poll_sleep = tokio::time::sleep_until(next_poll);
+        tokio::pin!(poll_sleep);
+
+        let grace_copy = grace_deadline;
+        let grace_sleep = async move {
+            if let Some(deadline) = grace_copy {
+                tokio::time::sleep_until(deadline).await;
+            } else {
+                std::future::pending::<()>().await;
+            }
+        };
+        tokio::pin!(grace_sleep);
+
+        tokio::select! {
+            changed = cfg_rx.changed() => {
+                if changed.is_err() {
+                    if let Some(stop) = stream_stop.take() {
+                        let _ = stop.send(true);
+                    }
+                    return;
+                }
+                let next = cfg_rx.borrow().clone();
+                if next.symbols.is_empty() {
+                    grace_deadline = Some(tokio::time::Instant::now() + Duration::from_secs(GRACE_STOP_SECS));
+                } else {
+                    grace_deadline = None;
+                    let symbols_changed = next.symbols != current.symbols;
+                    current = next;
+                    if symbols_changed {
+                        spawn_streams(&current.symbols, &mut stream_stop, &tick_tx, &cb_rej_tx);
+                    }
+                    next_poll = tokio::time::Instant::now();
+                }
+            }
+            _ = &mut grace_sleep => {
+                grace_deadline = None;
+                current.symbols.clear();
+                if let Some(stop) = stream_stop.take() {
+                    let _ = stop.send(true);
+                }
+                next_poll = tokio::time::Instant::now() + Duration::from_secs(3600);
+            }
+            _ = retry.notified() => {
+                failures = 0;
+                next_poll = tokio::time::Instant::now();
+            }
+            Some(missing) = cb_rej_rx.recv() => {
+                if let Some(stop) = &stream_stop {
+                    tauri::async_runtime::spawn(run_kraken_stream(
+                        missing,
+                        tick_tx.clone(),
+                        kr_rej_tx.clone(),
+                        stop.subscribe(),
+                    ));
+                }
+            }
+            Some(kr_rejected) = kr_rej_rx.recv() => {
+                if let Some(stop) = &stream_stop {
+                    tauri::async_runtime::spawn(run_yahoo_stream(
+                        vec![kr_rejected],
+                        tick_tx.clone(),
+                        stop.subscribe(),
+                    ));
+                }
+            }
+            Some(tick) = tick_rx.recv() => {
+                let now = now_ms();
+                last_tick_at = Some(now);
+                fetched_at = Some(now);
+                last_error = None;
+                if let Some(q) = quotes.get_mut(&tick.symbol) {
+                    q.price = tick.price;
+                    dirty_quotes.insert(tick.symbol.clone(), q.clone());
+                }
+            }
+            _ = &mut poll_sleep => {
+                if current.symbols.is_empty() {
+                    next_poll = tokio::time::Instant::now() + Duration::from_secs(3600);
+                    continue;
+                }
+                let mut batch = current.symbols.clone();
+                if !current.currency.is_empty() && current.currency != "USD" {
+                    batch.push(format!("USD{}=X", current.currency));
+                }
+                for q in quotes.values() {
+                    let base = match q.currency.as_str() {
+                        "GBp" | "GBX" => "GBP",
+                        "ZAc" => "ZAR",
+                        "ILA" => "ILS",
+                        other => other,
+                    };
+                    if !base.is_empty() && base != current.currency {
+                        let pair = format!("{base}{}=X", current.currency);
+                        if !batch.contains(&pair) {
+                            batch.push(pair);
+                        }
+                    }
+                }
+                match fetch_spark_batch(&http, &batch).await {
+                    Ok(list) => {
+                        failures = 0;
+                        last_error = None;
+                        fetched_at = Some(now_ms());
+                        for q in list {
+                            if q.symbol.ends_with("=X") {
+                                fx.insert(q.symbol, q.price);
+                            } else {
+                                dirty_quotes.insert(q.symbol.clone(), q.clone());
+                                quotes.insert(q.symbol.clone(), q);
+                            }
+                        }
+                        next_poll = tokio::time::Instant::now() + Duration::from_secs(60);
+                    }
+                    Err((kind, retry_after)) => {
+                        failures = failures.saturating_add(1);
+                        last_error = Some(kind.to_string());
+                        let wait = retry_after.unwrap_or_else(|| rest_backoff_secs(failures));
+                        next_poll = tokio::time::Instant::now() + Duration::from_secs(wait);
+                    }
+                }
+                let live = last_tick_at.is_some_and(|t| now_ms().saturating_sub(t) <= LIVE_TICK_WINDOW_MS);
+                let _ = app.emit(
+                    "finance:status",
+                    StatusPayload {
+                        live,
+                        fetched_at,
+                        error: if failures >= 3 { last_error.clone() } else { None },
+                    },
+                );
+            }
+            _ = emit_interval.tick() => {
+                if !dirty_quotes.is_empty() {
+                    let payload = QuotesPayload {
+                        quotes: std::mem::take(&mut dirty_quotes),
+                        fx: fx.clone(),
+                    };
+                    let _ = app.emit("finance:quotes", payload);
+                    let live = last_tick_at.is_some_and(|t| now_ms().saturating_sub(t) <= LIVE_TICK_WINDOW_MS);
+                    let _ = app.emit(
+                        "finance:status",
+                        StatusPayload {
+                            live,
+                            fetched_at,
+                            error: if failures >= 3 { last_error.clone() } else { None },
+                        },
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub fn finance_watch(
+    app: AppHandle,
+    state: State<'_, FinanceState>,
+    symbols: Vec<String>,
+    currency: Option<String>,
+) -> Result<(), String> {
+    let cfg = WatchConfig {
+        symbols,
+        currency: currency.unwrap_or_else(|| "USD".to_string()),
+    };
+    let mut guard = state.watch.lock().map_err(|_| "lock poisoned".to_string())?;
+    if let Some(handle) = guard.as_ref() {
+        let _ = handle.tx.send(cfg);
+    } else if !cfg.symbols.is_empty() {
+        let (tx, rx) = watch::channel(cfg);
+        let retry = Arc::new(Notify::new());
+        let http = state.http.clone();
+        tauri::async_runtime::spawn(watch_loop(app, http, rx, retry.clone()));
+        *guard = Some(WatchHandle { tx, retry });
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn finance_retry(state: State<'_, FinanceState>) -> Result<(), String> {
+    let guard = state.watch.lock().map_err(|_| "lock poisoned".to_string())?;
+    if let Some(handle) = guard.as_ref() {
+        handle.retry.notify_one();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn finance_chart(state: State<'_, FinanceState>, symbol: String, tf: String) -> Result<ChartPayload, String> {
+    let key = format!("{symbol}:{tf}");
+    if let Ok(cache) = state.charts.lock()
+        && let Some((at, ttl, payload)) = cache.get(&key)
+        && at.elapsed() < *ttl
+    {
+        return Ok(payload.clone());
+    }
+    let (range, interval, keep) = timeframe(&tf);
+    let url = format!("{YAHOO_CHART}/{symbol}");
+    let resp = state
+        .http
+        .get(&url)
+        .query(&[("range", range), ("interval", interval)])
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("chart status {}", resp.status()));
+    }
+    let body = resp.text().await.map_err(|e| e.to_string())?;
+    let payload = parse_chart(&body, keep, now_secs()).ok_or_else(|| "bad chart body".to_string())?;
+    if let Ok(mut cache) = state.charts.lock() {
+        cache.insert(key, (Instant::now(), chart_ttl(&tf), payload.clone()));
+    }
+    Ok(payload)
+}
+
+#[tauri::command]
+pub async fn finance_search(state: State<'_, FinanceState>, q: String) -> Result<Vec<SearchHit>, String> {
+    let trimmed = q.trim();
+    if trimmed.is_empty() {
+        return Ok(Vec::new());
+    }
+    let resp = state
+        .http
+        .get(YAHOO_SEARCH)
+        .query(&[("q", trimmed), ("quotesCount", "8"), ("newsCount", "0")])
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("search status {}", resp.status()));
+    }
+    let body = resp.text().await.map_err(|e| e.to_string())?;
+    Ok(parse_search(&body))
+}
+
+#[tauri::command]
+pub async fn finance_btc_dominance(state: State<'_, FinanceState>) -> Result<Option<f64>, String> {
+    if let Ok(cache) = state.dominance.lock()
+        && let Some((at, val)) = *cache
+        && at.elapsed() < Duration::from_secs(300)
+    {
+        return Ok(Some(val));
+    }
+    let resp = state
+        .http
+        .get(COINPAPRIKA_GLOBAL)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Ok(None);
+    }
+    let body = resp.text().await.map_err(|e| e.to_string())?;
+    let val = parse_paprika(&body);
+    if let (Some(v), Ok(mut cache)) = (val, state.dominance.lock()) {
+        *cache = Some((Instant::now(), v));
+    }
+    Ok(val)
+}
+
+#[tauri::command]
+pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<SentimentPayload>, String> {
+    if let Ok(cache) = state.sentiment.lock()
+        && let Some((at, payload)) = cache.as_ref()
+        && at.elapsed() < Duration::from_secs(900)
+    {
+        return Ok(Some(payload.clone()));
+    }
+    let http = state.http.clone();
+    let spy_fut = async {
+        let r = http
+            .get(format!("{YAHOO_CHART}/SPY"))
+            .query(&[("range", "1y"), ("interval", "1d")])
+            .send()
+            .await
+            .ok()?;
+        let body = r.text().await.ok()?;
+        let chart = parse_chart(&body, None, now_secs())?;
+        Some(chart.candles.into_iter().map(|c| c.c).collect::<Vec<_>>())
+    };
+    let vix_fut = async {
+        let r = http
+            .get(format!("{YAHOO_CHART}/%5EVIX"))
+            .query(&[("range", "1y"), ("interval", "1d")])
+            .send()
+            .await
+            .ok()?;
+        let body = r.text().await.ok()?;
+        let chart = parse_chart(&body, None, now_secs())?;
+        Some(chart.candles.into_iter().map(|c| c.c).collect::<Vec<_>>())
+    };
+    let fng_fut = async {
+        let r = http.get(ALTERNATIVE_FNG).send().await.ok()?;
+        let body = r.text().await.ok()?;
+        Some(parse_fng(&body))
+    };
+    let (spy, vix, fng) = tokio::join!(spy_fut, vix_fut, fng_fut);
+    let payload = SentimentPayload {
+        spy: spy.unwrap_or_default(),
+        vix: vix.unwrap_or_default(),
+        fng: fng.unwrap_or_default(),
+        fetched_at: now_ms(),
+    };
+    if let Ok(mut cache) = state.sentiment.lock() {
+        *cache = Some((Instant::now(), payload.clone()));
+    }
+    Ok(Some(payload))
+}
+
+#[tauri::command]
+pub async fn finance_news(state: State<'_, FinanceState>, stocks: Vec<String>) -> Result<Vec<Headline>, String> {
+    let key = stocks.join(",");
+    if let Ok(cache) = state.news.lock()
+        && let Some((at, prev_key, items)) = cache.as_ref()
+        && *prev_key == key
+        && at.elapsed() < Duration::from_secs(180)
+    {
+        return Ok(items.clone());
+    }
+    let http = state.http.clone();
+    let yahoo_url = if stocks.is_empty() {
+        None
+    } else {
+        Some(format!(
+            "https://feeds.finance.yahoo.com/rss/2.0/headline?s={}&region=US&lang=en-US",
+            stocks.join(",")
+        ))
+    };
+    let default_stock = stocks.first().cloned();
+    let fetch_feed = |url: String, def_sym: Option<String>, src: &'static str| {
+        let client = http.clone();
+        async move {
+            let Ok(resp) = client.get(&url).send().await else {
+                return Vec::new();
+            };
+            let Ok(xml) = resp.text().await else {
+                return Vec::new();
+            };
+            parse_rss(&xml, def_sym.as_deref(), src)
+        }
+    };
+    let (y_items, cnbc, cd, ct) = tokio::join!(
+        async {
+            if let Some(u) = yahoo_url {
+                fetch_feed(u, default_stock, "Yahoo Finance").await
+            } else {
+                Vec::new()
+            }
+        },
+        fetch_feed(CNBC_RSS.to_string(), None, "CNBC"),
+        fetch_feed(COINDESK_RSS.to_string(), None, "CoinDesk"),
+        fetch_feed(COINTELEGRAPH_RSS.to_string(), None, "Cointelegraph"),
+    );
+    let mut combined = Vec::new();
+    combined.extend(y_items);
+    combined.extend(cnbc);
+    combined.extend(cd);
+    combined.extend(ct);
+    let deduped = dedupe_headlines(combined, 12);
+    let mut headlines = Vec::with_capacity(deduped.len());
+    for (h, url) in deduped {
+        state.insert_headline_url(h.id.clone(), url);
+        headlines.push(h);
+    }
+    if let Ok(mut cache) = state.news.lock() {
+        *cache = Some((Instant::now(), key, headlines.clone()));
+    }
+    Ok(headlines)
+}
+
+#[tauri::command]
+pub fn finance_open(state: State<'_, FinanceState>, id: String) -> Result<(), String> {
+    let url = state
+        .lookup_headline_url(&id)
+        .ok_or_else(|| "unknown headline id".to_string())?;
+    crate::open_url(&url)
+}

@@ -1,0 +1,11 @@
+{
+  "channel": "subscriptions",
+  "events": [
+    {
+      "subscriptions": {
+        "ticker": ["BTC-USD", "ETH-USD"],
+        "heartbeats": ["heartbeats"]
+      }
+    }
+  ]
+}

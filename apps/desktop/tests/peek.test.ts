@@ -61,5 +61,12 @@ test("live shows timer, then stopwatch, then playing music, and nothing when idl
     assert.deepEqual(live(all), { icon: "timer", text: "1:30", tone: "accent" });
     assert.deepEqual(live({ ...all, timer: null }), { icon: "stopwatch", text: "1:05", tone: "ink" });
     assert.deepEqual(live({ ...all, timer: null, stopwatch: null }), { icon: "music", text: null, tone: "ink" });
+    assert.deepEqual(
+        live({
+            media: { playing: true, title: "Holocene", coverUrl: "blob:cover-1" },
+            now,
+        }),
+        { icon: "music", art: "blob:cover-1", text: null, tone: "ink" },
+    );
     assert.equal(live({ media: { playing: false, title: "Holocene" }, weather: { temp: 8 }, now }), null);
 });
