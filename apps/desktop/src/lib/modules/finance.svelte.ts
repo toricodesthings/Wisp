@@ -2,7 +2,6 @@ import { untrack } from "svelte";
 import { settings } from "../settings.svelte.ts";
 import { createFinanceSource, isFinancePreview } from "../platform/finance.ts";
 import {
-    buildFixtureCandles,
     convertCandles,
     convertQuotePrice,
     DEFAULT_PINS,
@@ -25,6 +24,7 @@ import {
     type SearchHit,
     type SentimentSnapshot,
     type Timeframe,
+    withLivePrice,
     withSessionOpen,
     yahooSymbolFor,
 } from "./finance.ts";
@@ -96,6 +96,7 @@ class FinanceStore {
     private preview = isFinancePreview();
 
     pins = $state<string[]>(loadStringList(PINS_KEY, DEFAULT_PINS));
+    extraWatch = $state<string[]>([]);
     recent = $state<string[]>(loadStringList(RECENT_KEY, []));
     selected = $state<string>(this.pins[0] ?? "NVDA");
     quotes = $state<Record<string, AssetQuote>>(this.preview ? { ...FIXTURE_MAP } : {});
@@ -135,7 +136,7 @@ class FinanceStore {
     );
 
     watchSymbols = $derived.by(() => {
-        const set = new Set<string>(this.pins);
+        const set = new Set<string>([...this.pins, ...this.recent, ...this.extraWatch]);
         if (this.selected) set.add(this.selected);
         return [...set];
     });
@@ -149,6 +150,8 @@ class FinanceStore {
         pct: string;
         up: boolean;
         flat: boolean;
+        high: number;
+        low: number;
     } {
         const cur = convertQuotePrice(q.price, q, settings.currency, this.fx);
         const prev = convertQuotePrice(q.prevClose, q, settings.currency, this.fx);
@@ -162,6 +165,8 @@ class FinanceStore {
             pct: formatSignedPct(cur.price, prev.price, q.market),
             up: diff > 0,
             flat: diff === 0,
+            high: convertQuotePrice(q.dayHigh ?? Number.NaN, q, settings.currency, this.fx).price,
+            low: convertQuotePrice(q.dayLow ?? Number.NaN, q, settings.currency, this.fx).price,
         };
     }
 
@@ -173,14 +178,9 @@ class FinanceStore {
         const key = this.chartKey(symbol, tf);
         const q = this.quotes[symbol] ?? (this.preview ? FIXTURE_QUOTES[0] : placeholderQuote(symbol));
         const cached = this.charts[key];
-        if (cached) {
-            return { candles: convertCandles(cached.candles, q, settings.currency, this.fx), open: cached.open };
-        }
-        if (q.spark.length === 0) return { candles: [], open: q.open };
-        return {
-            candles: convertCandles(buildFixtureCandles(q.spark, q.prevClose, tf), q, settings.currency, this.fx),
-            open: q.open,
-        };
+        if (!cached) return { candles: [], open: q.open };
+        const candles = withLivePrice(cached.candles, q.price);
+        return { candles: convertCandles(candles, q, settings.currency, this.fx), open: cached.open };
     }
 
     mount(hidden: boolean) {
@@ -208,7 +208,6 @@ class FinanceStore {
             }
         }
         this.syncWatch(hidden);
-        void this.refreshDominance();
     }
 
     unmount() {
@@ -274,8 +273,9 @@ class FinanceStore {
             .map((s) => this.quotes[s])
             .filter((q): q is AssetQuote => Boolean(q) && q.market === "stock")
             .map((q) => q.symbol);
-        const items = await this.source.news(stocks);
+        const items = await this.source.news(stocks, this.pins);
         if (items.length > 0) {
+            for (const h of items) h.market = this.quotes[h.symbol]?.market ?? h.market;
             this.headlines = items;
         }
     }
@@ -312,10 +312,10 @@ class FinanceStore {
                 market: hit.market,
                 exchange: hit.exchange,
                 instrumentType: hit.instrumentType,
-                price: hit.price ?? 0,
-                prevClose: hit.price ?? 0,
+                price: hit.price ?? Number.NaN,
+                prevClose: hit.price ?? Number.NaN,
                 currency: hit.currency ?? "USD",
-                marketTime: Math.floor(Date.now() / 1000),
+                marketTime: 0,
                 open: hit.market === "crypto",
                 spark: [],
             },

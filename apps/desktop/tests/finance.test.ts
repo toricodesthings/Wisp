@@ -19,6 +19,8 @@ import {
     reorderPins,
     sentimentBand,
     STALE_AFTER_MS,
+    isOfKind,
+    withLivePrice,
     withSessionOpen,
 } from "../src/lib/modules/finance.ts";
 import { logoFor } from "../src/lib/modules/financeLogos.ts";
@@ -185,4 +187,29 @@ test("convertCandles scales OHLC values to match target currency and minor-unit 
 
     const bond = convertCandles(raw, { market: "bond", currency: "" }, "EUR", { "USDEUR=X": 0.9 });
     assert.deepEqual(bond, raw);
+});
+
+test("formatAssetPrice keeps four significant digits below one", () => {
+    assert.equal(formatAssetPrice(0.5234, "USD", "crypto"), "$0.5234");
+    assert.equal(formatAssetPrice(0.00001234, "USD", "crypto"), "$0.00001234");
+});
+
+test("withLivePrice moves the last candle to the live price", () => {
+    const candles = [
+        { t: 1, o: 10, h: 12, l: 9, c: 11 },
+        { t: 2, o: 11, h: 12, l: 10.5, c: 11.5 },
+    ];
+    assert.deepEqual(withLivePrice(candles, 13).at(-1), { t: 2, o: 11, h: 13, l: 10.5, c: 13 });
+    assert.deepEqual(withLivePrice(candles, 10).at(-1), { t: 2, o: 11, h: 12, l: 10, c: 10 });
+    assert.equal(withLivePrice(candles, Number.NaN), candles);
+    assert.deepEqual(withLivePrice([], 5), []);
+});
+
+test("isOfKind puts every non-crypto market under stocks", () => {
+    assert.equal(isOfKind("metal", "stocks"), true);
+    assert.equal(isOfKind("bond", "stocks"), true);
+    assert.equal(isOfKind("crypto", "stocks"), false);
+    assert.equal(isOfKind("crypto", "crypto"), true);
+    assert.equal(isOfKind("stock", "crypto"), false);
+    assert.equal(isOfKind("crypto", "all"), true);
 });

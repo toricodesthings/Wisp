@@ -24,6 +24,7 @@
     import Menu from "../ui/Menu.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
+    import Search from "../ui/Search.svelte";
 
     export type SettingsSection = "general" | "wisp" | "appearance" | "privacy" | "about";
     export type PreviewKind = "follow" | "expressions" | "sleep" | "calm" | "tint";
@@ -469,12 +470,11 @@
             {:else if section === "privacy"}
                 {#snippet locationGroup()}
                     {#if searchingPlace}
-                        <div class="row search-row">
-                            <input
-                                type="text"
+                        <div class="search-row">
+                            <Search
                                 bind:value={query}
                                 placeholder="Search city or region"
-                                class="search-input"
+                                label="Search city or region"
                                 onpointerdown={() => holdFocus(true)}
                                 onkeydown={(e) => {
                                     if (e.key === "Escape") {
@@ -707,22 +707,9 @@
     }
 
     .search-row {
-        padding: 6px 10px;
-        border-radius: 12px;
-        background: var(--row-hover);
+        display: flex;
+        align-items: center;
+        gap: 8px;
         margin-bottom: 4px;
-    }
-
-    .search-input {
-        flex: 1;
-        min-width: 0;
-        background: transparent;
-        border: 0;
-        color: var(--ink);
-        font: 400 14px/1.3 var(--font-sans);
-    }
-
-    .search-input::placeholder {
-        color: var(--ink-muted);
     }
 </style>

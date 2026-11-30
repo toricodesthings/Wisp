@@ -31,6 +31,7 @@
     import { HoverPlate } from "../ui/primitives/hover.svelte.ts";
     import Plate from "../ui/primitives/Plate.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
+    import Search from "../ui/Search.svelte";
     import SilkWave from "../ui/SilkWave.svelte";
     import SlumberHorizon from "../ui/SlumberHorizon.svelte";
 
@@ -44,9 +45,9 @@
 
     type Filter = "recent" | "playlists" | "queue";
     const SHELVES = [
-        { id: "recent", label: "Recently played" },
-        { id: "playlists", label: "Playlists" },
-        { id: "queue", label: "Up next" },
+        { id: "recent", label: "Recently played", icon: "history" },
+        { id: "playlists", label: "Playlists", icon: "library" },
+        { id: "queue", label: "Up next", icon: "queue" },
     ] as const;
     const SORTS: { id: PlaylistSort; label: string }[] = [
         { id: "recent", label: "Recent" },
@@ -622,24 +623,24 @@
                         <div class="pl-name truncate" style:view-transition-name="pl-name">{opened.name}</div>
                         <div class="pl-meta truncate">{opened.subline}</div>
                     </div>
-                    <label class="pl-search">
-                        <Icon name="search" size={13} />
-                        <input
-                            type="search"
-                            placeholder="Search playlist…"
-                            aria-label="Search {opened.name}"
-                            bind:value={listQuery}
-                            onfocus={() => holdFocus(true)}
-                            onblur={() => holdFocus(false)}
-                            onkeydown={(e) => {
-                                if (e.key !== "Escape") return;
-                                e.stopPropagation();
-                                if (listQuery) listQuery = "";
-                                else closeList();
-                            }}
-                        />
-                        {#if listQuery}<span class="pl-count">{listRows.length}</span>{/if}
-                    </label>
+                    <Search
+                        class="w-50 flex-none"
+                        placeholder="Search playlist…"
+                        label="Search {opened.name}"
+                        bind:value={listQuery}
+                        onfocus={() => holdFocus(true)}
+                        onblur={() => holdFocus(false)}
+                        onkeydown={(e) => {
+                            if (e.key !== "Escape") return;
+                            e.stopPropagation();
+                            if (listQuery) listQuery = "";
+                            else closeList();
+                        }}
+                    >
+                        {#snippet trailing()}
+                            {#if listQuery}<span class="pl-count">{listRows.length}</span>{/if}
+                        {/snippet}
+                    </Search>
                     <button
                         type="button"
                         class="orb"
@@ -716,7 +717,7 @@
             {:else if shown === "browse"}
                 <div class="browse-top">
                     <Segmented
-                        size="xs"
+                        size="sm"
                         label="Spotify shelves"
                         items={SHELVES}
                         value={filter}
@@ -757,11 +758,10 @@
                             {/if}
                         </span>
                     {/if}
-                    <input
-                        class="search"
-                        type="search"
+                    <Search
+                        class="w-44 flex-none"
                         placeholder="Search Spotify…"
-                        aria-label="Search Spotify"
+                        label="Search Spotify"
                         bind:value={searchText}
                         oninput={() => spotify.query(searchText)}
                         onfocus={() => holdFocus(true)}
@@ -1531,21 +1531,6 @@
         margin: 6px auto 0;
     }
 
-    .search {
-        width: 176px;
-        height: 28px;
-        padding: 0 12px;
-        border-radius: 999px;
-        background: color-mix(in oklab, var(--ink) 5%, transparent);
-        color: var(--ink);
-        font: 400 12.5px/1 var(--font-sans);
-        box-shadow: inset 0 0 0 1px var(--glass-edge);
-    }
-
-    .search::placeholder {
-        color: var(--ink-muted);
-    }
-
     .cards {
         --plate-radius: 20px;
         position: relative;
@@ -1784,42 +1769,6 @@
     .pl-meta {
         margin-top: 3px;
         font: 400 11.5px/1.2 var(--font-sans);
-        color: var(--ink-muted);
-    }
-
-    .pl-search {
-        flex: none;
-        width: 200px;
-        height: 28px;
-        padding: 0 12px;
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        border-radius: 999px;
-        color: var(--ink-muted);
-        background: var(--item);
-        box-shadow: inset 0 0 0 1px var(--glass-edge);
-    }
-
-    .pl-search:focus-within {
-        color: var(--accent);
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
-    }
-
-    .pl-search input {
-        flex: 1;
-        min-width: 0;
-        font: 400 12.5px/1 var(--font-sans);
-        color: var(--ink);
-        background: transparent;
-        caret-color: var(--accent);
-    }
-
-    .pl-search input::-webkit-search-cancel-button {
-        appearance: none;
-    }
-
-    .pl-search input::placeholder {
         color: var(--ink-muted);
     }
 

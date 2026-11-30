@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Wisp now thinks while you type and reacts across Finance to ticker moves, market sentiment, and slow or offline feeds.
+- Finance splits into All, Stocks and Crypto, with recent searches, headline filters and a search tray to pin markets.
+- Search fields match everywhere and animate one focus ring; Music and Finance view tabs share size and icons.
+- Dark glass and Mica let less light through, so text stays readable over bright wallpapers.
+- The wisp's eyes sparkle more, look around more visibly, relax when you stop moving, and light up as you hover.
+
 ## [0.7.0] - 2026-11-30
 
 ### Added

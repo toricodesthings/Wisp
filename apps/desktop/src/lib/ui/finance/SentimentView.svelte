@@ -25,6 +25,14 @@
 
     const newsRail = new ScrollRail(18);
 
+    const NEWS_FILTERS = ["All", "Stocks", "Crypto"] as const;
+    let newsFilter = $state<(typeof NEWS_FILTERS)[number]>("All");
+    const shownHeadlines = $derived(
+        newsFilter === "All"
+            ? headlines
+            : headlines.filter((h) => (h.market === "crypto") === (newsFilter === "Crypto")),
+    );
+
     const moodAccent = (m: MoodKind) =>
         m === "up" ? "var(--fin-up)" : m === "down" ? "var(--fin-down)" : "var(--ink-muted)";
     const moodLabel = (m: MoodKind) => (m === "up" ? "Bullish" : m === "down" ? "Bearish" : "Neutral");
@@ -66,11 +74,22 @@
     <section class="carved news-folio" aria-label="Market headlines">
         <header class="news-head">
             <span class="news-title">Market headlines</span>
-            <span class="news-attrib">Tone by Wisp</span>
+            <div class="news-tabs" role="group" aria-label="Headline filter">
+                {#each NEWS_FILTERS as f (f)}
+                    <button
+                        type="button"
+                        class={[newsFilter === f && "on"]}
+                        aria-pressed={newsFilter === f}
+                        onclick={() => (newsFilter = f)}
+                    >
+                        {f}
+                    </button>
+                {/each}
+            </div>
         </header>
         <div class={["news-scroll-wrap", newsRail.hasMore && "has-more"]}>
             <div class="news-list" onscroll={newsRail.onScroll} {@attach newsRail.attach}>
-                {#each headlines as story, i (story.id)}
+                {#each shownHeadlines as story, i (story.id)}
                     <article class={["story", i === 0 && "lead"]} style:--story-accent={moodAccent(story.mood)}>
                         <button type="button" class="story-btn" onclick={() => onopen(story.id)}>
                             <div class="story-emblem">
@@ -94,6 +113,10 @@
                             </div>
                         </button>
                     </article>
+                {:else}
+                    {#if newsFilter !== "All"}
+                        <p class="news-empty">No {newsFilter.toLowerCase()} headlines right now</p>
+                    {/if}
                 {/each}
             </div>
             {#if newsRail.thumbHeight > 0}
@@ -288,8 +311,32 @@
         letter-spacing: -0.01em;
     }
 
-    .news-attrib {
-        font: 400 11.5px/1 var(--font-sans);
+    .news-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+    }
+
+    .news-tabs > button {
+        height: 20px;
+        padding: 0 7.5px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        font: 500 10.5px/1 var(--font-display);
+        color: var(--ink-muted);
+        cursor: pointer;
+    }
+
+    .news-tabs > button.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--accent) 13%, var(--item));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 26%, transparent);
+    }
+
+    .news-empty {
+        padding: 14px 2px;
+        font: 400 12px/1.3 var(--font-sans);
         color: var(--ink-muted);
     }
 

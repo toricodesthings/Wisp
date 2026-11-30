@@ -71,6 +71,10 @@ export const ICONS = {
     close: '<path d="m7 7 10 10M17 7 7 17"/>',
     arrowDownRight: '<path d="M8 8 16 16M16 10v6h-6"/>',
     minus: '<path d="M5 12h14"/>',
+    markets:
+        '<rect x="4.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.8"/>',
+    coin: '<ellipse cx="12" cy="7.5" rx="6.5" ry="2.8"/><path d="M5.5 7.5v4.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V7.5M5.5 12v4.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V12"/>',
+    gauge: '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 3.2-4.2"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REACTIONS, isNight, mood, skyMood, sleepAt } from "../src/lib/mascot/mood.ts";
+import { REACTIONS, financeMood, isNight, mood, sentimentMood, skyMood, sleepAt } from "../src/lib/mascot/mood.ts";
 
 const base = {
     expressions: true,
@@ -101,4 +101,56 @@ test("opening the weather page only cheers for snow, once per 10 minutes", () =>
     assert.ok(REACTIONS.weatherOpen("snow", 10 * 60_000));
     assert.equal(REACTIONS.weatherOpen("rain", null), null);
     assert.equal(REACTIONS.weatherOpen(null, null), null);
+});
+
+test("sentimentMood maps 0–100 sentiment across five expressive bands", () => {
+    assert.equal(sentimentMood(0), "concerned");
+    assert.equal(sentimentMood(24), "concerned");
+    assert.equal(sentimentMood(25), "puzzled");
+    assert.equal(sentimentMood(44), "puzzled");
+    assert.equal(sentimentMood(45), "curious");
+    assert.equal(sentimentMood(55), "curious");
+    assert.equal(sentimentMood(56), "content");
+    assert.equal(sentimentMood(74), "content");
+    assert.equal(sentimentMood(75), "delighted");
+    assert.equal(sentimentMood(100), "delighted");
+});
+
+const finBase = {
+    error: null,
+    stale: false,
+    fetchedAt: 1000,
+    slow: false,
+    searching: false,
+    view: "all" as const,
+    sentimentScore: 68,
+    sentimentReady: true,
+};
+
+test("financeMood prioritizes error and slow states over sentiment view", () => {
+    assert.equal(financeMood({ ...finBase, view: "sentiment", error: "offline", stale: true }), "confused");
+    assert.equal(financeMood({ ...finBase, view: "sentiment", error: "unavailable", stale: true }), "puzzled");
+    assert.equal(financeMood({ ...finBase, searching: true }), "thinking");
+    assert.equal(financeMood({ ...finBase, fetchedAt: null, stale: true }), "thinking");
+    assert.equal(financeMood({ ...finBase, stale: true }), "drowsy");
+    assert.equal(financeMood({ ...finBase, slow: true }), "thinking");
+    assert.equal(financeMood({ ...finBase, view: "sentiment", sentimentReady: false }), "thinking");
+    assert.equal(financeMood({ ...finBase, view: "sentiment", sentimentScore: 80 }), "delighted");
+    assert.equal(financeMood({ ...finBase, view: "sentiment", sentimentScore: 20 }), "concerned");
+    assert.equal(financeMood(finBase), null);
+});
+
+test("financePick reacts to ticker price moves and throttles only repeated clicks on the same ticker", () => {
+    assert.equal(REACTIONS.financePick(null, null, false), null);
+    assert.equal(REACTIONS.financePick(Number.NaN, null, false), null);
+    assert.equal(REACTIONS.financePick(0.1, null, false), null);
+    assert.equal(REACTIONS.financePick(-0.1, null, false), null);
+    assert.equal(REACTIONS.financePick(0.5, null, false)?.emotion, "content");
+    assert.equal(REACTIONS.financePick(2.2, null, false)?.emotion, "delighted");
+    assert.equal(REACTIONS.financePick(6.0, null, false)?.emotion, "happy");
+    assert.equal(REACTIONS.financePick(-1.8, null, false)?.emotion, "concerned");
+    assert.equal(REACTIONS.financePick(-5.5, null, false)?.emotion, "surprised");
+    assert.equal(REACTIONS.financePick(3.0, 5000, true), null);
+    assert.ok(REACTIONS.financePick(3.0, 15_000, true));
+    assert.ok(REACTIONS.financePick(-3.0, 500, false));
 });

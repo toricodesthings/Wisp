@@ -89,8 +89,8 @@
     --accent: #ffc98a;
     --accent-ink: #2a1608;
     --accent-soft: color-mix(in oklab, #ffc98a 16%, transparent);
-    --glass-fill: color-mix(in oklab, #181c24 82%, transparent);
-    --glass-live: color-mix(in oklab, #141820 64%, transparent);
+    --glass-fill: color-mix(in oklab, #181c24 90%, transparent);
+    --glass-live: color-mix(in oklab, #141820 78%, transparent);
     --glass-fallback: #1c2028;
     --glass-sheen: color-mix(in oklab, white 7%, transparent);
     --glass-glow: color-mix(in oklab, white 11%, transparent);
@@ -370,6 +370,19 @@ button:focus-visible,
 input:focus-visible {
     outline: 2px solid var(--glass-rim);
     outline-offset: 2px;
+}
+
+/* A search field's ring wraps the whole pill instead of hugging the bare input; Search.svelte animates it. */
+label:has(> input[type="search"]) {
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+    &:has(> input:focus-visible) {
+        outline-color: var(--glass-rim);
+        outline-offset: 2px;
+    }
+    & > input:focus-visible {
+        outline: none;
+    }
 }
 
 button:not(:disabled):active {

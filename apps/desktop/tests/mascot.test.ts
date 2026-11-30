@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMOTIONS, NEUTRAL, RANGES, ambient, eyeShape, render, route } from "../src/lib/mascot/rig.ts";
+import { EMOTIONS, NEUTRAL, RANGES, ambient, eyeShape, gazeFor, render, route } from "../src/lib/mascot/rig.ts";
 import type { EmotionName, Param } from "../src/lib/mascot/rig.ts";
 import { GLIDE, SNAP, step } from "../src/lib/mascot/wisp.ts";
 
@@ -12,7 +12,22 @@ test("every emotion stays inside the rig ranges", () => {
             const [lo, hi] = RANGES[k as Param];
             assert.ok(v >= lo && v <= hi, `${name}.${k} = ${v} outside [${lo}, ${hi}]`);
         }
+        for (const [k, v] of (e.idle ?? []).flatMap((pose) => Object.entries(pose))) {
+            const [lo, hi] = RANGES[k as Param];
+            assert.ok(v >= lo && v <= hi, `${name} idle ${k} = ${v} outside [${lo}, ${hi}]`);
+        }
     }
+});
+
+test("gaze saturates without overshoot and looks up less than down", () => {
+    for (const [dx, dy] of [
+        [5000, 0],
+        [0, 5000],
+        [-4000, -4000],
+    ])
+        assert.ok(Math.hypot(...gazeFor(dx, dy)) < 1);
+    assert.ok(-gazeFor(0, -300)[1] < gazeFor(0, 300)[1] * 0.7);
+    assert.deepEqual(gazeFor(0, 0), [0, 0]);
 });
 
 test("neutral draws none of the emotion layers", () => {

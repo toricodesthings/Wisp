@@ -39,8 +39,11 @@ export class ScrollRail {
         this.update();
         const ro = new ResizeObserver(this.update);
         ro.observe(el);
+        const mo = new MutationObserver(this.update);
+        mo.observe(el, { childList: true });
         return () => {
             ro.disconnect();
+            mo.disconnect();
             clearTimeout(this.timer);
         };
     };

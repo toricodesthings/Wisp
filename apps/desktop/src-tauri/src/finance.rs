@@ -30,6 +30,7 @@ const GRACE_STOP_SECS: u64 = 5;
 const LIVE_TICK_WINDOW_MS: u64 = 60_000;
 const CHART_CACHE_CAP: usize = 64;
 const HEADLINE_URL_CAP: usize = 128;
+const NEWS_STOCK_CAP: usize = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -55,6 +56,9 @@ pub struct Quote {
     pub open: bool,
     pub delayed: bool,
     pub spark: Vec<f32>,
+    pub day_high: Option<f64>,
+    pub day_low: Option<f64>,
+    pub volume: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -90,6 +94,7 @@ pub struct Tick {
     pub price: f64,
     pub time_ms: i64,
     pub currency: Option<String>,
+    pub regular: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -198,12 +203,24 @@ fn kind_from_yahoo(symbol: &str, instrument_type: Option<&str>) -> MarketKind {
     }
     match instrument_type.unwrap_or("") {
         "CRYPTOCURRENCY" => MarketKind::Crypto,
-        "FUTURE" => MarketKind::Metal,
         _ => MarketKind::Stock,
     }
 }
 
-pub fn parse_spark(body: &str) -> Vec<Quote> {
+fn session_open(meta: &Value, now_sec: i64) -> bool {
+    if meta.get("instrumentType").and_then(Value::as_str) == Some("CRYPTOCURRENCY") {
+        return true;
+    }
+    let start = meta
+        .pointer("/currentTradingPeriod/regular/start")
+        .and_then(Value::as_i64);
+    let end = meta
+        .pointer("/currentTradingPeriod/regular/end")
+        .and_then(Value::as_i64);
+    matches!((start, end), (Some(s), Some(e)) if s <= now_sec && now_sec < e)
+}
+
+pub fn parse_spark(body: &str, now_sec: i64) -> Vec<Quote> {
     let Ok(v) = serde_json::from_str::<Value>(body) else {
         return Vec::new();
     };
@@ -262,9 +279,12 @@ pub fn parse_spark(body: &str) -> Vec<Quote> {
             currency,
             kind,
             market_time,
-            open: kind == MarketKind::Crypto,
+            open: session_open(meta, now_sec),
             delayed,
             spark,
+            day_high: meta.get("regularMarketDayHigh").and_then(Value::as_f64),
+            day_low: meta.get("regularMarketDayLow").and_then(Value::as_f64),
+            volume: meta.get("regularMarketVolume").and_then(Value::as_f64),
         });
     }
     out
@@ -273,22 +293,7 @@ pub fn parse_spark(body: &str) -> Vec<Quote> {
 pub fn parse_chart(body: &str, keep: Option<usize>, now_sec: i64) -> Option<ChartPayload> {
     let v: Value = serde_json::from_str(body).ok()?;
     let res = v.pointer("/chart/result/0")?;
-    let meta = res.get("meta")?;
-    let instrument_type = meta.get("instrumentType").and_then(Value::as_str).unwrap_or("");
-    let open = if instrument_type == "CRYPTOCURRENCY" {
-        true
-    } else {
-        let start = meta
-            .pointer("/currentTradingPeriod/regular/start")
-            .and_then(Value::as_i64);
-        let end = meta
-            .pointer("/currentTradingPeriod/regular/end")
-            .and_then(Value::as_i64);
-        match (start, end) {
-            (Some(s), Some(e)) => s <= now_sec && now_sec < e,
-            _ => false,
-        }
-    };
+    let open = session_open(res.get("meta")?, now_sec);
 
     let timestamps = res.get("timestamp").and_then(Value::as_array)?;
     let quote = res.pointer("/indicators/quote/0")?;
@@ -395,6 +400,7 @@ pub fn parse_yahoo_frame(text: &str) -> Option<Tick> {
     let mut price: Option<f64> = None;
     let mut time_ms: i64 = 0;
     let mut currency: Option<String> = None;
+    let mut market_hours = 0u64;
 
     while pos < bytes.len() {
         let tag = read_varint(&bytes, &mut pos)?;
@@ -429,6 +435,9 @@ pub fn parse_yahoo_frame(text: &str) -> Option<Tick> {
                 currency = std::str::from_utf8(&bytes[pos..pos + len]).ok().map(ToOwned::to_owned);
                 pos += len;
             }
+            (7, 0) => {
+                market_hours = read_varint(&bytes, &mut pos)?;
+            }
             (_, 0) => {
                 let _ = read_varint(&bytes, &mut pos)?;
             }
@@ -454,11 +463,15 @@ pub fn parse_yahoo_frame(text: &str) -> Option<Tick> {
             _ => return None,
         }
     }
+    let symbol = id?;
+    // marketHours 1 is the regular session; proto3 omits 0 (pre-market). Crypto never closes.
+    let regular = market_hours == 1 || symbol.ends_with("-USD");
     Some(Tick {
-        symbol: id?,
+        symbol,
         price: price?,
         time_ms,
         currency,
+        regular,
     })
 }
 
@@ -493,6 +506,7 @@ pub fn parse_coinbase(text: &str) -> Vec<Tick> {
                 price,
                 time_ms: now_ms() as i64,
                 currency: Some("USD".to_string()),
+                regular: true,
             });
         }
     }
@@ -537,6 +551,7 @@ pub fn parse_kraken(text: &str) -> KrakenFrame {
             price,
             time_ms: now_ms() as i64,
             currency: Some("USD".to_string()),
+            regular: true,
         });
     }
     if ticks.is_empty() {
@@ -606,13 +621,11 @@ fn has_word(lower: &str, needle: &str) -> bool {
     false
 }
 
-fn tag_symbol(title: &str, default_symbol: Option<&str>) -> (String, MarketKind) {
+fn tag_symbol(title: &str, pins: &[String]) -> Option<(String, MarketKind)> {
     let lower = title.to_lowercase();
-    const ALIASES: [(&str, &str, MarketKind); 12] = [
+    const ALIASES: [(&str, &str, MarketKind); 10] = [
         ("nvidia", "NVDA", MarketKind::Stock),
-        ("nvda", "NVDA", MarketKind::Stock),
         ("bitcoin", "BTC", MarketKind::Crypto),
-        ("btc", "BTC", MarketKind::Crypto),
         ("ethereum", "ETH", MarketKind::Crypto),
         ("ether", "ETH", MarketKind::Crypto),
         ("solana", "SOL", MarketKind::Crypto),
@@ -623,14 +636,13 @@ fn tag_symbol(title: &str, default_symbol: Option<&str>) -> (String, MarketKind)
         ("treasury", "US10Y", MarketKind::Bond),
     ];
     for (needle, sym, kind) in ALIASES {
-        if has_word(&lower, needle) {
-            return (sym.to_string(), kind);
+        if pins.iter().any(|p| p == sym) && has_word(&lower, needle) {
+            return Some((sym.to_string(), kind));
         }
     }
-    if let Some(def) = default_symbol {
-        return (def.to_string(), MarketKind::Stock);
-    }
-    ("SPY".to_string(), MarketKind::Stock)
+    pins.iter()
+        .find(|p| p.len() >= 2 && has_word(title, p))
+        .map(|p| (p.clone(), MarketKind::Stock))
 }
 
 fn parse_rfc2822_ms(raw: &str) -> Option<u64> {
@@ -702,7 +714,12 @@ fn normalize_title_key(title: &str) -> String {
         .collect()
 }
 
-pub fn parse_rss(xml: &str, default_symbol: Option<&str>, fallback_source: &str) -> Vec<(Headline, String)> {
+pub fn parse_rss(
+    xml: &str,
+    feed_symbol: Option<&str>,
+    pins: &[String],
+    fallback_source: &str,
+) -> Vec<(Headline, String)> {
     let mut reader = Reader::from_str(xml);
     let mut in_item = false;
     let mut current_tag = String::new();
@@ -744,8 +761,12 @@ pub fn parse_rss(xml: &str, default_symbol: Option<&str>, fallback_source: &str)
                     in_item = false;
                     let clean_link = link.trim().to_string();
                     let clean_title = strip_html(&title);
-                    if clean_link.starts_with("https://") && !clean_title.is_empty() {
-                        let (symbol, market) = tag_symbol(&clean_title, default_symbol);
+                    let tag = tag_symbol(&clean_title, pins)
+                        .or_else(|| feed_symbol.map(|s| (s.to_string(), MarketKind::Stock)));
+                    if clean_link.starts_with("https://")
+                        && !clean_title.is_empty()
+                        && let Some((symbol, market)) = tag
+                    {
                         let src = if source.trim().is_empty() {
                             fallback_source.to_string()
                         } else {
@@ -908,6 +929,7 @@ fn classify_reqwest_err(err: &reqwest::Error) -> &'static str {
 async fn fetch_spark_batch(
     http: &reqwest::Client,
     symbols: &[String],
+    now_sec: i64,
 ) -> Result<Vec<Quote>, (&'static str, Option<u64>)> {
     let mut all = Vec::new();
     for chunk in symbols.chunks(20) {
@@ -931,7 +953,7 @@ async fn fetch_spark_batch(
             return Err(("unavailable", None));
         }
         let body = resp.text().await.map_err(|_| ("unavailable", None))?;
-        all.extend(parse_spark(&body));
+        all.extend(parse_spark(&body, now_sec));
     }
     Ok(all)
 }
@@ -1122,6 +1144,7 @@ async fn watch_loop(
     let mut fx: HashMap<String, f64> = HashMap::new();
     let mut fetched_at: Option<u64> = None;
     let mut last_tick_at: Option<u64> = None;
+    let mut tick_at: HashMap<String, u64> = HashMap::new();
     let mut failures = 0u32;
     let mut last_error: Option<String> = None;
     let mut dirty_quotes: HashMap<String, Quote> = HashMap::new();
@@ -1237,7 +1260,11 @@ async fn watch_loop(
                 }
             }
             Some(tick) = tick_rx.recv() => {
+                if !tick.regular {
+                    continue;
+                }
                 let now = now_ms();
+                tick_at.insert(tick.symbol.clone(), now);
                 last_tick_at = Some(now);
                 fetched_at = Some(now);
                 last_error = None;
@@ -1269,15 +1296,23 @@ async fn watch_loop(
                         }
                     }
                 }
-                match fetch_spark_batch(&http, &batch).await {
+                match fetch_spark_batch(&http, &batch, now_secs()).await {
                     Ok(list) => {
                         failures = 0;
                         last_error = None;
                         fetched_at = Some(now_ms());
-                        for q in list {
+                        let now = now_ms();
+                        for mut q in list {
                             if q.symbol.ends_with("=X") {
                                 fx.insert(q.symbol, q.price);
                             } else {
+                                // The socket's price is newer than REST's, and for crypto it's the exchange's own.
+                                let streaming = tick_at
+                                    .get(&q.symbol)
+                                    .is_some_and(|t| now.saturating_sub(*t) <= LIVE_TICK_WINDOW_MS);
+                                if streaming && let Some(old) = quotes.get(&q.symbol) {
+                                    q.price = old.price;
+                                }
                                 dirty_quotes.insert(q.symbol.clone(), q.clone());
                                 quotes.insert(q.symbol.clone(), q);
                             }
@@ -1499,8 +1534,12 @@ pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<
 }
 
 #[tauri::command]
-pub async fn finance_news(state: State<'_, FinanceState>, stocks: Vec<String>) -> Result<Vec<Headline>, String> {
-    let key = stocks.join(",");
+pub async fn finance_news(
+    state: State<'_, FinanceState>,
+    stocks: Vec<String>,
+    pins: Vec<String>,
+) -> Result<Vec<Headline>, String> {
+    let key = format!("{}|{}", stocks.join(","), pins.join(","));
     if let Ok(cache) = state.news.lock()
         && let Some((at, prev_key, items)) = cache.as_ref()
         && *prev_key == key
@@ -1508,45 +1547,36 @@ pub async fn finance_news(state: State<'_, FinanceState>, stocks: Vec<String>) -
     {
         return Ok(items.clone());
     }
-    let http = state.http.clone();
-    let yahoo_url = if stocks.is_empty() {
-        None
-    } else {
-        Some(format!(
-            "https://feeds.finance.yahoo.com/rss/2.0/headline?s={}&region=US&lang=en-US",
-            stocks.join(",")
-        ))
-    };
-    let default_stock = stocks.first().cloned();
-    let fetch_feed = |url: String, def_sym: Option<String>, src: &'static str| {
-        let client = http.clone();
-        async move {
+    let pins = Arc::new(pins);
+    let fetch_feed = |url: String, feed_symbol: Option<String>, src: &'static str| {
+        let client = state.http.clone();
+        let pins = pins.clone();
+        tauri::async_runtime::spawn(async move {
             let Ok(resp) = client.get(&url).send().await else {
                 return Vec::new();
             };
             let Ok(xml) = resp.text().await else {
                 return Vec::new();
             };
-            parse_rss(&xml, def_sym.as_deref(), src)
-        }
+            parse_rss(&xml, feed_symbol.as_deref(), &pins, src)
+        })
     };
-    let (y_items, cnbc, cd, ct) = tokio::join!(
-        async {
-            if let Some(u) = yahoo_url {
-                fetch_feed(u, default_stock, "Yahoo Finance").await
-            } else {
-                Vec::new()
-            }
-        },
-        fetch_feed(CNBC_RSS.to_string(), None, "CNBC"),
-        fetch_feed(COINDESK_RSS.to_string(), None, "CoinDesk"),
-        fetch_feed(COINTELEGRAPH_RSS.to_string(), None, "Cointelegraph"),
-    );
+    // One Yahoo feed per stock: a combined feed doesn't say which ticker each story is about.
+    let mut tasks: Vec<_> = stocks
+        .iter()
+        .take(NEWS_STOCK_CAP)
+        .map(|sym| {
+            let url = format!("https://feeds.finance.yahoo.com/rss/2.0/headline?s={sym}&region=US&lang=en-US");
+            fetch_feed(url, Some(sym.clone()), "Yahoo Finance")
+        })
+        .collect();
+    tasks.push(fetch_feed(CNBC_RSS.to_string(), None, "CNBC"));
+    tasks.push(fetch_feed(COINDESK_RSS.to_string(), None, "CoinDesk"));
+    tasks.push(fetch_feed(COINTELEGRAPH_RSS.to_string(), None, "Cointelegraph"));
     let mut combined = Vec::new();
-    combined.extend(y_items);
-    combined.extend(cnbc);
-    combined.extend(cd);
-    combined.extend(ct);
+    for task in tasks {
+        combined.extend(task.await.unwrap_or_default());
+    }
     combined.sort_by_key(|a| std::cmp::Reverse(a.0.published_at));
     let deduped = dedupe_headlines(combined, 12);
     let mut headlines = Vec::with_capacity(deduped.len());

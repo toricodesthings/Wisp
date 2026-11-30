@@ -65,7 +65,7 @@ export function combineSentiment(equities: number | null, crypto: number | null)
 
 const BULLISH_TERMS: readonly [RegExp, number][] = [
     [/\b(surge[sd]?|soar[sd]?|rally|rallies|rallied|jump[sd]?|breakout|boom)\b/i, 2.0],
-    [/\b(beat[s]?|top[s]?|exceed[sd]?|outperform[sd]?|upgrade[sd]?|record high|all-time high)\b/i, 1.8],
+    [/\b(beat[s]?|exceed[sd]?|outperform[sd]?|upgrade[sd]?|record high|all-time high)\b/i, 1.8],
     [/\b(gain[sd]?|rise[sd]?|rising|climb[sd]?|lift[sd]?|boost[sd]?|inflow[s]?|bullish|optimis[mt])\b/i, 1.5],
     [/\b(rebound[sd]?|recover[sy]?|recovers|demand returns|stronger|growth|expands?)\b/i, 1.2],
 ];
@@ -73,11 +73,11 @@ const BULLISH_TERMS: readonly [RegExp, number][] = [
 const BEARISH_TERMS: readonly [RegExp, number][] = [
     [/\b(crash(es|ed)?|plunge[sd]?|tumble[sd]?|slump[sd]?|rout|collapse[sd]?|selloff|sell-off)\b/i, -2.0],
     [/\b(miss(es|ed)?|downgrade[sd]?|warning|lawsuit|probe|ban(ned)?|hack(ed)?|default)\b/i, -1.8],
-    [/\b(drop[sd]?|fall[s]?|fell|falling|slide[sd]?|decline[sd]?|outflow[s]?|bearish|loss(es)?|cut[s]?)\b/i, -1.5],
+    [/\b(drop[sd]?|fall[s]?|fell|falling|slide[sd]?|decline[sd]?|outflow[s]?|bearish|loss(es)?)\b/i, -1.5],
     [/\b(fear[s]?|concern[s]?|risk[s]?|weak(er|ness)?|slowdown|pressure|layoff[s]?|recession)\b/i, -1.2],
 ];
 
-const NEGATORS = /\b(not|no|fails? to|without|unlikely|never|fears? ease|ease[sd]? fears?)\b/i;
+const NEGATORS = /\b(not|fails? to|without|unlikely|never|fears? ease|ease[sd]? fears?)\b/i;
 
 export function classifyHeadlineMood(title: string): MoodKind {
     let score = 0;

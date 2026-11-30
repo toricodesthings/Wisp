@@ -7,7 +7,8 @@ use wisp_lib::finance::{
 
 #[test]
 fn spark_parses_equities_crypto_yields_and_minor_currency() {
-    let quotes = parse_spark(include_str!("fixtures/finance/spark.json"));
+    let body = include_str!("fixtures/finance/spark.json");
+    let quotes = parse_spark(body, 1_796_014_000);
     assert_eq!(quotes.len(), 4);
 
     let aapl = quotes.iter().find(|q| q.symbol == "AAPL").unwrap();
@@ -15,6 +16,13 @@ fn spark_parses_equities_crypto_yields_and_minor_currency() {
     assert!((aapl.price - 234.18).abs() < 1e-6);
     assert!((aapl.prev_close - 232.23).abs() < 1e-6);
     assert_eq!(aapl.spark.len(), 3);
+    assert!(aapl.open);
+    assert_eq!(aapl.day_high, Some(235.0));
+    assert_eq!(aapl.day_low, Some(231.9));
+    assert_eq!(aapl.volume, Some(41_000_000.0));
+
+    let after_close = parse_spark(body, 1_796_030_000);
+    assert!(!after_close.iter().find(|q| q.symbol == "AAPL").unwrap().open);
 
     let btc = quotes.iter().find(|q| q.symbol == "BTC-USD").unwrap();
     assert_eq!(btc.kind, MarketKind::Crypto);
@@ -53,6 +61,9 @@ fn search_maps_kinds_and_filters_unsupported_quote_types() {
     assert_eq!(hits[0].kind, MarketKind::Crypto);
     assert_eq!(hits[1].kind, MarketKind::Stock);
     assert_eq!(hits[2].kind, MarketKind::Metal);
+
+    let oil = parse_search(r#"{"quotes":[{"symbol":"CL=F","quoteType":"FUTURE"}]}"#);
+    assert_eq!(oil[0].kind, MarketKind::Stock);
 }
 
 fn push_varint(buf: &mut Vec<u8>, mut v: u64) {
@@ -98,6 +109,29 @@ fn yahoo_v2_protobuf_frame_decodes_and_skips_unknown_fields() {
     assert!((tick.price - 60255.01).abs() < 0.05);
     assert_eq!(tick.time_ms, 1_796_014_177_000);
     assert_eq!(tick.currency.as_deref(), Some("USD"));
+    assert!(tick.regular);
+}
+
+fn yahoo_frame(id: &str, market_hours: Option<u64>) -> String {
+    let mut pb = Vec::new();
+    push_varint(&mut pb, (1 << 3) | 2);
+    push_varint(&mut pb, id.len() as u64);
+    pb.extend_from_slice(id.as_bytes());
+    push_varint(&mut pb, (2 << 3) | 5);
+    pb.extend_from_slice(&180.5_f32.to_le_bytes());
+    if let Some(h) = market_hours {
+        push_varint(&mut pb, 7 << 3);
+        push_varint(&mut pb, h);
+    }
+    format!(r#"{{"type":"pricing","message":"{}"}}"#, STANDARD.encode(pb))
+}
+
+#[test]
+fn yahoo_frame_flags_only_regular_session_stock_ticks() {
+    assert!(parse_yahoo_frame(&yahoo_frame("AAPL", Some(1))).unwrap().regular);
+    assert!(!parse_yahoo_frame(&yahoo_frame("AAPL", Some(2))).unwrap().regular);
+    assert!(!parse_yahoo_frame(&yahoo_frame("AAPL", None)).unwrap().regular);
+    assert!(parse_yahoo_frame(&yahoo_frame("XMR-USD", None)).unwrap().regular);
 }
 
 #[test]
@@ -144,7 +178,8 @@ fn rss_fng_and_headline_lookup_enforce_security_and_dedupe() {
     let fng = parse_fng(include_str!("fixtures/finance/fng.json"));
     assert_eq!(fng, vec![74, 68]);
 
-    let raw = parse_rss(include_str!("fixtures/finance/rss.xml"), Some("NVDA"), "Feed");
+    let pins = ["NVDA".to_string(), "BTC".to_string()];
+    let raw = parse_rss(include_str!("fixtures/finance/rss.xml"), Some("NVDA"), &pins, "Feed");
     let deduped = dedupe_headlines(raw, 12);
     assert_eq!(deduped.len(), 2);
     assert_eq!(deduped[0].0.symbol, "NVDA");
@@ -165,10 +200,26 @@ fn rss_fng_and_headline_lookup_enforce_security_and_dedupe() {
         <link>https://example.com/gs?a=1&amp;b=2</link>
         <pubDate>Mon, 30 Nov 2026 06:15:00 GMT</pubDate>
     </item></channel></rss>"#;
-    let parsed = parse_rss(entities_xml, None, "CNBC");
+    let parsed = parse_rss(entities_xml, Some("GS"), &[], "CNBC");
     assert_eq!(parsed.len(), 1);
     assert_eq!(parsed[0].0.title, "Goldman Sachs lifts S&P 500's target");
     assert_eq!(parsed[0].1, "https://example.com/gs?a=1&b=2");
-    assert_eq!(parsed[0].0.symbol, "SPY");
+    assert_eq!(parsed[0].0.symbol, "GS");
     assert_eq!(parsed[0].0.published_at, 1_796_019_300_000);
+}
+
+#[test]
+fn general_feed_keeps_only_stories_about_pins() {
+    let xml = r#"<rss><channel>
+        <item><title>Bitcoin slides below $60K</title><link>https://example.com/a</link></item>
+        <item><title>XRP rallies on ETF news</title><link>https://example.com/b</link></item>
+        <item><title>World Liberty owed $100 million</title><link>https://example.com/c</link></item>
+        <item><title>Goldman raises targets</title><link>https://example.com/d</link></item>
+    </channel></rss>"#;
+    let pins = ["BTC".to_string(), "XRP".to_string(), "XAU".to_string()];
+    let symbols: Vec<String> = parse_rss(xml, None, &pins, "CoinDesk")
+        .into_iter()
+        .map(|(h, _)| h.symbol)
+        .collect();
+    assert_eq!(symbols, vec!["BTC", "XRP"]);
 }

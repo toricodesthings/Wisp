@@ -1,5 +1,8 @@
+import type { FinanceError, FinanceView } from "../modules/finance.ts";
 import type { Phase } from "../modules/weather.ts";
 import type { EmotionName } from "./rig.ts";
+
+export const TYPING_HOLD_MS = 1600;
 
 export type MoodInput = {
     expressions: boolean;
@@ -11,6 +14,17 @@ export type MoodInput = {
     stopwatchRunning: boolean;
     playing: boolean;
     loadingMs: number | null;
+};
+
+export type FinanceMoodInput = {
+    error: FinanceError;
+    stale: boolean;
+    fetchedAt: number | null;
+    slow: boolean;
+    searching: boolean;
+    view: FinanceView;
+    sentimentScore: number;
+    sentimentReady: boolean;
 };
 
 export type Reaction = { emotion: EmotionName; ms: number };
@@ -51,6 +65,28 @@ export function skyMood(h: SkyHour): EmotionName | null {
     return null;
 }
 
+// Permanent held expression for the Finance sentiment view (0 = extreme fear, 100 = extreme greed).
+export function sentimentMood(score: number): EmotionName {
+    if (score < 25) return "concerned";
+    if (score < 45) return "puzzled";
+    if (score <= 55) return "curious";
+    if (score < 75) return "content";
+    return "delighted";
+}
+
+// Held expression on the Finance page: connection/load states first, then permanent sentiment on that view.
+export function financeMood(input: FinanceMoodInput): EmotionName | null {
+    if (input.error === "offline") return "confused";
+    if (input.error === "unavailable") return "puzzled";
+    if (input.searching || input.fetchedAt === null) return "thinking";
+    if (input.stale) return "drowsy";
+    if (input.slow) return "thinking";
+    if (input.view === "sentiment") {
+        return input.sentimentReady ? sentimentMood(input.sentimentScore) : "thinking";
+    }
+    return null;
+}
+
 // Each takes the gap since its last relevant event (null = never); repeats soften or vanish so they never feel canned.
 export const REACTIONS = {
     open: (gapMs: number | null): Reaction | null =>
@@ -68,6 +104,16 @@ export const REACTIONS = {
     },
     weatherOpen: (phase: Phase | null, gapMs: number | null): Reaction | null =>
         phase === "snow" && (gapMs === null || gapMs >= 10 * 60_000) ? { emotion: "happy", ms: 1500 } : null,
+    financePick: (pctChange: number | null, gapMs: number | null, sameSymbol: boolean): Reaction | null => {
+        if (pctChange === null || !Number.isFinite(pctChange)) return null;
+        if (sameSymbol && gapMs !== null && gapMs < 15_000) return null;
+        if (pctChange >= 5) return { emotion: "happy", ms: 1500 };
+        if (pctChange >= 1.5) return { emotion: "delighted", ms: 1400 };
+        if (pctChange >= 0.15) return { emotion: "content", ms: 1100 };
+        if (pctChange <= -5) return { emotion: "surprised", ms: 1400 };
+        if (pctChange <= -0.15) return { emotion: "concerned", ms: 1300 };
+        return null;
+    },
     wake: (): Reaction => ({ emotion: "content", ms: 1700 }),
     relief: (): Reaction => ({ emotion: "content", ms: 600 }),
 };

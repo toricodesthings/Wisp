@@ -307,7 +307,7 @@
 <style>
     .cust-top {
         position: relative;
-        height: 292px;
+        height: 148px;
         display: flex;
         flex-direction: column;
     }
@@ -322,7 +322,7 @@
 
     .edit-scroll-wrap {
         position: relative;
-        height: 292px;
+        height: 148px;
         overflow-y: auto;
         scrollbar-width: none;
     }

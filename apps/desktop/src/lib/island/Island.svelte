@@ -3,7 +3,7 @@
     import { MediaQuery } from "svelte/reactivity";
     import { accentFor } from "../accent.ts";
     import Wisp from "../mascot/Wisp.svelte";
-    import { REACTIONS, isNight, mood, sleepAt, type Reaction } from "../mascot/mood.ts";
+    import { REACTIONS, TYPING_HOLD_MS, isNight, mood, sleepAt, type Reaction } from "../mascot/mood.ts";
     import { TINTS, type EmotionName } from "../mascot/rig.ts";
     import { restLift } from "../mascot/wisp.ts";
     import { media } from "../modules/media.svelte.ts";
@@ -45,6 +45,17 @@
     const GLANCE_QUEUE_MAX_MS = 10 * 60_000;
     const MOOD_DWELL_MS = 600;
     const HELD_DWELL_MS = 250;
+    const NON_TEXT_INPUTS = new Set([
+        "range",
+        "checkbox",
+        "radio",
+        "button",
+        "submit",
+        "reset",
+        "color",
+        "file",
+        "hidden",
+    ]);
 
     const light = new MediaQuery("(prefers-color-scheme: light)");
     const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
@@ -81,6 +92,8 @@
 
     let reaction = $state<EmotionName | null>(null);
     let reactionTimer = 0;
+    let typing = $state(false);
+    let typingTimer = 0;
     let heldEmotion = $state<EmotionName | null>(null);
     let heldAt = 0;
     let heldTimer = 0;
@@ -198,6 +211,28 @@
             if (idleS >= sleepTimes.drowsy) idleS = 0;
         }),
     );
+
+    function isTextInput(target: EventTarget | null): boolean {
+        if (!(target instanceof HTMLElement)) return false;
+        if (target.tagName === "TEXTAREA" || target.isContentEditable) return true;
+        return target.tagName === "INPUT" && !NON_TEXT_INPUTS.has((target as HTMLInputElement).type);
+    }
+
+    function clearTyping() {
+        clearTimeout(typingTimer);
+        typing = false;
+    }
+
+    function onIslandInput(event: Event) {
+        if (islandState !== "open" || !isTextInput(event.target)) return;
+        typing = true;
+        clearTimeout(typingTimer);
+        typingTimer = window.setTimeout(() => (typing = false), TYPING_HOLD_MS);
+    }
+
+    function onIslandFocusOut(event: FocusEvent) {
+        if (isTextInput(event.target)) clearTyping();
+    }
 
     function cue(r: Reaction | null) {
         if (!r || !settings.expressions) return;
@@ -385,6 +420,7 @@
     const emotion = $derived.by<EmotionName>(() => {
         if (previewEmotion) return previewEmotion;
         if (islandState === "open" && page === "settings" && settingsSection === "wisp") return "content";
+        if (settings.expressions && typing) return "thinking";
         return reaction ?? (settings.expressions ? heldEmotion : null) ?? shownMood;
     });
 
@@ -399,6 +435,7 @@
             closedAt = Date.now();
             holdFocus(false);
             openLocationSearch = false;
+            clearTyping();
             feel(null);
             if (page === "settings") leaveSettings();
         }
@@ -442,6 +479,7 @@
     );
 
     function onEnterRest() {
+        wispRef?.perk();
         if (islandState !== "rest") return;
         clearTimeout(hoverTimer);
         hoverTimer = window.setTimeout(() => dispatch("hover"), HOVER_DELAY_MS);
@@ -485,6 +523,7 @@
             returnPage = page;
         }
         if (nextPage !== "settings") openLocationSearch = false;
+        clearTyping();
         feel(null);
         if (nextPage === "weather" && weather.data && !weather.isStale()) {
             const phase = wmo(weather.data.current.weather_code).phase;
@@ -529,9 +568,9 @@
 
     function onKeyDown(e: KeyboardEvent) {
         if (islandState !== "open" || e.defaultPrevented) return;
-        const targetEl = e.target as HTMLElement | null;
-        const typing = targetEl?.tagName === "INPUT" || targetEl?.tagName === "TEXTAREA";
+        const inField = isTextInput(e.target);
         if (e.key === "Escape") {
+            clearTyping();
             if (page === "settings") {
                 leaveSettings();
                 openLocationSearch = false;
@@ -540,7 +579,10 @@
             }
             return;
         }
-        if (typing) return;
+        if (inField) {
+            if (e.key === "Enter") clearTyping();
+            return;
+        }
         const idx = Number(e.key) - 1;
         const pages = pagesFor(weather.hasLocation, settings.layout);
         if (idx >= 0 && idx < pages.length) {
@@ -583,6 +625,8 @@
         onpointerenter={onEnterRest}
         onpointerleave={onLeaveIsland}
         onpointerdown={onGlassPointerDown}
+        oninput={onIslandInput}
+        onfocusout={onIslandFocusOut}
         ontransitionend={settle}
     >
         <!-- One persistent Wisp instance across Rest, Peek, Glance and Open -->
@@ -641,6 +685,7 @@
                         onnavigate={navigate}
                         onlook={(x, y) => wispRef?.look(x, y)}
                         onfeel={feel}
+                        oncue={cue}
                         hidden={fullscreenHidden}
                     />
                 {:else}

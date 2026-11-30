@@ -1,4 +1,4 @@
-import { EMOTIONS, NEUTRAL, RANGES, STYLE, ambient, render, route } from "./rig.ts";
+import { ATTENTION, EMOTIONS, NEUTRAL, PERK, RANGES, STYLE, ambient, gazeFor, render, route } from "./rig.ts";
 import type { EmotionName, Lod, Mode, Param, Params, TintName } from "./rig.ts";
 
 export type Spring = { k: number; c: number };
@@ -64,8 +64,14 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         { x: 0, v: 0, t: 0 },
     ];
     let current: EmotionName = "neutral",
+        goal: EmotionName = "neutral",
         timers: number[] = [],
-        blinkTimer = 0;
+        blinkTimer = 0,
+        idleTimer = 0,
+        idleAt = 0,
+        settleTimer = 0,
+        perkTimer = 0,
+        relaxed = false;
     let pointer: [number, number] | null = null,
         blinkStart = -1,
         blinkSlow = 1,
@@ -116,6 +122,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     function setEmotion(name: EmotionName, via = true) {
         timers.forEach(clearTimeout);
         timers = [];
+        goal = name;
         const from = current,
             stops = via ? route(current, name) : [name];
         let at = 0;
@@ -139,12 +146,9 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         let look: [number, number] = [state.gazeX.t, state.gazeY.t];
         if (opts.follow && pointer && !isCalm()) {
             const r = el.getBoundingClientRect();
-            // Elliptical saturation: distance d maps to d/(d+1) along the pointer's direction, so diagonals never overshoot.
-            const nx = (pointer[0] - (r.left + r.width / 2)) / 140,
-                ny = (pointer[1] - (r.top + r.height * 0.61)) / 110;
-            const k = 1 / (Math.hypot(nx, ny) + 1),
-                tr = state.track.t;
-            look = [look[0] + (nx * k - look[0]) * tr, look[1] + (ny * k - look[1]) * tr];
+            const [lx, ly] = gazeFor(pointer[0] - (r.left + r.width / 2), pointer[1] - (r.top + r.height * 0.61));
+            const tr = state.track.t * (relaxed ? ATTENTION.held : 1);
+            look = [look[0] + (lx - look[0]) * tr, look[1] + (ly - look[1]) * tr];
         }
         gaze.forEach((g, i) => {
             g.t = look[i];
@@ -183,6 +187,41 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             },
             ((isCalm() ? 7000 : 2600) + Math.random() * 3400) * (current === "focused" ? 1.6 : 1),
         );
+    }
+
+    // An emotion with idle poses (Thinking) drifts between them while it holds, so the brows keep pondering.
+    function scheduleIdle() {
+        idleTimer = window.setTimeout(
+            () => {
+                const poses = EMOTIONS[current].idle;
+                if (poses && current === goal && !isCalm() && !document.hidden) {
+                    idleAt = (idleAt + 1) % poses.length;
+                    for (const [k, v] of Object.entries(poses[idleAt]) as [Param, number][]) state[k].t = v;
+                    retarget();
+                }
+                scheduleIdle();
+            },
+            1800 + Math.random() * 1400,
+        );
+    }
+
+    // "The light comes on" when the pointer enters the island: a choice the user made, so it never fires on its own.
+    function perk() {
+        if (isCalm() || perkTimer || state.sleep.t > 0.1 || state.open.t < 0.25) return;
+        const bumped: Partial<Record<Param, number>> = {};
+        for (const k of ["open", "pupil", "spark"] as const) {
+            bumped[k] = Math.min(RANGES[k][1], state[k].t + PERK[k]);
+            state[k].t = bumped[k];
+        }
+        kick();
+        perkTimer = window.setTimeout(() => {
+            perkTimer = 0;
+            const pose: Params = { ...NEUTRAL, ...EMOTIONS[current].params };
+            // Only undo what the perk set; an emotion picked meanwhile keeps its own targets.
+            for (const [k, v] of Object.entries(bumped) as [Param, number][])
+                if (state[k].t === v) state[k].t = pose[k];
+            kick();
+        }, PERK.ms);
     }
 
     function params(b: number): Params {
@@ -242,19 +281,29 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     const onMove = (e: PointerEvent) => look(e.clientX, e.clientY);
     const onLeave = () => look(null);
     // Also the hook for a cursor position from outside this window, e.g. a global cursor event from the shell.
+    // A moving pointer is noticed; once it has been still for ATTENTION.settle ms the gaze relaxes instead of staring.
     function look(x: number | null, y = 0) {
         pointer = x === null ? null : [x, y];
+        relaxed = false;
+        clearTimeout(settleTimer);
+        if (pointer)
+            settleTimer = window.setTimeout(() => {
+                relaxed = true;
+                retarget();
+            }, ATTENTION.settle);
         retarget();
     }
     addEventListener("pointermove", onMove);
     document.documentElement.addEventListener("pointerleave", onLeave);
     reduce.addEventListener("change", retarget);
     scheduleBlink();
+    scheduleIdle();
     kick();
 
     return {
         setEmotion,
         blink,
+        perk,
         look,
         set(next: WispOptions) {
             Object.assign(opts, next);
@@ -265,6 +314,9 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         destroy() {
             timers.forEach(clearTimeout);
             clearTimeout(blinkTimer);
+            clearTimeout(idleTimer);
+            clearTimeout(settleTimer);
+            clearTimeout(perkTimer);
             cancelAnimationFrame(raf);
             removeEventListener("pointermove", onMove);
             document.documentElement.removeEventListener("pointerleave", onLeave);

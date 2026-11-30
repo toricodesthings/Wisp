@@ -2,9 +2,11 @@
     import { untrack } from "svelte";
     import type { Page } from "../island/Shelf.svelte";
     import Shelf from "../island/Shelf.svelte";
+    import { REACTIONS, financeMood, type Reaction } from "../mascot/mood.ts";
     import type { EmotionName } from "../mascot/rig.ts";
     import { finance } from "../modules/finance.svelte.ts";
     import {
+        FIXTURE_QUOTES,
         FOCUS_TIMEFRAMES,
         formatAge,
         formatAssetPrice,
@@ -13,6 +15,7 @@
         type AssetQuote,
         type ChartMode,
         type FinanceView,
+        isOfKind,
         type OhlcPoint,
         type SearchHit,
         type Timeframe,
@@ -20,8 +23,10 @@
     import { holdFocus } from "../platform/window.ts";
     import { settings } from "../settings.svelte.ts";
     import Icon from "../ui/Icon.svelte";
+    import type { IconName } from "../ui/icons.ts";
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
+    import Search from "../ui/Search.svelte";
     import AssetBadge from "../ui/finance/AssetBadge.svelte";
     import FlipPrice from "../ui/finance/FlipPrice.svelte";
     import MarketChart from "../ui/finance/MarketChart.svelte";
@@ -33,20 +38,31 @@
         onnavigate: (page: Page) => void;
         onlook?: (x: number | null, y?: number) => void;
         onfeel?: (emotion: EmotionName | null) => void;
+        oncue?: (reaction: Reaction | null) => void;
         hidden?: boolean;
     };
-    let { onnavigate, onlook, onfeel, hidden = false }: Props = $props();
+    let { onnavigate, onlook, onfeel, oncue, hidden = false }: Props = $props();
 
-    const VIEWS: readonly { id: FinanceView; label: string }[] = [
-        { id: "markets", label: "Markets" },
-        { id: "sentiment", label: "Sentiment" },
+    type Kind = Exclude<FinanceView, "sentiment">;
+    const VIEWS: readonly { id: FinanceView; label: string; icon: IconName }[] = [
+        { id: "all", label: "All", icon: "markets" },
+        { id: "stocks", label: "Stocks", icon: "finance" },
+        { id: "crypto", label: "Crypto", icon: "coin" },
+        { id: "sentiment", label: "Sentiment", icon: "gauge" },
     ];
+    const KINDS = VIEWS.filter((v): v is (typeof VIEWS)[number] & { id: Kind } => v.id !== "sentiment");
+    const SEARCH_LABEL: Record<Kind, string> = {
+        all: "Search markets…",
+        stocks: "Search stocks…",
+        crypto: "Search crypto…",
+    };
     const CHART_MODES: readonly { id: ChartMode; label: string; icon: "lineChart" | "candle" }[] = [
         { id: "line", label: "Line", icon: "lineChart" },
         { id: "candle", label: "Candles", icon: "candle" },
     ];
 
-    let view = $state<FinanceView>("markets");
+    let view = $state<FinanceView>("all");
+    let trayKind = $state<Kind>("all");
     let detail = $state(false);
     let editing = $state(false);
     let timeframe = $state<Timeframe>("1D");
@@ -57,8 +73,12 @@
     let searchFocused = $state(false);
     let searchInputEl = $state<HTMLInputElement>();
     let searchTimer = 0;
+    let lastTicker: string | null = null;
+    let lastTickerAt: number | null = null;
 
     const listRail = new ScrollRail(10);
+
+    const kind = $derived<Kind>(view === "sentiment" ? "all" : view);
 
     const active = $derived(finance.activeQuote);
     const activeSymbol = $derived(active.symbol);
@@ -94,26 +114,20 @@
     });
 
     const assetStats = $derived.by<[string, string][]>(() => {
-        const base = active.stats ? active.stats.map(([k, v]) => [k, v] as [string, string]) : [];
-        if (active.symbol === "BTC" && finance.dominance !== null) {
-            const dom = `${finance.dominance.toFixed(1)}%`;
-            const idx = base.findIndex(([k]) => k === "Dominance");
-            if (idx >= 0) base[idx] = ["Dominance", dom];
-            else base.push(["Dominance", dom]);
-        }
-        if (base.length >= 4) return base;
-        const candles = activeChart.candles;
-        const hi = candles.length > 0 ? Math.max(...candles.map((c) => c.h)) : activePrice.price;
-        const lo = candles.length > 0 ? Math.min(...candles.map((c) => c.l)) : activePrice.price;
-        const openVal = candles[0]?.o ?? activePrice.prevClose;
         const fmt = (v: number) => formatAssetPrice(v, activePrice.currency, active.market);
-        return [
-            ["Open", fmt(openVal)],
-            ["High", fmt(hi)],
-            ["Low", fmt(lo)],
-            ["Prev", fmt(activePrice.prevClose)],
-            ...(base.length > 0 ? base : [["Market", active.exchange || active.market] as [string, string]]),
-        ];
+        const volume = active.volume
+            ? new Intl.NumberFormat("en-US", { notation: "compact" }).format(active.volume)
+            : "—";
+        const stats: [string, string][] = active.stats
+            ? [...active.stats]
+            : [
+                  ["High", fmt(activePrice.high)],
+                  ["Low", fmt(activePrice.low)],
+                  ["Prev close", fmt(activePrice.prevClose)],
+                  ["Volume", volume],
+                  ["Market", active.exchange || active.market],
+              ];
+        return stats;
     });
 
     const detailStats = $derived.by<[string, string][]>(() => {
@@ -130,29 +144,73 @@
         return assetStats.slice(0, 5);
     });
 
-    const recentHits = $derived.by<SearchHit[]>(() =>
-        finance.recent
-            .map((sym) => finance.quotes[sym])
-            .filter((q): q is AssetQuote => Boolean(q))
-            .map((q) => ({
-                symbol: q.symbol,
-                yahooSymbol: q.yahooSymbol,
-                name: q.name,
-                market: q.market,
-                exchange: q.exchange,
-                instrumentType: q.instrumentType,
-                price: q.price,
-                currency: q.currency,
-            })),
+    const recentQuotes = $derived(
+        finance.recent.map((sym) => finance.quotes[sym]).filter((q): q is AssetQuote => Boolean(q)),
     );
+    const recentHits = $derived(recentQuotes.filter((q) => isOfKind(q.market, kind)).map((q) => hitOf(q)));
+    const recentRows = $derived(
+        kind === "all"
+            ? []
+            : recentQuotes.filter((q) => isOfKind(q.market, kind) && !finance.isPinned(q.symbol)).slice(0, 2),
+    );
+    const listPins = $derived(finance.pinnedQuotes.filter((q) => isOfKind(q.market, kind)));
+    const results = $derived(finance.searchResults.filter((h) => isOfKind(h.market, kind)));
 
     const showingSearch = $derived(searchQuery.trim().length > 0 || (searchFocused && recentHits.length > 0));
+
+    const trayCards = $derived.by<SearchHit[]>(() => {
+        if (searchQuery.trim()) return finance.searchResults.filter((h) => isOfKind(h.market, trayKind)).slice(0, 5);
+        const fresh = (q: AssetQuote) => isOfKind(q.market, trayKind) && !finance.isPinned(q.symbol);
+        const recent = recentQuotes.filter(fresh).map((q) => hitOf(q));
+        const seen = new Set(recent.map((h) => h.symbol));
+        const suggested = FIXTURE_QUOTES.filter((q) => fresh(q) && !seen.has(q.symbol)).map((q) => hitOf(q, false));
+        return [...recent, ...suggested].slice(0, 5);
+    });
+
+    function hitOf(q: AssetQuote, withPrice = true): SearchHit {
+        return {
+            symbol: q.symbol,
+            yahooSymbol: q.yahooSymbol,
+            name: q.name,
+            market: q.market,
+            exchange: q.exchange,
+            instrumentType: q.instrumentType,
+            price: withPrice ? q.price : undefined,
+            currency: q.currency,
+        };
+    }
+
+    function clearSearch() {
+        clearTimeout(searchTimer);
+        searchQuery = "";
+        void finance.search("");
+    }
+
+    function setEditing(on: boolean) {
+        editing = on;
+        detail = false;
+        clearSearch();
+        finance.extraWatch = on ? FIXTURE_QUOTES.map((q) => q.symbol) : [];
+    }
+
+    function changeView(next: FinanceView) {
+        view = next;
+        detail = false;
+        scrubPoint = null;
+        clearSearch();
+        if (next === "sentiment" || isOfKind(active.market, next)) return;
+        const fits = (q: AssetQuote) => isOfKind(q.market, next);
+        const first = finance.pinnedQuotes.find(fits) ?? recentQuotes.find(fits);
+        if (first) finance.select(first.symbol);
+    }
 
     function mountFinance() {
         untrack(() => finance.mount(hidden));
         return () => {
             holdFocus(false);
+            finance.extraWatch = [];
             finance.unmount();
+            onfeel?.(null);
         };
     }
 
@@ -175,13 +233,52 @@
         void finance.refreshNews();
     }
 
+    function syncDominance() {
+        if (view === "crypto") void finance.refreshDominance();
+    }
+
+    const slowUpdate = $derived(!finance.live && finance.fetchedAt !== null && finance.ageSeconds >= 65);
+    const pageMood = $derived(
+        financeMood({
+            error: finance.error,
+            stale: finance.stale,
+            fetchedAt: finance.fetchedAt,
+            slow: slowUpdate,
+            searching: finance.searching,
+            view,
+            sentimentScore: finance.sentiment.score,
+            sentimentReady: finance.sentiment.fetchedAt > 0,
+        }),
+    );
+
     function syncMood() {
-        if (finance.stale) {
-            onfeel?.(finance.error === "offline" ? "confused" : "thinking");
-        } else {
-            onfeel?.(null);
-        }
-        return () => onfeel?.(null);
+        const next = pageMood;
+        untrack(() => onfeel?.(next));
+    }
+
+    function cueTicker(symbol: string) {
+        const same = symbol === lastTicker;
+        lastTicker = symbol;
+        if (finance.stale) return;
+        const q = finance.quotes[symbol];
+        if (!q || !Number.isFinite(q.price) || !Number.isFinite(q.prevClose) || q.prevClose <= 0) return;
+        const pct = ((q.price - q.prevClose) / q.prevClose) * 100;
+        const gap = lastTickerAt === null ? null : Date.now() - lastTickerAt;
+        const r = REACTIONS.financePick(pct, gap, same);
+        if (r) lastTickerAt = Date.now();
+        oncue?.(r);
+    }
+
+    function selectTicker(symbol: string) {
+        finance.select(symbol);
+        cueTicker(symbol);
+    }
+
+    function pickSearchHit(hit: SearchHit, input?: HTMLInputElement) {
+        finance.pickFromSearch(hit);
+        cueTicker(hit.symbol);
+        clearSearch();
+        input?.blur();
     }
 
     function onSearchInput() {
@@ -195,30 +292,36 @@
     }
 
     function onSearchKeyDown(e: KeyboardEvent) {
+        const input = e.currentTarget as HTMLInputElement;
         if (e.key === "Escape") {
             e.preventDefault();
             e.stopPropagation();
-            if (searchQuery) {
-                searchQuery = "";
-                void finance.search("");
-            } else {
-                searchInputEl?.blur();
-            }
+            if (searchQuery) clearSearch();
+            else input.blur();
+        } else if (e.key === "Enter" && editing) {
+            const first = trayCards[0];
+            if (first) finance.togglePin(first.symbol, first);
         } else if (e.key === "Enter") {
-            const first = searchQuery.trim() ? finance.searchResults[0] : recentHits[0];
-            if (first) {
-                finance.pickFromSearch(first);
-                searchQuery = "";
-                searchInputEl?.blur();
-            }
+            const first = searchQuery.trim() ? results[0] : recentHits[0];
+            if (first) pickSearchHit(first, input);
         }
+    }
+
+    function onSearchFocus() {
+        searchFocused = true;
+        holdFocus(true);
+    }
+
+    function onSearchBlur() {
+        searchFocused = false;
+        holdFocus(false);
     }
 
     function onWindowKeyDown(e: KeyboardEvent) {
         if (e.defaultPrevented) return;
         const tag = (e.target as HTMLElement | null)?.tagName;
         const typing = tag === "INPUT" || tag === "TEXTAREA";
-        if (e.key === "/" && !typing && view === "markets" && !detail && !editing) {
+        if (e.key === "/" && !typing && view !== "sentiment" && !detail && !editing) {
             e.preventDefault();
             holdFocus(true);
             searchInputEl?.focus();
@@ -226,7 +329,7 @@
             if (editing) {
                 e.preventDefault();
                 e.stopPropagation();
-                editing = false;
+                setEditing(false);
             } else if (detail) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -257,18 +360,20 @@
         return `${d} L ${xs[xs.length - 1].toFixed(1)} ${ys[ys.length - 1].toFixed(1)}`;
     }
 
+    function kindOf(hit: SearchHit): string {
+        return hit.market === "crypto"
+            ? "Crypto"
+            : hit.market === "metal"
+              ? "Futures"
+              : hit.market === "bond"
+                ? "Yield"
+                : hit.instrumentType === "ETF"
+                  ? "ETF"
+                  : "Stock";
+    }
+
     function kindLabel(hit: SearchHit): string {
-        const k =
-            hit.market === "crypto"
-                ? "Crypto"
-                : hit.market === "metal"
-                  ? "Futures"
-                  : hit.market === "bond"
-                    ? "Yield"
-                    : hit.instrumentType === "ETF"
-                      ? "ETF"
-                      : "Stock";
-        return hit.exchange ? `${k} · ${hit.exchange}` : k;
+        return hit.exchange ? `${kindOf(hit)} · ${hit.exchange}` : kindOf(hit);
     }
 
     function hitPriceText(hit: SearchHit): string {
@@ -279,12 +384,46 @@
     }
 </script>
 
+{#snippet row(q: AssetQuote)}
+    {@const p = finance.priceOf(q)}
+    {@const sparkTone = p.flat ? "var(--accent)" : p.up ? "var(--fin-up)" : "var(--fin-down)"}
+    <button
+        type="button"
+        class={["t-row", active.symbol === q.symbol && "on"]}
+        aria-current={active.symbol === q.symbol ? "true" : undefined}
+        onclick={() => selectTicker(q.symbol)}
+    >
+        <AssetBadge symbol={q.symbol} market={q.market} size={24} />
+        <div class="t-id">
+            <span class="t-sym">{q.symbol}</span>
+            <span class="t-name">{q.name}</span>
+        </div>
+        <div class="t-spark" aria-hidden="true">
+            <svg width="40" height="17" viewBox="0 0 40 17">
+                <path
+                    d={sparkPath(q.spark)}
+                    fill="none"
+                    stroke={sparkTone}
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </svg>
+        </div>
+        <div class="t-vals">
+            <span class="t-price">{p.formatted}</span>
+            <span class={["t-pct", p.up ? "up" : "down"]}>{p.pct}</span>
+        </div>
+    </button>
+{/snippet}
+
 <div
     class="fin-root"
     {@attach mountFinance}
     {@attach syncWatch}
     {@attach syncChart}
     {@attach syncSentiment}
+    {@attach syncDominance}
     {@attach syncMood}
     {@attach watchKeys}
 >
@@ -307,6 +446,63 @@
                         onreorder={(from, to) => finance.reorder(from, to)}
                         onunpin={(sym) => finance.unpin(sym)}
                     />
+                    <section class="carved tray" aria-label="Pin markets">
+                        <div class="tray-top">
+                            <Search
+                                placeholder="Search to pin stocks or crypto…"
+                                label="Search to pin stocks or crypto"
+                                bind:value={searchQuery}
+                                onfocus={onSearchFocus}
+                                onblur={onSearchBlur}
+                                oninput={onSearchInput}
+                                onkeydown={onSearchKeyDown}
+                            />
+                            <div class="r-chips" role="group" aria-label="Market kind">
+                                {#each KINDS as k (k.id)}
+                                    <button
+                                        type="button"
+                                        class={["r-chip", trayKind === k.id && "on"]}
+                                        aria-pressed={trayKind === k.id}
+                                        onclick={() => (trayKind = k.id)}
+                                    >
+                                        {k.label}
+                                    </button>
+                                {/each}
+                            </div>
+                        </div>
+                        <div class="tray-cards">
+                            {#each trayCards as hit (hit.symbol)}
+                                {@const pinned = finance.isPinned(hit.symbol)}
+                                <div class="tray-card">
+                                    <div class="tc-top">
+                                        <AssetBadge symbol={hit.symbol} market={hit.market} size={18} />
+                                        <span>{hit.symbol}</span>
+                                    </div>
+                                    <div class="tc-nm">
+                                        {searchQuery.trim() ? `${hit.name} · ${kindOf(hit)}` : hit.name}
+                                    </div>
+                                    <div class="tc-foot">
+                                        <span class="tc-p">{hitPriceText(hit)}</span>
+                                        <button
+                                            type="button"
+                                            class={["tc-add", pinned && "on"]}
+                                            aria-pressed={pinned}
+                                            aria-label={pinned ? `Unpin ${hit.symbol}` : `Pin ${hit.symbol}`}
+                                            onpointerdown={(e) => e.preventDefault()}
+                                            onclick={() => finance.togglePin(hit.symbol, hit)}
+                                        >
+                                            <Icon name={pinned ? "pinFill" : "pinLine"} size={12} />
+                                            {#if !pinned}<span>Pin</span>{/if}
+                                        </button>
+                                    </div>
+                                </div>
+                            {:else}
+                                <p class="tray-empty">
+                                    {finance.searching ? "Searching…" : searchQuery.trim() ? "No matches" : ""}
+                                </p>
+                            {/each}
+                        </div>
+                    </section>
                 {:else if view === "sentiment"}
                     <SentimentView
                         headlines={finance.headlines}
@@ -425,46 +621,36 @@
                 {:else}
                     <div class="split">
                         <div class="list-panel">
-                            <div class={["list-search", searchFocused && "focused"]}>
-                                <Icon name="search" size={13} class="ls-icon" />
-                                <input
-                                    bind:this={searchInputEl}
-                                    type="text"
-                                    class="ls-input"
-                                    placeholder="Search markets…"
-                                    aria-label="Search markets"
-                                    bind:value={searchQuery}
-                                    onfocus={() => {
-                                        searchFocused = true;
-                                        holdFocus(true);
-                                    }}
-                                    onblur={() => {
-                                        searchFocused = false;
-                                        holdFocus(false);
-                                    }}
-                                    oninput={onSearchInput}
-                                    onkeydown={onSearchKeyDown}
-                                />
-                                {#if searchQuery}
-                                    <button
-                                        type="button"
-                                        class="ls-clear"
-                                        aria-label="Clear search"
-                                        onpointerdown={(e) => e.preventDefault()}
-                                        onclick={() => {
-                                            searchQuery = "";
-                                            void finance.search("");
-                                        }}
-                                    >
-                                        <Icon name="close" size={12} />
-                                    </button>
-                                {:else}
-                                    <span class="ls-kbd" aria-hidden="true">{searchFocused ? "Esc" : "/"}</span>
-                                {/if}
-                            </div>
+                            <Search
+                                class="mb-2 flex-none"
+                                bind:input={searchInputEl}
+                                placeholder={SEARCH_LABEL[kind]}
+                                label={SEARCH_LABEL[kind].slice(0, -1)}
+                                bind:value={searchQuery}
+                                onfocus={onSearchFocus}
+                                onblur={onSearchBlur}
+                                oninput={onSearchInput}
+                                onkeydown={onSearchKeyDown}
+                            >
+                                {#snippet trailing()}
+                                    {#if searchQuery}
+                                        <button
+                                            type="button"
+                                            class="ls-clear"
+                                            aria-label="Clear search"
+                                            onpointerdown={(e) => e.preventDefault()}
+                                            onclick={clearSearch}
+                                        >
+                                            <Icon name="close" size={12} />
+                                        </button>
+                                    {:else}
+                                        <span class="ls-kbd" aria-hidden="true">{searchFocused ? "Esc" : "/"}</span>
+                                    {/if}
+                                {/snippet}
+                            </Search>
 
                             {#if showingSearch}
-                                {@const list = searchQuery.trim() ? finance.searchResults : recentHits}
+                                {@const list = searchQuery.trim() ? results : recentHits}
                                 {@const isRecent = !searchQuery.trim()}
                                 <div class="list-scroll-wrap">
                                     <div class="list-col">
@@ -483,11 +669,7 @@
                                                     type="button"
                                                     class="res-main"
                                                     onpointerdown={(e) => e.preventDefault()}
-                                                    onclick={() => {
-                                                        finance.pickFromSearch(hit);
-                                                        searchQuery = "";
-                                                        searchInputEl?.blur();
-                                                    }}
+                                                    onclick={() => pickSearchHit(hit, searchInputEl)}
                                                 >
                                                     <AssetBadge symbol={hit.symbol} market={hit.market} size={24} />
                                                     <div class="t-id">
@@ -517,41 +699,22 @@
                                         onscroll={listRail.onScroll}
                                         {@attach listRail.attach}
                                     >
-                                        {#each finance.pinnedQuotes as q (q.symbol)}
-                                            {@const p = finance.priceOf(q)}
-                                            {@const sparkTone = p.flat
-                                                ? "var(--accent)"
-                                                : p.up
-                                                  ? "var(--fin-up)"
-                                                  : "var(--fin-down)"}
-                                            <button
-                                                type="button"
-                                                class={["t-row", active.symbol === q.symbol && "on"]}
-                                                aria-current={active.symbol === q.symbol ? "true" : undefined}
-                                                onclick={() => finance.select(q.symbol)}
-                                            >
-                                                <AssetBadge symbol={q.symbol} market={q.market} size={24} />
-                                                <div class="t-id">
-                                                    <span class="t-sym">{q.symbol}</span>
-                                                    <span class="t-name">{q.name}</span>
-                                                </div>
-                                                <div class="t-spark" aria-hidden="true">
-                                                    <svg width="40" height="17" viewBox="0 0 40 17">
-                                                        <path
-                                                            d={sparkPath(q.spark)}
-                                                            fill="none"
-                                                            stroke={sparkTone}
-                                                            stroke-width="1.6"
-                                                            stroke-linecap="round"
-                                                            stroke-linejoin="round"
-                                                        />
-                                                    </svg>
-                                                </div>
-                                                <div class="t-vals">
-                                                    <span class="t-price">{p.formatted}</span>
-                                                    <span class={["t-pct", p.up ? "up" : "down"]}>{p.pct}</span>
-                                                </div>
-                                            </button>
+                                        {#if recentRows.length > 0}
+                                            <div class="list-sec">
+                                                <Icon name="history" size={11} />
+                                                <span>Recent</span>
+                                            </div>
+                                            {#each recentRows as q (q.symbol)}
+                                                {@render row(q)}
+                                            {/each}
+                                        {/if}
+                                        {#if kind !== "all"}
+                                            <div class={["list-sec", recentRows.length > 0 && "spaced"]}>
+                                                Pinned {kind}
+                                            </div>
+                                        {/if}
+                                        {#each listPins as q (q.symbol)}
+                                            {@render row(q)}
                                         {/each}
                                     </div>
                                     {#if listRail.thumbHeight > 0}
@@ -670,30 +833,22 @@
                         <span class="edit-hint">Drag to reorder · <kbd>Esc</kbd> cancels</span>
                     </div>
                     <div class="f-dock-r">
-                        <Button variant="control" size="sm" selected onclick={() => (editing = false)}>
+                        <Button variant="control" size="sm" selected onclick={() => setEditing(false)}>
                             <span class="done-icon"><Icon name="check" size={14} /></span>
                             <span>Done</span>
                         </Button>
                     </div>
                 {:else}
                     <div class="f-dock-l">
-                        <Segmented
-                            items={VIEWS}
-                            value={view}
-                            label="Finance view"
-                            size="sm"
-                            onchange={(v) => {
-                                view = v;
-                                detail = false;
-                                scrubPoint = null;
-                            }}
-                        />
+                        <Segmented items={VIEWS} value={view} label="Finance view" size="sm" onchange={changeView} />
                     </div>
                     <div class="f-dock-c">
                         {#if finance.stale}
-                            <span class="stale-banner">
+                            <span class="dock-card stale">
                                 {#if finance.error === "offline"}
                                     <Icon name="wifiOff" size={13} />
+                                {:else}
+                                    <span class="live-dot" aria-hidden="true"></span>
                                 {/if}
                                 <span>
                                     {formatAge(finance.ageSeconds)} · {finance.error === "offline"
@@ -705,30 +860,25 @@
                                     <span>Try again</span>
                                 </button>
                             </span>
-                        {:else if view === "markets" && finance.live}
-                            <span class="live-pill">
-                                <span class="live-dot" aria-hidden="true"></span>
-                                <span>Live</span>
+                        {:else if view === "sentiment"}
+                            <span class="dock-card">
+                                {finance.sentiment.fetchedAt > 0
+                                    ? `${formatAge((finance.nowMs - finance.sentiment.fetchedAt) / 1000)} · `
+                                    : ""}Tone by Wisp
                             </span>
                         {:else}
-                            <span class="dock-quiet">
-                                {formatAge(
-                                    view === "sentiment"
-                                        ? Math.max(0, Math.floor((finance.nowMs - finance.sentiment.fetchedAt) / 1000))
-                                        : finance.ageSeconds,
-                                )}
+                            <span class="dock-card">
+                                <span class={["live-dot", finance.live && "on"]} aria-hidden="true"></span>
+                                <span>{finance.live ? "Live" : formatAge(finance.ageSeconds)}</span>
+                                {#if view === "crypto" && finance.dominance !== null}
+                                    <span class="dock-sep" aria-hidden="true"></span>
+                                    <span class="dock-meta">BTC Dom <b>{finance.dominance.toFixed(1)}%</b></span>
+                                {/if}
                             </span>
                         {/if}
                     </div>
                     <div class="f-dock-r">
-                        <Button
-                            variant="control"
-                            size="sm"
-                            onclick={() => {
-                                editing = true;
-                                detail = false;
-                            }}
-                        >
+                        <Button variant="control" size="sm" onclick={() => setEditing(true)}>
                             <Icon name="reorder" size={14} />
                             <span>Edit</span>
                         </Button>
@@ -804,55 +954,6 @@
         flex-direction: column;
         min-height: 0;
         height: 292px;
-    }
-
-    .list-search {
-        flex: none;
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        height: 30px;
-        padding: 0 11px;
-        margin-bottom: 7px;
-        border-radius: 11px;
-        corner-shape: superellipse(1.3);
-        background: color-mix(in oklab, var(--ink) 5%, transparent);
-        box-shadow:
-            inset 0 1px 0 var(--fin-card-rim),
-            inset 0 0 0 1px var(--fin-card-edge);
-        color: var(--ink-muted);
-        font: 400 12px/1 var(--font-sans);
-    }
-
-    @media (prefers-color-scheme: light) {
-        .list-search {
-            background: color-mix(in oklab, white 64%, transparent);
-        }
-    }
-
-    .list-search.focused {
-        color: var(--ink);
-        box-shadow:
-            inset 0 1px 0 var(--fin-card-rim),
-            inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
-    }
-
-    .list-search.focused :global(.ls-icon) {
-        color: var(--accent);
-    }
-
-    .ls-input {
-        flex: 1;
-        min-width: 0;
-        background: transparent;
-        border: 0;
-        color: var(--ink);
-        caret-color: var(--accent);
-        font: 400 12px/1 var(--font-sans);
-    }
-
-    .ls-input::placeholder {
-        color: var(--ink-muted);
     }
 
     .ls-kbd {
@@ -1001,6 +1102,123 @@
 
     .down {
         color: var(--fin-down);
+    }
+
+    .list-sec {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex: none;
+        padding: 2px 4px 1px;
+        font: 500 10px/1 var(--font-display);
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        opacity: 0.85;
+    }
+
+    .list-sec.spaced {
+        margin-top: 4px;
+    }
+
+    .tray {
+        height: 134px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .tray-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .tray-cards {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tray-card {
+        min-width: 0;
+        padding: 8px 9px;
+        border-radius: 13px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    @media (prefers-color-scheme: light) {
+        .tray-card {
+            background: color-mix(in oklab, white 48%, transparent);
+        }
+    }
+
+    .tc-top {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 550 12px/1 var(--font-display);
+        color: var(--ink);
+    }
+
+    .tc-nm {
+        font: 400 11.5px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tc-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        margin-top: 2px;
+    }
+
+    .tc-p {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font: 500 11.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+
+    .tc-add {
+        height: 24px;
+        min-width: 28px;
+        padding: 0 7px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2.5px;
+        flex: none;
+        background: var(--item);
+        color: var(--ink-soft);
+        font: 500 11.5px/1 var(--font-display);
+        cursor: pointer;
+    }
+
+    .tc-add.on {
+        background: color-mix(in oklab, var(--accent) 16%, var(--item));
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+    }
+
+    .tray-empty {
+        grid-column: 1 / -1;
+        padding: 18px 2px;
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
     }
 
     .res-sec {
@@ -1340,7 +1558,7 @@
         position: relative;
         height: 36px;
         display: grid;
-        grid-template-columns: 1fr auto 1fr;
+        grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
         gap: 10px;
     }
@@ -1366,8 +1584,6 @@
         gap: 8px;
     }
 
-    .live-pill,
-    .dock-quiet,
     .edit-hint {
         display: inline-flex;
         align-items: center;
@@ -1377,27 +1593,54 @@
         white-space: nowrap;
     }
 
+    .dock-sep {
+        width: 1px;
+        height: 11px;
+        background: var(--glass-edge);
+    }
+
+    .dock-meta {
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+
+    .dock-meta b {
+        font-family: var(--font-display);
+        font-weight: 550;
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+    }
+
     .live-dot {
         width: 6px;
         height: 6px;
         border-radius: 999px;
-        background: var(--fin-up);
-        box-shadow: 0 0 8px color-mix(in oklab, var(--fin-up) 65%, transparent);
+        background: var(--ink-muted);
         flex: none;
     }
 
-    .stale-banner {
+    .live-dot.on {
+        background: var(--accent);
+        box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 65%, transparent);
+    }
+
+    .dock-card {
         display: inline-flex;
         align-items: center;
         gap: 8px;
         height: 28px;
-        padding: 0 8px 0 11px;
+        padding: 0 12px 0 11px;
         border-radius: 999px;
         background: color-mix(in oklab, var(--ink) 6.5%, transparent);
         box-shadow: inset 0 0 0 1px var(--glass-edge);
         font: 400 12px/1 var(--font-sans);
         color: var(--ink-soft);
         white-space: nowrap;
+    }
+
+    .dock-card.stale {
+        padding-right: 8px;
     }
 
     .stale-retry {

@@ -53,4 +53,7 @@ test("classifyHeadlineMood distinguishes bullish, bearish, negated, and neutral 
     assert.equal(classifyHeadlineMood("Tech stocks plunge 4% after guidance warning"), "down");
     assert.equal(classifyHeadlineMood("Chipmaker fails to rally despite earnings release"), "down");
     assert.equal(classifyHeadlineMood("Apple supply chain holds steady ahead of spring hardware refresh"), "flat");
+    assert.equal(classifyHeadlineMood("Top 5 stocks to watch this week"), "flat");
+    assert.equal(classifyHeadlineMood("Fed signals more rate cuts in 2027"), "flat");
+    assert.equal(classifyHeadlineMood("Nvidia shares surge, no end in sight"), "up");
 });

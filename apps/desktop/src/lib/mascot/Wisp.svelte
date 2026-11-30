@@ -32,6 +32,10 @@
         wisp?.blink();
     }
 
+    export function perk() {
+        wisp?.perk();
+    }
+
     function mount(el: HTMLDivElement) {
         const w = createWisp(
             el,

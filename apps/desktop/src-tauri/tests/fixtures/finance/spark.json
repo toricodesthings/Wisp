@@ -13,11 +13,27 @@
               "currency": "USD",
               "regularMarketPrice": 234.18,
               "chartPreviousClose": 232.23,
-              "regularMarketTime": 1796014000
+              "regularMarketTime": 1796014000,
+              "regularMarketDayHigh": 235.0,
+              "regularMarketDayLow": 231.9,
+              "regularMarketVolume": 41000000,
+              "currentTradingPeriod": {
+                "regular": {
+                  "start": 1796000000,
+                  "end": 1796020000
+                }
+              }
             },
             "indicators": {
               "quote": [
-                { "close": [232.4, null, 233.1, 234.18] }
+                {
+                  "close": [
+                    232.4,
+                    null,
+                    233.1,
+                    234.18
+                  ]
+                }
               ]
             }
           }
@@ -38,7 +54,13 @@
             },
             "indicators": {
               "quote": [
-                { "close": [93500.0, 95100.0, 96428.0] }
+                {
+                  "close": [
+                    93500.0,
+                    95100.0,
+                    96428.0
+                  ]
+                }
               ]
             }
           }
@@ -59,7 +81,13 @@
             },
             "indicators": {
               "quote": [
-                { "close": [4.91, 4.92, 4.936] }
+                {
+                  "close": [
+                    4.91,
+                    4.92,
+                    4.936
+                  ]
+                }
               ]
             }
           }
@@ -76,12 +104,18 @@
               "instrumentType": "EQUITY",
               "currency": "GBp",
               "regularMarketPrice": 103.95,
-              "chartPreviousClose": 102.50,
+              "chartPreviousClose": 102.5,
               "regularMarketTime": 1796014000
             },
             "indicators": {
               "quote": [
-                { "close": [102.5, 103.2, 103.95] }
+                {
+                  "close": [
+                    102.5,
+                    103.2,
+                    103.95
+                  ]
+                }
               ]
             }
           }

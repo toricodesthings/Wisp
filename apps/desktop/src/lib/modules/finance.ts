@@ -1,7 +1,7 @@
 import type { CurrencyCode } from "../settings.ts";
 
 export type MarketKind = "stock" | "crypto" | "metal" | "bond";
-export type FinanceView = "markets" | "sentiment";
+export type FinanceView = "all" | "stocks" | "crypto" | "sentiment";
 export type Timeframe = "1H" | "4H" | "1D" | "1W" | "1M" | "3M" | "1Y" | "All";
 export type ChartMode = "line" | "candle";
 export type MoodKind = "up" | "flat" | "down";
@@ -29,6 +29,9 @@ export type AssetQuote = {
     open: boolean;
     delayed?: boolean;
     spark: number[];
+    dayHigh?: number;
+    dayLow?: number;
+    volume?: number;
     stats?: [string, string][];
 };
 
@@ -87,7 +90,7 @@ export type FinanceDataSource = {
     search(query: string): Promise<SearchHit[]>;
     btcDominance(): Promise<number | null>;
     sentiment(): Promise<{ spy: number[]; vix: number[]; fng: number[]; fetchedAt: number } | null>;
-    news(stocks: string[]): Promise<HeadlineItem[]>;
+    news(stocks: string[], pins: string[]): Promise<HeadlineItem[]>;
     openHeadline(id: string): Promise<void>;
     onQuotes(
         handler: (quotes: Record<string, AssetQuote>, fx: Record<string, number>) => void,
@@ -253,6 +256,12 @@ export function withSessionOpen(
     return { ...quotes, [symbol]: { ...existing, open } };
 }
 
+export function withLivePrice(candles: OhlcPoint[], price: number): OhlcPoint[] {
+    const last = candles.at(-1);
+    if (!last || !Number.isFinite(price)) return candles;
+    return [...candles.slice(0, -1), { ...last, h: Math.max(last.h, price), l: Math.min(last.l, price), c: price }];
+}
+
 export function reorderPins(pins: readonly string[], fromIndex: number, toIndex: number): string[] {
     if (fromIndex < 0 || toIndex < 0 || fromIndex >= pins.length || toIndex >= pins.length || fromIndex === toIndex) {
         return [...pins];
@@ -261,6 +270,10 @@ export function reorderPins(pins: readonly string[], fromIndex: number, toIndex:
     const [moved] = next.splice(fromIndex, 1);
     next.splice(toIndex, 0, moved);
     return next;
+}
+
+export function isOfKind(market: MarketKind, view: Exclude<FinanceView, "sentiment">): boolean {
+    return view === "all" || (market === "crypto") === (view === "crypto");
 }
 
 export function recordRecent(recent: readonly string[], symbol: string, max = 5): string[] {
@@ -341,24 +354,22 @@ export function convertCandles(
 export function formatAssetPrice(price: number, currency: string, kind: MarketKind): string {
     if (!Number.isFinite(price)) return "—";
     if (kind === "bond") return `${price.toFixed(3)}%`;
-    const abs = Math.abs(price);
-    const digits = currency === "JPY" ? 0 : abs > 0 && abs < 1 ? 4 : 2;
-    if (!currency) {
-        return new Intl.NumberFormat("en-US", {
-            minimumFractionDigits: digits,
-            maximumFractionDigits: digits,
-        }).format(price);
-    }
+    const digits = numberDigits(price, currency);
+    if (!currency) return new Intl.NumberFormat("en-US", digits).format(price);
     try {
-        return new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency,
-            minimumFractionDigits: digits,
-            maximumFractionDigits: digits,
-        }).format(price);
+        return new Intl.NumberFormat("en-US", { style: "currency", currency, ...digits }).format(price);
     } catch {
-        return `${currency} ${price.toFixed(digits)}`;
+        return `${currency} ${new Intl.NumberFormat("en-US", digits).format(price)}`;
     }
+}
+
+function numberDigits(value: number, currency: string): Intl.NumberFormatOptions {
+    const abs = Math.abs(value);
+    if (abs > 0 && abs < 1 && currency !== "JPY") {
+        return { minimumSignificantDigits: 4, maximumSignificantDigits: 4 };
+    }
+    const digits = currency === "JPY" ? 0 : 2;
+    return { minimumFractionDigits: digits, maximumFractionDigits: digits };
 }
 
 export function formatSignedDelta(delta: number, currency: string, kind: MarketKind): string {
@@ -366,11 +377,7 @@ export function formatSignedDelta(delta: number, currency: string, kind: MarketK
     const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
     const abs = Math.abs(delta);
     if (kind === "bond") return `${sign}${abs.toFixed(3)}`;
-    const digits = currency === "JPY" ? 0 : abs > 0 && abs < 1 ? 4 : 2;
-    return `${sign}${new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-    }).format(abs)}`;
+    return `${sign}${new Intl.NumberFormat("en-US", numberDigits(abs, currency)).format(abs)}`;
 }
 
 export function formatSignedPct(price: number, prevClose: number, kind: MarketKind): string {
@@ -421,6 +428,10 @@ export type FinanceCache = {
     fetchedAt: number;
 };
 
+function finiteOrUndefined(v: unknown): number | undefined {
+    return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+}
+
 export function parseCache(raw: string | null): FinanceCache | null {
     if (!raw) return null;
     let data: unknown;
@@ -460,6 +471,9 @@ export function parseCache(raw: string | null): FinanceCache | null {
                 open: typeof q.open === "boolean" ? q.open : false,
                 delayed: typeof q.delayed === "boolean" ? q.delayed : undefined,
                 spark: Array.isArray(q.spark) ? q.spark.filter((n): n is number => typeof n === "number") : [],
+                dayHigh: finiteOrUndefined(q.dayHigh),
+                dayLow: finiteOrUndefined(q.dayLow),
+                volume: finiteOrUndefined(q.volume),
             };
         }
     }
@@ -533,7 +547,7 @@ export const FIXTURE_QUOTES: readonly AssetQuote[] = [
             ["24h High", "$97,180"],
             ["24h Low", "$93,210"],
             ["24h Vol", "$48.6B"],
-            ["Dominance", "56.2%"],
+            ["Prev close", "$93,494"],
             ["Mkt Cap", "$1.91T"],
         ],
     },

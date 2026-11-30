@@ -207,10 +207,10 @@ pub fn apply_mica_material(blurred_rgb: &[u8], dark: bool) -> Vec<u8> {
     let (y_target, lum_opacity, chroma_scale, tint, tint_opacity) = if dark {
         (
             0.065_f64,
-            0.82_f64,
+            0.90_f64,
             0.90_f64,
             [32.0 / 255.0, 35.0 / 255.0, 42.0 / 255.0],
-            0.45_f64,
+            0.55_f64,
         )
     } else {
         (

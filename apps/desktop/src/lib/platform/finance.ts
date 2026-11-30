@@ -29,6 +29,9 @@ type RustQuote = {
     open?: boolean;
     delayed: boolean;
     spark: number[];
+    dayHigh: number | null;
+    dayLow: number | null;
+    volume: number | null;
 };
 
 type RustQuotesPayload = {
@@ -84,6 +87,9 @@ function mapRustQuote(raw: RustQuote): AssetQuote {
         open: raw.open ?? raw.kind === "crypto",
         delayed: raw.delayed || meta?.delayed,
         spark: raw.spark,
+        dayHigh: raw.dayHigh ?? undefined,
+        dayLow: raw.dayLow ?? undefined,
+        volume: raw.volume ?? undefined,
     };
 }
 
@@ -217,9 +223,12 @@ function createTauriSource(): FinanceDataSource {
                 return null;
             }
         },
-        async news(stocks) {
+        async news(stocks, pins) {
             try {
-                const items = await invoke<RustHeadline[]>("finance_news", { stocks: stocks.map(yahooSymbolFor) });
+                const items = await invoke<RustHeadline[]>("finance_news", {
+                    stocks: stocks.map(yahooSymbolFor),
+                    pins,
+                });
                 return items.map((item) => ({
                     id: item.id,
                     symbol: item.symbol,
