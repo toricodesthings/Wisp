@@ -1088,6 +1088,7 @@ async fn run_kraken_stream(
         })
         .to_string(),
     ];
+    let mut reported: HashSet<String> = HashSet::new();
     run_ws_stream(
         || KRAKEN_WS.into_client_request().ok(),
         subs,
@@ -1098,7 +1099,9 @@ async fn run_kraken_stream(
                 }
             }
             KrakenFrame::Rejected(sym) => {
-                let _ = rejected_tx.send(sym);
+                if reported.insert(sym.clone()) {
+                    let _ = rejected_tx.send(sym);
+                }
             }
             KrakenFrame::Ignore => {}
         },

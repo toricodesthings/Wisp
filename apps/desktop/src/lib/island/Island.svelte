@@ -17,6 +17,7 @@
     import { media } from "../modules/media.svelte.ts";
     import { stopwatch } from "../modules/stopwatch.svelte.ts";
     import { onTimerDone, timer } from "../modules/timer.svelte.ts";
+    import { doneIsFresh } from "../modules/timer.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { wmo } from "../modules/weather.ts";
     import Clock, { type ClockTool } from "../pages/Clock.svelte";
@@ -52,7 +53,6 @@
     const HOVER_DELAY_MS = 120;
     const OUTSIDE_GRACE_MS = 400;
     const GLANCE_HOLD_MS = 4000;
-    const GLANCE_QUEUE_MAX_MS = 10 * 60_000;
     const MOOD_DWELL_MS = 600;
     const HELD_DWELL_MS = 250;
     const NON_TEXT_INPUTS = new Set([
@@ -301,7 +301,7 @@
         if (islandState === "rest" && !fullscreenHidden && queuedGlance) {
             const item = queuedGlance;
             queuedGlance = null;
-            if (Date.now() - item.at <= GLANCE_QUEUE_MAX_MS) {
+            if (doneIsFresh(item.at, Date.now())) {
                 playGlance(item.minutes);
             }
         }

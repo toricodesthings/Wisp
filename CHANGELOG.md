@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Wisp no longer says a timer is done at sign-in when it ended long before.
+- Wisp stays hidden behind fullscreen apps when music or a timer changes in the background.
+- Finding your location or skipping a track no longer freezes the island.
+- Wisp uses less CPU during long sessions of switching between music and video.
 - Wisp thinks while you type in Wisp, focuses when you type in other apps, and reacts across Finance.
 - Finance splits into All, Stocks and Crypto, with recent searches, headline filters and a search tray to pin markets.
 - Search fields match everywhere and animate one focus ring; Music and Finance view tabs share size and icons.

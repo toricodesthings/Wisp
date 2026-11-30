@@ -41,17 +41,15 @@
         if (!horizon) return;
         const playing = session?.playing ?? false;
         const hash = session?.trackHash ?? 0;
-        untrack(() => void waveform.loadTrack(hash));
+        const stopFollow = untrack(() => waveform.follow(hash, playing));
         let clock = 0;
-        let poll = 0;
         if (playing) {
             clockMs = Date.now();
             clock = window.setInterval(() => (clockMs = Date.now()), 66);
-            if (hash) poll = window.setInterval(() => void waveform.loadTrack(hash), 150);
         }
         return () => {
             if (clock) clearInterval(clock);
-            if (poll) clearInterval(poll);
+            stopFollow?.();
         };
     }
 

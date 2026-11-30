@@ -1,5 +1,12 @@
 #[tauri::command]
-pub fn locate() -> Option<(f64, f64)> {
+pub async fn locate() -> Option<(f64, f64)> {
+    tauri::async_runtime::spawn_blocking(locate_blocking)
+        .await
+        .ok()
+        .flatten()
+}
+
+fn locate_blocking() -> Option<(f64, f64)> {
     #[cfg(windows)]
     {
         use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator, PositionAccuracy};

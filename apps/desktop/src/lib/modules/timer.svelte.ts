@@ -2,6 +2,7 @@ import { settings } from "../settings.svelte.ts";
 import {
     TIMER_KEY,
     UNDO_MS,
+    doneIsFresh,
     endsAt,
     left,
     parseTimer,
@@ -50,12 +51,14 @@ function commit(next: TimerState) {
     clearTimeout(doneId);
     if (state.endsAt !== undefined) {
         const durationMinutes = Math.max(1, Math.round(state.durationMs / 60_000));
+        const ends = state.endsAt;
         doneId = window.setTimeout(
             () => {
+                const fresh = doneIsFresh(ends, Date.now());
                 commit(reduceTimer(state, { type: "tick", now: Date.now() }));
-                for (const fn of doneListeners) fn(durationMinutes);
+                if (fresh) for (const fn of doneListeners) fn(durationMinutes);
             },
-            Math.max(0, state.endsAt - Date.now()),
+            Math.max(0, ends - Date.now()),
         );
     }
     expireUndo(state.undo?.expiresAt);

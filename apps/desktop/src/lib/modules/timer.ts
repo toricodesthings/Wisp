@@ -3,6 +3,11 @@ export const UNDO_MS = 5000;
 export const PRESETS = [5, 15, 25] as const;
 export const MIN_DURATION_MS = 1_000;
 export const MAX_DURATION_MS = 10_800_000;
+export const DONE_FRESH_MS = 10 * 60_000;
+
+export function doneIsFresh(endsAt: number, now: number): boolean {
+    return now - endsAt <= DONE_FRESH_MS;
+}
 
 export function isPreset(durationMs: number): number | null {
     for (const p of PRESETS) {

@@ -129,11 +129,7 @@ mod imp {
         Some(out)
     }
 
-    fn emit_current(
-        app: &AppHandle,
-        manager: &GlobalSystemMediaTransportControlsSessionManager,
-        with_cover: bool,
-    ) {
+    fn emit_current(app: &AppHandle, manager: &GlobalSystemMediaTransportControlsSessionManager, with_cover: bool) {
         let Ok(session) = manager.GetCurrentSession() else {
             if let Some(store) = app.try_state::<MediaStore>()
                 && let Ok(mut guard) = store.0.lock()

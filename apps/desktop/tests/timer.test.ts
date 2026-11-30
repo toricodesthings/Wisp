@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+    DONE_FRESH_MS,
     MAX_DURATION_MS,
     MIN_DURATION_MS,
     UNDO_MS,
+    doneIsFresh,
     initialTimer,
     isPreset,
     left,
@@ -82,4 +84,9 @@ test("setDuration clamps to 1 s .. 3 h and start/reset preserve custom duration"
     const undone = reduceTimer(s, { type: "undo", now: 12_000 });
     assert.equal(status(undone, 12_000), "running");
     assert.equal(left(undone, 12_000), 739_000);
+});
+
+test("a finished timer only glances while it is fresh", () => {
+    assert.equal(doneIsFresh(0, DONE_FRESH_MS), true);
+    assert.equal(doneIsFresh(0, DONE_FRESH_MS + 1), false);
 });

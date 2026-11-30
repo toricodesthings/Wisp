@@ -63,9 +63,9 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         { x: 0, v: 0, t: 0 },
         { x: 0, v: 0, t: 0 },
     ];
+    const timers = new Set<number>();
     let current: EmotionName = "neutral",
         goal: EmotionName = "neutral",
-        timers: number[] = [],
         blinkTimer = 0,
         idleTimer = 0,
         idleAt = 0,
@@ -92,7 +92,11 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         ambHost = el.lastElementChild as HTMLElement;
 
     const later = (fn: () => void, ms: number) => {
-        timers.push(window.setTimeout(fn, ms));
+        const id = window.setTimeout(() => {
+            timers.delete(id);
+            fn();
+        }, ms);
+        timers.add(id);
     };
     const kick = () => {
         if (!raf) {
@@ -121,7 +125,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     // Walks the route one stop at a time; a new pick cancels whatever is still queued and starts from the pose reached so far.
     function setEmotion(name: EmotionName, via = true) {
         timers.forEach(clearTimeout);
-        timers = [];
+        timers.clear();
         goal = name;
         const from = current,
             stops = via ? route(current, name) : [name];

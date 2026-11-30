@@ -116,6 +116,9 @@ fn set_bounds(
     window.set_always_on_top(true)
 }
 
+static FIRST_SHOW: std::sync::Once = std::sync::Once::new();
+static HIDDEN: AtomicBool = AtomicBool::new(false);
+
 #[tauri::command]
 pub fn fit(window: WebviewWindow, width: f64, height: f64) -> tauri::Result<()> {
     let scale = window.scale_factor()?;
@@ -125,9 +128,9 @@ pub fn fit(window: WebviewWindow, width: f64, height: f64) -> tauri::Result<()> 
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
             let _ = place(&win, size.width, Some(size));
-            if let Ok(false) = win.is_visible() {
+            FIRST_SHOW.call_once(|| {
                 let _ = win.show();
-            }
+            });
             if let Ok(hwnd) = win.hwnd() {
                 crate::backdrop::mark_shown(hwnd);
             }
@@ -137,9 +140,9 @@ pub fn fit(window: WebviewWindow, width: f64, height: f64) -> tauri::Result<()> 
     #[cfg(not(windows))]
     {
         place(&window, size.width, Some(size))?;
-        if !window.is_visible()? {
-            window.show()?;
-        }
+        FIRST_SHOW.call_once(|| {
+            let _ = window.show();
+        });
         Ok(())
     }
 }
@@ -407,7 +410,7 @@ pub fn feed_cursor(window: WebviewWindow, on: Arc<AtomicBool>) {
         let mut last = None;
         loop {
             thread::sleep(CURSOR_EVERY);
-            if !on.load(Ordering::Relaxed) {
+            if !on.load(Ordering::Relaxed) || HIDDEN.load(Ordering::Relaxed) {
                 last = None;
                 continue;
             }
@@ -558,6 +561,7 @@ pub fn keep_on_top(window: WebviewWindow, hide_fullscreen: Arc<AtomicBool>) {
             let want_hide = should_hide(notification_state(), hide_fullscreen.load(Ordering::Relaxed));
             if want_hide != hidden {
                 hidden = want_hide;
+                HIDDEN.store(hidden, Ordering::Relaxed);
                 let _ = if hidden { window.hide() } else { window.show() };
                 #[cfg(windows)]
                 {

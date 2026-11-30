@@ -160,10 +160,7 @@
     function syncTrackWaveform() {
         const hash = session?.trackHash ?? 0;
         const playing = session?.playing ?? false;
-        untrack(() => void waveform.loadTrack(hash));
-        if (!hash || !playing) return;
-        const id = window.setInterval(() => void waveform.loadTrack(hash), 150);
-        return () => clearInterval(id);
+        return untrack(() => waveform.follow(hash, playing));
     }
 
     function syncFeel() {

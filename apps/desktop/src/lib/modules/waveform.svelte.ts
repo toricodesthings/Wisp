@@ -42,6 +42,12 @@ export const waveform = {
             syncChannel();
         };
     },
+    follow(hash: number, playing: boolean): (() => void) | undefined {
+        void this.loadTrack(hash);
+        if (!hash || !playing) return;
+        const id = window.setInterval(() => void this.loadTrack(hash), 150);
+        return () => clearInterval(id);
+    },
     async loadTrack(hash: number) {
         if (!hash) {
             loadedHash = 0;
