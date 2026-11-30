@@ -451,7 +451,7 @@ mod imp {
     }
 
     enum CaptureKind {
-        Process(u32),
+        Process,
         Endpoint,
     }
 
@@ -474,7 +474,7 @@ mod imp {
             && let Ok(cap) = client.get_audiocaptureclient()
             && client.start_stream().is_ok()
         {
-            return Some((client, cap, ev, CaptureKind::Process(pid)));
+            return Some((client, cap, ev, CaptureKind::Process));
         }
 
         let enumerator = DeviceEnumerator::new().ok()?;
