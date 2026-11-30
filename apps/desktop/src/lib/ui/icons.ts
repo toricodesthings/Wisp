@@ -50,6 +50,7 @@ export const ICONS = {
     key: '<circle cx="8.5" cy="15.5" r="3.5"/><path d="M11.2 12.8 19 5M16 8l2 2M18.5 5.5l1.5 1.5"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/>',
     external: '<path d="M14 5h5v5M19 5l-8 8"/><path d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+    sort: '<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     prev: '<path d="M17 6.5v11L9.5 12zM7.5 6.5v11"/>',
     wave: '<path d="M4 12v0M8 8v8M12 5v14M16 9v6M20 12v0" stroke-width="1.9"/>',

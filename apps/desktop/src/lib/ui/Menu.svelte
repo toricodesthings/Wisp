@@ -14,6 +14,7 @@
         note?: string;
         header?: Snippet;
         trigger?: HTMLElement | null;
+        below?: boolean;
     };
     let {
         items,
@@ -25,13 +26,15 @@
         note = "",
         header,
         trigger = null,
+        below = false,
     }: Props = $props();
 
     // Dismisses on outside pointer and Escape, and moves focus between items with the arrow keys.
     function dismiss(el: HTMLDivElement) {
+        const triggerEl = trigger ?? el.parentElement?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
         const onPointer = (e: PointerEvent) => {
             const target = e.target as Node;
-            if (!el.contains(target) && !trigger?.contains(target)) onclose();
+            if (!el.contains(target) && !triggerEl?.contains(target)) onclose();
         };
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
@@ -65,7 +68,7 @@
     }
 </script>
 
-<div class={["menu", align]} role="menu" {@attach dismiss}>
+<div class={["menu", align, below && "below"]} role="menu" {@attach dismiss}>
     {#if header}
         <div class="menu-header">
             {@render header()}
@@ -124,6 +127,11 @@
             inset 0 0 0 1px var(--glass-edge),
             0 18px 40px -16px rgb(0 0 0 / 0.7);
         text-align: left;
+    }
+
+    .menu.below {
+        top: calc(100% + 8px);
+        bottom: auto;
     }
 
     @media (prefers-color-scheme: light) {

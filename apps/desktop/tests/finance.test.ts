@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
     computeScrubIndex,
+    convertCandles,
     convertible,
     convertQuotePrice,
     diffFlipDigits,
@@ -18,6 +19,7 @@ import {
     reorderPins,
     sentimentBand,
     STALE_AFTER_MS,
+    withSessionOpen,
 } from "../src/lib/modules/finance.ts";
 import { logoFor } from "../src/lib/modules/financeLogos.ts";
 
@@ -161,4 +163,26 @@ test("parseCache rejects malformed shapes and isStale derives from fetchedAt, no
     assert.equal(isStale(now - 30_000, now, 0), false);
     assert.equal(isStale(now - STALE_AFTER_MS - 1, now, 0), true);
     assert.equal(isStale(now - 10_000, now, 3), true);
+});
+
+test("withSessionOpen keeps the same quotes object when the session state is unchanged", () => {
+    const q = FIXTURE_QUOTES[0];
+    const quotes = { [q.symbol]: q };
+    assert.equal(withSessionOpen(quotes, q.symbol, q.open), quotes);
+    assert.equal(withSessionOpen(quotes, "NOPE", !q.open), quotes);
+    const flipped = withSessionOpen(quotes, q.symbol, !q.open);
+    assert.notEqual(flipped, quotes);
+    assert.equal(flipped[q.symbol].open, !q.open);
+});
+
+test("convertCandles scales OHLC values to match target currency and minor-unit normalization", () => {
+    const raw = [{ t: 1000, o: 100, h: 110, l: 90, c: 105 }];
+    const jpy = convertCandles(raw, { market: "stock", currency: "USD" }, "JPY", { "USDJPY=X": 150 });
+    assert.deepEqual(jpy, [{ t: 1000, o: 15000, h: 16500, l: 13500, c: 15750 }]);
+
+    const gbp = convertCandles(raw, { market: "stock", currency: "GBp" }, "GBP", {});
+    assert.deepEqual(gbp, [{ t: 1000, o: 1, h: 1.1, l: 0.9, c: 1.05 }]);
+
+    const bond = convertCandles(raw, { market: "bond", currency: "" }, "EUR", { "USDEUR=X": 0.9 });
+    assert.deepEqual(bond, raw);
 });

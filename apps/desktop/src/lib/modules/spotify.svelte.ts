@@ -1,11 +1,23 @@
 import * as api from "../platform/spotify.ts";
 import type { SpotifyCard, SpotifyCmd, SpotifyPlayer, SpotifyStatus } from "../platform/spotify.ts";
-import { dedupeRecentCards, quickResumeCards } from "./spotify.ts";
+import { dedupeRecentCards, quickResumeCards, type PlaylistSort } from "./spotify.ts";
 
 const SHELF_KEY = "wisp.spotify.shelf.v1";
 const PLAYLISTS_TTL = 5 * 60_000;
 const RECENT_TTL = 2 * 60_000;
 const SYNC_GAP = 60_000;
+const SORT_KEY = "wisp.spotify.sort.v1";
+const TRACKS_TTL = 5 * 60_000;
+
+function readSort(): PlaylistSort {
+    try {
+        const v = typeof localStorage === "undefined" ? null : localStorage.getItem(SORT_KEY);
+        if (v === "recent" || v === "name" || v === "size") return v;
+    } catch {
+        // Storage may be unavailable.
+    }
+    return "recent";
+}
 
 function readShelf(): { playlists: SpotifyCard[]; recent: SpotifyCard[] } {
     try {
@@ -35,6 +47,9 @@ let results = $state<SpotifyCard[] | null>(null);
 let busy = $state(false);
 let error = $state("");
 let limitedUntil = $state(0);
+let sort = $state<PlaylistSort>(readSort());
+let list = $state<{ uri: string; tracks: SpotifyCard[]; loading: boolean; failed: boolean } | null>(null);
+const listCache = new Map<string, { at: number; tracks: SpotifyCard[] }>();
 let lastSync = 0;
 let playlistsAt = 0;
 let recentAt = 0;
@@ -94,6 +109,39 @@ export const spotify = {
     },
     get limitedUntil() {
         return limitedUntil;
+    },
+    get sort() {
+        return sort;
+    },
+    set sort(next: PlaylistSort) {
+        sort = next;
+        try {
+            if (typeof localStorage !== "undefined") localStorage.setItem(SORT_KEY, next);
+        } catch {
+            // Storage may be unavailable.
+        }
+    },
+    get list() {
+        return list;
+    },
+    async openList(uri: string) {
+        const hit = listCache.get(uri);
+        if (hit && Date.now() - hit.at < TRACKS_TTL) {
+            list = { uri, tracks: hit.tracks, loading: false, failed: false };
+            return;
+        }
+        list = { uri, tracks: [], loading: true, failed: false };
+        try {
+            const tracks = await api.playlist(uri);
+            listCache.set(uri, { at: Date.now(), tracks });
+            if (list?.uri === uri) list = { uri, tracks, loading: false, failed: false };
+        } catch (e) {
+            if (!String(e).includes("not shared")) error = fail(e);
+            if (list?.uri === uri) list = { uri, tracks: [], loading: false, failed: true };
+        }
+    },
+    closeList() {
+        list = null;
     },
     async connect(customClientId?: string) {
         busy = true;
@@ -159,6 +207,13 @@ export const spotify = {
     },
     play(uri: string) {
         return this.transport({ type: "play", uri });
+    },
+    playAt(context: string, uri: string) {
+        return this.transport({ type: "playAt", context, uri });
+    },
+    async shuffle(context: string) {
+        await api.transport({ type: "shuffle", on: true }).catch(() => {});
+        return this.play(context);
     },
     async toggleSaved() {
         if (!player?.trackUri) return;

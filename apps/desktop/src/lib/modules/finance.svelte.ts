@@ -1,7 +1,9 @@
+import { untrack } from "svelte";
 import { settings } from "../settings.svelte.ts";
-import { createFinanceSource } from "../platform/finance.ts";
+import { createFinanceSource, isFinancePreview } from "../platform/finance.ts";
 import {
     buildFixtureCandles,
+    convertCandles,
     convertQuotePrice,
     DEFAULT_PINS,
     FIXTURE_DOMINANCE,
@@ -23,6 +25,7 @@ import {
     type SearchHit,
     type SentimentSnapshot,
     type Timeframe,
+    withSessionOpen,
     yahooSymbolFor,
 } from "./finance.ts";
 import { combineSentiment, computeEquitiesSentiment } from "./financeSentiment.ts";
@@ -55,25 +58,55 @@ function saveJson(key: string, value: unknown) {
 }
 
 const FIXTURE_MAP: Record<string, AssetQuote> = Object.fromEntries(FIXTURE_QUOTES.map((q) => [q.symbol, q]));
+const EMPTY_SENTIMENT: SentimentSnapshot = {
+    score: 50,
+    partial: true,
+    equities: null,
+    crypto: null,
+    yesterday: null,
+    lastWeek: null,
+    vix: null,
+    fetchedAt: 0,
+};
+
+function placeholderQuote(symbol: string): AssetQuote {
+    const meta = FIXTURE_MAP[symbol];
+    return {
+        symbol,
+        yahooSymbol: meta?.yahooSymbol ?? yahooSymbolFor(symbol),
+        name: meta?.name ?? symbol,
+        market: meta?.market ?? "stock",
+        exchange: meta?.exchange ?? "",
+        instrumentType: meta?.instrumentType,
+        price: Number.NaN,
+        prevClose: Number.NaN,
+        currency: meta?.currency ?? "USD",
+        marketTime: 0,
+        open: false,
+        delayed: meta?.delayed,
+        spark: [],
+    };
+}
 
 class FinanceStore {
     private source: FinanceDataSource = createFinanceSource();
     private unsubQuotes?: () => void;
     private unsubStatus?: () => void;
     private activeCount = 0;
+    private preview = isFinancePreview();
 
     pins = $state<string[]>(loadStringList(PINS_KEY, DEFAULT_PINS));
     recent = $state<string[]>(loadStringList(RECENT_KEY, []));
     selected = $state<string>(this.pins[0] ?? "NVDA");
-    quotes = $state<Record<string, AssetQuote>>({ ...FIXTURE_MAP });
+    quotes = $state<Record<string, AssetQuote>>(this.preview ? { ...FIXTURE_MAP } : {});
     fx = $state<Record<string, number>>({});
     charts = $state<Record<string, ChartSeries>>({});
     live = $state(false);
     fetchedAt = $state<number | null>(null);
     error = $state<FinanceError>(null);
-    dominance = $state<number>(FIXTURE_DOMINANCE.percent);
-    sentiment = $state<SentimentSnapshot>({ ...FIXTURE_SENTIMENT });
-    headlines = $state<HeadlineItem[]>([...FIXTURE_HEADLINES]);
+    dominance = $state<number | null>(this.preview ? FIXTURE_DOMINANCE.percent : null);
+    sentiment = $state<SentimentSnapshot>(this.preview ? { ...FIXTURE_SENTIMENT } : { ...EMPTY_SENTIMENT });
+    headlines = $state<HeadlineItem[]>(this.preview ? [...FIXTURE_HEADLINES] : []);
     searchResults = $state<SearchHit[]>([]);
     searching = $state(false);
     nowMs = $state(Date.now());
@@ -83,7 +116,7 @@ class FinanceStore {
         if (typeof localStorage !== "undefined") {
             const cached = parseCache(localStorage.getItem(CACHE_KEY));
             if (cached) {
-                this.quotes = { ...FIXTURE_MAP, ...cached.quotes };
+                this.quotes = this.preview ? { ...FIXTURE_MAP, ...cached.quotes } : { ...cached.quotes };
                 this.fetchedAt = cached.fetchedAt;
             }
         }
@@ -95,7 +128,11 @@ class FinanceStore {
 
     pinnedQuotes = $derived(this.pins.map((sym) => this.quotes[sym]).filter((q): q is AssetQuote => Boolean(q)));
 
-    activeQuote = $derived<AssetQuote>(this.quotes[this.selected] ?? this.pinnedQuotes[0] ?? FIXTURE_QUOTES[0]);
+    activeQuote = $derived<AssetQuote>(
+        this.quotes[this.selected] ??
+            this.pinnedQuotes[0] ??
+            (this.preview ? FIXTURE_QUOTES[0] : placeholderQuote(this.selected)),
+    );
 
     watchSymbols = $derived.by(() => {
         const set = new Set<string>(this.pins);
@@ -134,25 +171,36 @@ class FinanceStore {
 
     chartFor(symbol: string, tf: Timeframe): ChartSeries {
         const key = this.chartKey(symbol, tf);
+        const q = this.quotes[symbol] ?? (this.preview ? FIXTURE_QUOTES[0] : placeholderQuote(symbol));
         const cached = this.charts[key];
-        if (cached) return cached;
-        const q = this.quotes[symbol] ?? FIXTURE_QUOTES[0];
-        return { candles: buildFixtureCandles(q.spark, q.prevClose, tf), open: q.open };
+        if (cached) {
+            return { candles: convertCandles(cached.candles, q, settings.currency, this.fx), open: cached.open };
+        }
+        if (q.spark.length === 0) return { candles: [], open: q.open };
+        return {
+            candles: convertCandles(buildFixtureCandles(q.spark, q.prevClose, tf), q, settings.currency, this.fx),
+            open: q.open,
+        };
     }
 
     mount(hidden: boolean) {
         this.activeCount++;
         if (this.activeCount === 1) {
-            this.unsubQuotes = this.source.onQuotes((incoming, fx) => {
-                this.quotes = { ...this.quotes, ...incoming };
-                if (Object.keys(fx).length > 0) this.fx = { ...this.fx, ...fx };
-                saveJson(CACHE_KEY, { quotes: this.quotes, fetchedAt: Date.now() });
-            });
-            this.unsubStatus = this.source.onStatus((status) => {
-                this.live = status.live;
-                if (status.fetchedAt !== null) this.fetchedAt = status.fetchedAt;
-                this.error = status.error;
-            });
+            // Sources may emit synchronously inside a caller's effect; untracked so that effect doesn't depend on what it writes.
+            this.unsubQuotes = this.source.onQuotes((incoming, fx) =>
+                untrack(() => {
+                    this.quotes = { ...this.quotes, ...incoming };
+                    if (Object.keys(fx).length > 0) this.fx = { ...this.fx, ...fx };
+                    saveJson(CACHE_KEY, { quotes: this.quotes, fetchedAt: Date.now() });
+                }),
+            );
+            this.unsubStatus = this.source.onStatus((status) =>
+                untrack(() => {
+                    this.live = status.live;
+                    if (status.fetchedAt !== null) this.fetchedAt = status.fetchedAt;
+                    this.error = status.error;
+                }),
+            );
             if (typeof window !== "undefined") {
                 this.ageTimer = window.setInterval(() => {
                     this.nowMs = Date.now();
@@ -183,10 +231,8 @@ class FinanceStore {
             const series = await this.source.chart(symbol, tf);
             if (series.candles.length > 0) {
                 this.charts = { ...this.charts, [this.chartKey(symbol, tf)]: series };
-                const existing = this.quotes[symbol];
-                if (existing) {
-                    this.quotes = { ...this.quotes, [symbol]: { ...existing, open: series.open } };
-                }
+                // An unchanged write would re-run the chart attachment forever.
+                this.quotes = withSessionOpen(this.quotes, symbol, series.open);
             }
         } catch {
             // Keep cached or fixture chart.

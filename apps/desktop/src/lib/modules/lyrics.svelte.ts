@@ -32,8 +32,13 @@ export const lyrics = {
         const found = await fetchLyrics(track.title, track.artist, track.album, track.durationMs);
         if (key !== next) return;
         loading = false;
-        kind = found?.kind ?? "offline";
-        if (found?.kind === "synced") lines = parseLrc(found.text);
-        if (found?.kind === "plain") plain = found.text.split(/\r?\n/);
+        if (!found) {
+            key = "";
+            kind = "offline";
+            return;
+        }
+        kind = found.kind;
+        if (found.kind === "synced") lines = parseLrc(found.text);
+        if (found.kind === "plain") plain = found.text.split(/\r?\n/);
     },
 };

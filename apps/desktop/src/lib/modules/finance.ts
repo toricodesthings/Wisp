@@ -243,6 +243,16 @@ export function predictDropSlot(
     return bestIdx;
 }
 
+export function withSessionOpen(
+    quotes: Record<string, AssetQuote>,
+    symbol: string,
+    open: boolean,
+): Record<string, AssetQuote> {
+    const existing = quotes[symbol];
+    if (!existing || existing.open === open) return quotes;
+    return { ...quotes, [symbol]: { ...existing, open } };
+}
+
 export function reorderPins(pins: readonly string[], fromIndex: number, toIndex: number): string[] {
     if (fromIndex < 0 || toIndex < 0 || fromIndex >= pins.length || toIndex >= pins.length || fromIndex === toIndex) {
         return [...pins];
@@ -316,6 +326,18 @@ export function convertQuotePrice(
     return { price: norm.price * rate, currency: targetCurrency };
 }
 
+export function convertCandles(
+    candles: readonly OhlcPoint[],
+    quote: Pick<AssetQuote, "market" | "instrumentType" | "currency">,
+    targetCurrency: CurrencyCode,
+    fxRates: Readonly<Record<string, number>>,
+): OhlcPoint[] {
+    if (candles.length === 0) return [];
+    const scale = convertQuotePrice(1, quote, targetCurrency, fxRates).price;
+    if (!Number.isFinite(scale) || scale === 1) return [...candles];
+    return candles.map((c) => ({ t: c.t, o: c.o * scale, h: c.h * scale, l: c.l * scale, c: c.c * scale }));
+}
+
 export function formatAssetPrice(price: number, currency: string, kind: MarketKind): string {
     if (!Number.isFinite(price)) return "—";
     if (kind === "bond") return `${price.toFixed(3)}%`;
@@ -340,6 +362,7 @@ export function formatAssetPrice(price: number, currency: string, kind: MarketKi
 }
 
 export function formatSignedDelta(delta: number, currency: string, kind: MarketKind): string {
+    if (!Number.isFinite(delta)) return "—";
     const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
     const abs = Math.abs(delta);
     if (kind === "bond") return `${sign}${abs.toFixed(3)}`;
@@ -352,6 +375,7 @@ export function formatSignedDelta(delta: number, currency: string, kind: MarketK
 
 export function formatSignedPct(price: number, prevClose: number, kind: MarketKind): string {
     const diff = price - prevClose;
+    if (!Number.isFinite(diff)) return "—";
     const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
     if (kind === "bond") {
         const bp = Math.abs(diff * 100);

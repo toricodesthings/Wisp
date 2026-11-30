@@ -1,9 +1,8 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
-use std::collections::HashSet;
 use wisp_lib::finance::{
-    FinanceState, KrakenFrame, MarketKind, STALE_AFTER_MS, SocketKind, backoff_secs, dedupe_headlines, is_stale,
-    parse_chart, parse_coinbase, parse_coinbase_ack, parse_fng, parse_kraken, parse_paprika, parse_rss, parse_search,
-    parse_spark, parse_yahoo_frame, rest_backoff_secs, route, timeframe,
+    FinanceState, KrakenFrame, MarketKind, backoff_secs, dedupe_headlines, parse_chart, parse_coinbase,
+    parse_coinbase_ack, parse_fng, parse_kraken, parse_paprika, parse_rss, parse_search, parse_spark,
+    parse_yahoo_frame, rest_backoff_secs, timeframe, valid_chart_symbol,
 };
 
 #[test]
@@ -120,17 +119,10 @@ fn coinbase_kraken_paprika_and_routing_work() {
 
     let dom = parse_paprika(include_str!("fixtures/finance/paprika_global.json")).unwrap();
     assert!((dom - 56.18).abs() < 1e-6);
-
-    let cb_set: HashSet<String> = ["BTC-USD".to_string()].into_iter().collect();
-    let kr_set: HashSet<String> = ["XMR-USD".to_string()].into_iter().collect();
-    assert_eq!(route("BTC-USD", true, &cb_set, &kr_set), SocketKind::Coinbase);
-    assert_eq!(route("XMR-USD", true, &cb_set, &kr_set), SocketKind::Kraken);
-    assert_eq!(route("RARE-USD", true, &cb_set, &kr_set), SocketKind::Yahoo);
-    assert_eq!(route("NVDA", false, &cb_set, &kr_set), SocketKind::Yahoo);
 }
 
 #[test]
-fn backoff_and_stale_rules_match_spec() {
+fn backoff_and_symbol_validation_match_spec() {
     assert_eq!(
         (0..7).map(backoff_secs).collect::<Vec<_>>(),
         vec![1, 2, 4, 8, 16, 30, 30]
@@ -139,9 +131,12 @@ fn backoff_and_stale_rules_match_spec() {
         (1..=5).map(rest_backoff_secs).collect::<Vec<_>>(),
         vec![15, 30, 60, 120, 120]
     );
-    assert!(!is_stale(Some(1_000_000), 1_000_000 + STALE_AFTER_MS, 0));
-    assert!(is_stale(Some(1_000_000), 1_000_000 + STALE_AFTER_MS + 1, 0));
-    assert!(is_stale(Some(1_000_000), 1_001_000, 3));
+    assert!(valid_chart_symbol("BTC-USD"));
+    assert!(valid_chart_symbol("^TNX"));
+    assert!(valid_chart_symbol("GC=F"));
+    assert!(valid_chart_symbol("VOD.L"));
+    assert!(!valid_chart_symbol("../v1/search"));
+    assert!(!valid_chart_symbol("AAPL?x=1"));
 }
 
 #[test]
@@ -164,4 +159,16 @@ fn rss_fng_and_headline_lookup_enforce_security_and_dedupe() {
         Some("https://example.com/nvda-outlook")
     );
     assert_eq!(state.lookup_headline_url("unknown-id"), None);
+
+    let entities_xml = r#"<?xml version="1.0"?><rss><channel><item>
+        <title>Goldman Sachs lifts S&amp;P 500&#39;s target</title>
+        <link>https://example.com/gs?a=1&amp;b=2</link>
+        <pubDate>Mon, 30 Nov 2026 06:15:00 GMT</pubDate>
+    </item></channel></rss>"#;
+    let parsed = parse_rss(entities_xml, None, "CNBC");
+    assert_eq!(parsed.len(), 1);
+    assert_eq!(parsed[0].0.title, "Goldman Sachs lifts S&P 500's target");
+    assert_eq!(parsed[0].1, "https://example.com/gs?a=1&b=2");
+    assert_eq!(parsed[0].0.symbol, "SPY");
+    assert_eq!(parsed[0].0.published_at, 1_796_019_300_000);
 }

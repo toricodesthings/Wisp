@@ -48,11 +48,26 @@ pub struct CacheEntry {
     at: u64,
 }
 
-pub struct LyricsCache(Mutex<Option<Vec<CacheEntry>>>);
+pub struct LyricsCache {
+    entries: Mutex<Option<Vec<CacheEntry>>>,
+    http: reqwest::Client,
+}
 
 impl LyricsCache {
     pub fn new() -> Self {
-        Self(Mutex::new(None))
+        let http = reqwest::Client::builder()
+            .user_agent(concat!(
+                "Wisp/",
+                env!("CARGO_PKG_VERSION"),
+                " (https://github.com/toricodesthings/Wisp)"
+            ))
+            .timeout(Duration::from_secs(5))
+            .build()
+            .expect("lyrics http client");
+        Self {
+            entries: Mutex::new(None),
+            http,
+        }
     }
 }
 
@@ -176,12 +191,21 @@ pub struct NeteaseSong {
     pub duration: u64,
 }
 
-/// Picks the song id (never the album id) whose title and duration both match.
-pub fn pick_netease(songs: &[NeteaseSong], title: &str, duration_ms: Option<u64>) -> Option<u64> {
-    let want = normalize(title);
+/// Picks the song id (never the album id) whose title, artist, and duration match.
+pub fn pick_netease(songs: &[NeteaseSong], title: &str, artist: &str, duration_ms: Option<u64>) -> Option<u64> {
+    let want_title = normalize(title);
+    let want_artist = normalize(artist);
     songs
         .iter()
-        .find(|s| normalize(&s.name) == want && duration_ms.is_none_or(|d| s.duration.abs_diff(d) <= 3500))
+        .find(|s| {
+            normalize(&s.name) == want_title
+                && duration_ms.is_none_or(|d| s.duration.abs_diff(d) <= 3500)
+                && (want_artist.is_empty()
+                    || s.artists.iter().any(|a| {
+                        let got = normalize(&a.name);
+                        !got.is_empty() && (got.contains(&want_artist) || want_artist.contains(&got))
+                    }))
+        })
         .map(|s| s.id)
 }
 
@@ -283,18 +307,6 @@ pub fn cache_put(entries: &mut Vec<CacheEntry>, key: String, payload: LyricsPayl
     if entries.len() > CACHE_CAP {
         entries.remove(0);
     }
-}
-
-fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .user_agent(concat!(
-            "Wisp/",
-            env!("CARGO_PKG_VERSION"),
-            " (https://github.com/toricodesthings/Wisp)"
-        ))
-        .timeout(Duration::from_secs(5))
-        .build()
-        .map_err(|e| e.to_string())
 }
 
 fn definitive(status: reqwest::StatusCode) -> bool {
@@ -402,7 +414,7 @@ async fn netease(c: &reqwest::Client, title: &str, artist: &str, duration_ms: Op
         .result
         .map(|r| r.songs)
         .unwrap_or_default();
-    let Some(id) = pick_netease(&songs, title, duration_ms) else {
+    let Some(id) = pick_netease(&songs, title, artist, duration_ms) else {
         return Ok(LyricsPayload::none());
     };
     let r = c
@@ -430,14 +442,20 @@ async fn netease(c: &reqwest::Client, title: &str, artist: &str, duration_ms: Op
     })
 }
 
-async fn waterfall(title: &str, artist: &str, album: &str, duration_ms: Option<u64>) -> Lookup {
+async fn waterfall(c: &reqwest::Client, title: &str, artist: &str, album: &str, duration_ms: Option<u64>) -> Lookup {
     let (title, artist, album) = clean_track_query(title, artist, album);
-    let c = client().map_err(|_| ())?;
-    let held = lrclib(&c, &title, &artist, &album, duration_ms).await?;
-    if settled(&held) {
-        return Ok(held);
+    let primary = lrclib(c, &title, &artist, &album, duration_ms).await;
+    if let Ok(ref p) = primary
+        && settled(p)
+    {
+        return Ok(p.clone());
     }
-    Ok(better(held, netease(&c, &title, &artist, duration_ms).await?))
+    let secondary = netease(c, &title, &artist, duration_ms).await;
+    match (primary, secondary) {
+        (Ok(a), Ok(b)) => Ok(better(a, b)),
+        (Ok(p), Err(())) | (Err(()), Ok(p)) if p.kind != Kind::None => Ok(p),
+        _ => Err(()),
+    }
 }
 
 #[tauri::command]
@@ -456,7 +474,7 @@ pub async fn fetch_lyrics(
         .join("lyrics_cache.json");
     let cache = app.state::<LyricsCache>();
     {
-        let mut guard = cache.0.lock().map_err(|e| e.to_string())?;
+        let mut guard = cache.entries.lock().map_err(|e| e.to_string())?;
         let entries = guard.get_or_insert_with(|| {
             std::fs::read(&path)
                 .ok()
@@ -467,11 +485,16 @@ pub async fn fetch_lyrics(
             return Ok(hit);
         }
     }
-    let found = waterfall(&title, &artist, album.as_deref().unwrap_or(""), duration_ms).await;
-    let Ok(payload) = found else {
-        return Ok(LyricsPayload::none());
-    };
-    let mut guard = cache.0.lock().map_err(|e| e.to_string())?;
+    let payload = waterfall(
+        &cache.http,
+        &title,
+        &artist,
+        album.as_deref().unwrap_or(""),
+        duration_ms,
+    )
+    .await
+    .map_err(|()| "offline".to_string())?;
+    let mut guard = cache.entries.lock().map_err(|e| e.to_string())?;
     let entries = guard.get_or_insert_with(Vec::new);
     cache_put(entries, key, payload.clone(), now_ms());
     if let Some(dir) = path.parent() {

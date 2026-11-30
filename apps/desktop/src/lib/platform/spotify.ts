@@ -17,6 +17,8 @@ export type SpotifyCard = {
     subline: string;
     imageUrl: string;
     durationMs: number;
+    album: string;
+    tracks: number;
 };
 
 export type SpotifyPlayer = {
@@ -38,6 +40,7 @@ export type SpotifyPlayer = {
 
 export type SpotifyCmd =
     | { type: "play"; uri: string }
+    | { type: "playAt"; context: string; uri: string }
     | { type: "toggle"; playing: boolean }
     | { type: "next" }
     | { type: "previous" }
@@ -57,6 +60,7 @@ export const toggleSaved = (trackUri: string, save: boolean) =>
     invoke<boolean>("spotify_toggle_saved", { trackUri, save });
 export const transport = (cmd: SpotifyCmd) => invoke<void>("spotify_transport", { cmd });
 export const browse = (kind: BrowseKind) => invoke<SpotifyCard[]>("spotify_browse", { kind });
+export const playlist = (uri: string) => invoke<SpotifyCard[]>("spotify_playlist", { uri });
 export const search = (query: string) => invoke<SpotifyCard[]>("spotify_search", { query });
 
 export function onSpotifyAuth(handler: (who: { displayName: string; avatarUrl: string }) => void) {

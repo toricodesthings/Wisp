@@ -97,3 +97,26 @@ export function connectFailure(error: string): string | null {
     if (error.includes("browser")) return "Wisp couldn't open your browser. Local controls still work.";
     return "Sign-in didn't finish. Local controls still work.";
 }
+
+export type PlaylistSort = "recent" | "name" | "size";
+
+const LIKED = "spotify:collection:tracks";
+
+/** Spotify's own library order is "recent"; Liked Songs stays pinned first, like in Spotify. */
+export function sortPlaylists(cards: readonly SpotifyCard[], sort: PlaylistSort): SpotifyCard[] {
+    const rest = cards.filter((c) => c.uri !== LIKED);
+    if (sort === "name") rest.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    if (sort === "size") rest.sort((a, b) => b.tracks - a.tracks);
+    return [...cards.filter((c) => c.uri === LIKED), ...rest];
+}
+
+/** Tracks whose title, artist or album contain the query, ignoring case and accents. */
+export function filterTracks(tracks: readonly SpotifyCard[], query: string): SpotifyCard[] {
+    const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const q = fold(query.trim());
+    if (!q) return [...tracks];
+    return tracks.filter((t) => fold(`${t.name} ${t.subline} ${t.album}`).includes(q));
+}
+
+/** Playlists (and Liked Songs) open into a track list; everything else just plays. */
+export const opensList = (uri: string) => uri.startsWith("spotify:playlist:") || uri === LIKED;

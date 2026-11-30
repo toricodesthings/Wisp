@@ -26,9 +26,10 @@ const CNBC_RSS: &str = "https://www.cnbc.com/id/10000664/device/rss/rss.html";
 const COINDESK_RSS: &str = "https://www.coindesk.com/arc/outboundfeeds/rss";
 const COINTELEGRAPH_RSS: &str = "https://cointelegraph.com/rss";
 
-pub const STALE_AFTER_MS: u64 = 90_000;
 const GRACE_STOP_SECS: u64 = 5;
 const LIVE_TICK_WINDOW_MS: u64 = 60_000;
+const CHART_CACHE_CAP: usize = 64;
+const HEADLINE_URL_CAP: usize = 128;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -37,13 +38,6 @@ pub enum MarketKind {
     Crypto,
     Metal,
     Bond,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SocketKind {
-    Coinbase,
-    Kraken,
-    Yahoo,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -193,34 +187,6 @@ pub fn rest_backoff_secs(failures: u32) -> u64 {
         3 => 60,
         _ => 120,
     }
-}
-
-pub fn is_stale(fetched_at_ms: Option<u64>, now: u64, failures: u32) -> bool {
-    if failures >= 3 {
-        return true;
-    }
-    let Some(at) = fetched_at_ms else {
-        return true;
-    };
-    now.saturating_sub(at) > STALE_AFTER_MS
-}
-
-pub fn route(
-    symbol: &str,
-    is_crypto: bool,
-    coinbase_accepted: &HashSet<String>,
-    kraken_accepted: &HashSet<String>,
-) -> SocketKind {
-    if !is_crypto {
-        return SocketKind::Yahoo;
-    }
-    if coinbase_accepted.contains(symbol) {
-        return SocketKind::Coinbase;
-    }
-    if kraken_accepted.contains(symbol) {
-        return SocketKind::Kraken;
-    }
-    SocketKind::Yahoo
 }
 
 fn kind_from_yahoo(symbol: &str, instrument_type: Option<&str>) -> MarketKind {
@@ -624,6 +590,22 @@ fn strip_html(input: &str) -> String {
         .join(" ")
 }
 
+fn has_word(lower: &str, needle: &str) -> bool {
+    let bytes = lower.as_bytes();
+    let mut start = 0;
+    while let Some(pos) = lower[start..].find(needle) {
+        let abs = start + pos;
+        let end = abs + needle.len();
+        let left_ok = abs == 0 || !bytes[abs - 1].is_ascii_alphanumeric();
+        let right_ok = end == bytes.len() || !bytes[end].is_ascii_alphanumeric();
+        if left_ok && right_ok {
+            return true;
+        }
+        start = abs + 1;
+    }
+    false
+}
+
 fn tag_symbol(title: &str, default_symbol: Option<&str>) -> (String, MarketKind) {
     let lower = title.to_lowercase();
     const ALIASES: [(&str, &str, MarketKind); 12] = [
@@ -632,7 +614,7 @@ fn tag_symbol(title: &str, default_symbol: Option<&str>) -> (String, MarketKind)
         ("bitcoin", "BTC", MarketKind::Crypto),
         ("btc", "BTC", MarketKind::Crypto),
         ("ethereum", "ETH", MarketKind::Crypto),
-        ("ether ", "ETH", MarketKind::Crypto),
+        ("ether", "ETH", MarketKind::Crypto),
         ("solana", "SOL", MarketKind::Crypto),
         ("apple", "AAPL", MarketKind::Stock),
         ("microsoft", "MSFT", MarketKind::Stock),
@@ -641,7 +623,7 @@ fn tag_symbol(title: &str, default_symbol: Option<&str>) -> (String, MarketKind)
         ("treasury", "US10Y", MarketKind::Bond),
     ];
     for (needle, sym, kind) in ALIASES {
-        if lower.contains(needle) {
+        if has_word(&lower, needle) {
             return (sym.to_string(), kind);
         }
     }
@@ -649,6 +631,57 @@ fn tag_symbol(title: &str, default_symbol: Option<&str>) -> (String, MarketKind)
         return (def.to_string(), MarketKind::Stock);
     }
     ("SPY".to_string(), MarketKind::Stock)
+}
+
+fn parse_rfc2822_ms(raw: &str) -> Option<u64> {
+    let s = raw.trim();
+    let rest = s.split_once(',').map_or(s, |(_, r)| r).trim();
+    let mut parts = rest.split_whitespace();
+    let day: i64 = parts.next()?.parse().ok()?;
+    let mon: i64 = match parts.next()?.to_ascii_lowercase().as_str() {
+        "jan" => 1,
+        "feb" => 2,
+        "mar" => 3,
+        "apr" => 4,
+        "may" => 5,
+        "jun" => 6,
+        "jul" => 7,
+        "aug" => 8,
+        "sep" => 9,
+        "oct" => 10,
+        "nov" => 11,
+        "dec" => 12,
+        _ => return None,
+    };
+    let year: i64 = parts.next()?.parse().ok()?;
+    let mut hms = parts.next()?.split(':');
+    let hour: i64 = hms.next()?.parse().ok()?;
+    let min: i64 = hms.next()?.parse().ok()?;
+    let sec: i64 = hms.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+    let tz_offset_secs: i64 = match parts.next() {
+        Some(tz) if tz.len() == 5 && (tz.starts_with('+') || tz.starts_with('-')) => {
+            let sign = if tz.starts_with('-') { -1 } else { 1 };
+            let h: i64 = tz[1..3].parse().ok()?;
+            let m: i64 = tz[3..5].parse().ok()?;
+            sign * (h * 3600 + m * 60)
+        }
+        Some("EST") => -5 * 3600,
+        Some("EDT") => -4 * 3600,
+        Some("CST") => -6 * 3600,
+        Some("CDT") => -5 * 3600,
+        Some("PST") => -8 * 3600,
+        Some("PDT") => -7 * 3600,
+        _ => 0,
+    };
+    // Howard Hinnant's civil-to-days algorithm (days since 1970-01-01).
+    let y = if mon <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    let doy = (153 * (mon + if mon > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    let secs = days * 86_400 + hour * 3600 + min * 60 + sec - tz_offset_secs;
+    u64::try_from(secs).ok().map(|s| s * 1000)
 }
 
 fn hash_id(link: &str) -> String {
@@ -676,8 +709,20 @@ pub fn parse_rss(xml: &str, default_symbol: Option<&str>, fallback_source: &str)
     let mut title = String::new();
     let mut link = String::new();
     let mut source = String::new();
+    let mut pub_date = String::new();
     let mut out = Vec::new();
     let now = now_ms();
+
+    let push_field =
+        |tag: &str, text: &str, title: &mut String, link: &mut String, source: &mut String, pub_date: &mut String| {
+            match tag {
+                "title" => title.push_str(text),
+                "link" => link.push_str(text),
+                "source" => source.push_str(text),
+                "pubdate" => pub_date.push_str(text),
+                _ => {}
+            }
+        };
 
     loop {
         match reader.read_event() {
@@ -688,6 +733,7 @@ pub fn parse_rss(xml: &str, default_symbol: Option<&str>, fallback_source: &str)
                     title.clear();
                     link.clear();
                     source.clear();
+                    pub_date.clear();
                 } else if in_item {
                     current_tag = name;
                 }
@@ -705,6 +751,7 @@ pub fn parse_rss(xml: &str, default_symbol: Option<&str>, fallback_source: &str)
                         } else {
                             strip_html(&source)
                         };
+                        let published_at = parse_rfc2822_ms(&pub_date).unwrap_or(now);
                         let id = hash_id(&clean_link);
                         out.push((
                             Headline {
@@ -712,7 +759,7 @@ pub fn parse_rss(xml: &str, default_symbol: Option<&str>, fallback_source: &str)
                                 symbol,
                                 market,
                                 source: src,
-                                published_at: now,
+                                published_at,
                                 title: clean_title,
                             },
                             clean_link,
@@ -723,21 +770,45 @@ pub fn parse_rss(xml: &str, default_symbol: Option<&str>, fallback_source: &str)
                 }
             }
             Ok(Event::Text(e)) if in_item => {
-                let t = e.as_ref();
-                match current_tag.as_str() {
-                    "title" => title.push_str(t),
-                    "link" => link.push_str(t),
-                    "source" => source.push_str(t),
-                    _ => {}
-                }
+                push_field(
+                    &current_tag,
+                    e.as_ref(),
+                    &mut title,
+                    &mut link,
+                    &mut source,
+                    &mut pub_date,
+                );
             }
             Ok(Event::CData(e)) if in_item => {
-                let t = e.as_ref();
-                match current_tag.as_str() {
-                    "title" => title.push_str(t),
-                    "link" => link.push_str(t),
-                    "source" => source.push_str(t),
-                    _ => {}
+                push_field(
+                    &current_tag,
+                    e.as_ref(),
+                    &mut title,
+                    &mut link,
+                    &mut source,
+                    &mut pub_date,
+                );
+            }
+            Ok(Event::GeneralRef(e)) if in_item => {
+                if let Some(resolved) = quick_xml::escape::resolve_xml_entity(e.as_ref()) {
+                    push_field(
+                        &current_tag,
+                        resolved,
+                        &mut title,
+                        &mut link,
+                        &mut source,
+                        &mut pub_date,
+                    );
+                } else if let Ok(Some(ch)) = e.resolve_char_ref() {
+                    let mut buf = [0u8; 4];
+                    push_field(
+                        &current_tag,
+                        ch.encode_utf8(&mut buf),
+                        &mut title,
+                        &mut link,
+                        &mut source,
+                        &mut pub_date,
+                    );
                 }
             }
             Ok(Event::Eof) | Err(_) => break,
@@ -808,6 +879,9 @@ impl Default for FinanceState {
 impl FinanceState {
     pub fn insert_headline_url(&self, id: String, url: String) {
         if let Ok(mut map) = self.headline_urls.lock() {
+            if map.len() >= HEADLINE_URL_CAP && !map.contains_key(&id) {
+                map.clear();
+            }
             map.insert(id, url);
         }
     }
@@ -862,47 +936,49 @@ async fn fetch_spark_batch(
     Ok(all)
 }
 
-async fn run_coinbase_stream(
-    symbols: Vec<String>,
-    tick_tx: mpsc::UnboundedSender<Tick>,
-    rejected_tx: mpsc::UnboundedSender<Vec<String>>,
+async fn run_ws_stream<FBuild, FMsg>(
+    mut make_req: FBuild,
+    sub_messages: Vec<String>,
+    mut on_text: FMsg,
     mut stop: watch::Receiver<bool>,
-) {
+) where
+    FBuild: FnMut() -> Option<tokio_tungstenite::tungstenite::handshake::client::Request>,
+    FMsg: FnMut(&str),
+{
     let mut attempt = 0u32;
     loop {
-        if *stop.borrow() || symbols.is_empty() {
+        if *stop.borrow() {
             return;
         }
-        let conn = tokio_tungstenite::connect_async(COINBASE_WS).await;
-        let Ok((mut ws, _)) = conn else {
-            attempt += 1;
-            if attempt >= 3 {
-                return;
-            }
-            let wait = Duration::from_secs(backoff_secs(attempt - 1));
+        let Some(req) = make_req() else {
+            return;
+        };
+        let Ok((mut ws, _)) = tokio_tungstenite::connect_async(req).await else {
+            let wait = Duration::from_secs(backoff_secs(attempt));
+            attempt = attempt.saturating_add(1);
             tokio::select! {
                 _ = tokio::time::sleep(wait) => {}
                 _ = stop.changed() => return,
             }
             continue;
         };
-        attempt = 0;
-        let sub_ticker = json!({
-            "type": "subscribe",
-            "product_ids": symbols,
-            "channel": "ticker",
-        });
-        let sub_hb = json!({
-            "type": "subscribe",
-            "product_ids": symbols,
-            "channel": "heartbeats",
-        });
-        if ws.send(Message::Text(sub_ticker.to_string().into())).await.is_err()
-            || ws.send(Message::Text(sub_hb.to_string().into())).await.is_err()
-        {
+        let mut send_ok = true;
+        for msg in &sub_messages {
+            if ws.send(Message::Text(msg.clone().into())).await.is_err() {
+                send_ok = false;
+                break;
+            }
+        }
+        if !send_ok {
+            let wait = Duration::from_secs(backoff_secs(attempt));
+            attempt = attempt.saturating_add(1);
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = stop.changed() => return,
+            }
             continue;
         }
-        let mut acked = false;
+        let mut got_frame = false;
         loop {
             tokio::select! {
                 _ = stop.changed() => {
@@ -912,23 +988,11 @@ async fn run_coinbase_stream(
                 msg = ws.next() => {
                     match msg {
                         Some(Ok(Message::Text(txt))) => {
-                            if !acked
-                                && let Some(accepted) = parse_coinbase_ack(&txt)
-                            {
-                                acked = true;
-                                let set: HashSet<&str> = accepted.iter().map(String::as_str).collect();
-                                let missing: Vec<String> = symbols
-                                    .iter()
-                                    .filter(|s| !set.contains(s.as_str()))
-                                    .cloned()
-                                    .collect();
-                                if !missing.is_empty() {
-                                    let _ = rejected_tx.send(missing);
-                                }
+                            if !got_frame {
+                                got_frame = true;
+                                attempt = 0;
                             }
-                            for tick in parse_coinbase(&txt) {
-                                let _ = tick_tx.send(tick);
-                            }
+                            on_text(&txt);
                         }
                         Some(Ok(Message::Ping(p))) => {
                             let _ = ws.send(Message::Pong(p)).await;
@@ -939,135 +1003,113 @@ async fn run_coinbase_stream(
                 }
             }
         }
+        if !got_frame {
+            let wait = Duration::from_secs(backoff_secs(attempt));
+            attempt = attempt.saturating_add(1);
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = stop.changed() => return,
+            }
+        }
     }
+}
+
+async fn run_coinbase_stream(
+    symbols: Vec<String>,
+    tick_tx: mpsc::UnboundedSender<Tick>,
+    rejected_tx: mpsc::UnboundedSender<Vec<String>>,
+    stop: watch::Receiver<bool>,
+) {
+    if symbols.is_empty() {
+        return;
+    }
+    let subs = vec![
+        json!({ "type": "subscribe", "product_ids": &symbols, "channel": "ticker" }).to_string(),
+        json!({ "type": "subscribe", "product_ids": &symbols, "channel": "heartbeats" }).to_string(),
+    ];
+    let mut acked = false;
+    run_ws_stream(
+        || COINBASE_WS.into_client_request().ok(),
+        subs,
+        move |txt| {
+            if !acked && let Some(accepted) = parse_coinbase_ack(txt) {
+                acked = true;
+                let set: HashSet<&str> = accepted.iter().map(String::as_str).collect();
+                let missing: Vec<String> = symbols.iter().filter(|s| !set.contains(s.as_str())).cloned().collect();
+                if !missing.is_empty() {
+                    let _ = rejected_tx.send(missing);
+                }
+            }
+            for tick in parse_coinbase(txt) {
+                let _ = tick_tx.send(tick);
+            }
+        },
+        stop,
+    )
+    .await;
 }
 
 async fn run_kraken_stream(
     symbols: Vec<String>,
     tick_tx: mpsc::UnboundedSender<Tick>,
     rejected_tx: mpsc::UnboundedSender<String>,
-    mut stop: watch::Receiver<bool>,
+    stop: watch::Receiver<bool>,
 ) {
-    let mut attempt = 0u32;
-    loop {
-        if *stop.borrow() || symbols.is_empty() {
-            return;
-        }
-        let conn = tokio_tungstenite::connect_async(KRAKEN_WS).await;
-        let Ok((mut ws, _)) = conn else {
-            attempt += 1;
-            if attempt >= 3 {
-                return;
-            }
-            let wait = Duration::from_secs(backoff_secs(attempt - 1));
-            tokio::select! {
-                _ = tokio::time::sleep(wait) => {}
-                _ = stop.changed() => return,
-            }
-            continue;
-        };
-        attempt = 0;
-        let pairs: Vec<String> = symbols.iter().map(|s| s.replace('-', "/")).collect();
-        let sub = json!({
-            "method": "subscribe",
-            "params": {
-                "channel": "ticker",
-                "symbol": pairs,
-                "event_trigger": "trades",
-            }
-        });
-        if ws.send(Message::Text(sub.to_string().into())).await.is_err() {
-            continue;
-        }
-        loop {
-            tokio::select! {
-                _ = stop.changed() => {
-                    let _ = ws.close(None).await;
-                    return;
-                }
-                msg = ws.next() => {
-                    match msg {
-                        Some(Ok(Message::Text(txt))) => {
-                            match parse_kraken(&txt) {
-                                KrakenFrame::Ticks(ticks) => {
-                                    for tick in ticks {
-                                        let _ = tick_tx.send(tick);
-                                    }
-                                }
-                                KrakenFrame::Rejected(sym) => {
-                                    let _ = rejected_tx.send(sym);
-                                }
-                                KrakenFrame::Ignore => {}
-                            }
-                        }
-                        Some(Ok(Message::Ping(p))) => {
-                            let _ = ws.send(Message::Pong(p)).await;
-                        }
-                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
-                        _ => {}
-                    }
-                }
-            }
-        }
+    if symbols.is_empty() {
+        return;
     }
+    let pairs: Vec<String> = symbols.iter().map(|s| s.replace('-', "/")).collect();
+    let subs = vec![
+        json!({
+            "method": "subscribe",
+            "params": { "channel": "ticker", "symbol": pairs, "event_trigger": "trades" },
+        })
+        .to_string(),
+    ];
+    run_ws_stream(
+        || KRAKEN_WS.into_client_request().ok(),
+        subs,
+        move |txt| match parse_kraken(txt) {
+            KrakenFrame::Ticks(ticks) => {
+                for tick in ticks {
+                    let _ = tick_tx.send(tick);
+                }
+            }
+            KrakenFrame::Rejected(sym) => {
+                let _ = rejected_tx.send(sym);
+            }
+            KrakenFrame::Ignore => {}
+        },
+        stop,
+    )
+    .await;
 }
 
-async fn run_yahoo_stream(symbols: Vec<String>, tick_tx: mpsc::UnboundedSender<Tick>, mut stop: watch::Receiver<bool>) {
-    let mut attempt = 0u32;
-    loop {
-        if *stop.borrow() || symbols.is_empty() {
-            return;
-        }
-        let Ok(mut req) = YAHOO_WS.into_client_request() else {
-            return;
-        };
-        if let Ok(ua) = USER_AGENT.parse() {
-            req.headers_mut().insert("User-Agent", ua);
-        }
-        if let Ok(origin) = "https://finance.yahoo.com".parse() {
-            req.headers_mut().insert("Origin", origin);
-        }
-        let conn = tokio_tungstenite::connect_async(req).await;
-        let Ok((mut ws, _)) = conn else {
-            attempt += 1;
-            if attempt >= 3 {
-                return;
-            }
-            let wait = Duration::from_secs(backoff_secs(attempt - 1));
-            tokio::select! {
-                _ = tokio::time::sleep(wait) => {}
-                _ = stop.changed() => return,
-            }
-            continue;
-        };
-        attempt = 0;
-        let sub = json!({ "subscribe": symbols });
-        if ws.send(Message::Text(sub.to_string().into())).await.is_err() {
-            continue;
-        }
-        loop {
-            tokio::select! {
-                _ = stop.changed() => {
-                    let _ = ws.close(None).await;
-                    return;
-                }
-                msg = ws.next() => {
-                    match msg {
-                        Some(Ok(Message::Text(txt))) => {
-                            if let Some(tick) = parse_yahoo_frame(&txt) {
-                                let _ = tick_tx.send(tick);
-                            }
-                        }
-                        Some(Ok(Message::Ping(p))) => {
-                            let _ = ws.send(Message::Pong(p)).await;
-                        }
-                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
-                        _ => {}
-                    }
-                }
-            }
-        }
+async fn run_yahoo_stream(symbols: Vec<String>, tick_tx: mpsc::UnboundedSender<Tick>, stop: watch::Receiver<bool>) {
+    if symbols.is_empty() {
+        return;
     }
+    let subs = vec![json!({ "subscribe": symbols }).to_string()];
+    run_ws_stream(
+        || {
+            let mut req = YAHOO_WS.into_client_request().ok()?;
+            if let Ok(ua) = USER_AGENT.parse() {
+                req.headers_mut().insert("User-Agent", ua);
+            }
+            if let Ok(origin) = "https://finance.yahoo.com".parse() {
+                req.headers_mut().insert("Origin", origin);
+            }
+            Some(req)
+        },
+        subs,
+        move |txt| {
+            if let Some(tick) = parse_yahoo_frame(txt) {
+                let _ = tick_tx.send(tick);
+            }
+        },
+        stop,
+    )
+    .await;
 }
 
 async fn watch_loop(
@@ -1170,6 +1212,9 @@ async fn watch_loop(
             }
             _ = retry.notified() => {
                 failures = 0;
+                if !current.symbols.is_empty() {
+                    spawn_streams(&current.symbols, &mut stream_stop, &tick_tx, &cb_rej_tx);
+                }
                 next_poll = tokio::time::Instant::now();
             }
             Some(missing) = cb_rej_rx.recv() => {
@@ -1311,8 +1356,19 @@ pub fn finance_retry(state: State<'_, FinanceState>) -> Result<(), String> {
     Ok(())
 }
 
+pub fn valid_chart_symbol(symbol: &str) -> bool {
+    !symbol.is_empty()
+        && symbol.len() <= 32
+        && symbol
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'^' | b'='))
+}
+
 #[tauri::command]
 pub async fn finance_chart(state: State<'_, FinanceState>, symbol: String, tf: String) -> Result<ChartPayload, String> {
+    if !valid_chart_symbol(&symbol) {
+        return Err("invalid symbol".into());
+    }
     let key = format!("{symbol}:{tf}");
     if let Ok(cache) = state.charts.lock()
         && let Some((at, ttl, payload)) = cache.get(&key)
@@ -1321,7 +1377,7 @@ pub async fn finance_chart(state: State<'_, FinanceState>, symbol: String, tf: S
         return Ok(payload.clone());
     }
     let (range, interval, keep) = timeframe(&tf);
-    let url = format!("{YAHOO_CHART}/{symbol}");
+    let url = format!("{YAHOO_CHART}/{}", symbol.replace('^', "%5E"));
     let resp = state
         .http
         .get(&url)
@@ -1335,6 +1391,12 @@ pub async fn finance_chart(state: State<'_, FinanceState>, symbol: String, tf: S
     let body = resp.text().await.map_err(|e| e.to_string())?;
     let payload = parse_chart(&body, keep, now_secs()).ok_or_else(|| "bad chart body".to_string())?;
     if let Ok(mut cache) = state.charts.lock() {
+        if cache.len() >= CHART_CACHE_CAP && !cache.contains_key(&key) {
+            cache.retain(|_, (at, ttl, _)| at.elapsed() < *ttl);
+            if cache.len() >= CHART_CACHE_CAP {
+                cache.clear();
+            }
+        }
         cache.insert(key, (Instant::now(), chart_ttl(&tf), payload.clone()));
     }
     Ok(payload)
@@ -1428,7 +1490,9 @@ pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<
         fng: fng.unwrap_or_default(),
         fetched_at: now_ms(),
     };
-    if let Ok(mut cache) = state.sentiment.lock() {
+    if (!payload.spy.is_empty() || !payload.vix.is_empty() || !payload.fng.is_empty())
+        && let Ok(mut cache) = state.sentiment.lock()
+    {
         *cache = Some((Instant::now(), payload.clone()));
     }
     Ok(Some(payload))
@@ -1483,13 +1547,16 @@ pub async fn finance_news(state: State<'_, FinanceState>, stocks: Vec<String>) -
     combined.extend(cnbc);
     combined.extend(cd);
     combined.extend(ct);
+    combined.sort_by_key(|a| std::cmp::Reverse(a.0.published_at));
     let deduped = dedupe_headlines(combined, 12);
     let mut headlines = Vec::with_capacity(deduped.len());
     for (h, url) in deduped {
         state.insert_headline_url(h.id.clone(), url);
         headlines.push(h);
     }
-    if let Ok(mut cache) = state.news.lock() {
+    if !headlines.is_empty()
+        && let Ok(mut cache) = state.news.lock()
+    {
         *cache = Some((Instant::now(), key, headlines.clone()));
     }
     Ok(headlines)

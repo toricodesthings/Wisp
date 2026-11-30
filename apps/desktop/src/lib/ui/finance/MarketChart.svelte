@@ -50,16 +50,17 @@
     const cw = $derived(width - padL - padR);
     const ch = $derived(height - padT - padB);
 
+    const safePrev = $derived(Number.isFinite(prevClose) ? prevClose : 0);
     const pts = $derived(
-        candles.length > 0 ? candles : [{ t: Date.now(), o: prevClose, h: prevClose, l: prevClose, c: prevClose }],
+        candles.length > 0 ? candles : [{ t: Date.now(), o: safePrev, h: safePrev, l: safePrev, c: safePrev }],
     );
-    const lastClose = $derived(pts[pts.length - 1]?.c ?? prevClose);
-    const diff = $derived(lastClose - prevClose);
+    const lastClose = $derived(pts[pts.length - 1]?.c ?? safePrev);
+    const diff = $derived(lastClose - safePrev);
     const tone = $derived(diff > 0 ? "var(--fin-up)" : diff < 0 ? "var(--fin-down)" : "var(--accent)");
 
     const bounds = $derived.by(() => {
-        let lo = prevClose;
-        let hi = prevClose;
+        let lo = safePrev;
+        let hi = safePrev;
         for (const p of pts) {
             if (p.l < lo) lo = p.l;
             if (p.h > hi) hi = p.h;
@@ -152,7 +153,11 @@
     function onKeyDown(e: KeyboardEvent) {
         if (pts.length <= 1) return;
         if (e.key === "Escape") {
-            setScrub(null);
+            if (scrubIndex !== null) {
+                e.preventDefault();
+                e.stopPropagation();
+                setScrub(null);
+            }
             return;
         }
         if (e.key === "ArrowLeft") {
@@ -226,9 +231,9 @@
 
     <line
         x1={padL}
-        y1={yOf(prevClose).toFixed(1)}
+        y1={yOf(safePrev).toFixed(1)}
         x2={padL + cw}
-        y2={yOf(prevClose).toFixed(1)}
+        y2={yOf(safePrev).toFixed(1)}
         stroke="var(--ink-muted)"
         stroke-opacity="0.3"
         stroke-width="1"

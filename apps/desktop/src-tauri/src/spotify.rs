@@ -7,7 +7,7 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 
 const BAKED_CLIENT_ID: Option<&str> = option_env!("WISP_SPOTIFY_CLIENT_ID");
 const API: &str = "https://api.spotify.com/v1";
@@ -134,6 +134,8 @@ pub struct SpotifyCard {
     pub subline: String,
     pub image_url: String,
     pub duration_ms: u64,
+    pub album: String,
+    pub tracks: u64,
 }
 
 fn image(v: &Value) -> String {
@@ -163,12 +165,36 @@ pub fn track_card(v: &Value) -> Option<SpotifyCard> {
         subline: artists(v),
         image_url: image(v),
         duration_ms: v["duration_ms"].as_u64().unwrap_or(0),
+        album: v["album"]["name"].as_str().unwrap_or("").into(),
+        tracks: 0,
     })
+}
+
+/// Entries of one playlist or Liked Songs page; playlists renamed each entry's `track` to `item` in Feb 2026.
+pub fn page_tracks(page: &Value) -> Vec<SpotifyCard> {
+    page["items"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|i| track_card(if i["item"].is_object() { &i["item"] } else { &i["track"] }))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The API path for one page of a playlist's tracks; Liked Songs pages cap at 50.
+pub fn tracks_page_path(uri: &str, offset: usize) -> Option<String> {
+    if uri == "spotify:collection:tracks" {
+        return Some(format!("/me/tracks?limit=50&offset={offset}"));
+    }
+    let id = uri.strip_prefix("spotify:playlist:")?;
+    Some(format!("/playlists/{id}/items?limit=100&offset={offset}"))
 }
 
 /// Playlist counts live in `items.total`; the field is absent for playlists the user neither owns nor collaborates on.
 pub fn playlist_card(v: &Value) -> Option<SpotifyCard> {
-    let subline = match v["items"]["total"].as_u64() {
+    let tracks = v["items"]["total"].as_u64();
+    let subline = match tracks {
         Some(n) => format!("Playlist · {n} tracks"),
         None => v["owner"]["display_name"]
             .as_str()
@@ -179,7 +205,8 @@ pub fn playlist_card(v: &Value) -> Option<SpotifyCard> {
         name: v["name"].as_str()?.into(),
         subline,
         image_url: image(v),
-        duration_ms: 0,
+        tracks: tracks.unwrap_or(0),
+        ..Default::default()
     })
 }
 
@@ -189,7 +216,7 @@ fn album_card(v: &Value) -> Option<SpotifyCard> {
         name: v["name"].as_str()?.into(),
         subline: format!("Album · {}", artists(v)),
         image_url: image(v),
-        duration_ms: 0,
+        ..Default::default()
     })
 }
 
@@ -228,6 +255,7 @@ pub struct SpotifyPlayerSnapshot {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum SpotifyCmd {
     Play { uri: String },
+    PlayAt { context: String, uri: String },
     Toggle { playing: bool },
     Next,
     Previous,
@@ -260,14 +288,30 @@ struct Session {
     expires_at: u64,
 }
 
-#[derive(Default)]
 pub struct SpotifyState {
     session: tauri::async_runtime::Mutex<Session>,
     http: reqwest::Client,
-    cancel: AtomicBool,
+    cancel: std::sync::Mutex<Option<std::sync::Arc<AtomicBool>>>,
     blocked_until: AtomicU64,
     needs_custom: AtomicBool,
     auth_url: std::sync::Mutex<String>,
+}
+
+impl Default for SpotifyState {
+    fn default() -> Self {
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .build()
+            .expect("spotify http client");
+        Self {
+            session: tauri::async_runtime::Mutex::new(Session::default()),
+            http,
+            cancel: std::sync::Mutex::new(None),
+            blocked_until: AtomicU64::new(0),
+            needs_custom: AtomicBool::new(false),
+            auth_url: std::sync::Mutex::new(String::new()),
+        }
+    }
 }
 
 #[cfg(windows)]
@@ -374,9 +418,6 @@ fn open_url(url: &str) -> Result<(), String> {
 
 const EYES_HAPPY: &str = include_str!("../assets/eyes-happy.svg");
 const EYES_NEUTRAL: &str = include_str!("../assets/eyes-neutral.svg");
-const OUTFIT: &[u8] =
-    include_bytes!("../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2");
-const SORA: &[u8] = include_bytes!("../../node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2");
 const STARS: [(u16, u16, f32, bool); 21] = [
     (74, 52, 1.2, false),
     (148, 126, 0.9, false),
@@ -403,7 +444,6 @@ const STARS: [(u16, u16, f32, bool); 21] = [
 
 /// The page the browser lands on after Spotify sign-in; `name` and `avatar` come from Spotify, so both are escaped.
 pub fn callback_page(ok: bool, name: &str, avatar: &str) -> String {
-    use base64::engine::general_purpose::STANDARD;
     let esc = |s: &str| {
         s.replace('&', "&amp;")
             .replace('<', "&lt;")
@@ -445,11 +485,8 @@ pub fn callback_page(ok: bool, name: &str, avatar: &str) -> String {
     } else {
         String::new()
     };
-    let (outfit, sora) = (STANDARD.encode(OUTFIT), STANDARD.encode(SORA));
     format!(
         r##"<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · Wisp</title><style>
-@font-face{{font-family:Outfit;font-weight:100 900;src:url(data:font/woff2;base64,{outfit}) format("woff2")}}
-@font-face{{font-family:Sora;font-weight:100 900;src:url(data:font/woff2;base64,{sora}) format("woff2")}}
 :root{{color-scheme:dark;--accent:#ffc98a;--lunar:#c8daf5;--ink:#e8edf5;--ink-soft:#b8c5d4;--ink-muted:#8899b0;--tone:var(--accent)}}
 .denied{{--tone:var(--lunar)}}
 *{{box-sizing:border-box}}
@@ -519,7 +556,7 @@ fn wait_for_code(
                     }
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(100)),
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(50)),
             Err(e) => return Err(e.to_string()),
         }
     }
@@ -673,11 +710,26 @@ pub async fn spotify_connect(
         state.needs_custom.store(true, Ordering::Relaxed);
         return Ok(state.status(None));
     };
-    state.cancel.store(false, Ordering::Relaxed);
+    let cancel_token = std::sync::Arc::new(AtomicBool::new(false));
+    if let Ok(mut guard) = state.cancel.lock()
+        && let Some(prev) = guard.replace(cancel_token.clone())
+    {
+        prev.store(true, Ordering::Relaxed);
+    }
     state.needs_custom.store(false, Ordering::Relaxed);
 
-    let listener = TcpListener::bind(("127.0.0.1", REDIRECT_PORT))
-        .map_err(|_| format!("Port {REDIRECT_PORT} is busy; close the app using it and try again"))?;
+    let mut listener = None;
+    for _ in 0..5 {
+        match TcpListener::bind(("127.0.0.1", REDIRECT_PORT)) {
+            Ok(l) => {
+                listener = Some(l);
+                break;
+            }
+            Err(_) => tokio::time::sleep(Duration::from_millis(50)).await,
+        }
+    }
+    let listener =
+        listener.ok_or_else(|| format!("Port {REDIRECT_PORT} is busy; close the app using it and try again"))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let (verifier, challenge) = pkce_pair(random()?);
     let csrf = URL_SAFE_NO_PAD.encode(random::<16>()?);
@@ -685,13 +737,11 @@ pub async fn spotify_connect(
     open_url(&url)?;
     *state.auth_url.lock().map_err(|e| e.to_string())? = url;
 
-    let flag = app.clone();
     let wait_state = csrf.clone();
-    let (code, mut stream) = tauri::async_runtime::spawn_blocking(move || {
-        wait_for_code(&listener, &wait_state, &flag.state::<SpotifyState>().cancel)
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    let (code, mut stream) =
+        tauri::async_runtime::spawn_blocking(move || wait_for_code(&listener, &wait_state, &cancel_token))
+            .await
+            .map_err(|e| e.to_string())??;
 
     let redirect = format!("http://127.0.0.1:{port}/callback");
     let form = [
@@ -759,7 +809,11 @@ pub fn spotify_reopen_browser(state: State<'_, SpotifyState>) -> Result<(), Stri
 
 #[tauri::command]
 pub fn spotify_cancel_connect(state: State<'_, SpotifyState>) {
-    state.cancel.store(true, Ordering::Relaxed);
+    if let Ok(guard) = state.cancel.lock()
+        && let Some(flag) = guard.as_ref()
+    {
+        flag.store(true, Ordering::Relaxed);
+    }
 }
 
 #[tauri::command]
@@ -831,9 +885,12 @@ pub async fn spotify_toggle_saved(
 
 #[tauri::command]
 pub async fn spotify_transport(state: State<'_, SpotifyState>, cmd: SpotifyCmd) -> Result<(), String> {
-    if let SpotifyCmd::Play { uri } = &cmd
-        && !valid_spotify_uri(uri)
-    {
+    let valid = match &cmd {
+        SpotifyCmd::Play { uri } => valid_spotify_uri(uri),
+        SpotifyCmd::PlayAt { context, uri } => valid_spotify_uri(context) && valid_spotify_uri(uri),
+        _ => true,
+    };
+    if !valid {
         return Err("bad uri".into());
     }
     let (method, path, body) = match &cmd {
@@ -845,6 +902,11 @@ pub async fn spotify_transport(state: State<'_, SpotifyState>, cmd: SpotifyCmd) 
             };
             (Method::PUT, "/me/player/play".to_string(), Some(body))
         }
+        SpotifyCmd::PlayAt { context, uri } => (
+            Method::PUT,
+            "/me/player/play".to_string(),
+            Some(json!({ "context_uri": context, "offset": { "uri": uri } })),
+        ),
         SpotifyCmd::Toggle { playing } => (
             Method::PUT,
             format!("/me/player/{}", if *playing { "pause" } else { "play" }),
@@ -866,7 +928,7 @@ pub async fn spotify_transport(state: State<'_, SpotifyState>, cmd: SpotifyCmd) 
     let reason = body_json["error"]["reason"].as_str().unwrap_or("");
     let no_player = status == 404 || (status == 403 && reason == "PREMIUM_REQUIRED");
     match (&cmd, no_player) {
-        (SpotifyCmd::Play { uri }, true) => open_url(uri),
+        (SpotifyCmd::Play { uri } | SpotifyCmd::PlayAt { uri, .. }, true) => open_url(uri),
         _ => Err(format!("spotify {status}")),
     }
 }
@@ -882,7 +944,7 @@ pub async fn spotify_browse(state: State<'_, SpotifyState>, kind: BrowseKind) ->
                 .unwrap_or_default()
         }
         BrowseKind::Playlists => {
-            let (_, v) = state.get("/me/playlists?limit=12").await?;
+            let (_, v) = state.get("/me/playlists?limit=50").await?;
             let mut cards: Vec<SpotifyCard> = v["items"]
                 .as_array()
                 .map(|a| a.iter().filter_map(playlist_card).collect())
@@ -896,6 +958,7 @@ pub async fn spotify_browse(state: State<'_, SpotifyState>, kind: BrowseKind) ->
                         uri: "spotify:collection:tracks".into(),
                         name: "Liked Songs".into(),
                         subline: format!("Liked Songs · {n}"),
+                        tracks: n,
                         ..Default::default()
                     },
                 );
@@ -910,6 +973,29 @@ pub async fn spotify_browse(state: State<'_, SpotifyState>, kind: BrowseKind) ->
                 .unwrap_or_default()
         }
     })
+}
+
+// shortcut: stops at 500 tracks to bound API calls per open; page on scroll if bigger playlists need searching.
+#[tauri::command]
+pub async fn spotify_playlist(state: State<'_, SpotifyState>, uri: String) -> Result<Vec<SpotifyCard>, String> {
+    let mut out = Vec::new();
+    let mut offset = 0;
+    while out.len() < 500 {
+        let path = tracks_page_path(&uri, offset)
+            .filter(|_| valid_spotify_uri(&uri))
+            .ok_or("bad uri")?;
+        let (status, v) = state.get(&path).await?;
+        if status == 403 || status == 404 {
+            return Err("not shared".into());
+        }
+        let raw = v["items"].as_array().map_or(0, Vec::len);
+        out.extend(page_tracks(&v));
+        offset += raw;
+        if raw == 0 || v["next"].is_null() {
+            break;
+        }
+    }
+    Ok(out)
 }
 
 #[tauri::command]

@@ -40,7 +40,8 @@
     const seekable = $derived(canSeek && durationMs > 0 && Boolean(onseek));
     const activeFrac = $derived(dragging ? dragFrac : Math.min(1, Math.max(0, frac)));
     const samples = $derived(mode === "ribbon" ? 30 : mode === "mini" ? 34 : 78);
-    const targetEnv = $derived(resolveEnvelope(peaks, observed, activeFrac, samples));
+    const envFrac = $derived(Math.round(activeFrac * 156) / 156);
+    const targetEnv = $derived(resolveEnvelope(peaks, observed, envFrac, samples));
 
     let smoothEnv = $state<number[] | null>(null);
     let latestGoal: readonly number[] = [];

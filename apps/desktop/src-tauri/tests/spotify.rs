@@ -61,6 +61,7 @@ fn rate_limit_reads_retry_after_and_reason() {
 fn playlist_card_falls_back_to_owner_when_items_are_absent() {
     let with = serde_json::json!({"uri":"spotify:playlist:1","name":"P","items":{"total":34}});
     assert_eq!(playlist_card(&with).unwrap().subline, "Playlist · 34 tracks");
+    assert_eq!(playlist_card(&with).unwrap().tracks, 34);
     let without = serde_json::json!({"uri":"spotify:playlist:2","name":"Q","owner":{"display_name":"Ann"}});
     assert_eq!(playlist_card(&without).unwrap().subline, "Playlist · Ann");
 }
@@ -88,4 +89,25 @@ fn callback_page_escapes_the_spotify_profile() {
     assert!(page.contains("Spotify connected"));
     let denied = callback_page(false, "", "");
     assert!(denied.contains("Connection cancelled") && !denied.contains(r#"class="meta""#));
+}
+
+#[test]
+fn playlist_pages_read_renamed_items_and_liked_songs() {
+    let page = serde_json::json!({"items":[
+        {"item":{"uri":"spotify:track:a","name":"A","artists":[{"name":"X"}],"album":{"name":"Al"},"duration_ms":1000}},
+        {"track":{"uri":"spotify:track:b","name":"B","artists":[],"duration_ms":2000}},
+        {"item":null,"track":null}
+    ]});
+    let cards = page_tracks(&page);
+    assert_eq!(cards.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["A", "B"]);
+    assert_eq!(cards[0].album, "Al");
+    assert_eq!(
+        tracks_page_path("spotify:playlist:xyz", 100).unwrap(),
+        "/playlists/xyz/items?limit=100&offset=100"
+    );
+    assert_eq!(
+        tracks_page_path("spotify:collection:tracks", 0).unwrap(),
+        "/me/tracks?limit=50&offset=0"
+    );
+    assert!(tracks_page_path("spotify:album:1", 0).is_none());
 }

@@ -24,14 +24,26 @@ fn strip_credits_removes_only_the_leading_block() {
 }
 
 #[test]
-fn pick_netease_uses_song_id_and_gates_title_and_duration() {
+fn pick_netease_uses_song_id_and_gates_title_artist_and_duration() {
     let songs: Vec<NeteaseSong> = serde_json::from_str(
-        r#"[{"id":1,"name":"Other","duration":200000},{"id":2,"name":"Blinding Lights","duration":210000},{"id":3,"name":"Blinding Lights","duration":200045}]"#,
+        r#"[{"id":1,"name":"Other","artists":[{"name":"The Weeknd"}],"duration":200000},
+            {"id":2,"name":"Blinding Lights","artists":[{"name":"Cover Band"}],"duration":200045},
+            {"id":3,"name":"Blinding Lights","artists":[{"name":"The Weeknd"}],"duration":200045}]"#,
     )
     .unwrap();
-    assert_eq!(pick_netease(&songs, "Blinding Lights", Some(200_000)), Some(3));
-    assert_eq!(pick_netease(&songs, "Blinding Lights", Some(250_000)), None);
-    assert_eq!(pick_netease(&songs, "Other", Some(210_000)), None);
+    assert_eq!(
+        pick_netease(&songs, "Blinding Lights", "The Weeknd", Some(200_000)),
+        Some(3)
+    );
+    assert_eq!(
+        pick_netease(&songs, "Blinding Lights", "Someone Else", Some(200_000)),
+        None
+    );
+    assert_eq!(
+        pick_netease(&songs, "Blinding Lights", "The Weeknd", Some(250_000)),
+        None
+    );
+    assert_eq!(pick_netease(&songs, "Other", "The Weeknd", Some(210_000)), None);
 }
 
 #[test]

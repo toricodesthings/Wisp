@@ -7,7 +7,14 @@
     import { lyrics } from "../modules/lyrics.svelte.ts";
     import { currentPosition, trackTiming } from "../modules/media.ts";
     import { media } from "../modules/media.svelte.ts";
-    import { connectFailure, mergePlaybackSource } from "../modules/spotify.ts";
+    import {
+        connectFailure,
+        filterTracks,
+        mergePlaybackSource,
+        opensList,
+        sortPlaylists,
+        type PlaylistSort,
+    } from "../modules/spotify.ts";
     import { spotify } from "../modules/spotify.svelte.ts";
     import { waveform } from "../modules/waveform.svelte.ts";
     import { holdFocus } from "../platform/window.ts";
@@ -18,6 +25,7 @@
     import ConnectCrest from "../ui/ConnectCrest.svelte";
     import Icon from "../ui/Icon.svelte";
     import Marquee from "../ui/Marquee.svelte";
+    import Menu from "../ui/Menu.svelte";
     import MusicDock, { type MusicView } from "../ui/MusicDock.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import { HoverPlate } from "../ui/primitives/hover.svelte.ts";
@@ -40,6 +48,11 @@
         { id: "playlists", label: "Playlists" },
         { id: "queue", label: "Up next" },
     ] as const;
+    const SORTS: { id: PlaylistSort; label: string }[] = [
+        { id: "recent", label: "Recent" },
+        { id: "name", label: "A–Z" },
+        { id: "size", label: "Most tracks" },
+    ];
 
     let view = $state<MusicView>("playing");
     let filter = $state<Filter>("playlists");
@@ -87,8 +100,22 @@
     const activeLine = $derived(activeLineIndex(lyrics.lines, posMs));
     const cards = $derived<SpotifyCard[]>(
         spotify.results ??
-            (filter === "queue" ? (playback?.queue ?? []) : filter === "recent" ? spotify.recent : spotify.playlists),
+            (filter === "queue"
+                ? (playback?.queue ?? [])
+                : filter === "recent"
+                  ? spotify.recent
+                  : sortPlaylists(spotify.playlists, spotify.sort)),
     );
+    let opened = $state<SpotifyCard | null>(null);
+    let morphUri = $state("");
+    let listQuery = $state("");
+    let sortOpen = $state(false);
+    let sortChip = $state<HTMLElement | null>(null);
+    const listTracks = $derived(spotify.list?.uri === opened?.uri ? (spotify.list?.tracks ?? []) : []);
+    const listRows = $derived.by(() => {
+        const hits = new Set(filterTracks(listTracks, listQuery));
+        return listTracks.map((t, i) => ({ t, n: i + 1 })).filter((r) => hits.has(r.t));
+    });
     const waitSeconds = $derived(
         spotify.limitedUntil > Date.now() ? Math.ceil((spotify.limitedUntil - now("second").getTime()) / 1000) : 0,
     );
@@ -124,13 +151,9 @@
 
     function syncClock() {
         if (!playback?.playing) return;
-        let raf = 0;
-        const tick = () => {
-            clockMs = Date.now();
-            raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(raf);
+        clockMs = Date.now();
+        const id = window.setInterval(() => (clockMs = Date.now()), 66);
+        return () => clearInterval(id);
     }
 
     function syncTrackWaveform() {
@@ -195,19 +218,37 @@
 
     const still = new MediaQuery("(prefers-reduced-motion: reduce)");
     const cardHover = new HoverPlate();
+    const rowHover = new HoverPlate();
     const resumeHover = new HoverPlate();
 
-    // Playing and Lyrics share art, title and transport, so switching morphs them into place instead of cutting.
-    function go(next: MusicView) {
-        const morph = (shown === "playing" && next === "lyrics") || (shown === "lyrics" && next === "playing");
+    // Views that share pieces (art, title, transport, a playlist cover) morph them into place instead of cutting.
+    function morph(update: () => void) {
         const calm = still.current || document.documentElement.dataset.calm === "true";
-        if (!morph || calm || !document.startViewTransition) {
-            view = next;
-            return;
-        }
+        if (calm || !document.startViewTransition) return update();
         document.startViewTransition(() => {
-            view = next;
+            update();
             flushSync();
+        });
+    }
+
+    function go(next: MusicView) {
+        const shared = (shown === "playing" && next === "lyrics") || (shown === "lyrics" && next === "playing");
+        if (shared) morph(() => (view = next));
+        else view = next;
+    }
+
+    function openCard(card: SpotifyCard) {
+        morphUri = card.uri;
+        listQuery = "";
+        rowHover.leave();
+        void spotify.openList(card.uri);
+        morph(() => (opened = card));
+    }
+
+    function closeList() {
+        morph(() => {
+            opened = null;
+            spotify.closeList();
         });
     }
 
@@ -258,9 +299,9 @@
     const validId = $derived(/^[0-9a-f]{32}$/i.test(clientId.trim()));
 </script>
 
-{#snippet art(card: SpotifyCard, marker?: "live" | "cue")}
+{#snippet art(card: SpotifyCard, marker?: "live" | "cue", morphs = false)}
     <span class="art-box">
-        <span class="art-frame">
+        <span class="art-frame" style:view-transition-name={morphs ? "pl-cover" : null}>
             {#if card.imageUrl}
                 <img class="card-art" src={card.imageUrl} alt="" />
             {:else}
@@ -564,6 +605,114 @@
                         {lyrics.kind === "offline" ? "Offline · lyrics unavailable" : "No lyrics found"}
                     </div>
                 {/if}
+            {:else if shown === "browse" && opened}
+                {@const list = spotify.list}
+                <div class="pl-band">
+                    <button type="button" class="orb" aria-label="Back to playlists" onclick={closeList}>
+                        <Icon name="arrowLeft" size={15} />
+                    </button>
+                    <span class="pl-cover" style:view-transition-name="pl-cover">
+                        {#if opened.imageUrl}
+                            <img src={opened.imageUrl} alt="" />
+                        {:else}
+                            <Icon name="heartFill" size={18} />
+                        {/if}
+                    </span>
+                    <div class="pl-who">
+                        <div class="pl-name truncate" style:view-transition-name="pl-name">{opened.name}</div>
+                        <div class="pl-meta truncate">{opened.subline}</div>
+                    </div>
+                    <label class="pl-search">
+                        <Icon name="search" size={13} />
+                        <input
+                            type="search"
+                            placeholder="Search playlist…"
+                            aria-label="Search {opened.name}"
+                            bind:value={listQuery}
+                            onfocus={() => holdFocus(true)}
+                            onblur={() => holdFocus(false)}
+                            onkeydown={(e) => {
+                                if (e.key !== "Escape") return;
+                                e.stopPropagation();
+                                if (listQuery) listQuery = "";
+                                else closeList();
+                            }}
+                        />
+                        {#if listQuery}<span class="pl-count">{listRows.length}</span>{/if}
+                    </label>
+                    <button
+                        type="button"
+                        class="orb"
+                        aria-label="Shuffle {opened.name}"
+                        onclick={() => opened && void spotify.shuffle(opened.uri)}
+                    >
+                        <Icon name="shuffle" size={15} />
+                    </button>
+                    <Button
+                        variant="lit"
+                        size={34}
+                        aria-label="Play {opened.name}"
+                        onclick={() => opened && void spotify.play(opened.uri)}
+                    >
+                        <Icon name="play" size={16} />
+                    </Button>
+                </div>
+                <div class="pl-head" aria-hidden="true">
+                    <span class="ix">#</span><span class="tt">Title</span><span class="al">Album</span><span class="du"
+                        >Time</span
+                    >
+                </div>
+                <div
+                    class={["pl-rows", stale && "stale"]}
+                    role="group"
+                    aria-label="{opened.name} tracks"
+                    onpointerleave={rowHover.leave}
+                >
+                    <Plate hover={rowHover} />
+                    {#each listRows as { t, n } (n)}
+                        {@const live = t.uri === playback?.trackUri}
+                        <button
+                            type="button"
+                            class={["trk", live && "live"]}
+                            aria-label="Play {t.name} by {t.subline}"
+                            onpointerenter={rowHover.enter}
+                            onclick={() => opened && void spotify.playAt(opened.uri, t.uri)}
+                        >
+                            <span class="ix">
+                                {#if live}
+                                    <Icon name="wave" size={13} />
+                                {:else}
+                                    <span class="num">{n}</span><span class="cue"><Icon name="play" size={12} /></span>
+                                {/if}
+                            </span>
+                            {#if t.imageUrl}
+                                <img class="trk-art" src={t.imageUrl} alt="" loading="lazy" />
+                            {:else}
+                                <span class="trk-art"></span>
+                            {/if}
+                            <span class="tt">
+                                <span class="t1 truncate">{t.name}</span>
+                                <span class="t2 truncate">{t.subline}</span>
+                            </span>
+                            <span class="al truncate">{t.album}</span>
+                            <span class="du">{clockText(t.durationMs).main}</span>
+                        </button>
+                    {:else}
+                        <div class="quiet">
+                            <span class="muted">
+                                {#if !list || list.loading}
+                                    Loading tracks…
+                                {:else if list.failed}
+                                    Spotify only shares tracks for playlists you own or follow as a collaborator
+                                {:else if listQuery}
+                                    No tracks match "{listQuery}"
+                                {:else}
+                                    This playlist is empty
+                                {/if}
+                            </span>
+                        </div>
+                    {/each}
+                </div>
             {:else if shown === "browse"}
                 <div class="browse-top">
                     <Segmented
@@ -577,6 +726,37 @@
                             spotify.query("");
                         }}
                     />
+                    <span class="flex-1"></span>
+                    {#if filter === "playlists" && !spotify.results}
+                        <span class="sort-wrap">
+                            <button
+                                bind:this={sortChip}
+                                type="button"
+                                class={["sort-chip", sortOpen && "open"]}
+                                aria-haspopup="menu"
+                                aria-expanded={sortOpen}
+                                onclick={() => (sortOpen = !sortOpen)}
+                            >
+                                <Icon name="sort" size={13} />
+                                {SORTS.find((o) => o.id === spotify.sort)?.label}
+                                <Icon name="down" size={12} />
+                            </button>
+                            {#if sortOpen}
+                                <Menu
+                                    below
+                                    align="end"
+                                    items={SORTS}
+                                    current={spotify.sort}
+                                    trigger={sortChip}
+                                    onpick={(id) => {
+                                        spotify.sort = id as PlaylistSort;
+                                        sortOpen = false;
+                                    }}
+                                    onclose={() => (sortOpen = false)}
+                                />
+                            {/if}
+                        </span>
+                    {/if}
                     <input
                         class="search"
                         type="search"
@@ -598,28 +778,49 @@
                 </div>
                 <div
                     class={["cards", stale && "stale"]}
-                    role="group"
+                    role="list"
                     aria-label="Spotify shelf"
                     onpointerleave={cardHover.leave}
                 >
                     <Plate hover={cardHover} />
-                    {#each cards.slice(0, 4) as card (card.uri)}
+                    {#each cards as card (card.uri)}
                         {@const active = card.uri === playback?.trackUri || card.uri === spotify.player?.contextUri}
-                        <button
-                            type="button"
-                            class={["card", active && "active"]}
-                            aria-label="Play {card.name}"
-                            onpointerenter={cardHover.enter}
-                            onclick={() => void spotify.play(card.uri)}
-                        >
-                            {@render art(card, active ? "live" : "cue")}
-                            <span class="min-w-0">
-                                <span class="card-name block truncate">{card.name}</span>
-                                <span class="card-sub block truncate">{card.subline}</span>
-                            </span>
-                        </button>
+                        {@const openable = opensList(card.uri)}
+                        <div class={["card", active && "active"]} role="listitem" onpointerenter={cardHover.enter}>
+                            <button
+                                type="button"
+                                class="card-hit"
+                                aria-label="{openable ? 'Open' : 'Play'} {card.name}"
+                                onclick={() => (openable ? openCard(card) : void spotify.play(card.uri))}
+                            >
+                                {@render art(
+                                    card,
+                                    active ? "live" : openable ? undefined : "cue",
+                                    card.uri === morphUri,
+                                )}
+                                <span class="min-w-0">
+                                    <span
+                                        class="card-name block truncate"
+                                        style:view-transition-name={card.uri === morphUri ? "pl-name" : null}
+                                        >{card.name}</span
+                                    >
+                                    <span class="card-sub block truncate">{card.subline}</span>
+                                </span>
+                            </button>
+                            {#if openable && !active}
+                                <Button
+                                    variant="lit"
+                                    size={30}
+                                    class="fab"
+                                    aria-label="Play {card.name}"
+                                    onclick={() => void spotify.play(card.uri)}
+                                >
+                                    <Icon name="play" size={14} />
+                                </Button>
+                            {/if}
+                        </div>
                     {:else}
-                        <div class="quiet" style:grid-column="1 / -1">
+                        <div class="quiet" role="listitem" style:grid-column="1 / -1">
                             <span class="muted">{filter === "queue" ? "Nothing queued" : "Nothing here yet"}</span>
                         </div>
                     {/each}
@@ -1349,6 +1550,11 @@
         --plate-radius: 20px;
         position: relative;
         flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding-bottom: 14px;
+        mask-image: linear-gradient(to bottom, black calc(100% - 30px), transparent);
         width: 100%;
         max-width: 632px;
         margin: 14px auto 0;
@@ -1420,6 +1626,7 @@
         translate: 0 6px;
     }
 
+    .card:focus-within .badge.cue,
     .card:focus-visible .badge.cue {
         opacity: 1;
         translate: 0 0;
@@ -1444,6 +1651,306 @@
     .card-sub {
         font: 400 11.5px/1.2 var(--font-sans);
         color: var(--ink-soft);
+    }
+
+    .cards .card {
+        container-type: inline-size;
+    }
+
+    .card-hit {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    /* Sits on the cover's bottom-right corner: 10px card padding plus the square cover (100cqw). */
+    .card :global(.fab) {
+        position: absolute;
+        top: calc(100cqw - 27px);
+        right: 17px;
+        opacity: 0;
+        translate: 0 6px;
+        transition:
+            opacity 180ms ease,
+            translate 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .card:focus-within :global(.fab) {
+        opacity: 1;
+        translate: 0 0;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .card:hover :global(.fab) {
+            opacity: 1;
+            translate: 0 0;
+        }
+    }
+
+    .sort-wrap {
+        position: relative;
+    }
+
+    .sort-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 11px;
+        border-radius: 999px;
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-soft);
+        background: var(--item);
+        cursor: pointer;
+        transition: background-color 140ms ease;
+    }
+
+    .sort-chip.open {
+        color: var(--ink);
+        background: var(--row-hover);
+    }
+
+    @media (hover: hover) {
+        .sort-chip:hover {
+            color: var(--ink);
+        }
+    }
+
+    .pl-band {
+        width: 100%;
+        max-width: 632px;
+        margin: 4px auto 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .orb {
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        color: var(--ink-soft);
+        background: var(--item);
+        cursor: pointer;
+        transition: background-color 140ms ease;
+    }
+
+    @media (hover: hover) {
+        .orb:hover {
+            color: var(--ink);
+            background: var(--row-hover);
+        }
+    }
+
+    .pl-cover {
+        flex: none;
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 11px;
+        corner-shape: superellipse(1.3);
+        color: var(--accent);
+        background: var(--cover-art);
+        box-shadow: 0 10px 22px -12px rgb(0 0 0 / 0.55);
+    }
+
+    .pl-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .pl-who {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .pl-name {
+        width: fit-content;
+        max-width: 100%;
+        font: 500 16px/1.15 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+
+    .pl-meta {
+        margin-top: 3px;
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .pl-search {
+        flex: none;
+        width: 200px;
+        height: 28px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border-radius: 999px;
+        color: var(--ink-muted);
+        background: var(--item);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+    }
+
+    .pl-search:focus-within {
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
+    }
+
+    .pl-search input {
+        flex: 1;
+        min-width: 0;
+        font: 400 12.5px/1 var(--font-sans);
+        color: var(--ink);
+        background: transparent;
+        caret-color: var(--accent);
+    }
+
+    .pl-search input::-webkit-search-cancel-button {
+        appearance: none;
+    }
+
+    .pl-search input::placeholder {
+        color: var(--ink-muted);
+    }
+
+    .pl-count {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .pl-head,
+    .trk {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 0 10px;
+    }
+
+    .pl-head {
+        width: 100%;
+        max-width: 632px;
+        height: 22px;
+        margin: 10px auto 0;
+        font: 500 10.5px/1 var(--font-sans);
+        letter-spacing: 0.02em;
+        color: var(--ink-muted);
+        border-bottom: 1px solid var(--glass-edge);
+    }
+
+    .pl-head .tt {
+        padding-left: 43px;
+    }
+
+    .pl-rows {
+        --plate-radius: 13px;
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: 632px;
+        margin: 4px auto 0;
+        overflow-y: auto;
+        scrollbar-width: none;
+        mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
+    }
+
+    .trk {
+        position: relative;
+        width: 100%;
+        height: 42px;
+        border-radius: 13px;
+        corner-shape: superellipse(1.3);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .trk.live {
+        background: color-mix(in oklab, var(--accent) 8%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent);
+    }
+
+    .ix {
+        flex: none;
+        width: 18px;
+        display: grid;
+        place-items: center;
+        font: 500 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .trk .cue {
+        display: none;
+        color: var(--ink);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .trk:hover .num {
+            display: none;
+        }
+
+        .trk:hover .cue {
+            display: grid;
+        }
+    }
+
+    .trk.live .ix,
+    .trk.live .t1 {
+        color: var(--accent);
+    }
+
+    .trk-art {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 7px;
+        corner-shape: superellipse(1.3);
+        object-fit: cover;
+        background: var(--cover-art);
+    }
+
+    .tt {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .t1 {
+        font: 500 13px/1.2 var(--font-display);
+        color: var(--ink);
+    }
+
+    .t2,
+    .al {
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .al {
+        flex: none;
+        width: 150px;
+    }
+
+    .du {
+        flex: none;
+        width: 34px;
+        text-align: right;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
     }
 
     .resume {
@@ -1780,6 +2287,8 @@
     /* Text keeps its proportions while it travels; the waveform stretches to its new size. */
     :global(::view-transition-old(music-title)),
     :global(::view-transition-new(music-title)),
+    :global(::view-transition-old(pl-name)),
+    :global(::view-transition-new(pl-name)),
     :global(::view-transition-old(music-artist)),
     :global(::view-transition-new(music-artist)) {
         width: auto;
@@ -1796,6 +2305,7 @@
         .ghost-btn,
         .card,
         .card-art,
+        .card :global(.fab),
         .badge,
         .lyric,
         .lyric-track:global([data-glide]) {
@@ -1810,6 +2320,7 @@
     :global(:root[data-calm="true"]) .ghost-btn,
     :global(:root[data-calm="true"]) .card,
     :global(:root[data-calm="true"]) .card-art,
+    :global(:root[data-calm="true"]) .card :global(.fab),
     :global(:root[data-calm="true"]) .badge,
     :global(:root[data-calm="true"]) .lyric,
     :global(:root[data-calm="true"]) .lyric-track:global([data-glide]) {

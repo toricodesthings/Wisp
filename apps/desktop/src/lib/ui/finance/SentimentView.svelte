@@ -10,6 +10,7 @@
     } from "../../modules/finance.ts";
     import Icon from "../Icon.svelte";
     import AssetBadge from "./AssetBadge.svelte";
+    import { ScrollRail } from "./scrollRail.svelte.ts";
 
     type Props = {
         headlines: readonly HeadlineItem[];
@@ -22,42 +23,7 @@
     const light = new MediaQuery("(prefers-color-scheme: light)");
     const uid = $props.id();
 
-    let listEl = $state<HTMLDivElement>();
-    let thumbTop = $state(0);
-    let thumbHeight = $state(0);
-    let hasMore = $state(false);
-    let scrolling = $state(false);
-    let scrollTimer = 0;
-
-    function updateRail() {
-        const el = listEl;
-        if (!el) return;
-        const { scrollTop, clientHeight, scrollHeight } = el;
-        hasMore = scrollTop + clientHeight < scrollHeight - 2;
-        if (scrollHeight <= clientHeight + 2) {
-            thumbHeight = 0;
-            return;
-        }
-        const track = Math.max(1, clientHeight - 18);
-        thumbHeight = Math.max(28, Math.round((clientHeight / scrollHeight) * track));
-        const maxScroll = Math.max(1, scrollHeight - clientHeight);
-        thumbTop = Math.round((scrollTop / maxScroll) * (track - thumbHeight));
-    }
-
-    function onScroll() {
-        updateRail();
-        scrolling = true;
-        clearTimeout(scrollTimer);
-        scrollTimer = window.setTimeout(() => (scrolling = false), 500);
-    }
-
-    function watchList(el: HTMLDivElement) {
-        listEl = el;
-        updateRail();
-        const ro = new ResizeObserver(updateRail);
-        ro.observe(el);
-        return () => ro.disconnect();
-    }
+    const newsRail = new ScrollRail(18);
 
     const moodAccent = (m: MoodKind) =>
         m === "up" ? "var(--fin-up)" : m === "down" ? "var(--fin-down)" : "var(--ink-muted)";
@@ -102,8 +68,8 @@
             <span class="news-title">Market headlines</span>
             <span class="news-attrib">Tone by Wisp</span>
         </header>
-        <div class={["news-scroll-wrap", hasMore && "has-more"]}>
-            <div class="news-list" onscroll={onScroll} {@attach watchList}>
+        <div class={["news-scroll-wrap", newsRail.hasMore && "has-more"]}>
+            <div class="news-list" onscroll={newsRail.onScroll} {@attach newsRail.attach}>
                 {#each headlines as story, i (story.id)}
                     <article class={["story", i === 0 && "lead"]} style:--story-accent={moodAccent(story.mood)}>
                         <button type="button" class="story-btn" onclick={() => onopen(story.id)}>
@@ -130,12 +96,12 @@
                     </article>
                 {/each}
             </div>
-            {#if thumbHeight > 0}
+            {#if newsRail.thumbHeight > 0}
                 <div class="scroll-rail" aria-hidden="true">
                     <div
-                        class={["scroll-thumb", scrolling && "active"]}
-                        style:height="{thumbHeight}px"
-                        style:transform="translateY({thumbTop}px)"
+                        class={["scroll-thumb", newsRail.scrolling && "active"]}
+                        style:height="{newsRail.thumbHeight}px"
+                        style:transform="translateY({newsRail.thumbTop}px)"
                     ></div>
                 </div>
             {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from "svelte";
     import type { Page } from "../island/Shelf.svelte";
     import Shelf from "../island/Shelf.svelte";
     import type { EmotionName } from "../mascot/rig.ts";
@@ -25,6 +26,7 @@
     import FlipPrice from "../ui/finance/FlipPrice.svelte";
     import MarketChart from "../ui/finance/MarketChart.svelte";
     import MarketCustomizer from "../ui/finance/MarketCustomizer.svelte";
+    import { ScrollRail } from "../ui/finance/scrollRail.svelte.ts";
     import SentimentView from "../ui/finance/SentimentView.svelte";
 
     type Props = {
@@ -56,14 +58,10 @@
     let searchInputEl = $state<HTMLInputElement>();
     let searchTimer = 0;
 
-    let listEl = $state<HTMLDivElement>();
-    let hasMore = $state(false);
-    let thumbTop = $state(0);
-    let thumbHeight = $state(0);
-    let listScrolling = $state(false);
-    let listScrollTimer = 0;
+    const listRail = new ScrollRail(10);
 
     const active = $derived(finance.activeQuote);
+    const activeSymbol = $derived(active.symbol);
     const activePrice = $derived(finance.priceOf(active));
     const activeChart = $derived(finance.chartFor(active.symbol, timeframe));
     const activePinned = $derived(finance.isPinned(active.symbol));
@@ -97,7 +95,7 @@
 
     const assetStats = $derived.by<[string, string][]>(() => {
         const base = active.stats ? active.stats.map(([k, v]) => [k, v] as [string, string]) : [];
-        if (active.symbol === "BTC") {
+        if (active.symbol === "BTC" && finance.dominance !== null) {
             const dom = `${finance.dominance.toFixed(1)}%`;
             const idx = base.findIndex(([k]) => k === "Dominance");
             if (idx >= 0) base[idx] = ["Dominance", dom];
@@ -105,16 +103,16 @@
         }
         if (base.length >= 4) return base;
         const candles = activeChart.candles;
-        const hi = candles.length > 0 ? Math.max(...candles.map((c) => c.h)) : active.price;
-        const lo = candles.length > 0 ? Math.min(...candles.map((c) => c.l)) : active.price;
-        const openVal = candles[0]?.o ?? active.prevClose;
+        const hi = candles.length > 0 ? Math.max(...candles.map((c) => c.h)) : activePrice.price;
+        const lo = candles.length > 0 ? Math.min(...candles.map((c) => c.l)) : activePrice.price;
+        const openVal = candles[0]?.o ?? activePrice.prevClose;
         const fmt = (v: number) => formatAssetPrice(v, activePrice.currency, active.market);
         return [
             ["Open", fmt(openVal)],
             ["High", fmt(hi)],
             ["Low", fmt(lo)],
             ["Prev", fmt(activePrice.prevClose)],
-            ["Market", active.exchange || active.market],
+            ...(base.length > 0 ? base : [["Market", active.exchange || active.market] as [string, string]]),
         ];
     });
 
@@ -151,7 +149,7 @@
     const showingSearch = $derived(searchQuery.trim().length > 0 || (searchFocused && recentHits.length > 0));
 
     function mountFinance() {
-        finance.mount(hidden);
+        untrack(() => finance.mount(hidden));
         return () => {
             holdFocus(false);
             finance.unmount();
@@ -165,7 +163,7 @@
     }
 
     function syncChart() {
-        const sym = active.symbol;
+        const sym = activeSymbol;
         const tf = timeframe;
         scrubPoint = null;
         void finance.loadChart(sym, tf);
@@ -217,6 +215,7 @@
     }
 
     function onWindowKeyDown(e: KeyboardEvent) {
+        if (e.defaultPrevented) return;
         const tag = (e.target as HTMLElement | null)?.tagName;
         const typing = tag === "INPUT" || tag === "TEXTAREA";
         if (e.key === "/" && !typing && view === "markets" && !detail && !editing) {
@@ -225,9 +224,11 @@
             searchInputEl?.focus();
         } else if (e.key === "Escape" && !typing) {
             if (editing) {
+                e.preventDefault();
                 e.stopPropagation();
                 editing = false;
             } else if (detail) {
+                e.preventDefault();
                 e.stopPropagation();
                 detail = false;
                 scrubPoint = null;
@@ -235,34 +236,9 @@
         }
     }
 
-    function updateListRail() {
-        const el = listEl;
-        if (!el) return;
-        const { scrollTop, clientHeight, scrollHeight } = el;
-        hasMore = scrollTop + clientHeight < scrollHeight - 2;
-        if (scrollHeight <= clientHeight + 2) {
-            thumbHeight = 0;
-            return;
-        }
-        const track = Math.max(1, clientHeight - 10);
-        thumbHeight = Math.max(28, Math.round((clientHeight / scrollHeight) * track));
-        const maxScroll = Math.max(1, scrollHeight - clientHeight);
-        thumbTop = Math.round((scrollTop / maxScroll) * (track - thumbHeight));
-    }
-
-    function onListScroll() {
-        updateListRail();
-        listScrolling = true;
-        clearTimeout(listScrollTimer);
-        listScrollTimer = window.setTimeout(() => (listScrolling = false), 500);
-    }
-
-    function watchList(el: HTMLDivElement) {
-        listEl = el;
-        updateListRail();
-        const ro = new ResizeObserver(updateListRail);
-        ro.observe(el);
-        return () => ro.disconnect();
+    function watchKeys() {
+        window.addEventListener("keydown", onWindowKeyDown, true);
+        return () => window.removeEventListener("keydown", onWindowKeyDown, true);
     }
 
     function sparkPath(points: readonly number[], w = 40, h = 17, pad = 2): string {
@@ -303,8 +279,6 @@
     }
 </script>
 
-<svelte:window onkeydown={onWindowKeyDown} />
-
 <div
     class="fin-root"
     {@attach mountFinance}
@@ -312,6 +286,7 @@
     {@attach syncChart}
     {@attach syncSentiment}
     {@attach syncMood}
+    {@attach watchKeys}
 >
     <Shelf layout="horizon" page="finance" wide compactBottom stale={finance.stale} {onnavigate} {onlook}>
         {#snippet backdrop()}
@@ -536,8 +511,12 @@
                                     </div>
                                 </div>
                             {:else}
-                                <div class={["list-scroll-wrap", hasMore && "has-more"]}>
-                                    <div class="list-col stale-dim" onscroll={onListScroll} {@attach watchList}>
+                                <div class={["list-scroll-wrap", listRail.hasMore && "has-more"]}>
+                                    <div
+                                        class="list-col stale-dim"
+                                        onscroll={listRail.onScroll}
+                                        {@attach listRail.attach}
+                                    >
                                         {#each finance.pinnedQuotes as q (q.symbol)}
                                             {@const p = finance.priceOf(q)}
                                             {@const sparkTone = p.flat
@@ -575,12 +554,12 @@
                                             </button>
                                         {/each}
                                     </div>
-                                    {#if thumbHeight > 0}
+                                    {#if listRail.thumbHeight > 0}
                                         <div class="scroll-rail" aria-hidden="true">
                                             <div
-                                                class={["scroll-thumb", listScrolling && "active"]}
-                                                style:height="{thumbHeight}px"
-                                                style:transform="translateY({thumbTop}px)"
+                                                class={["scroll-thumb", listRail.scrolling && "active"]}
+                                                style:height="{listRail.thumbHeight}px"
+                                                style:transform="translateY({listRail.thumbTop}px)"
                                             ></div>
                                         </div>
                                     {/if}

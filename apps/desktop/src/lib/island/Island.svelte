@@ -528,7 +528,7 @@
     }
 
     function onKeyDown(e: KeyboardEvent) {
-        if (islandState !== "open") return;
+        if (islandState !== "open" || e.defaultPrevented) return;
         const targetEl = e.target as HTMLElement | null;
         const typing = targetEl?.tagName === "INPUT" || targetEl?.tagName === "TEXTAREA";
         if (e.key === "Escape") {

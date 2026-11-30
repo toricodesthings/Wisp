@@ -84,7 +84,6 @@ function mapRustQuote(raw: RustQuote): AssetQuote {
         open: raw.open ?? raw.kind === "crypto",
         delayed: raw.delayed || meta?.delayed,
         spark: raw.spark,
-        stats: meta?.stats,
     };
 }
 
@@ -258,6 +257,8 @@ function createTauriSource(): FinanceDataSource {
         },
     };
 }
+
+export const isFinancePreview = () => !isTauri();
 
 export function createFinanceSource(): FinanceDataSource {
     return isTauri() ? createTauriSource() : createFixtureSource();

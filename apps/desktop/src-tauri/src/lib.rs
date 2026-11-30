@@ -87,6 +87,7 @@ pub fn run() {
             spotify::spotify_toggle_saved,
             spotify::spotify_transport,
             spotify::spotify_browse,
+            spotify::spotify_playlist,
             spotify::spotify_search,
             finance::finance_watch,
             finance::finance_retry,

@@ -21,7 +21,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - The music bars in the folded island now move to the real audio playing on your PC.
 - The folded music pill now shows album artwork in a squircle frame and tighter, unified live-pill spacing.
 - Lyrics glide line to line, Playing and Lyrics morph into each other, and long song titles scroll.
-- Spotify shelves slide a hover highlight between cards and show a play button on hover.
+- Browse lists all your playlists with sorting; open one to search its tracks and play from any song.
 
 ## [0.6.0] - 2026-11-28
 

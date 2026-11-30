@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import {
     connectFailure,
     dedupeRecentCards,
+    filterTracks,
     mergePlaybackSource,
+    opensList,
     quickResumeCards,
+    sortPlaylists,
 } from "../src/lib/modules/spotify.ts";
 import type { MediaPayload } from "../src/lib/platform/media.ts";
 import type { SpotifyCard, SpotifyPlayer } from "../src/lib/platform/spotify.ts";
@@ -49,6 +52,8 @@ const card = (n: number, name = `c${n}`): SpotifyCard => ({
     subline: "",
     imageUrl: "",
     durationMs: 0,
+    album: "",
+    tracks: 0,
 });
 
 test("SMTC keeps the clock and Spotify adds liked, shuffle and repeat", () => {
@@ -83,4 +88,50 @@ test("a failed sign-in reads as one neutral sentence, and a user cancel as none"
     assert.equal(connectFailure("timed out"), "Sign-in timed out. Local controls still work.");
     assert.match(connectFailure("Port 8888 is busy; close the app using it and try again") ?? "", /port 8888/);
     assert.equal(connectFailure("error sending request"), "Sign-in didn't finish. Local controls still work.");
+});
+
+test("playlists sort by library order, name, or most tracks without mutating", () => {
+    const list = [
+        { ...card(1, "beta"), tracks: 5 },
+        { ...card(2, "Alpha"), tracks: 40 },
+        { ...card(3, "gamma"), tracks: 12 },
+    ];
+    assert.deepEqual(
+        sortPlaylists(list, "recent").map((c) => c.name),
+        ["beta", "Alpha", "gamma"],
+    );
+    assert.deepEqual(
+        sortPlaylists(list, "name").map((c) => c.name),
+        ["Alpha", "beta", "gamma"],
+    );
+    assert.deepEqual(
+        sortPlaylists(list, "size").map((c) => c.tracks),
+        [40, 12, 5],
+    );
+    assert.equal(list[0].name, "beta");
+    const liked = { ...card(9, "Liked Songs"), uri: "spotify:collection:tracks", tracks: 1 };
+    assert.equal(sortPlaylists([...list, liked], "size")[0].name, "Liked Songs");
+});
+
+test("playlist search matches title, artist or album, ignoring case and accents", () => {
+    const tracks = [
+        { ...card(1, "Rain on the Terrace"), subline: "Sora" },
+        { ...card(2, "Cedar Wind"), album: "Moss & Cedar" },
+        { ...card(3, "Café Lights"), subline: "Mina" },
+    ];
+    assert.deepEqual(
+        filterTracks(tracks, "RAIN").map((t) => t.name),
+        ["Rain on the Terrace"],
+    );
+    assert.deepEqual(
+        filterTracks(tracks, "moss").map((t) => t.name),
+        ["Cedar Wind"],
+    );
+    assert.deepEqual(
+        filterTracks(tracks, "cafe").map((t) => t.name),
+        ["Café Lights"],
+    );
+    assert.equal(filterTracks(tracks, "  ").length, 3);
+    assert.ok(opensList("spotify:playlist:1") && opensList("spotify:collection:tracks"));
+    assert.ok(!opensList("spotify:album:1") && !opensList("spotify:track:1"));
 });

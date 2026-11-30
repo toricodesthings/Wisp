@@ -205,13 +205,17 @@
         finishDrag(false);
     }
 
-    function onWindowKeyDown(e: KeyboardEvent) {
-        if (e.key === "Escape" && (dragIndex !== null || grabbedIndex !== null)) {
-            e.preventDefault();
-            e.stopPropagation();
-            finishDrag(false);
-            grabbedIndex = null;
-        }
+    function watchEscape() {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && (dragIndex !== null || grabbedIndex !== null)) {
+                e.preventDefault();
+                e.stopPropagation();
+                finishDrag(false);
+                grabbedIndex = null;
+            }
+        };
+        window.addEventListener("keydown", onKey, true);
+        return () => window.removeEventListener("keydown", onKey, true);
     }
 
     function onTileKeyDown(e: KeyboardEvent, index: number) {
@@ -240,9 +244,7 @@
     }
 </script>
 
-<svelte:window onkeydown={onWindowKeyDown} />
-
-<div class="cust-top" bind:this={stageEl}>
+<div class="cust-top" bind:this={stageEl} {@attach watchEscape}>
     <div class="sr-only" aria-live="polite">{announcement}</div>
     <div class={["edit-scroll-wrap", edgeScroll && `edge-${edgeScroll}`]} bind:this={scrollEl}>
         <div class="edit-grid" bind:this={gridEl}>

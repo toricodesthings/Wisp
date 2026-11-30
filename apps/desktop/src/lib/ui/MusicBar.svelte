@@ -42,18 +42,15 @@
         const playing = session?.playing ?? false;
         const hash = session?.trackHash ?? 0;
         untrack(() => void waveform.loadTrack(hash));
-        let raf = 0;
+        let clock = 0;
         let poll = 0;
         if (playing) {
-            const tick = () => {
-                clockMs = Date.now();
-                raf = requestAnimationFrame(tick);
-            };
-            raf = requestAnimationFrame(tick);
+            clockMs = Date.now();
+            clock = window.setInterval(() => (clockMs = Date.now()), 66);
             if (hash) poll = window.setInterval(() => void waveform.loadTrack(hash), 150);
         }
         return () => {
-            if (raf) cancelAnimationFrame(raf);
+            if (clock) clearInterval(clock);
             if (poll) clearInterval(poll);
         };
     }
