@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 - System page shows CPU, GPU, memory and drives at a glance, with heat, power mode and a last-minute view.
 - Network tab shows your connection, where it breaks and what's moving, with a built-in speed test.
 - Weather, Finance, Music, System and place search show a soft outline of the page while they load, with no jumps.

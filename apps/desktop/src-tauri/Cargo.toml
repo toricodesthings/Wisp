@@ -1,6 +1,6 @@
 [package]
 name = "wisp"
-version = "0.10.0"
+version = "1.0.0"
 description = "Wisp"
 license = "AGPL-3.0-only"
 authors = ["you"]
