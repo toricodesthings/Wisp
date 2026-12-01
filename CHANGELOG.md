@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
 - Finance search bar no longer stretches to half the page height.
 - Click the wisp to go Home from any page; the Home tab is gone, freeing room in the page bar.
 - Settings › Pages lets you reorder pages and turn Music, Weather or Finance off.
