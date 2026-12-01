@@ -69,7 +69,7 @@
         display: block;
         width: 28px;
         height: 28px;
-        border-radius: 8px;
+        border-radius: 9px;
         corner-shape: superellipse(1.3);
         object-fit: cover;
         box-shadow: 0 0 0 1px var(--glass-edge);

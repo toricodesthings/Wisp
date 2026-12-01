@@ -166,7 +166,7 @@
         height: 44px;
         max-width: 100%;
         padding: 0 11px 0 6px;
-        border-radius: 15px;
+        border-radius: 12px;
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 5%, transparent);
         box-shadow:

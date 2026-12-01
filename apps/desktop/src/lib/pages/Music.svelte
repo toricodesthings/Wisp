@@ -1330,7 +1330,7 @@
         flex: none;
         width: 32px;
         height: 32px;
-        border-radius: 8px;
+        border-radius: 8.5px;
         corner-shape: superellipse(1.3);
         object-fit: cover;
         background: var(--cover-art);
@@ -1576,7 +1576,7 @@
     .art-frame {
         display: block;
         overflow: hidden;
-        border-radius: 14px;
+        border-radius: 10px;
         corner-shape: superellipse(1.3);
         background: var(--cover-art);
     }
@@ -1832,7 +1832,7 @@
         flex: none;
         width: 32px;
         height: 32px;
-        border-radius: 7px;
+        border-radius: 8px;
         corner-shape: superellipse(1.3);
         object-fit: cover;
         background: var(--cover-art);
@@ -1896,7 +1896,7 @@
     }
 
     .resume .art-frame {
-        border-radius: 10px;
+        border-radius: 8px;
     }
 
     .vt-play {

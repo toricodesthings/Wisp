@@ -55,7 +55,7 @@ Use this module when **auditing, reviewing, or unslopping** an existing interfac
 | Arbitrary off-grid values (`mt-[13px]`, `ml-[7px]`, `py-[11px]`, `h-[31px]`) | Snap to the `4px` spatial scale (`2px` allowed only inside micro-controls or exact optical centering). |
 | Sibling list rows or stat alcoves with uneven heights, paddings, or gaps | Equal role = identical height, padding, and gap. |
 | Section headers floating equidistant between groups (or closer to the group above) | Gestalt proximity: inner gap strictly tighter than outer group gap (e.g., `24px` above section label, `6–8px` below). |
-| Everything rounded to `rounded-full` pills indiscriminately — OR raw sharp corners fighting rounded siblings | Concentric squircle ladder (`superellipse(1.3)` on boxes, $R_{\text{inner}} = \max(4\text{px}, R_{\text{outer}} - \text{padding})$); true `9999px` capsules reserved for docks, orbs, chips, and compact tactile buttons. |
+| Everything rounded to `rounded-full` pills indiscriminately — OR raw sharp corners fighting rounded siblings | Concentric squircle ladder (`superellipse(1.3)` on boxes, $R_{\text{inner}} = \max(R_{\text{outer}} - (\text{padding} + \text{border}),\ R_{\text{outer}} / 2)$); true `9999px` capsules reserved for docks, orbs, chips, and compact tactile buttons. |
 | Desktop web app crushed into a narrow centered column, or equal-sized widget boxes tiled endlessly | Full desktop shell proportions (`220–280px` rail + fluid width-tiered canvas) and varied visual rhythm (compact alcoves/stats paired with one hero stage or chart). |
 
 ---

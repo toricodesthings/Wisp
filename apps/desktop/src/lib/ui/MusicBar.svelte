@@ -212,7 +212,7 @@
         align-items: center;
         gap: 11px;
         text-align: left;
-        border-radius: 14px;
+        border-radius: 11px;
         cursor: pointer;
     }
 

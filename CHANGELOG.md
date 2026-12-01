@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Covers and buttons inside cards now curve in line with their card corners.
+
 ## [0.9.0] - 2026-11-30
 
 - Clock adds a Pomodoro focus tab with a round chain and cadence menu; Timer adjusts directly on the big readout.

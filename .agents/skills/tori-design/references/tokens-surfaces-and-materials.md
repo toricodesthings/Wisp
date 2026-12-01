@@ -118,8 +118,12 @@ Spacing is the first pass of every layout and audit because typography, color, a
 
 Apply progressive `corner-shape: superellipse(1.3)` inside `@supports (corner-shape: squircle)` on all rounded rectangular surfaces (`corner-shape: inherit` on `::before`/`::after`), while keeping `9999px` capsules, orbs, and circular dials `corner-shape: round`.
 
-Maintain **concentric nested radii** everywhere:
-$$R_{\text{inner}} = \max(4\text{px}, R_{\text{outer}} - \text{padding})$$
+**Concentric nested radii are mandatory**, in every app, on every nested element (card → row, menu → item, track → glider, island → tile):
+$$R_{\text{inner}} = \max\big(R_{\text{outer}} - (\text{padding} + \text{border}),\ R_{\text{outer}} / 2\big)$$
+
+1. **Inner = Outer − padding.** The child's corner shares the parent's centre of curvature.
+2. **Count the border.** A `1px` rim is part of the gap: `24px` outer, `8px` padding, `1px` border → `15px` inner.
+3. **Subtraction only holds for small padding.** As the edges move apart the corners stop reading as concentric; past that point ease back to the child's own radius, and never go below half the card's radius (`24px` card, `16px` padding → `12px`, not `8px`).
 
 | Tier | Radius | Canonical Targets |
 | --- | --- | --- |
