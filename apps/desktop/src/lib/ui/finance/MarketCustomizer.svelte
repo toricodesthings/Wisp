@@ -376,9 +376,9 @@
     }
 
     .edit-slot.is-grabbed {
-        background: color-mix(in oklab, var(--accent) 12%, var(--fin-card-hi));
+        background: color-mix(in oklab, var(--accent) 12%, var(--card-hi));
         box-shadow:
-            inset 0 1px 0 color-mix(in oklab, var(--accent) 36%, var(--fin-card-rim)),
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 36%, var(--card-rim)),
             inset 0 0 0 1px color-mix(in oklab, var(--accent) 44%, transparent);
     }
 

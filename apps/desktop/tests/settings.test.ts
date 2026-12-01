@@ -87,9 +87,18 @@ test("pageOrder drops unknown and duplicate ids and appends missing ones; pagesO
         "clock",
         "weather",
         "music",
+        "system",
     ]);
     assert.deepEqual(parse(JSON.stringify({ pageOrder: "nope" })).pageOrder, DEFAULTS.pageOrder);
     assert.deepEqual(parse(JSON.stringify({ pagesOff: ["clock", "weather", "music", "music", "?"] })).pagesOff, [
         "music",
     ]);
+});
+
+test("lastSpeedTest needs every figure to be a non-negative number", () => {
+    const ok = { down: 487, up: 41.8, ping: 13, jitter: 2, at: 1, where: "Cloudflare · Toronto" };
+    assert.deepEqual(parse(JSON.stringify({ lastSpeedTest: ok })).lastSpeedTest, ok);
+    assert.equal(parse(JSON.stringify({ lastSpeedTest: { ...ok, up: -1 } })).lastSpeedTest, null);
+    assert.equal(parse(JSON.stringify({ lastSpeedTest: { ...ok, ping: "13" } })).lastSpeedTest, null);
+    assert.equal(parse(null).lastSpeedTest, null);
 });

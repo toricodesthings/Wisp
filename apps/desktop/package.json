@@ -4,9 +4,9 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "tauri dev",
+        "dev": "node scripts/fetch-pawnio.mjs && cargo build --manifest-path src-tauri/Cargo.toml --bin wisp-sensors && tauri dev",
         "dev:frontend": "vite",
-        "build": "pnpm run sync-version && tauri build",
+        "build": "pnpm run sync-version && node scripts/fetch-pawnio.mjs && tauri build",
         "build:frontend": "vite build",
         "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
         "test": "node --test \"tests/**/*.test.ts\"",

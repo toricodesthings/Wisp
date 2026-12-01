@@ -35,12 +35,12 @@ test("close always returns to rest", () => {
     assert.equal(next("rest", "close"), "rest");
 });
 
-const ORDER = ["clock", "weather", "music", "finance"] as const;
+const ORDER = ["clock", "weather", "music", "finance", "system"] as const;
 
 test("shownModules drops off pages, weather without a location, and non-vertical pages in vertical", () => {
-    assert.deepEqual(shownModules(ORDER, [], true, "horizon"), ["clock", "weather", "music", "finance"]);
-    assert.deepEqual(shownModules(ORDER, [], false, "horizon"), ["clock", "music", "finance"]);
-    assert.deepEqual(shownModules(ORDER, ["music"], true, "horizon"), ["clock", "weather", "finance"]);
+    assert.deepEqual(shownModules(ORDER, [], true, "horizon"), ["clock", "weather", "music", "finance", "system"]);
+    assert.deepEqual(shownModules(ORDER, [], false, "horizon"), ["clock", "music", "finance", "system"]);
+    assert.deepEqual(shownModules(ORDER, ["music"], true, "horizon"), ["clock", "weather", "finance", "system"]);
     assert.deepEqual(shownModules(ORDER, [], true, "vertical"), ["clock"]);
     assert.deepEqual(shownModules(["finance", "clock", "music", "weather"], [], true, "horizon"), [
         "finance",

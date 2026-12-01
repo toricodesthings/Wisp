@@ -53,10 +53,16 @@ const TOKENS = [
     "--fin-down-bg",
     "--fin-fear-warm",
     "--fin-greed-warm",
-    "--fin-card",
-    "--fin-card-hi",
-    "--fin-card-rim",
-    "--fin-card-edge",
+    "--card",
+    "--card-hi",
+    "--card-rim",
+    "--card-edge",
+    "--sys-room",
+    "--sys-room-soft",
+    "--sys-cool",
+    "--sys-mild",
+    "--sys-warm",
+    "--sys-hot",
 ];
 
 test("every colour token is defined in both dark and light themes", () => {
@@ -69,7 +75,7 @@ test("every colour token is defined in both dark and light themes", () => {
 
 test("chrome tokens are neutral: every hex and rgb() has equal channels", () => {
     const neutral =
-        /--(ink|ink-soft|ink-muted|glass-fill|glass-live|glass-fallback|glass-edge[a-z-]*|item|row-hover|track|shadow|shadow-float|surface-menu|fin-card[a-z-]*|preview-ground)\s*:\s*([^;]+);/g;
+        /--(ink|ink-soft|ink-muted|glass-fill|glass-live|glass-fallback|glass-edge[a-z-]*|item|row-hover|track|shadow|shadow-float|surface-menu|card[a-z-]*|preview-ground)\s*:\s*([^;]+);/g;
     for (const [, name, value] of css.matchAll(neutral)) {
         for (const [hex] of value.matchAll(/#[0-9a-f]{6}\b/gi)) {
             const [r, g, b] = [1, 3, 5].map((i) => hex.slice(i, i + 2).toLowerCase());

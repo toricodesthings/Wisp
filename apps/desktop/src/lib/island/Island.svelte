@@ -26,6 +26,7 @@
     import Finance from "../pages/Finance.svelte";
     import Home from "../pages/Home.svelte";
     import Music from "../pages/Music.svelte";
+    import System from "../pages/System.svelte";
     import Settings, { type PreviewKind, type SettingsSection } from "../pages/Settings.svelte";
     import Weather from "../pages/Weather.svelte";
     import { backdropState, onBackdrop, updateBackdrop, type BackdropSnapshot } from "../platform/backdrop.ts";
@@ -754,6 +755,15 @@
                 {:else if page === "finance"}
                     <Finance
                         onnavigate={navigate}
+                        onlook={(x, y) => wispRef?.look(x, y)}
+                        onfeel={feel}
+                        oncue={cue}
+                        hidden={fullscreenHidden}
+                    />
+                {:else if page === "system"}
+                    <System
+                        onnavigate={navigate}
+                        onclose={() => dispatch("close")}
                         onlook={(x, y) => wispRef?.look(x, y)}
                         onfeel={feel}
                         oncue={cue}

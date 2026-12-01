@@ -1019,10 +1019,10 @@
     }
 
     .t-row.on {
-        background: color-mix(in oklab, var(--accent) 7.5%, var(--fin-card-hi));
+        background: color-mix(in oklab, var(--accent) 7.5%, var(--card-hi));
         box-shadow:
-            inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, var(--fin-card-rim)),
-            inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, var(--fin-card-edge));
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, var(--card-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, var(--card-edge));
     }
 
     .t-id {
@@ -1121,7 +1121,7 @@
         border-radius: 13px;
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 3.4%, transparent);
-        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        box-shadow: inset 0 0 0 1px var(--card-edge);
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -1193,7 +1193,7 @@
     }
 
     .res-row.on {
-        background: color-mix(in oklab, var(--accent) 7.5%, var(--fin-card-hi));
+        background: color-mix(in oklab, var(--accent) 7.5%, var(--card-hi));
     }
 
     .res-main {
@@ -1275,7 +1275,7 @@
         color: var(--ink-muted);
         padding: 2px 7px;
         border-radius: 999px;
-        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        box-shadow: inset 0 0 0 1px var(--card-edge);
     }
 
     .fh-sub {
@@ -1364,7 +1364,7 @@
         grid-template-columns: repeat(4, 1fr);
         gap: 8px;
         padding-top: 9px;
-        border-top: 1px solid var(--fin-card-edge);
+        border-top: 1px solid var(--card-edge);
     }
 
     .stat-cell {
@@ -1432,7 +1432,7 @@
         grid-template-columns: repeat(5, 1fr);
         gap: 10px;
         padding-top: 10px;
-        border-top: 1px solid var(--fin-card-edge);
+        border-top: 1px solid var(--card-edge);
     }
 
     .stats-5 .stat-cell.scrub .stat-k {

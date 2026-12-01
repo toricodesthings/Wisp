@@ -92,6 +92,11 @@ export function financeMood(input: FinanceMoodInput): EmotionName | null {
     return null;
 }
 
+// Held expression on the System page: focused while anything runs hot or a speed test runs.
+export function systemMood(input: { hot: boolean; testing: boolean }): EmotionName | null {
+    return input.hot || input.testing ? "focused" : null;
+}
+
 // Each takes the gap since its last relevant event (null = never); repeats soften or vanish so they never feel canned.
 export const REACTIONS = {
     open: (gapMs: number | null): Reaction | null =>

@@ -1,0 +1,195 @@
+<script lang="ts">
+    import type { Drive, SystemFrame } from "../../modules/system.ts";
+    import CornerLink from "../CornerLink.svelte";
+    import Dial from "./Dial.svelte";
+    import DriveCard from "./DriveCard.svelte";
+    import RamStick from "./RamStick.svelte";
+    import HeatChip from "./HeatChip.svelte";
+
+    type Tab = "cpu" | "gpu" | "mem";
+    type Props = {
+        frame: SystemFrame;
+        onopen: (tab: Tab) => void;
+        onopendrive: (d: Drive) => void;
+        onallow?: () => void;
+    };
+    let { frame, onopen, onopendrive, onallow }: Props = $props();
+    const memPct = $derived(Math.round((frame.mem.usedGb / frame.mem.totalGb) * 100));
+</script>
+
+{#snippet alcove(tab: Tab, name: string, pct: number, figure: string, unit: string)}
+    <div class="alc row">
+        <button type="button" class="hit" aria-label="Open {name} details" onclick={() => onopen(tab)}></button>
+        <CornerLink />
+        {#if tab === "mem"}
+            <div class="mc">
+                <span class="v">{figure}<span class="u">{unit}</span></span>
+                <span class="k">{name}</span>
+                <RamStick {pct} />
+            </div>
+        {:else}
+            <Dial {pct} size={144} stroke={9}>
+                <span class="v">{figure}<span class="u">{unit}</span></span>
+                <span class="k">{name}</span>
+            </Dial>
+        {/if}
+        <div class="meta">
+            {#if tab === "mem"}
+                <span class="ghz">{pct}% in use</span>
+            {:else}
+                {@const p = frame[tab]}
+                <HeatChip temp={p.temp} max={p.tmax} onallow={tab === "cpu" ? onallow : undefined} />
+                {#if p.ghz}<span class="ghz">{p.ghz.toFixed(2)} GHz</span>{/if}
+            {/if}
+        </div>
+        <div class="model">
+            {tab === "mem" ? `of ${frame.mem.totalGb} GB` : frame[tab].name.replace(/^(AMD|NVIDIA) /, "")}
+        </div>
+    </div>
+{/snippet}
+
+<div class="alcoves">
+    {@render alcove("cpu", "CPU", frame.cpu.load, String(frame.cpu.load), "%")}
+    {@render alcove("mem", "Memory", memPct, String(frame.mem.usedGb), "GB")}
+    {@render alcove("gpu", "GPU", frame.gpu.load, String(frame.gpu.load), "%")}
+</div>
+<div class="drives">
+    {#each frame.drives as d (d.letter)}
+        <DriveCard drive={d} onopen={() => onopendrive(d)} />
+    {/each}
+</div>
+
+<style>
+    .alcoves {
+        display: grid;
+        grid-template-columns: 1fr 208px 1fr;
+        gap: 8px;
+        align-items: start;
+    }
+
+    .alc {
+        position: relative;
+        flex-direction: column;
+        gap: 0;
+        padding: 4px 0 8px;
+        border-radius: 22px;
+        transition:
+            background-color 140ms var(--ease-fold),
+            box-shadow 140ms var(--ease-fold),
+            scale 100ms var(--ease-fold);
+    }
+
+    .alc:has(.hit:focus-visible) {
+        background: var(--row-hover);
+    }
+
+    .alc:has(.hit:hover) {
+        background: var(--row-hover);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 14%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, white 6%, transparent);
+    }
+
+    .alc:has(.hit:active) {
+        scale: 0.985;
+    }
+
+    .alc:has(.hit:hover) :global(.dial) {
+        scale: 1.025;
+    }
+
+    .alc :global(.dial) {
+        pointer-events: none;
+        transition: scale 200ms var(--ease-unfold);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .alc,
+        .alc :global(.dial) {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .alc,
+    :global(:root[data-calm="true"]) .alc :global(.dial) {
+        transition-duration: 1ms;
+    }
+
+    .hit {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        cursor: pointer;
+    }
+
+    .v {
+        font-size: 34px;
+        font-weight: 450;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .u {
+        font-size: 15px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+    }
+
+    .k {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-soft);
+    }
+
+    .mc {
+        height: 122px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        pointer-events: none;
+    }
+
+    .mc :global(.stick) {
+        margin-top: 6px;
+    }
+
+    .alc:has(.mc) .meta {
+        margin-top: 0;
+    }
+
+    .meta {
+        position: relative;
+        z-index: 1;
+        margin-top: -22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+
+    .ghz {
+        font: 500 12px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+
+    .model {
+        margin-top: 8px;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+
+    .drives {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+</style>

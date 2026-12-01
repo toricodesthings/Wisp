@@ -40,7 +40,7 @@
         place-items: center;
         flex: none;
         border-radius: 999px;
-        background: color-mix(in oklab, var(--badge-tone, var(--accent)) 13%, var(--fin-card-hi));
+        background: color-mix(in oklab, var(--badge-tone, var(--accent)) 13%, var(--card-hi));
         box-shadow:
             inset 0 1px 0 color-mix(in oklab, white 16%, transparent),
             inset 0 0 0 1px color-mix(in oklab, var(--badge-tone, var(--accent)) 26%, transparent);

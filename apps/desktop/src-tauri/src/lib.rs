@@ -9,7 +9,11 @@ pub mod island;
 pub mod location;
 pub mod lyrics;
 pub mod media;
+pub mod network;
+pub mod sensors;
+pub mod speedtest;
 pub mod spotify;
+pub mod system;
 pub mod waveform;
 
 pub(crate) fn open_url(url: &str) -> Result<(), String> {
@@ -56,6 +60,8 @@ pub fn run() {
         .manage(lyrics::LyricsCache::new())
         .manage(spotify::SpotifyState::default())
         .manage(finance::FinanceState::default())
+        .manage(system::SystemState::default())
+        .manage(speedtest::SpeedState::default())
         .invoke_handler(tauri::generate_handler![
             island::fit,
             island::focus,
@@ -99,6 +105,20 @@ pub fn run() {
             finance::finance_sentiment,
             finance::finance_news,
             finance::finance_open,
+            system::watch_system,
+            system::unwatch_system,
+            system::watch_network_detail,
+            system::power_mode,
+            system::set_power_mode,
+            system::open_task_manager,
+            system::open_drive,
+            system::open_network_settings,
+            system::cpu_temperature,
+            system::sensors_status,
+            system::sensors_allow,
+            system::sensors_remove,
+            speedtest::speed_test,
+            speedtest::cancel_speed_test,
         ])
         .setup(move |app| {
             let window = island::create(app)?;

@@ -1,4 +1,7 @@
 {
+  "enabledPlugins": {
+    "tori-design@toricodesthings": true
+  },
   "extraKnownMarketplaces": {
     "toricodesthings": {
       "source": {
@@ -6,8 +9,5 @@
         "repo": "toricodesthings/toris-design"
       }
     }
-  },
-  "enabledPlugins": {
-    "tori-design@toricodesthings": true
   }
 }

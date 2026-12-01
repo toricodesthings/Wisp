@@ -295,8 +295,8 @@
         height: 1px;
         background: linear-gradient(
             90deg,
-            color-mix(in oklab, var(--accent) 26%, var(--fin-card-edge)) 0%,
-            var(--fin-card-edge) 72%,
+            color-mix(in oklab, var(--accent) 26%, var(--card-edge)) 0%,
+            var(--card-edge) 72%,
             transparent 100%
         );
     }
@@ -391,8 +391,8 @@
         background: linear-gradient(
             90deg,
             transparent 0%,
-            var(--fin-card-edge) 10%,
-            var(--fin-card-edge) 88%,
+            var(--card-edge) 10%,
+            var(--card-edge) 88%,
             transparent 100%
         );
     }
@@ -569,7 +569,7 @@
         border-radius: 13px;
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 3.4%, transparent);
-        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        box-shadow: inset 0 0 0 1px var(--card-edge);
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -630,7 +630,7 @@
         grid-template-columns: repeat(3, 1fr);
         gap: 8px;
         padding-top: 9px;
-        border-top: 1px solid var(--fin-card-edge);
+        border-top: 1px solid var(--card-edge);
     }
 
     .stat-cell {

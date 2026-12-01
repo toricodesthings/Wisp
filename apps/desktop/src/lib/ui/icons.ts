@@ -83,6 +83,17 @@ export const ICONS = {
     coin: '<ellipse cx="12" cy="7.5" rx="6.5" ry="2.8"/><path d="M5.5 7.5v4.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V7.5M5.5 12v4.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V12"/>',
     eyes: '<ellipse cx="8" cy="12" rx="3.2" ry="4.4"/><ellipse cx="16" cy="12" rx="3.2" ry="4.4"/><path d="M8 12.5h.01M16 12.5h.01" stroke-width="2.6"/>',
     info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01" stroke-width="2"/>',
+    chip: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3"/>',
+    gpu: '<rect x="3.5" y="7" width="17" height="10" rx="2"/><circle cx="14.5" cy="12" r="2.6"/><path d="M7 10.5h3M7 13.5h3M6.5 17v2.5M10 17v2.5"/>',
+    memory: '<rect x="3.5" y="7.5" width="17" height="8" rx="1.5"/><path d="M7 10v3M10.5 10v3M14 10v3M17.5 10v3M6.5 15.5V18M17.5 15.5V18"/>',
+    drive: '<rect x="4" y="6.5" width="16" height="11" rx="2.5"/><path d="M4 13h16"/><path d="M16.5 15.2h.01" stroke-width="2.2"/>',
+    thermo: '<path d="M10 14.5V6a2 2 0 0 1 4 0v8.5a3.5 3.5 0 1 1-4 0z"/><path d="M12 10v6"/>',
+    pulse: '<path d="M3.5 12h3l2-5 3.5 10 2.5-7 1.5 2h4.5"/>',
+    bolt: '<path d="M13 3.5 6 13.5h5l-1 7 7-10h-5z"/>',
+    wifi: '<path d="M4 9.5a12 12 0 0 1 16 0M6.8 12.6a8 8 0 0 1 10.4 0M9.6 15.6a4 4 0 0 1 4.8 0"/><path d="M12 18.6h.01" stroke-width="2.4"/>',
+    router: '<rect x="4" y="12.5" width="16" height="6" rx="2"/><path d="M8 15.5h.01M11 15.5h.01" stroke-width="2.2"/><path d="M15.5 12.5V9M9 7.5a5 5 0 0 1 7 0"/>',
+    speed: '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 4-5"/><path d="M12 16.5h.01" stroke-width="2.6"/>',
+    globe: '<circle cx="12" cy="12" r="7.5"/><path d="M4.5 12h15M12 4.5c2.2 2.3 3.2 4.8 3.2 7.5s-1 5.2-3.2 7.5c-2.2-2.3-3.2-4.8-3.2-7.5s1-5.2 3.2-7.5z"/>',
     gauge: '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 3.2-4.2"/>',
 } as const;
 

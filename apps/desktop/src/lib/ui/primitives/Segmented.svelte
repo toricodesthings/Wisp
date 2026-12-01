@@ -6,7 +6,7 @@
     import Mark from "./Mark.svelte";
 
     type Props = {
-        items: readonly { id: T; label: string; icon?: IconName; running?: boolean }[];
+        items: readonly { id: T; label: string; icon?: IconName; running?: boolean; hot?: boolean }[];
         value: T;
         label: string;
         size?: "xs" | "sm";
@@ -48,8 +48,8 @@
                 <Icon name={item.icon} size={15} />
             {/if}
             <span>{item.label}</span>
-            {#if item.running && value !== item.id}
-                <i class="run" aria-label="running"></i>
+            {#if (item.running || item.hot) && value !== item.id}
+                <i class={["run", item.hot && "hot"]} aria-label={item.hot ? "Running hot" : "running"}></i>
             {/if}
         </button>
     {/each}
@@ -114,6 +114,11 @@
         border-radius: 999px;
         background: var(--accent);
         box-shadow: 0 0 6px var(--accent);
+    }
+
+    .run.hot {
+        background: var(--sys-hot);
+        box-shadow: 0 0 6px var(--sys-hot);
     }
 
     @media (prefers-reduced-motion: reduce) {

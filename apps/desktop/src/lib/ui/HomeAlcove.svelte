@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
-    import Icon from "./Icon.svelte";
+    import CornerLink from "./CornerLink.svelte";
 
     type Props = {
         side: "l" | "r";
@@ -24,9 +24,7 @@
     {@render backdrop?.()}
     {#if onclick}
         <button type="button" class="alcove-hit" aria-label={label} {onclick}></button>
-        <span class="corner-icon" aria-hidden="true">
-            <Icon name="arrowUpRight" size={14} />
-        </span>
+        <CornerLink left={side === "r"} />
     {/if}
     <div class="dial-slot">{@render dial()}</div>
     <div class="copy">{@render children()}</div>
@@ -76,43 +74,12 @@
         cursor: pointer;
     }
 
-    .corner-icon {
-        position: absolute;
-        top: 10px;
-        right: 12px;
-        z-index: 2;
-        display: grid;
-        place-items: center;
-        color: var(--ink-muted);
-        opacity: 0;
-        translate: -2px 2px;
-        pointer-events: none;
-        transition:
-            opacity 140ms ease-out,
-            translate 160ms var(--ease-fold);
-    }
-
-    .alcove.r .corner-icon {
-        right: auto;
-        left: 12px;
-    }
-
     @media (hover: hover) {
         .alcove.interactive:has(.alcove-hit:hover) {
             box-shadow:
                 inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
                 inset 0 0 0 1px color-mix(in oklab, white 7%, transparent);
         }
-
-        .alcove.interactive:has(.alcove-hit:hover) .corner-icon {
-            opacity: 1;
-            translate: 0 0;
-        }
-    }
-
-    .alcove.interactive:has(.alcove-hit:focus-visible) .corner-icon {
-        opacity: 1;
-        translate: 0 0;
     }
 
     .alcove.interactive:has(.alcove-hit:active) {
@@ -180,14 +147,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .alcove,
-        .corner-icon {
+        .alcove {
             transition-duration: 1ms;
         }
     }
 
-    :global(:root[data-calm="true"]) .alcove,
-    :global(:root[data-calm="true"]) .corner-icon {
+    :global(:root[data-calm="true"]) .alcove {
         transition-duration: 1ms;
     }
 </style>

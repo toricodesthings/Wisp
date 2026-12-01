@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- System page shows CPU, GPU, memory and drives at a glance, with heat, power mode and a last-minute view.
+- Network tab shows your connection, where it breaks and what's moving, with a built-in speed test.
+
 ## [0.10.0] - 2026-12-01
 
 - Finance search bar no longer stretches to half the page height.

@@ -1,4 +1,5 @@
 import { TINTS, type TintName } from "./mascot/rig.ts";
+import type { StoredSpeed } from "./modules/system.ts";
 import type { ClockFormat } from "./time.ts";
 
 export type { ClockFormat };
@@ -11,7 +12,7 @@ export type LyricsMode = "ask" | "on" | "off";
 export type TempUnitSetting = "auto" | "celsius" | "fahrenheit";
 export const CURRENCIES = ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "CHF"] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
-export const MODULES = ["clock", "weather", "music", "finance"] as const;
+export const MODULES = ["clock", "weather", "music", "finance", "system"] as const;
 export type ModuleId = (typeof MODULES)[number];
 export type Place = { name: string; lat: number; lon: number };
 
@@ -36,6 +37,7 @@ export type Settings = {
     matchAccent: boolean;
     pageOrder: ModuleId[];
     pagesOff: ModuleId[];
+    lastSpeedTest: StoredSpeed | null;
 };
 
 export const SETTINGS_KEY = "wisp.settings";
@@ -61,6 +63,7 @@ export const DEFAULTS: Settings = {
     matchAccent: true,
     pageOrder: [...MODULES],
     pagesOff: [],
+    lastSpeedTest: null,
 };
 
 function parsePlace(value: unknown): Place | null {
@@ -70,6 +73,15 @@ function parsePlace(value: unknown): Place | null {
     if (typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
     if (typeof lon !== "number" || !Number.isFinite(lon) || lon < -180 || lon > 180) return null;
     return { name: name.trim(), lat, lon };
+}
+
+function parseSpeed(value: unknown): StoredSpeed | null {
+    if (!value || typeof value !== "object") return null;
+    const r = value as Record<string, unknown>;
+    const n = (k: string) => (typeof r[k] === "number" && Number.isFinite(r[k]) && r[k] >= 0 ? r[k] : null);
+    const [down, up, ping, jitter, at] = ["down", "up", "ping", "jitter", "at"].map(n);
+    if (down === null || up === null || ping === null || jitter === null || at === null) return null;
+    return { down, up, ping, jitter, at, where: typeof r.where === "string" ? r.where : "Cloudflare" };
 }
 
 function parseModules(value: unknown): ModuleId[] {
@@ -127,6 +139,7 @@ export function parse(raw: string | null): Settings {
             return [...kept, ...MODULES.filter((id) => !kept.includes(id))];
         })(),
         pagesOff: parseModules(r.pagesOff).filter((id) => id !== "clock" && id !== "weather"),
+        lastSpeedTest: parseSpeed(r.lastSpeedTest),
         tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
     };
 }

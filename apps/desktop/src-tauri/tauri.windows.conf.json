@@ -1,0 +1,16 @@
+{
+  "bundle": {
+    "resources": {
+      "resources/pawnio/PawnIO_setup.exe": "pawnio/PawnIO_setup.exe",
+      "resources/pawnio/AMDFamily17.bin": "pawnio/AMDFamily17.bin",
+      "resources/pawnio/IntelMSR.bin": "pawnio/IntelMSR.bin",
+      "resources/pawnio/COPYING": "pawnio/COPYING",
+      "../../../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "./windows/hooks.nsh"
+      }
+    }
+  }
+}
