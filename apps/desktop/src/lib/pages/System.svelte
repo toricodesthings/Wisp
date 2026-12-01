@@ -5,9 +5,12 @@
     import type { Reaction } from "../mascot/mood.ts";
     import { systemMood } from "../mascot/mood.ts";
     import type { EmotionName } from "../mascot/rig.ts";
-    import { speed, system } from "../modules/system.svelte.ts";
+    import { sensors, speed, system } from "../modules/system.svelte.ts";
+    import { settings } from "../settings.svelte.ts";
+    import ConsentSheet from "../ui/system/ConsentSheet.svelte";
     import { isHot, type PowerModeId } from "../modules/system.ts";
     import {
+        cpuTemperature,
         openDrive,
         openNetworkSettings,
         openTaskManager,
@@ -17,6 +20,7 @@
     } from "../platform/system.ts";
     import Icon from "../ui/Icon.svelte";
     import Button from "../ui/primitives/Button.svelte";
+    import Skeleton from "../ui/primitives/Skeleton.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
     import Detail from "../ui/system/Detail.svelte";
     import NetworkPane from "../ui/system/NetworkPane.svelte";
@@ -43,7 +47,7 @@
     type Tab = "over" | "cpu" | "gpu" | "mem" | "net";
     let tab = $state<Tab>("over");
     let speedView = $state(false);
-    let mode = $state<PowerModeId>("balanced");
+    let mode = $state<PowerModeId | null | undefined>(undefined);
 
     const frame = $derived(system.frame);
     const hot = $derived(!!frame && (isHot(frame.cpu) || isHot(frame.gpu)));
@@ -69,9 +73,12 @@
 
     function mountSystem() {
         const stop = system.follow();
-        void powerMode().then((m) => m && (mode = m));
+        cpuTemperature(settings.cpuTemperature);
+        void sensors.refresh().then(() => sensors.update());
+        void powerMode().then((m) => (mode = m));
         return () => {
             stop();
+            sensors.close();
             watchNetworkDetail(false);
             speed.cancel();
             onfeel?.(null);
@@ -89,14 +96,19 @@
         if (!(await setPowerMode(next))) mode = before;
     }
 
-    const pageMood = $derived(systemMood({ hot, testing: speed.mode === "testing" }));
+    const pageMood = $derived(systemMood({ hot, testing: speed.mode === "testing", sheet: sensors.sheet }));
     function syncMood() {
         const next = pageMood;
         untrack(() => onfeel?.(next));
     }
+
+    // The first reading after Allow lights the wisp up once.
+    function cheerFirstReading() {
+        if (sensors.fresh) untrack(() => oncue?.({ emotion: "happy", ms: 1500 }));
+    }
 </script>
 
-<div class="sys-root" {@attach mountSystem} {@attach syncMood} {@attach watchNetwork}>
+<div class="sys-root" {@attach mountSystem} {@attach syncMood} {@attach watchNetwork} {@attach cheerFirstReading}>
     <Shelf layout="horizon" page="system" wide compactBottom {onnavigate} {onlook}>
         {#snippet backdrop()}
             {#if hot}<div class="ember" aria-hidden="true"></div>{/if}
@@ -104,29 +116,41 @@
 
         {#snippet body()}
             <div class="stage">
-                {#if !frame}
-                    <!-- first sample arrives within a second -->
-                {:else if tab === "over"}
-                    <Overview {frame} onopen={pick} onopendrive={(d) => handOff(() => openDrive(d.letter))} />
-                {:else if tab === "net"}
-                    {#if speedView}
-                        <SpeedTest last={frame.net.last} onback={back} />
-                    {:else}
-                        <NetworkPane
-                            net={frame.net}
-                            onspeed={() => (speedView = true)}
-                            onsettings={() => handOff(openNetworkSettings)}
+                <div class={["under", sensors.sheet && "dim"]}>
+                    {#if tab === "over"}
+                        <Overview
+                            {frame}
+                            onopen={pick}
+                            onopendrive={(d) => handOff(() => openDrive(d.letter))}
+                            onallow={() => sensors.ask()}
                         />
+                    {:else if tab === "net"}
+                        {#if speedView && frame}
+                            <SpeedTest last={frame.net.last} onback={back} />
+                        {:else}
+                            <NetworkPane
+                                net={frame?.net ?? null}
+                                onspeed={() => (speedView = true)}
+                                onsettings={() => handOff(openNetworkSettings)}
+                            />
+                        {/if}
+                    {:else}
+                        <Detail {tab} {frame} onallow={() => sensors.ask()} fresh={sensors.fresh} />
                     {/if}
-                {:else}
-                    <Detail {tab} {frame} />
-                {/if}
+                </div>
+                <ConsentSheet />
             </div>
         {/snippet}
 
         {#snippet bottom()}
             <div class="dock">
-                <div class="l"><PowerMode {mode} onpick={pickPower} /></div>
+                <div class="l">
+                    {#if mode === undefined}
+                        <Skeleton w={150} h={32} r={999} />
+                    {:else if mode}
+                        <PowerMode {mode} onpick={pickPower} />
+                    {/if}
+                </div>
                 <Segmented items={TABS} value={tab} label="System view" size="sm" onchange={pick} />
                 <div class="r">
                     <Button size={32} aria-label="Open Task Manager" onclick={() => handOff(openTaskManager)}>
@@ -166,8 +190,34 @@
         justify-content: center;
     }
 
-    .stage > :global(*) {
+    .under {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        transition:
+            opacity 200ms var(--ease-fold),
+            filter 200ms var(--ease-fold);
+    }
+
+    .under > :global(*) {
         flex: none;
+    }
+
+    .under.dim {
+        opacity: 0.28;
+        filter: blur(2px);
+        pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .under {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .under {
+        transition-duration: 1ms;
     }
 
     .dock {

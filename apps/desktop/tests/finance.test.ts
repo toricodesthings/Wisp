@@ -6,6 +6,7 @@ import {
     convertible,
     convertQuotePrice,
     diffFlipDigits,
+    hasPrice,
     FIXTURE_QUOTES,
     formatAge,
     formatAssetPrice,
@@ -206,4 +207,11 @@ test("isOfKind puts every non-crypto market under stocks", () => {
     assert.equal(isOfKind("crypto", "crypto"), true);
     assert.equal(isOfKind("stock", "crypto"), false);
     assert.equal(isOfKind("crypto", "all"), true);
+});
+
+test("hasPrice is true for any finite price, zero included", () => {
+    assert.equal(hasPrice({ price: 0 }), true);
+    assert.equal(hasPrice({ price: 12.5 }), true);
+    assert.equal(hasPrice({ price: Number.NaN }), false);
+    assert.equal(hasPrice({ price: Infinity }), false);
 });

@@ -30,6 +30,7 @@
     import Menu, { type MenuItem } from "../ui/Menu.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
+    import Skeleton from "../ui/primitives/Skeleton.svelte";
     import SkyDome from "../ui/SkyDome.svelte";
     import SplitRibbon from "../ui/SplitRibbon.svelte";
     import Widget from "../ui/Widget.svelte";
@@ -79,7 +80,7 @@
             : (Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop() ?? "").replaceAll("_", " "),
     );
     const solar = $derived(
-        weather.hasLocation && weather.data?.daily
+        weather.hasLocation && weather.data?.daily && !weather.pending
             ? solarSummary(weather.data.daily, tickSec, city, undefined, settings.clockFormat)
             : null,
     );
@@ -596,7 +597,9 @@
                             <span class="date-hero">{dateHero}</span>
                         {/if}
                         <span class="meta-line">
-                            {#if solar}
+                            {#if weather.pending}
+                                <Skeleton w="12em" />
+                            {:else if solar}
                                 <span class="meta-city">{solar.city}</span><span class="meta-sep">·</span>{solar.event}
                                 in <span class="meta-dur">{solar.countdown}</span>
                             {:else}

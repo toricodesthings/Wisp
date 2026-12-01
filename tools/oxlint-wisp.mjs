@@ -349,6 +349,17 @@ const noBanner = {
     },
 };
 
+const LOADING_COPY = /\b(Loading|Searching|Looking for|Fetching)\b[^<]*(…|\.\.\.)/;
+
+const noLoadingCopy = svelteRule(
+    { copy: "Show a Skeleton twin while loading, not text (line {{line}})." },
+    ({ ast, report }) => {
+        walk(ast.fragment, (n) => {
+            if (n.type === "Text" && LOADING_COPY.test(n.data)) report("copy", n.start);
+        });
+    },
+);
+
 const testsDir = {
     meta: { type: "suggestion", messages: { place: "Tests live in the app's tests/ folder, never next to source." } },
     create(context) {
@@ -375,6 +386,7 @@ export default {
         switcher,
         "no-arbitrary": noArbitrary,
         "no-banner": noBanner,
+        "no-loading-copy": noLoadingCopy,
         "tests-dir": testsDir,
     },
 };

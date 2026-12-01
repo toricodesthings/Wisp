@@ -20,6 +20,7 @@
     import Icon from "../ui/Icon.svelte";
     import MusicBar from "../ui/MusicBar.svelte";
     import Button from "../ui/primitives/Button.svelte";
+    import Skeleton from "../ui/primitives/Skeleton.svelte";
     import RadialDial from "../ui/RadialDial.svelte";
     import SoundBar from "../ui/SoundBar.svelte";
     import WeatherGlyph from "../ui/WeatherGlyph.svelte";
@@ -69,7 +70,9 @@
     const weatherSummary = $derived(weather.describe(liveSecond));
     const weatherStale = $derived(weather.isStale(nowMs));
     const showWeather = $derived(weather.hasLocation && weatherSummary !== null);
-    const showOffer = $derived(settings.weather === "ask" || (settings.weather === "on" && !weather.hasLocation));
+    const showOffer = $derived(
+        settings.weather === "ask" || (settings.weather === "on" && !weather.hasLocation && !weather.pending),
+    );
 
     const solar = $derived(
         weather.hasLocation && weather.data?.daily
@@ -180,8 +183,17 @@
     </HomeAlcove>
 {/snippet}
 
+{#snippet weatherPending(side: "l" | "r")}
+    <HomeAlcove {side} pending>
+        <div class="display fig" role="status" aria-label="Loading weather"><Skeleton w="2.4ch" h="0.7em" /></div>
+        <div class="sub-line"><Skeleton w="7em" /></div>
+    </HomeAlcove>
+{/snippet}
+
 {#snippet weatherAlcove(side: "l" | "r")}
-    {#if weather.data && currentWmo}
+    {#if weather.pending}
+        {@render weatherPending(side)}
+    {:else if weather.data && currentWmo}
         {@const data = weather.data}
         <HomeAlcove
             {side}
@@ -282,7 +294,9 @@
 {/snippet}
 
 {#snippet weatherWidget()}
-    {#if weather.data && weatherSummary}
+    {#if weather.pending}
+        <Widget side="r" {layout} pending />
+    {:else if weather.data && weatherSummary}
         <Widget side="r" {layout} figure="{weather.temp(weather.data.current.temperature_2m)}°" unit={wxUnit}>
             {#snippet lead()}
                 <Halo
@@ -365,7 +379,7 @@
                     {isDay}
                     ontoggleface={() => (settings.clockFace = settings.clockFace === "analog" ? "digital" : "analog")}
                 />
-                {#if showWeather}
+                {#if showWeather || weather.pending}
                     {@render weatherAlcove("r")}
                 {:else if showOffer}
                     {@render weatherOfferAlcove("r")}
@@ -390,7 +404,7 @@
         {/snippet}
 
         {#snippet right()}
-            {#if showWeather}
+            {#if showWeather || weather.pending}
                 {@render weatherWidget()}
             {:else if showOffer}
                 {@render weatherOffer()}

@@ -10,16 +10,19 @@
     } from "../../modules/finance.ts";
     import Icon from "../Icon.svelte";
     import Segmented from "../primitives/Segmented.svelte";
+    import Skeleton from "../primitives/Skeleton.svelte";
     import AssetBadge from "./AssetBadge.svelte";
     import { ScrollRail } from "./scrollRail.svelte.ts";
 
     type Props = {
+        gaugePending: boolean;
+        newsPending: boolean;
         headlines: readonly HeadlineItem[];
         sentiment: SentimentSnapshot;
         nowMs: number;
         onopen: (id: string) => void;
     };
-    let { headlines, sentiment, nowMs, onopen }: Props = $props();
+    let { gaugePending, newsPending, headlines, sentiment, nowMs, onopen }: Props = $props();
 
     const light = new MediaQuery("(prefers-color-scheme: light)");
     const uid = $props.id();
@@ -85,6 +88,21 @@
         </header>
         <div class={["news-scroll-wrap", newsRail.hasMore && "has-more"]}>
             <div class="news-list" onscroll={newsRail.onScroll} {@attach newsRail.attach}>
+                {#if newsPending}
+                    <div role="status" aria-label="Loading headlines">
+                        {#each { length: 4 } as _, i (i)}
+                            <article class={["story", i === 0 && "lead"]}>
+                                <div class="story-btn">
+                                    <div class="story-emblem"><Skeleton w={26} h={26} r={999} /></div>
+                                    <div class="story-body">
+                                        <div class="story-hl"><Skeleton w="92%" /><Skeleton w="70%" /></div>
+                                        <div class="story-foot"><Skeleton w="9em" /></div>
+                                    </div>
+                                </div>
+                            </article>
+                        {/each}
+                    </div>
+                {/if}
                 {#each shownHeadlines as story, i (story.id)}
                     <article class={["story", i === 0 && "lead"]} style:--story-accent={moodAccent(story.mood)}>
                         <button type="button" class="story-btn" onclick={() => onopen(story.id)}>
@@ -132,79 +150,89 @@
             <span class="sent-head-t">Market sentiment</span>
         </header>
 
-        <div class="gauge-wrap">
-            <svg width="264" height="128" viewBox="0 0 264 128" class="gauge-svg" aria-hidden="true">
-                <defs>
-                    <linearGradient id="{uid}-arc" x1="0%" y1="50%" x2="100%" y2="50%">
-                        <stop offset="0%" stop-color="var(--fin-down)" />
-                        <stop offset="30%" stop-color="var(--fin-fear-warm)" />
-                        <stop offset="50%" stop-color="var(--ink-muted)" />
-                        <stop offset="72%" stop-color="var(--fin-greed-warm)" />
-                        <stop offset="100%" stop-color="var(--fin-up)" />
-                    </linearGradient>
-                </defs>
-                <path
-                    d="M {gauge.cx - gauge.r} {gauge.cy} A {gauge.r} {gauge.r} 0 0 1 {gauge.cx + gauge.r} {gauge.cy}"
-                    fill="none"
-                    stroke="var(--ink)"
-                    stroke-opacity={light.current ? 0.08 : 0.09}
-                    stroke-width="13"
-                    stroke-linecap="round"
-                />
-                <path
-                    d="M {gauge.cx - gauge.r} {gauge.cy} A {gauge.r} {gauge.r} 0 0 1 {gauge.cx + gauge.r} {gauge.cy}"
-                    fill="none"
-                    stroke="url(#{uid}-arc)"
-                    stroke-opacity={light.current ? 0.85 : 0.88}
-                    stroke-width="9"
-                    stroke-linecap="round"
-                />
-                {#each gauge.ticks as t (t.x1 + t.y1)}
-                    <line
-                        x1={t.x1}
-                        y1={t.y1}
-                        x2={t.x2}
-                        y2={t.y2}
-                        stroke="var(--ink-muted)"
-                        stroke-opacity="0.34"
-                        stroke-width="1.2"
+        <div
+            class="gauge-wrap"
+            role={gaugePending ? "status" : undefined}
+            aria-label={gaugePending ? "Loading sentiment" : undefined}
+        >
+            {#if gaugePending}
+                <Skeleton w={264} h={128} r="132px 132px 0 0" />
+            {:else}
+                <svg width="264" height="128" viewBox="0 0 264 128" class="gauge-svg" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="{uid}-arc" x1="0%" y1="50%" x2="100%" y2="50%">
+                            <stop offset="0%" stop-color="var(--fin-down)" />
+                            <stop offset="30%" stop-color="var(--fin-fear-warm)" />
+                            <stop offset="50%" stop-color="var(--ink-muted)" />
+                            <stop offset="72%" stop-color="var(--fin-greed-warm)" />
+                            <stop offset="100%" stop-color="var(--fin-up)" />
+                        </linearGradient>
+                    </defs>
+                    <path
+                        d="M {gauge.cx - gauge.r} {gauge.cy} A {gauge.r} {gauge.r} 0 0 1 {gauge.cx +
+                            gauge.r} {gauge.cy}"
+                        fill="none"
+                        stroke="var(--ink)"
+                        stroke-opacity={light.current ? 0.08 : 0.09}
+                        stroke-width="13"
                         stroke-linecap="round"
                     />
-                {/each}
-                <circle
-                    cx={gauge.px.toFixed(1)}
-                    cy={gauge.py.toFixed(1)}
-                    r="7.5"
-                    fill="var(--glass-fallback)"
-                    stroke={bandColor}
-                    stroke-width="2.6"
-                />
-                <circle cx={gauge.px.toFixed(1)} cy={gauge.py.toFixed(1)} r="2.6" fill={bandColor} />
-                <text x={gauge.cx} y={gauge.cy - 16} text-anchor="middle" class="gauge-score" fill="var(--ink)">
-                    {sentiment.score}
-                </text>
-                <text x={gauge.cx} y={gauge.cy + 4} text-anchor="middle" class="gauge-band" fill={bandColor}>
-                    {sentimentLabel(sentiment.score)}
-                </text>
-                <text
-                    x={gauge.cx - gauge.r}
-                    y={gauge.cy + 17}
-                    text-anchor="middle"
-                    class="gauge-end"
-                    fill="var(--ink-muted)"
-                >
-                    Fear
-                </text>
-                <text
-                    x={gauge.cx + gauge.r}
-                    y={gauge.cy + 17}
-                    text-anchor="middle"
-                    class="gauge-end"
-                    fill="var(--ink-muted)"
-                >
-                    Greed
-                </text>
-            </svg>
+                    <path
+                        d="M {gauge.cx - gauge.r} {gauge.cy} A {gauge.r} {gauge.r} 0 0 1 {gauge.cx +
+                            gauge.r} {gauge.cy}"
+                        fill="none"
+                        stroke="url(#{uid}-arc)"
+                        stroke-opacity={light.current ? 0.85 : 0.88}
+                        stroke-width="9"
+                        stroke-linecap="round"
+                    />
+                    {#each gauge.ticks as t (t.x1 + t.y1)}
+                        <line
+                            x1={t.x1}
+                            y1={t.y1}
+                            x2={t.x2}
+                            y2={t.y2}
+                            stroke="var(--ink-muted)"
+                            stroke-opacity="0.34"
+                            stroke-width="1.2"
+                            stroke-linecap="round"
+                        />
+                    {/each}
+                    <circle
+                        cx={gauge.px.toFixed(1)}
+                        cy={gauge.py.toFixed(1)}
+                        r="7.5"
+                        fill="var(--glass-fallback)"
+                        stroke={bandColor}
+                        stroke-width="2.6"
+                    />
+                    <circle cx={gauge.px.toFixed(1)} cy={gauge.py.toFixed(1)} r="2.6" fill={bandColor} />
+                    <text x={gauge.cx} y={gauge.cy - 16} text-anchor="middle" class="gauge-score" fill="var(--ink)">
+                        {sentiment.score}
+                    </text>
+                    <text x={gauge.cx} y={gauge.cy + 4} text-anchor="middle" class="gauge-band" fill={bandColor}>
+                        {sentimentLabel(sentiment.score)}
+                    </text>
+                    <text
+                        x={gauge.cx - gauge.r}
+                        y={gauge.cy + 17}
+                        text-anchor="middle"
+                        class="gauge-end"
+                        fill="var(--ink-muted)"
+                    >
+                        Fear
+                    </text>
+                    <text
+                        x={gauge.cx + gauge.r}
+                        y={gauge.cy + 17}
+                        text-anchor="middle"
+                        class="gauge-end"
+                        fill="var(--ink-muted)"
+                    >
+                        Greed
+                    </text>
+                </svg>
+            {/if}
         </div>
 
         <div class="sub-meters">
@@ -213,7 +241,9 @@
                 <div class="meter-card">
                     <div class="meter-top">
                         <span>{m.label}</span>
-                        <span class={["meter-val", mBand]}>{m.score ?? "—"}</span>
+                        <span class={["meter-val", mBand]}
+                            >{#if gaugePending}<Skeleton w="2ch" />{:else}{m.score ?? "—"}{/if}</span
+                        >
                     </div>
                     <div class="meter-bar">
                         {#if m.score !== null}
@@ -227,11 +257,15 @@
         <footer class="sent-foot">
             <div class="stat-cell">
                 <span class="stat-k">Yesterday</span>
-                <span class="stat-v">{sentiment.yesterday ?? "—"}</span>
+                <span class="stat-v"
+                    >{#if gaugePending}<Skeleton w="2ch" />{:else}{sentiment.yesterday ?? "—"}{/if}</span
+                >
             </div>
             <div class="stat-cell">
                 <span class="stat-k">Last week</span>
-                <span class="stat-v">{sentiment.lastWeek ?? "—"}</span>
+                <span class="stat-v"
+                    >{#if gaugePending}<Skeleton w="2ch" />{:else}{sentiment.lastWeek ?? "—"}{/if}</span
+                >
             </div>
             <div class="stat-cell">
                 <span class="stat-k">VIX</span>

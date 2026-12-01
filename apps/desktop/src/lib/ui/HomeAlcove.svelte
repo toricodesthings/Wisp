@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
     import CornerLink from "./CornerLink.svelte";
+    import Skeleton from "./primitives/Skeleton.svelte";
 
     type Props = {
         side: "l" | "r";
@@ -10,23 +11,37 @@
         label?: string;
         onclick?: () => void;
         backdrop?: Snippet;
-        dial: Snippet;
+        dial?: Snippet;
+        pending?: boolean;
         children: Snippet;
     };
-    let { side, wash, washActive = false, stale = false, label, onclick, backdrop, dial, children }: Props = $props();
+    let {
+        side,
+        wash,
+        washActive = false,
+        stale = false,
+        label,
+        onclick,
+        backdrop,
+        dial,
+        pending = false,
+        children,
+    }: Props = $props();
 </script>
 
 <div
-    class={["alcove", side, washActive && "washed", stale && "stale", onclick && "interactive"]}
+    class={["alcove", side, washActive && "washed", stale && "stale", onclick && !pending && "interactive"]}
     style:--alcove-wash={wash}
     style:--wash-x={side === "l" ? "22%" : "78%"}
 >
     {@render backdrop?.()}
-    {#if onclick}
+    {#if onclick && !pending}
         <button type="button" class="alcove-hit" aria-label={label} {onclick}></button>
         <CornerLink left={side === "r"} />
     {/if}
-    <div class="dial-slot">{@render dial()}</div>
+    <div class="dial-slot">
+        {#if pending}<Skeleton w={68} h={68} r={999} />{:else}{@render dial?.()}{/if}
+    </div>
     <div class="copy">{@render children()}</div>
 </div>
 

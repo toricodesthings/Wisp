@@ -58,7 +58,7 @@
         nav.more.map((id) => {
             const { label, icon } = MODULE_TABS[id];
             const detail =
-                id === "weather" && weather.data
+                id === "weather" && weather.data && !weather.pending
                     ? `${weather.temp(weather.data.current.temperature_2m)}°`
                     : id === "music"
                       ? media.session?.title

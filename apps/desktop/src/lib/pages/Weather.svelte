@@ -3,7 +3,7 @@
     import Shelf, { type Page } from "../island/Shelf.svelte";
     import { REACTIONS, skyMood, type Reaction } from "../mascot/mood.ts";
     import type { EmotionName } from "../mascot/rig.ts";
-    import { pct, ramp } from "../modules/sky.ts";
+    import { H, pct, ramp } from "../modules/sky.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { compass, lean, wmo } from "../modules/weather.ts";
     import { settings } from "../settings.svelte.ts";
@@ -17,6 +17,7 @@
     import { Glide } from "../ui/primitives/glide.svelte.ts";
     import { HoverPlate } from "../ui/primitives/hover.svelte.ts";
     import Mark from "../ui/primitives/Mark.svelte";
+    import Skeleton from "../ui/primitives/Skeleton.svelte";
     import Plate from "../ui/primitives/Plate.svelte";
     import SkyChart from "../ui/SkyChart.svelte";
     import WeatherGlyph from "../ui/WeatherGlyph.svelte";
@@ -84,7 +85,38 @@
     </span>
 {/snippet}
 
-{#if data && current && wind && nextAt && next}
+{#if weather.pending}
+    <Shelf layout="horizon" page="weather" wide {onnavigate} {onlook}>
+        {#snippet left()}
+            <Widget side="l" layout="horizon" pending />
+        {/snippet}
+        {#snippet anchor()}
+            <Anchor main="" suffix="°{weather.unit === 'fahrenheit' ? 'F' : 'C'}" pending />
+        {/snippet}
+        {#snippet under()}
+            <div class="line"><Skeleton w="14em" /></div>
+        {/snippet}
+        {#snippet right()}
+            <Widget side="r" layout="horizon" pending />
+        {/snippet}
+        {#snippet body()}
+            <div class="body" role="status" aria-label="Loading weather">
+                <Skeleton w="100%" h={H} r={14} />
+                <div class="week">
+                    {#each { length: 7 } as _, i (i)}
+                        <div class="d">
+                            <span class="dn"><Skeleton w="3ch" /></span>
+                            <Skeleton w={24} h={24} r={999} />
+                            <span class="hl"><Skeleton w="5ch" /></span>
+                            <span class="bar"></span>
+                            <span class="rp"></span>
+                        </div>
+                    {/each}
+                </div>
+            </div>
+        {/snippet}
+    </Shelf>
+{:else if data && current && wind && nextAt && next}
     <Shelf layout="horizon" page="weather" wide {stale} {onnavigate} {onlook}>
         {#snippet backdrop()}
             {#if current.sky}

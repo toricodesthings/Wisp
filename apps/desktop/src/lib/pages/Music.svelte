@@ -30,6 +30,7 @@
     import MusicDock, { type MusicView } from "../ui/MusicDock.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import { HoverPlate } from "../ui/primitives/hover.svelte.ts";
+    import Skeleton from "../ui/primitives/Skeleton.svelte";
     import Plate from "../ui/primitives/Plate.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
     import Search from "../ui/Search.svelte";
@@ -108,6 +109,10 @@
                   ? spotify.recent
                   : sortPlaylists(spotify.playlists, spotify.sort)),
     );
+    const loadingCards = $derived(
+        cards.length === 0 &&
+            ((spotify.searching && spotify.results === null) || (spotify.shelfLoading && filter !== "queue")),
+    );
     let opened = $state<SpotifyCard | null>(null);
     let morphUri = $state("");
     let listQuery = $state("");
@@ -143,7 +148,9 @@
                   ? "focused"
                   : "neutral"
             : shown === "idle"
-              ? "drowsy"
+              ? spotify.syncing
+                  ? null
+                  : "drowsy"
               : shown === "playing" || shown === "lyrics"
                 ? playback?.playing
                     ? "content"
@@ -334,7 +341,11 @@
 
     {#snippet body()}
         <div
-            class={["stage", (shown === "idle" || shown === "connect") && "compact", shown === "connect" && "fit"]}
+            class={[
+                "stage",
+                ((shown === "idle" && !spotify.syncing) || shown === "connect") && "compact",
+                shown === "connect" && "fit",
+            ]}
             {@attach syncClock}
             {@attach syncTrackWaveform}
             {@attach syncFeel}
@@ -345,7 +356,23 @@
                 <div class="status-line">Spotify rate limit · resumes in {waitSeconds}s</div>
             {/if}
 
-            {#if shown === "playing" && playback}
+            {#if shown === "idle" && spotify.syncing}
+                <div role="status" aria-label="Loading Spotify">
+                    <div class="hero-band">
+                        <div class="hero-main">
+                            <div class="art-halo">
+                                <div class="art placeholder" aria-hidden="true"></div>
+                            </div>
+                            <div class="meta">
+                                <span class="source-tag"><Skeleton w="5em" /></span>
+                                <div class="title-row"><span class="title"><Skeleton w="11em" h="0.9em" /></span></div>
+                                <div class="artist-line"><Skeleton w="8em" /></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="silk-block"><Skeleton h={4} r={999} /></div>
+                </div>
+            {:else if shown === "playing" && playback}
                 <div class={["hero-band", stale && "stale"]}>
                     <div class="hero-main">
                         <div class="art-halo" style:--wash={wash}>
@@ -576,7 +603,11 @@
                         <Button size="chip" onclick={() => (settings.lyrics = "on")}>Turn on</Button>
                     </div>
                 {:else if lyrics.loading}
-                    <div class="quiet muted">Looking for lyrics…</div>
+                    <div class="lyric-stream" role="status" aria-label="Loading lyrics">
+                        {#each ["62%", "78%", "54%", "70%", "46%"] as w, i (i)}
+                            <div class={["lyric", i === 2 ? "now" : i < 2 ? "past" : "next"]}><Skeleton {w} /></div>
+                        {/each}
+                    </div>
                 {:else if lyrics.kind === "synced" && lyrics.lines.length > 0}
                     <div class="lyric-stream" aria-live="off" style:view-transition-name="music-lyrics">
                         <div class="lyric-track" {@attach follow(activeLine)}>
@@ -697,19 +728,32 @@
                             <span class="du">{clockText(t.durationMs).main}</span>
                         </button>
                     {:else}
-                        <div class="quiet">
-                            <span class="muted">
-                                {#if !list || list.loading}
-                                    Loading tracks…
-                                {:else if list.failed}
-                                    Spotify only shares tracks for playlists you own or follow as a collaborator
-                                {:else if listQuery}
-                                    No tracks match "{listQuery}"
-                                {:else}
-                                    This playlist is empty
-                                {/if}
-                            </span>
-                        </div>
+                        {#if !list || list.loading}
+                            {#each { length: 8 } as _, i (i)}
+                                <div class="trk" role="status" aria-label="Loading tracks">
+                                    <span class="ix"><Skeleton w="2ch" /></span>
+                                    <span class="trk-art"><Skeleton w={32} h={32} r={8} /></span>
+                                    <span class="tt">
+                                        <span class="t1"><Skeleton w="70%" /></span>
+                                        <span class="t2"><Skeleton w="45%" /></span>
+                                    </span>
+                                    <span class="al"><Skeleton w="60%" /></span>
+                                    <span class="du"><Skeleton w="4ch" /></span>
+                                </div>
+                            {/each}
+                        {:else}
+                            <div class="quiet">
+                                <span class="muted">
+                                    {#if list.failed}
+                                        Spotify only shares tracks for playlists you own or follow as a collaborator
+                                    {:else if listQuery}
+                                        No tracks match "{listQuery}"
+                                    {:else}
+                                        This playlist is empty
+                                    {/if}
+                                </span>
+                            </div>
+                        {/if}
                     {/each}
                 </div>
             {:else if shown === "browse"}
@@ -779,6 +823,21 @@
                     onpointerleave={cardHover.leave}
                 >
                     <Plate hover={cardHover} />
+                    {#if loadingCards}
+                        {#each { length: 8 } as _, i (i)}
+                            <div class="card" role="listitem" aria-label="Loading Spotify">
+                                <div class="card-hit">
+                                    <span class="art-box">
+                                        <span class="art-frame"><Skeleton w="100%" h="100%" r={10} /></span>
+                                    </span>
+                                    <span class="min-w-0">
+                                        <span class="card-name block"><Skeleton w="80%" /></span>
+                                        <span class="card-sub block"><Skeleton w="55%" /></span>
+                                    </span>
+                                </div>
+                            </div>
+                        {/each}
+                    {/if}
                     {#each cards as card (card.uri)}
                         {@const active = card.uri === playback?.trackUri || card.uri === spotify.player?.contextUri}
                         {@const openable = opensList(card.uri)}
@@ -816,9 +875,11 @@
                             {/if}
                         </div>
                     {:else}
-                        <div class="quiet" role="listitem" style:grid-column="1 / -1">
-                            <span class="muted">{filter === "queue" ? "Nothing queued" : "Nothing here yet"}</span>
-                        </div>
+                        {#if !loadingCards}
+                            <div class="quiet" role="listitem" style:grid-column="1 / -1">
+                                <span class="muted">{filter === "queue" ? "Nothing queued" : "Nothing here yet"}</span>
+                            </div>
+                        {/if}
                     {/each}
                 </div>
             {:else if shown === "connect"}

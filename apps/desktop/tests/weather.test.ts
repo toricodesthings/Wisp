@@ -9,6 +9,7 @@ import {
     isStale,
     lean,
     nextChange,
+    placeKey,
     summary,
     sun,
     toUnit,
@@ -224,4 +225,9 @@ test("summary reads the window aloud", () => {
     );
     const text = summary(hours(data, new Date("2026-11-27T14:32:00")), Math.round, "en-US");
     assert.equal(text, "Next 24 hours: 7° now, low 4° at 11 pm, rain 80% now, clearing by 4 pm");
+});
+
+test("placeKey names a place to two decimals, or auto", () => {
+    assert.equal(placeKey(null), "auto");
+    assert.equal(placeKey({ lat: 43.6532, lon: -79.3832 }), "43.65,-79.38");
 });

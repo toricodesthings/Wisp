@@ -1,10 +1,20 @@
-import { cancelSpeedTest, hasSampler, speedTest, watchSystem } from "../platform/system.ts";
+import {
+    cancelSpeedTest,
+    cpuTemperature,
+    hasSampler,
+    sensors as runSensors,
+    sensorsStatus,
+    speedTest,
+    watchSystem,
+    type SensorStatus,
+} from "../platform/system.ts";
 import { settings } from "../settings.svelte.ts";
 import {
     SCENES,
     minute,
     peak,
     pushSample,
+    ratedMax,
     speedResult,
     type SceneName,
     type SystemFrame,
@@ -14,6 +24,83 @@ import {
 export type SpeedMode = "ready" | "testing" | "result" | "stopped";
 export const PHASES = ["Ping", "Download", "Upload"] as const;
 type Series = "cpu" | "gpu" | "mem" | "down" | "up";
+
+export type SheetStep = "ask" | "waiting" | "declined" | "error";
+
+class Sensors {
+    status = $state<SensorStatus>({ service: false, pawnio: false, pawnioByWisp: false, outdated: false });
+    sheet = $state<SheetStep | null>(null);
+    reason = $state("");
+    /** Allowed, and the first reading hasn't landed yet. */
+    awaiting = $state(false);
+    /** The first reading just landed: the page rings it once. */
+    fresh = $state(false);
+    private run = 0;
+    private updated = false;
+
+    async refresh() {
+        this.status = await sensorsStatus();
+    }
+
+    private on() {
+        settings.cpuTemperature = true;
+        cpuTemperature(true);
+        this.awaiting = true;
+    }
+
+    // Once the service is installed Wisp never asks again; Allow only turns the reading back on.
+    ask() {
+        if (this.status.service) this.on();
+        else this.sheet = "ask";
+    }
+
+    close() {
+        this.run++;
+        this.sheet = null;
+    }
+
+    // A newer Wisp brought a changed service: swap it in once per session; declining keeps the old one running.
+    async update() {
+        if (!this.status.outdated || this.updated) return;
+        this.updated = true;
+        await this.allow(true);
+    }
+
+    async allow(update = false) {
+        const run = ++this.run;
+        this.sheet = "waiting";
+        const failed = await runSensors("allow");
+        // Cancel only closes the sheet; an approval that still went through counts.
+        if (failed === null) {
+            this.on();
+            void this.refresh();
+        }
+        if (run !== this.run) return;
+        if (failed === null || update) {
+            this.sheet = null;
+        } else if (failed === "declined") {
+            this.sheet = "declined";
+        } else {
+            this.reason = failed;
+            this.sheet = "error";
+        }
+    }
+
+    async remove(): Promise<string | null> {
+        const failed = await runSensors("remove");
+        await this.refresh();
+        return failed;
+    }
+
+    reading(temp: number | null) {
+        if (!this.awaiting || temp === null) return;
+        this.awaiting = false;
+        this.fresh = true;
+        setTimeout(() => (this.fresh = false), 2400);
+    }
+}
+
+export const sensors = new Sensors();
 
 const BLANK = () => Array.from({ length: 60 }, () => 0);
 
@@ -32,6 +119,7 @@ class System {
     private fixture: SystemFrame | null = (() => {
         if (hasSampler()) return null;
         const asked = new URLSearchParams(location.search).get("scene");
+        if (asked === "pending") return null;
         return SCENES[(asked && asked in SCENES ? asked : "calm") as SceneName];
     })();
 
@@ -41,7 +129,7 @@ class System {
         const last = settings.lastSpeedTest ? speedResult(settings.lastSpeedTest, this.now) : null;
         return {
             ...w,
-            cpu: { ...w.cpu, peak: peak(this.history.cpu) },
+            cpu: { ...w.cpu, tmax: ratedMax(w.cpu.name, w.cpu.tmax), peak: peak(this.history.cpu) },
             gpu: { ...w.gpu, peak: peak(this.history.gpu) },
             net: { ...w.net, last },
         };
@@ -66,6 +154,7 @@ class System {
         return watchSystem((w) => {
             this.live = w;
             this.now = Date.now();
+            sensors.reading(w.cpu.temp);
             const h = this.history;
             this.history = {
                 cpu: pushSample(h.cpu, w.cpu.load),

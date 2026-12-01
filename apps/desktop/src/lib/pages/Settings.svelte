@@ -10,6 +10,7 @@
     import TintPicker from "../mascot/TintPicker.svelte";
     import type { TempUnit } from "../modules/weather.ts";
     import { spotify } from "../modules/spotify.svelte.ts";
+    import { sensors } from "../modules/system.svelte.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { autostart, holdFocus, quitApp } from "../platform/window.ts";
     import {
@@ -30,6 +31,7 @@
     import Menu from "../ui/Menu.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
+    import Skeleton from "../ui/primitives/Skeleton.svelte";
     import Search from "../ui/Search.svelte";
 
     export type SettingsSection = "general" | "wisp" | "appearance" | "privacy" | "about";
@@ -45,6 +47,12 @@
     let { section, onsection, ondone, onpreview, initialSearch = false }: Props = $props();
 
     const layout = $derived(settings.layout);
+    let removeError = $state<string | null>(null);
+
+    async function removeSensors() {
+        const failed = await sensors.remove();
+        removeError = failed && failed !== "declined" ? `Couldn't remove it: ${failed}.` : null;
+    }
     const light = new MediaQuery("(prefers-color-scheme: light)");
     const SECTIONS: { id: SettingsSection; label: string; icon: IconName }[] = [
         { id: "general", label: "General", icon: "cog" },
@@ -90,6 +98,7 @@
     let searchingPlace = $state(untrack(() => initialSearch));
     let query = $state("");
     let results = $state<Place[]>([]);
+    let placeSearching = $state(false);
 
     void autostart().then((v) => (startWithWindows = v));
 
@@ -107,6 +116,7 @@
         }
         const ctrl = new AbortController();
         const id = window.setTimeout(async () => {
+            placeSearching = true;
             try {
                 const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5`;
                 const res = await fetch(url, { signal: ctrl.signal });
@@ -127,9 +137,12 @@
                 }));
             } catch {
                 // Ignore aborted or failed search requests.
+            } finally {
+                if (!ctrl.signal.aborted) placeSearching = false;
             }
         }, 250);
         return () => {
+            placeSearching = false;
             clearTimeout(id);
             ctrl.abort();
         };
@@ -539,6 +552,35 @@
                 {/snippet}
                 {@render group("Units", unitsGroup)}
             {:else if section === "privacy"}
+                {#snippet sensorGroup()}
+                    {@render toggleRow(
+                        "CPU temperature",
+                        "Read through PawnIO while the System page is open",
+                        settings.cpuTemperature,
+                        () => (settings.cpuTemperature = !settings.cpuTemperature),
+                    )}
+                    <div class="row pref-row">
+                        <div class="min-w-0">
+                            <div class="t">Sensor service</div>
+                            <div class="s">
+                                {sensors.status.pawnioByWisp
+                                    ? "Wisp sensor service and PawnIO driver · Installed by Wisp"
+                                    : "Wisp sensor service · PawnIO came from another app and stays"}
+                            </div>
+                        </div>
+                        <Button size="chip" onclick={removeSensors}>Remove</Button>
+                    </div>
+                {/snippet}
+                <div class="contents" {@attach () => void sensors.refresh()}>
+                    {#if sensors.status.service}
+                        {@render group(
+                            "System",
+                            sensorGroup,
+                            removeError ??
+                                "Reads temperature sensors only. Removing asks Windows for approval once; turning it off doesn't.",
+                        )}
+                    {/if}
+                </div>
                 {#snippet locationGroup()}
                     {#if searchingPlace}
                         <div class="search-row">
@@ -561,6 +603,13 @@
                         <button type="button" class="row pref-row clickable" onclick={() => pickPlace(null)}>
                             <div><div class="t">Use Windows location</div></div>
                         </button>
+                        {#if placeSearching && results.length === 0}
+                            <div role="status" aria-label="Loading places">
+                                {#each ["60%", "45%", "70%"] as w (w)}
+                                    <div class="row pref-row"><div class="t"><Skeleton {w} /></div></div>
+                                {/each}
+                            </div>
+                        {/if}
                         {#each results as place (place.name + place.lat)}
                             <button type="button" class="row pref-row clickable" onclick={() => pickPlace(place)}>
                                 <div class="min-w-0"><div class="t truncate">{place.name}</div></div>

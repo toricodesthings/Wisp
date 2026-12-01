@@ -11,6 +11,7 @@
     {#each [1, 2] as n (n)}<button type="button" aria-pressed="false">{n}</button>{/each}
 </div>
 <input type="search" />
+<p>Loading tracks…</p>
 <span class="ls-kbd">/</span>
 
 <style>

@@ -11,6 +11,7 @@
         formatAge,
         formatAssetPrice,
         formatScrubTime,
+        hasPrice,
         FULL_TIMEFRAMES,
         type AssetQuote,
         type ChartMode,
@@ -25,6 +26,7 @@
     import Icon from "../ui/Icon.svelte";
     import type { IconName } from "../ui/icons.ts";
     import Button from "../ui/primitives/Button.svelte";
+    import Skeleton from "../ui/primitives/Skeleton.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
     import Search from "../ui/Search.svelte";
     import AssetBadge from "../ui/finance/AssetBadge.svelte";
@@ -83,6 +85,7 @@
     const active = $derived(finance.activeQuote);
     const activeSymbol = $derived(active.symbol);
     const activePrice = $derived(finance.priceOf(active));
+    const activeKnown = $derived(hasPrice(active));
     const activeChart = $derived(finance.chartFor(active.symbol, timeframe));
     const activePinned = $derived(finance.isPinned(active.symbol));
 
@@ -386,11 +389,13 @@
 
 {#snippet row(q: AssetQuote)}
     {@const p = finance.priceOf(q)}
+    {@const known = hasPrice(q)}
     {@const sparkTone = p.flat ? "var(--accent)" : p.up ? "var(--fin-up)" : "var(--fin-down)"}
     <button
         type="button"
         class={["row t-row", active.symbol === q.symbol && "on"]}
         aria-current={active.symbol === q.symbol ? "true" : undefined}
+        aria-label={known ? undefined : q.symbol}
         onclick={() => selectTicker(q.symbol)}
     >
         <AssetBadge symbol={q.symbol} market={q.market} size={24} />
@@ -411,8 +416,13 @@
             </svg>
         </div>
         <div class="t-vals">
-            <span class="t-price">{p.formatted}</span>
-            <span class={["t-pct", p.up ? "up" : "down"]}>{p.pct}</span>
+            {#if known}
+                <span class="t-price">{p.formatted}</span>
+                <span class={["t-pct", p.up ? "up" : "down"]}>{p.pct}</span>
+            {:else}
+                <span class="t-price"><Skeleton w="6ch" /></span>
+                <span class="t-pct"><Skeleton w="4ch" /></span>
+            {/if}
         </div>
     </button>
 {/snippet}
@@ -492,14 +502,26 @@
                                     </div>
                                 </div>
                             {:else}
-                                <p class="tray-empty">
-                                    {finance.searching ? "Searching…" : searchQuery.trim() ? "No matches" : ""}
-                                </p>
+                                {#if finance.searching}
+                                    {#each { length: 3 } as _, i (i)}
+                                        <div class="tray-card" role="status" aria-label="Loading results">
+                                            <div class="tc-top">
+                                                <Skeleton w={18} h={18} r={999} />
+                                                <Skeleton w="5ch" />
+                                            </div>
+                                            <div class="tc-nm"><Skeleton w="80%" /></div>
+                                        </div>
+                                    {/each}
+                                {:else}
+                                    <p class="tray-empty">{searchQuery.trim() ? "No matches" : ""}</p>
+                                {/if}
                             {/each}
                         </div>
                     </section>
                 {:else if view === "sentiment"}
                     <SentimentView
+                        gaugePending={finance.sentimentPending}
+                        newsPending={finance.newsPending}
                         headlines={finance.headlines}
                         sentiment={finance.sentiment}
                         nowMs={finance.nowMs}
@@ -532,7 +554,7 @@
                                                 <span>{active.exchange}</span>
                                                 <span>·</span>
                                             {/if}
-                                            <span>{sessionText}</span>
+                                            {#if activeKnown}<span>{sessionText}</span>{:else}<Skeleton w="6em" />{/if}
                                             {#if active.delayed}
                                                 <span class="fh-tag">Delayed</span>
                                             {/if}
@@ -541,16 +563,21 @@
                                 </div>
                             </div>
                             <div class="detail-price-col">
-                                <FlipPrice
-                                    value={activePrice.formatted}
-                                    numeric={activePrice.price}
-                                    size={30}
-                                    weight={460}
-                                    animate={!finance.stale}
-                                />
-                                <span class={["delta-pill", activePrice.up ? "up" : "down"]}>
-                                    {activePrice.delta} ({activePrice.pct})
-                                </span>
+                                {#if activeKnown}
+                                    <FlipPrice
+                                        value={activePrice.formatted}
+                                        numeric={activePrice.price}
+                                        size={30}
+                                        weight={460}
+                                        animate={!finance.stale}
+                                    />
+                                    <span class={["delta-pill", activePrice.up ? "up" : "down"]}>
+                                        {activePrice.delta} ({activePrice.pct})
+                                    </span>
+                                {:else}
+                                    <Skeleton w="7ch" h={30} />
+                                    <Skeleton w="9ch" h={22} r={999} />
+                                {/if}
                                 <Button
                                     size={28}
                                     selected={activePinned}
@@ -584,26 +611,32 @@
                         </div>
 
                         <div class="detail-chart">
-                            <MarketChart
-                                candles={activeChart.candles}
-                                prevClose={activePrice.prevClose}
-                                market={active.market}
-                                {timeframe}
-                                mode={chartMode}
-                                width={656}
-                                height={138}
-                                stale={finance.stale}
-                                liveGuide
-                                label="{active.symbol} {timeframe} price chart"
-                                onscrub={(pt) => (scrubPoint = pt)}
-                            />
+                            {#if finance.chartPending(active.symbol, timeframe)}
+                                <Skeleton w={656} h={138} r={12} />
+                            {:else}
+                                <MarketChart
+                                    candles={activeChart.candles}
+                                    prevClose={activePrice.prevClose}
+                                    market={active.market}
+                                    {timeframe}
+                                    mode={chartMode}
+                                    width={656}
+                                    height={138}
+                                    stale={finance.stale}
+                                    liveGuide
+                                    label="{active.symbol} {timeframe} price chart"
+                                    onscrub={(pt) => (scrubPoint = pt)}
+                                />
+                            {/if}
                         </div>
 
                         <div class="stats-5">
                             {#each detailStats as [k, v] (k)}
                                 <div class={["stat-cell", scrubPoint && "scrub"]}>
                                     <span class="stat-k">{k}</span>
-                                    <span class="stat-v">{v}</span>
+                                    <span class="stat-v">
+                                        {#if activeKnown}{v}{:else}<Skeleton w="5ch" />{/if}
+                                    </span>
                                 </div>
                             {/each}
                         </div>
@@ -650,9 +683,25 @@
                                                 <Icon name="history" size={11} />
                                                 <span>Recent</span>
                                             {:else}
-                                                <span>{finance.searching ? "Searching…" : "Results"}</span>
+                                                <span>Results</span>
                                             {/if}
                                         </div>
+                                        {#if finance.searching && list.length === 0}
+                                            <div role="status" aria-label="Loading results">
+                                                {#each { length: 4 } as _, i (i)}
+                                                    <div class="row res-row">
+                                                        <div class="res-main">
+                                                            <Skeleton w={24} h={24} r={999} />
+                                                            <div class="t-id">
+                                                                <span class="t-sym"><Skeleton w="4ch" /></span>
+                                                                <span class="res-kind"><Skeleton w="10ch" /></span>
+                                                            </div>
+                                                            <span class="res-p"><Skeleton w="6ch" /></span>
+                                                        </div>
+                                                    </div>
+                                                {/each}
+                                            </div>
+                                        {/if}
                                         {#each list as hit (hit.symbol)}
                                             {@const pinned = finance.isPinned(hit.symbol)}
                                             <div class={["row res-row", active.symbol === hit.symbol && "on"]}>
@@ -721,7 +770,12 @@
                             {/if}
                         </div>
 
-                        <section class="carved focus-pane stale-dim" aria-label="{active.symbol} overview">
+                        <section
+                            class="carved focus-pane stale-dim"
+                            aria-label="{active.symbol} overview"
+                            role={activeKnown ? undefined : "status"}
+                            aria-busy={activeKnown ? undefined : "true"}
+                        >
                             <div>
                                 <div class="focus-head">
                                     <div class="fh-id-wrap">
@@ -737,7 +791,11 @@
                                                 <span class="truncate">{active.name}</span>
                                                 {#if !finance.stale}
                                                     <span class="muted">·</span>
-                                                    <span class="muted">{sessionText}</span>
+                                                    {#if activeKnown}
+                                                        <span class="muted">{sessionText}</span>
+                                                    {:else}
+                                                        <Skeleton w="6em" />
+                                                    {/if}
                                                     {#if active.delayed}
                                                         <span class="fh-tag">Delayed</span>
                                                     {/if}
@@ -746,18 +804,23 @@
                                         </div>
                                     </div>
                                     <div class="fh-right">
-                                        <FlipPrice
-                                            value={activePrice.formatted}
-                                            numeric={activePrice.price}
-                                            size={26}
-                                            weight={460}
-                                            animate={!finance.stale}
-                                        />
-                                        <div class="fh-delta-row">
-                                            <span class={["delta-pill", activePrice.up ? "up" : "down"]}>
-                                                {activePrice.delta} ({activePrice.pct})
-                                            </span>
-                                        </div>
+                                        {#if activeKnown}
+                                            <FlipPrice
+                                                value={activePrice.formatted}
+                                                numeric={activePrice.price}
+                                                size={26}
+                                                weight={460}
+                                                animate={!finance.stale}
+                                            />
+                                            <div class="fh-delta-row">
+                                                <span class={["delta-pill", activePrice.up ? "up" : "down"]}>
+                                                    {activePrice.delta} ({activePrice.pct})
+                                                </span>
+                                            </div>
+                                        {:else}
+                                            <Skeleton w="7ch" h={26} />
+                                            <div class="fh-delta-row"><Skeleton w="9ch" h={22} r={999} /></div>
+                                        {/if}
                                     </div>
                                 </div>
 
@@ -784,24 +847,30 @@
                             </div>
 
                             <div class="focus-chart">
-                                <MarketChart
-                                    candles={activeChart.candles}
-                                    prevClose={activePrice.prevClose}
-                                    market={active.market}
-                                    {timeframe}
-                                    mode="line"
-                                    width={376}
-                                    height={122}
-                                    stale={finance.stale}
-                                    label="{active.symbol} {timeframe} chart"
-                                />
+                                {#if finance.chartPending(active.symbol, timeframe)}
+                                    <Skeleton w={376} h={122} r={12} />
+                                {:else}
+                                    <MarketChart
+                                        candles={activeChart.candles}
+                                        prevClose={activePrice.prevClose}
+                                        market={active.market}
+                                        {timeframe}
+                                        mode="line"
+                                        width={376}
+                                        height={122}
+                                        stale={finance.stale}
+                                        label="{active.symbol} {timeframe} chart"
+                                    />
+                                {/if}
                             </div>
 
                             <div class="stats-strip">
                                 {#each assetStats.slice(0, 4) as [k, v] (k)}
                                     <div class="stat-cell">
                                         <span class="stat-k">{k}</span>
-                                        <span class="stat-v">{v}</span>
+                                        <span class="stat-v">
+                                            {#if activeKnown}{v}{:else}<Skeleton w="5ch" />{/if}
+                                        </span>
                                     </div>
                                 {/each}
                             </div>
@@ -852,6 +921,8 @@
                                     ? `${formatAge((finance.nowMs - finance.sentiment.fetchedAt) / 1000)} · `
                                     : ""}Tone by Wisp
                             </span>
+                        {:else if finance.quotesPending}
+                            <span class="dock-card"><Skeleton w="5em" /></span>
                         {:else}
                             <span class="dock-card">
                                 <span class={["live-dot", finance.live && "on"]} aria-hidden="true"></span>

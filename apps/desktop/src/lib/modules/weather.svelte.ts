@@ -6,6 +6,7 @@ import {
     hours,
     isStale,
     nextChange,
+    placeKey,
     sun,
     sunEvents,
     toUnit,
@@ -19,7 +20,7 @@ import {
 const CACHE_KEY = "wisp.weather.v2";
 const REFRESH_MS = 30 * 60_000;
 
-type CachedWeather = { data: WeatherData; fetchedAt: number };
+type CachedWeather = { data: WeatherData; fetchedAt: number; key?: string };
 
 function loadCache(): CachedWeather | null {
     try {
@@ -37,31 +38,30 @@ function loadCache(): CachedWeather | null {
 const initial = loadCache();
 let data = $state<WeatherData | null>(initial?.data ?? null);
 let fetchedAt = $state<number>(initial?.fetchedAt ?? 0);
+let dataKey = $state<string>(initial?.key ?? placeKey(settings.place));
 let locationDenied = $state(false);
 let loadingSince = $state<number | null>(null);
 let lastLoadStart = 0;
 
-async function fetchForecast(lat: number, lon: number) {
-    loadingSince = lastLoadStart = Date.now();
+async function fetchForecast(lat: number, lon: number, key: string) {
     try {
         const res = await fetch(forecastUrl(lat, lon));
         if (!res.ok) return;
         const json = (await res.json()) as WeatherData;
         if (!json?.current) return;
         data = json;
+        dataKey = key;
         fetchedAt = Date.now();
         locationDenied = false;
         try {
             if (typeof localStorage !== "undefined") {
-                localStorage.setItem(CACHE_KEY, JSON.stringify({ data: json, fetchedAt }));
+                localStorage.setItem(CACHE_KEY, JSON.stringify({ data: json, fetchedAt, key }));
             }
         } catch {
             // Storage may be unavailable.
         }
     } catch {
         // Keep last known forecast on network failure.
-    } finally {
-        loadingSince = null;
     }
 }
 
@@ -69,19 +69,25 @@ async function resolveAndFetch(force = false) {
     if (settings.weather !== "on") return;
     if (!force && fetchedAt > 0 && Date.now() - fetchedAt < REFRESH_MS) return;
 
-    if (settings.place) {
-        locationDenied = false;
-        await fetchForecast(settings.place.lat, settings.place.lon);
-        return;
-    }
+    const key = placeKey(settings.place);
+    loadingSince = lastLoadStart = Date.now();
+    try {
+        if (settings.place) {
+            locationDenied = false;
+            await fetchForecast(settings.place.lat, settings.place.lon, key);
+            return;
+        }
 
-    const coords = await locate();
-    if (!coords) {
-        locationDenied = true;
-        return;
+        const coords = await locate();
+        if (!coords) {
+            locationDenied = true;
+            return;
+        }
+        locationDenied = false;
+        await fetchForecast(coords[0], coords[1], key);
+    } finally {
+        loadingSince = null;
     }
-    locationDenied = false;
-    await fetchForecast(coords[0], coords[1]);
 }
 
 // Settings can change from reset and undo too, so refresh follows the store rather than one handler.
@@ -108,6 +114,13 @@ export const weather = {
     },
     get loading() {
         return loadingSince !== null;
+    },
+    get pending() {
+        return (
+            settings.weather === "on" &&
+            loadingSince !== null &&
+            (data === null || dataKey !== placeKey(settings.place))
+        );
     },
     get loadingSince() {
         return loadingSince;

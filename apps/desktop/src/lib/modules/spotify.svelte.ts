@@ -45,6 +45,9 @@ let playlists = $state<SpotifyCard[]>(cached.playlists);
 let recent = $state<SpotifyCard[]>(cached.recent);
 let results = $state<SpotifyCard[] | null>(null);
 let busy = $state(false);
+let synced = $state(false);
+let shelfLoading = $state(false);
+let searching = $state(false);
 let error = $state("");
 let limitedUntil = $state(0);
 let sort = $state<PlaylistSort>(readSort());
@@ -100,6 +103,15 @@ export const spotify = {
     },
     get results() {
         return results;
+    },
+    get syncing() {
+        return (status?.connected ?? false) && !synced;
+    },
+    get shelfLoading() {
+        return shelfLoading;
+    },
+    get searching() {
+        return searching;
     },
     get busy() {
         return busy;
@@ -167,6 +179,7 @@ export const spotify = {
         await api.disconnect().catch(() => {});
         status = status && { ...status, connected: false, accountName: "", avatarUrl: "", customClientId: false };
         player = null;
+        synced = false;
         playlists = [];
         recent = [];
         writeShelf();
@@ -178,11 +191,15 @@ export const spotify = {
             player = await api.syncPlayer();
         } catch (e) {
             error = fail(e);
+        } finally {
+            synced = true;
         }
     },
     async loadShelf() {
         if (!status?.connected) return;
         const now = Date.now();
+        const due = now - playlistsAt > PLAYLISTS_TTL || now - recentAt > RECENT_TTL;
+        if (due) shelfLoading = true;
         try {
             if (now - playlistsAt > PLAYLISTS_TTL) {
                 playlistsAt = now;
@@ -195,6 +212,8 @@ export const spotify = {
             writeShelf();
         } catch (e) {
             error = fail(e);
+        } finally {
+            shelfLoading = false;
         }
     },
     async transport(cmd: SpotifyCmd) {
@@ -228,11 +247,14 @@ export const spotify = {
         const seq = ++searchSeq;
         if (q.length < 2) {
             results = null;
+            searching = false;
             return;
         }
+        searching = true;
         searchTimer = window.setTimeout(async () => {
             const hit = searchCache.get(q);
             const found = hit ?? (await api.search(q).catch((e) => ((error = fail(e)), null)));
+            if (seq === searchSeq) searching = false;
             if (seq !== searchSeq || !found) return;
             if (!hit) {
                 searchCache.set(q, found);

@@ -1,23 +1,34 @@
 <script lang="ts">
     import { system } from "../../modules/system.svelte.ts";
     import { heatColor, heatWord, type SystemFrame } from "../../modules/system.ts";
+    import Skeleton from "../primitives/Skeleton.svelte";
     import LastMinute from "./LastMinute.svelte";
     import MemorySplit from "./MemorySplit.svelte";
     import Meter from "./Meter.svelte";
     import Stat from "./Stat.svelte";
     import Threads from "./Threads.svelte";
 
-    type Props = { tab: "cpu" | "gpu" | "mem"; frame: SystemFrame; onallow?: () => void };
-    let { tab, frame, onallow }: Props = $props();
-    const m = $derived(frame.mem);
-    const memPct = $derived(Math.round((m.usedGb / m.totalGb) * 100));
-    const p = $derived(tab === "mem" ? null : frame[tab]);
+    type Props = { tab: "cpu" | "gpu" | "mem"; frame: SystemFrame | null; onallow?: () => void; fresh?: boolean };
+    let { tab, frame, onallow, fresh = false }: Props = $props();
+    const m = $derived(frame?.mem);
+    const memPct = $derived(m ? Math.round((m.usedGb / m.totalGb) * 100) : 0);
+    const p = $derived(frame && tab !== "mem" ? frame[tab] : null);
     const series = $derived(system.series(tab));
 </script>
 
-<div class="detail">
+<div class="detail" role={frame ? undefined : "status"} aria-label={frame ? undefined : "Loading system"}>
     <div class="bd">
-        {#if p}
+        {#if !frame || !m}
+            <div class="lead">
+                <span class="v"><Skeleton w="3ch" h="0.8em" /></span>
+                <Meter pct={0} thick />
+                <span class="model"><Skeleton w="14em" /></span>
+            </div>
+            <div class="pair">
+                <Skeleton w="100%" h={36} r={12} />
+                <Skeleton w="100%" h={36} r={12} />
+            </div>
+        {:else if p}
             <div class="lead">
                 <span class="v">{p.load}<span class="u">%</span></span>
                 <Meter pct={p.load} tone="work" thick />
@@ -29,6 +40,7 @@
                     color={heatColor(p.temp, p.tmax)}
                     figure={p.temp === null ? "—" : `${p.temp}°`}
                     tone={heatColor(p.temp, p.tmax)}
+                    ring={fresh && tab === "cpu"}
                 >
                     {#if p.temp === null}
                         No reading{#if tab === "cpu" && onallow}
@@ -75,7 +87,11 @@
             <div class="breakdown"><MemorySplit mem={m} /></div>
         {/if}
     </div>
-    <LastMinute {series} room={tab === "mem"} />
+    {#if frame}
+        <LastMinute {series} room={tab === "mem"} />
+    {:else}
+        <Skeleton w="100%" h="100%" r={22} />
+    {/if}
 </div>
 
 <style>

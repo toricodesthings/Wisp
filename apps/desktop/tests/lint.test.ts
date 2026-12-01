@@ -26,6 +26,7 @@ const RULES = [
     "switcher",
     "no-banner",
     "no-arbitrary",
+    "no-loading-copy",
 ];
 
 function lint(): string[] {

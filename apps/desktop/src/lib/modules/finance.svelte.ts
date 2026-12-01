@@ -1,4 +1,5 @@
 import { untrack } from "svelte";
+import { SvelteSet } from "svelte/reactivity";
 import { settings } from "../settings.svelte.ts";
 import { move } from "./order.ts";
 import { createFinanceSource, isFinancePreview } from "../platform/finance.ts";
@@ -111,6 +112,9 @@ class FinanceStore {
     searchResults = $state<SearchHit[]>([]);
     searching = $state(false);
     nowMs = $state(Date.now());
+    private loadingCharts = new SvelteSet<string>();
+    private sentimentLoading = $state(false);
+    private newsLoading = $state(false);
     private ageTimer = 0;
 
     constructor() {
@@ -127,7 +131,13 @@ class FinanceStore {
 
     ageSeconds = $derived(this.fetchedAt === null ? 0 : Math.max(0, Math.floor((this.nowMs - this.fetchedAt) / 1000)));
 
-    pinnedQuotes = $derived(this.pins.map((sym) => this.quotes[sym]).filter((q): q is AssetQuote => Boolean(q)));
+    quotesPending = $derived(!this.preview && this.fetchedAt === null && this.error === null);
+
+    sentimentPending = $derived(this.sentiment.fetchedAt === 0 && this.sentimentLoading);
+
+    newsPending = $derived(this.headlines.length === 0 && this.newsLoading);
+
+    pinnedQuotes = $derived(this.pins.map((sym) => this.quotes[sym] ?? placeholderQuote(sym)));
 
     activeQuote = $derived<AssetQuote>(
         this.quotes[this.selected] ??
@@ -183,6 +193,11 @@ class FinanceStore {
         return { candles: convertCandles(candles, q, settings.currency, this.fx), open: cached.open };
     }
 
+    chartPending(symbol: string, tf: Timeframe): boolean {
+        const key = this.chartKey(symbol, tf);
+        return !this.charts[key] && this.loadingCharts.has(key);
+    }
+
     mount(hidden: boolean) {
         this.activeCount++;
         if (this.activeCount === 1) {
@@ -226,6 +241,8 @@ class FinanceStore {
     }
 
     async loadChart(symbol: string, tf: Timeframe) {
+        const key = this.chartKey(symbol, tf);
+        this.loadingCharts.add(key);
         try {
             const series = await this.source.chart(symbol, tf);
             if (series.candles.length > 0) {
@@ -235,6 +252,8 @@ class FinanceStore {
             }
         } catch {
             // Keep cached or fixture chart.
+        } finally {
+            this.loadingCharts.delete(key);
         }
     }
 
@@ -246,6 +265,15 @@ class FinanceStore {
     }
 
     async refreshSentiment() {
+        this.sentimentLoading = true;
+        try {
+            await this.loadSentiment();
+        } finally {
+            this.sentimentLoading = false;
+        }
+    }
+
+    private async loadSentiment() {
         const raw = await this.source.sentiment();
         if (!raw) return;
         const eq = computeEquitiesSentiment(raw.spy, raw.vix);
@@ -269,6 +297,15 @@ class FinanceStore {
     }
 
     async refreshNews() {
+        this.newsLoading = true;
+        try {
+            await this.loadNews();
+        } finally {
+            this.newsLoading = false;
+        }
+    }
+
+    private async loadNews() {
         const stocks = this.pins
             .map((s) => this.quotes[s])
             .filter((q): q is AssetQuote => Boolean(q) && q.market === "stock")

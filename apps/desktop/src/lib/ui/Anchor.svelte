@@ -1,19 +1,23 @@
 <script lang="ts">
+    import Skeleton from "./primitives/Skeleton.svelte";
     type Props = {
         main: string;
         seconds?: string;
         suffix?: string;
         suffixSize?: string;
         tone?: "ink" | "accent" | "lunar";
+        pending?: boolean;
     };
-    let { main, seconds = "", suffix = "", suffixSize = "", tone = "ink" }: Props = $props();
+    let { main, seconds = "", suffix = "", suffixSize = "", tone = "ink", pending = false }: Props = $props();
 </script>
 
 <div class={["display anchor", tone === "accent" && "accent", tone === "lunar" && "lunar"]} data-anchor>
     {#if suffix}
         <span class="sub ghost" style:font-size={suffixSize || undefined} aria-hidden="true">{suffix}</span>
     {/if}
-    <span>{main}</span>{#if seconds}<span class="seconds">{seconds}</span>{/if}<span class="base"></span>
+    <span
+        >{#if pending}<Skeleton w="1.6ch" h="0.7em" />{:else}{main}{/if}</span
+    >{#if seconds}<span class="seconds">{seconds}</span>{/if}<span class="base"></span>
     {#if suffix}
         <span class="sub" style:font-size={suffixSize || undefined}>{suffix}</span>
     {/if}

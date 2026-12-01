@@ -328,3 +328,6 @@ export function sun(
         },
     };
 }
+
+export const placeKey = (p: { lat: number; lon: number } | null) =>
+    p ? `${p.lat.toFixed(2)},${p.lon.toFixed(2)}` : "auto";

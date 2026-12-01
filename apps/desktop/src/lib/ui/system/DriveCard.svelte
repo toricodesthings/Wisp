@@ -1,31 +1,40 @@
 <script lang="ts">
     import { driveState, formatSize, type Drive } from "../../modules/system.ts";
     import Icon from "../Icon.svelte";
+    import Skeleton from "../primitives/Skeleton.svelte";
     import Meter from "./Meter.svelte";
 
-    type Props = { drive: Drive; onopen: () => void };
+    type Props = { drive?: Drive; onopen?: () => void };
     let { drive, onopen }: Props = $props();
-    const s = $derived(driveState(drive));
+    const s = $derived(drive ? driveState(drive) : null);
 </script>
 
-<button type="button" class="drive carved" aria-label="Open {drive.letter}: in File Explorer" onclick={onopen}>
-    <span class="top">
-        <Icon name="drive" size={15} />
-        <b>{drive.letter}:</b>
-        <span class="name">{drive.name}</span>
-        {#if drive.kind}<span class="kind">{drive.kind}</span>{/if}
-        <span class="go"><Icon name="chevron" size={14} /></span>
-    </span>
-    <Meter pct={s.pct} tone={s.almostFull ? "full" : "room"} />
-    <span class="bot">
-        {#if s.almostFull}
-            <span class="warn">Almost full · {formatSize(s.free)} left</span>
-        {:else}
-            {formatSize(s.free)} free
-        {/if}
-        <span class="of">of {formatSize(drive.totalGb)}</span>
-    </span>
-</button>
+{#if drive && s}
+    <button type="button" class="drive carved" aria-label="Open {drive.letter}: in File Explorer" onclick={onopen}>
+        <span class="top">
+            <Icon name="drive" size={15} />
+            <b>{drive.letter}:</b>
+            <span class="name">{drive.name}</span>
+            {#if drive.kind}<span class="kind">{drive.kind}</span>{/if}
+            <span class="go"><Icon name="chevron" size={14} /></span>
+        </span>
+        <Meter pct={s.pct} tone={s.almostFull ? "full" : "room"} />
+        <span class="bot">
+            {#if s.almostFull}
+                <span class="warn">Almost full · {formatSize(s.free)} left</span>
+            {:else}
+                {formatSize(s.free)} free
+            {/if}
+            <span class="of">of {formatSize(drive.totalGb)}</span>
+        </span>
+    </button>
+{:else}
+    <div class="drive carved">
+        <span class="top"><Skeleton w={15} h={15} r={4} /><Skeleton w="12ch" /></span>
+        <Meter pct={0} />
+        <span class="bot"><Skeleton w="9ch" /></span>
+    </div>
+{/if}
 
 <style>
     .drive {

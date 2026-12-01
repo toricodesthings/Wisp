@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
+    import Skeleton from "./primitives/Skeleton.svelte";
 
     type Props = {
         side: "l" | "r";
@@ -11,13 +12,28 @@
         figureTone?: "ink" | "accent" | "soft";
         figureSize?: string;
         line?: Snippet;
+        pending?: boolean;
     };
-    let { side, layout, lead, top, figure, unit = "", figureTone = "ink", figureSize = "", line }: Props = $props();
+    let {
+        side,
+        layout,
+        lead,
+        top,
+        figure,
+        unit = "",
+        figureTone = "ink",
+        figureSize = "",
+        line,
+        pending = false,
+    }: Props = $props();
 </script>
 
 <div class={[layout === "horizon" ? "wing" : "w", side]}>
     <div class="w-top">
-        {#if top}
+        {#if pending}
+            <Skeleton w={layout === "horizon" ? 40 : 38} h={layout === "horizon" ? 40 : 38} r={999} />
+            <div class="display fig"><Skeleton w="2.2ch" h="0.7em" /><span class="base"></span></div>
+        {:else if top}
             {@render top()}
         {:else}
             {@render lead?.()}
@@ -31,7 +47,9 @@
             {/if}
         {/if}
     </div>
-    {#if line}
+    {#if pending}
+        <div class="w-line"><Skeleton w="9em" /></div>
+    {:else if line}
         <div class="w-line">
             {@render line()}
         </div>

@@ -3,45 +3,53 @@
     import { mbps, reachState, type Net } from "../../modules/system.ts";
     import Icon from "../Icon.svelte";
     import Button from "../primitives/Button.svelte";
+    import Skeleton from "../primitives/Skeleton.svelte";
     import Connection from "./Connection.svelte";
     import TwinMinute from "./TwinMinute.svelte";
 
-    type Props = { net: Net; onspeed: () => void; onsettings: () => void };
+    type Props = { net: Net | null; onspeed: () => void; onsettings: () => void };
     let { net, onspeed, onsettings }: Props = $props();
-    const offline = $derived(reachState(net) === "offline");
+    const offline = $derived(net ? reachState(net) === "offline" : false);
     const down = $derived(system.series("down"));
     const up = $derived(system.series("up"));
 </script>
 
-<div class="detail">
-    <Connection {net} />
-    <div class="right carved">
-        <span class="micro-l">Last minute</span>
-        <TwinMinute {down} {up} />
-        <div class="foot">
-            {#if offline}
-                <span class="last">
-                    Nothing gets past the router
-                    <b class="warn">Speed test needs the internet</b>
-                </span>
-                <Button size="sm" onclick={onsettings}>
-                    <Icon name="sliders" size={14} />
-                    <span>Network settings</span>
-                </Button>
-            {:else}
-                <span class="last">
-                    {net.last ? `Last test · ${net.last.ago}` : "No test yet"}
-                    {#if net.last}<b>↓ {mbps(net.last.down)} · ↑ {mbps(net.last.up)} Mb/s</b>{/if}
-                </span>
-                <Button size="sm" onclick={onspeed}>
-                    <Icon name="speed" size={15} />
-                    <span>Speed test</span>
-                    <Icon name="chevron" size={13} />
-                </Button>
-            {/if}
+{#if !net}
+    <div class="detail" role="status" aria-label="Loading system">
+        <Skeleton w="100%" h="100%" r={22} />
+        <Skeleton w="100%" h="100%" r={22} />
+    </div>
+{:else}
+    <div class="detail">
+        <Connection {net} />
+        <div class="right carved">
+            <span class="micro-l">Last minute</span>
+            <TwinMinute {down} {up} />
+            <div class="foot">
+                {#if offline}
+                    <span class="last">
+                        Nothing gets past the router
+                        <b class="warn">Speed test needs the internet</b>
+                    </span>
+                    <Button size="sm" onclick={onsettings}>
+                        <Icon name="sliders" size={14} />
+                        <span>Network settings</span>
+                    </Button>
+                {:else}
+                    <span class="last">
+                        {net.last ? `Last test · ${net.last.ago}` : "No test yet"}
+                        {#if net.last}<b>↓ {mbps(net.last.down)} · ↑ {mbps(net.last.up)} Mb/s</b>{/if}
+                    </span>
+                    <Button size="sm" onclick={onspeed}>
+                        <Icon name="speed" size={15} />
+                        <span>Speed test</span>
+                        <Icon name="chevron" size={13} />
+                    </Button>
+                {/if}
+            </div>
         </div>
     </div>
-</div>
+{/if}
 
 <style>
     .detail {

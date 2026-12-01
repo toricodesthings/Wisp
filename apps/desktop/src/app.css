@@ -143,6 +143,8 @@
     --card-hi: color-mix(in oklab, var(--ink) 7.5%, transparent);
     --card-rim: color-mix(in oklab, white 9%, transparent);
     --card-edge: color-mix(in oklab, white 4.5%, transparent);
+    --skeleton: color-mix(in oklab, white 4%, transparent);
+    --skeleton-glint: color-mix(in oklab, white 8%, transparent);
     --sys-room: color-mix(in oklab, var(--ink) 62%, transparent);
     --sys-room-soft: color-mix(in oklab, var(--ink) 26%, transparent);
     --sys-cool: #8ab8ee;
@@ -209,6 +211,8 @@
         --card-hi: color-mix(in oklab, white 74%, transparent);
         --card-rim: color-mix(in oklab, white 88%, transparent);
         --card-edge: rgb(0 0 0 / 0.06);
+        --skeleton: color-mix(in oklab, black 5%, transparent);
+        --skeleton-glint: color-mix(in oklab, white 70%, transparent);
         --sys-room: color-mix(in oklab, var(--ink) 58%, transparent);
         --sys-room-soft: color-mix(in oklab, var(--ink) 20%, transparent);
         --sys-cool: #2f6fb4;

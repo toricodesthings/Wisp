@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Drive, SystemFrame } from "../../modules/system.ts";
     import CornerLink from "../CornerLink.svelte";
+    import Skeleton from "../primitives/Skeleton.svelte";
     import Dial from "./Dial.svelte";
     import DriveCard from "./DriveCard.svelte";
     import RamStick from "./RamStick.svelte";
@@ -8,16 +9,15 @@
 
     type Tab = "cpu" | "gpu" | "mem";
     type Props = {
-        frame: SystemFrame;
+        frame: SystemFrame | null;
         onopen: (tab: Tab) => void;
         onopendrive: (d: Drive) => void;
         onallow?: () => void;
     };
     let { frame, onopen, onopendrive, onallow }: Props = $props();
-    const memPct = $derived(Math.round((frame.mem.usedGb / frame.mem.totalGb) * 100));
 </script>
 
-{#snippet alcove(tab: Tab, name: string, pct: number, figure: string, unit: string)}
+{#snippet alcove(frame: SystemFrame, tab: Tab, name: string, pct: number, figure: string, unit: string)}
     <div class="alc row">
         <button type="button" class="hit" aria-label="Open {name} details" onclick={() => onopen(tab)}></button>
         <CornerLink />
@@ -48,16 +48,42 @@
     </div>
 {/snippet}
 
-<div class="alcoves">
-    {@render alcove("cpu", "CPU", frame.cpu.load, String(frame.cpu.load), "%")}
-    {@render alcove("mem", "Memory", memPct, String(frame.mem.usedGb), "GB")}
-    {@render alcove("gpu", "GPU", frame.gpu.load, String(frame.gpu.load), "%")}
-</div>
-<div class="drives">
-    {#each frame.drives as d (d.letter)}
-        <DriveCard drive={d} onopen={() => onopendrive(d)} />
-    {/each}
-</div>
+{#snippet pending(mem: boolean)}
+    <div class="alc row">
+        {#if mem}
+            <div class="mc"><Skeleton w={160} h={65} r={12} /></div>
+        {:else}
+            <Skeleton w={144} h={144} r={999} />
+        {/if}
+        <div class="meta"><Skeleton w="4ch" /></div>
+        <div class="model"><Skeleton w="9em" /></div>
+    </div>
+{/snippet}
+
+{#if frame}
+    {@const memPct = Math.round((frame.mem.usedGb / frame.mem.totalGb) * 100)}
+    <div class="alcoves">
+        {@render alcove(frame, "cpu", "CPU", frame.cpu.load, String(frame.cpu.load), "%")}
+        {@render alcove(frame, "mem", "Memory", memPct, String(frame.mem.usedGb), "GB")}
+        {@render alcove(frame, "gpu", "GPU", frame.gpu.load, String(frame.gpu.load), "%")}
+    </div>
+    <div class="drives">
+        {#each frame.drives as d (d.letter)}
+            <DriveCard drive={d} onopen={() => onopendrive(d)} />
+        {/each}
+    </div>
+{:else}
+    <div class="alcoves" role="status" aria-label="Loading system">
+        {@render pending(false)}
+        {@render pending(true)}
+        {@render pending(false)}
+    </div>
+    <div class="drives" aria-hidden="true">
+        <DriveCard />
+        <DriveCard />
+        <DriveCard />
+    </div>
+{/if}
 
 <style>
     .alcoves {

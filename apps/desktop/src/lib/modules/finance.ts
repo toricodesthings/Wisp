@@ -407,6 +407,8 @@ export function formatScrubTime(tsMs: number, tf: Timeframe): string {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+export const hasPrice = (q: { price: number }) => Number.isFinite(q.price);
+
 export function isStale(fetchedAt: number | null, nowMs: number, failures = 0): boolean {
     if (failures >= 3) return true;
     if (fetchedAt === null) return true;
