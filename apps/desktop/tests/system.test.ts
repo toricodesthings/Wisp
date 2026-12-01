@@ -15,6 +15,7 @@ import {
     ring,
     SCENES,
     sweep,
+    ratedMax,
 } from "../src/lib/modules/system.ts";
 import { systemMood } from "../src/lib/mascot/mood.ts";
 
@@ -79,6 +80,9 @@ test("system mood is focused while hot or testing", () => {
     assert.equal(systemMood({ hot: true, testing: false }), "focused");
     assert.equal(systemMood({ hot: false, testing: true }), "focused");
     assert.equal(systemMood({ hot: false, testing: false }), null);
+    assert.equal(systemMood({ hot: true, testing: false, sheet: "ask" }), "curious");
+    assert.equal(systemMood({ hot: false, testing: false, sheet: "waiting" }), "thinking");
+    assert.equal(systemMood({ hot: false, testing: false, sheet: "declined" }), "content");
 });
 
 test("ago labels count back from now across a minute of samples", () => {
@@ -92,4 +96,12 @@ test("last speed test ages in plain words", () => {
     assert.equal(agoText(5 * 60_000), "5 min ago");
     assert.equal(agoText(2 * 3_600_000), "2 h ago");
     assert.equal(agoText(3 * 86_400_000), "3 d ago");
+});
+
+test("ratedMax prefers the chip's own figure, then AMD's table", () => {
+    assert.equal(ratedMax("AMD Ryzen 7 7800X3D 8-Core Processor", null), 89);
+    assert.equal(ratedMax("AMD Ryzen 9 7950X 16-Core Processor", null), 95);
+    assert.equal(ratedMax("AMD Ryzen 5 5600X 6-Core Processor", null), 90);
+    assert.equal(ratedMax("Intel(R) Core(TM) i7-14700K", 100), 100);
+    assert.equal(ratedMax("AMD Ryzen 7 2700X", null), null);
 });

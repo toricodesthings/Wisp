@@ -102,3 +102,9 @@ test("lastSpeedTest needs every figure to be a non-negative number", () => {
     assert.equal(parse(JSON.stringify({ lastSpeedTest: { ...ok, ping: "13" } })).lastSpeedTest, null);
     assert.equal(parse(null).lastSpeedTest, null);
 });
+
+test("cpuTemperature defaults on and keeps only a boolean", () => {
+    assert.equal(parse(null).cpuTemperature, true);
+    assert.equal(parse(JSON.stringify({ cpuTemperature: false })).cpuTemperature, false);
+    assert.equal(parse(JSON.stringify({ cpuTemperature: "no" })).cpuTemperature, true);
+});

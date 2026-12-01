@@ -4,11 +4,19 @@
     import Icon from "../Icon.svelte";
     import type { IconName } from "../icons.ts";
 
-    type Props = { icon: IconName; color: string; figure: string; unit?: string; tone?: string; children: Snippet };
-    let { icon, color, figure, unit, tone, children }: Props = $props();
+    type Props = {
+        icon: IconName;
+        color: string;
+        figure: string;
+        unit?: string;
+        tone?: string;
+        ring?: boolean;
+        children: Snippet;
+    };
+    let { icon, color, figure, unit, tone, ring = false, children }: Props = $props();
 </script>
 
-<div class="stat">
+<div class={["stat", ring && "ring"]}>
     <DialHalo {color} pct="36%" dayPct="20%" size={36}>
         <span style:color><Icon name={icon} size={20} /></span>
     </DialHalo>
@@ -26,6 +34,11 @@
         align-items: center;
         gap: 10px;
         white-space: nowrap;
+    }
+
+    .ring :global(.halo) {
+        border-radius: 999px;
+        box-shadow: 0 0 0 2px var(--accent);
     }
 
     .text {

@@ -63,6 +63,18 @@ export const heatWord = (t: number | null, max: number | null) => {
     return b === null ? "No reading" : HEAT_WORD[b];
 };
 
+// shortcut: covers desktop Ryzen 5000/7000/9000 only, extend when a user reports another chip
+const AMD_MAX: [RegExp, number][] = [
+    [/(7800|7900|7950|9800|9900|9950)X3D/, 89],
+    [/Ryzen [579] [79]\d{3}/, 95],
+    [/Ryzen [579] 5\d{3}/, 90],
+];
+
+/** The maker's rated max: what the chip reports (Intel TjMax, NVML) wins, else AMD's published figure, else none. */
+export function ratedMax(model: string, reported: number | null): number | null {
+    return reported ?? AMD_MAX.find(([re]) => re.test(model))?.[1] ?? null;
+}
+
 export const isHot = (p: Processor) => band(p.temp, p.tmax) === 3;
 
 export function agoText(ms: number): string {

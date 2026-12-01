@@ -33,6 +33,12 @@ if (process.platform === "win32" && !want.every((f) => existsSync(join(dir, f)))
     const zip = join(dir, "modules.zip");
     writeFileSync(zip, await get(MODULES));
     // Windows' own bsdtar reads zip; Git's GNU tar earlier on PATH would not.
-    execFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-xf", zip, "-C", dir, ...MODULES.files]);
+    execFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), [
+        "-xf",
+        zip,
+        "-C",
+        dir,
+        ...MODULES.files,
+    ]);
     rmSync(zip);
 }

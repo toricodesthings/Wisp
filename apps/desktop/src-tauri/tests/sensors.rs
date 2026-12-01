@@ -34,6 +34,11 @@ fn replies_parse_and_exit_codes_map() {
     assert_eq!(ok.cpu, Some(CpuTemp { temp: 58.1, tmax: None }));
     let no: Reply = serde_json::from_str(r#"{"cpu":null,"reason":"pawnio-missing"}"#).unwrap();
     assert_eq!(no.reason.as_deref(), Some("pawnio-missing"));
+    assert_ne!(
+        no.build,
+        wisp_lib::sensors::BUILD,
+        "a service without a fingerprint counts as outdated"
+    );
     assert_eq!(outcome(0), Ok(()));
     assert_eq!(outcome(DECLINED), Err("declined"));
     assert!(outcome(7).is_err());

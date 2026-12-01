@@ -38,6 +38,7 @@ export type Settings = {
     pageOrder: ModuleId[];
     pagesOff: ModuleId[];
     lastSpeedTest: StoredSpeed | null;
+    cpuTemperature: boolean;
 };
 
 export const SETTINGS_KEY = "wisp.settings";
@@ -64,6 +65,7 @@ export const DEFAULTS: Settings = {
     pageOrder: [...MODULES],
     pagesOff: [],
     lastSpeedTest: null,
+    cpuTemperature: true,
 };
 
 function parsePlace(value: unknown): Place | null {
@@ -140,6 +142,7 @@ export function parse(raw: string | null): Settings {
         })(),
         pagesOff: parseModules(r.pagesOff).filter((id) => id !== "clock" && id !== "weather"),
         lastSpeedTest: parseSpeed(r.lastSpeedTest),
+        cpuTemperature: typeof r.cpuTemperature === "boolean" ? r.cpuTemperature : DEFAULTS.cpuTemperature,
         tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
     };
 }

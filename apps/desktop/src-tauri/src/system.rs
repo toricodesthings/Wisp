@@ -288,17 +288,20 @@ pub struct SensorStatus {
     pub service: bool,
     pub pawnio: bool,
     pub pawnio_by_wisp: bool,
+    pub outdated: bool,
 }
 
 #[tauri::command]
 pub fn sensors_status() -> SensorStatus {
     #[cfg(windows)]
     {
-        use crate::sensors::client;
+        use crate::sensors::{BUILD, client};
+        let service = client::service_installed();
         SensorStatus {
-            service: client::service_installed(),
+            service,
             pawnio: client::pawnio_installed(),
             pawnio_by_wisp: client::pawnio_by_wisp(),
+            outdated: service && client::query().is_some_and(|r| r.build != BUILD),
         }
     }
     #[cfg(not(windows))]

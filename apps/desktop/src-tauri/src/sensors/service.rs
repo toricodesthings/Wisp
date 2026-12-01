@@ -1,5 +1,6 @@
 use super::{
-    ASK, FILES_MISSING, OK, PAWNIO_FAILED, SERVICE_FAILED, CpuTemp, IOCTL_EXECUTE, IOCTL_LOAD, PIPE, Reply, SERVICE, amd_tdie, intel_temp, intel_tjmax, pawn_input,
+    ASK, BUILD, CpuTemp, FILES_MISSING, IOCTL_EXECUTE, IOCTL_LOAD, OK, PAWNIO_FAILED, PIPE, Reply, SERVICE,
+    SERVICE_FAILED, amd_tdie, intel_temp, intel_tjmax, pawn_input,
 };
 use std::ffi::c_void;
 use std::path::PathBuf;
@@ -9,9 +10,7 @@ use std::time::Duration;
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_PIPE_CONNECTED, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE, HLOCAL, LocalFree,
 };
-use windows::Win32::Security::Authorization::{
-    ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
-};
+use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_SHARE_READ, FILE_SHARE_WRITE,
@@ -146,19 +145,11 @@ fn create_service(exe: &std::path::Path) -> Option<()> {
     let description = SERVICE_DESCRIPTIONW {
         lpDescription: PWSTR(about.as_mut_ptr()),
     };
-    let delayed = SERVICE_DELAYED_AUTO_START_INFO {
-        fDelayedAutostart: true.into(),
-    };
     unsafe {
         let _ = ChangeServiceConfig2W(
             service.0,
             SERVICE_CONFIG_DESCRIPTION,
             Some(&description as *const _ as *const c_void),
-        );
-        let _ = ChangeServiceConfig2W(
-            service.0,
-            SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
-            Some(&delayed as *const _ as *const c_void),
         );
         StartServiceW(service.0, None).ok()
     }
@@ -239,7 +230,10 @@ fn identify() -> (Chip, String) {
             [r.eax, r.ebx, r.ecx, r.edx].into_iter().flat_map(u32::to_le_bytes)
         })
         .collect();
-    let model = String::from_utf8_lossy(&brand).trim_matches(char::from(0)).trim().to_string();
+    let model = String::from_utf8_lossy(&brand)
+        .trim_matches(char::from(0))
+        .trim()
+        .to_string();
     let chip = match &vendor[..] {
         b"AuthenticAMD" if (0x17..=0x1A).contains(&family) => Chip::Amd,
         b"GenuineIntel" => Chip::Intel {
@@ -346,6 +340,7 @@ impl Sensor {
         let failed = |reason: &str| Reply {
             cpu: None,
             reason: Some(reason.into()),
+            build: BUILD.into(),
         };
         let module = match self.chip {
             Chip::Amd => MODULES[0],
@@ -378,6 +373,7 @@ impl Sensor {
             Some(cpu) => Reply {
                 cpu: Some(cpu),
                 reason: None,
+                build: BUILD.into(),
             },
             None => failed("busy"),
         }
@@ -463,7 +459,8 @@ fn serve() {
             std::thread::sleep(Duration::from_secs(1));
             continue;
         }
-        let connected = unsafe { ConnectNamedPipe(pipe, None) }.is_ok() || unsafe { GetLastError() } == ERROR_PIPE_CONNECTED;
+        let connected =
+            unsafe { ConnectNamedPipe(pipe, None) }.is_ok() || unsafe { GetLastError() } == ERROR_PIPE_CONNECTED;
         let (mut req, mut n) = ([0u8; 1], 0u32);
         if connected
             && unsafe { ReadFile(pipe, Some(&mut req), Some(&mut n), None) }.is_ok()

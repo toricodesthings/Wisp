@@ -38,6 +38,24 @@ export const watchNetworkDetail = (on: boolean) => quiet("watch_network_detail",
 export const openTaskManager = () => quiet("open_task_manager");
 export const openDrive = (letter: string) => quiet("open_drive", { letter });
 export const openNetworkSettings = () => quiet("open_network_settings");
+export const cpuTemperature = (on: boolean) => quiet("cpu_temperature", { on });
+
+export type SensorStatus = { service: boolean; pawnio: boolean; pawnioByWisp: boolean; outdated: boolean };
+
+export async function sensorsStatus(): Promise<SensorStatus> {
+    const none = { service: false, pawnio: false, pawnioByWisp: false, outdated: false };
+    if (!isTauri()) return none;
+    return invoke<SensorStatus>("sensors_status").catch(() => none);
+}
+
+/** Resolves to null when done, "declined" when the Windows prompt was declined, else a one-line reason. */
+export async function sensors(verb: "allow" | "remove"): Promise<string | null> {
+    if (!isTauri()) return "CPU temperature needs the desktop app";
+    return invoke(`sensors_${verb}`).then(
+        () => null,
+        (e) => String(e),
+    );
+}
 
 export async function powerMode(): Promise<PowerModeId | null> {
     if (!isTauri()) return "balanced";

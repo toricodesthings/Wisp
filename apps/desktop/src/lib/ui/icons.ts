@@ -95,6 +95,8 @@ export const ICONS = {
     speed: '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 4-5"/><path d="M12 16.5h.01" stroke-width="2.6"/>',
     globe: '<circle cx="12" cy="12" r="7.5"/><path d="M4.5 12h15M12 4.5c2.2 2.3 3.2 4.8 3.2 7.5s-1 5.2-3.2 7.5c-2.2-2.3-3.2-4.8-3.2-7.5s1-5.2 3.2-7.5z"/>',
     gauge: '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 3.2-4.2"/>',
+    shield: '<path d="M12 3.8 5.5 6.3v5.2c0 4 2.8 7.3 6.5 8.7 3.7-1.4 6.5-4.7 6.5-8.7V6.3z"/><path d="m9.2 12 2 2 3.8-4"/>',
+    approve: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8.5 12.2 11 14.5l4.5-5"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

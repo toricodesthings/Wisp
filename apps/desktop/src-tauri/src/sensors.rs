@@ -7,6 +7,8 @@ pub mod client;
 pub mod service;
 
 pub const SERVICE: &str = "WispSensors";
+/// Fingerprint of the service's sources and PawnIO pins (build.rs); a mismatch means the installed copy is outdated.
+pub const BUILD: &str = env!("WISP_SENSORS_BUILD");
 pub const PIPE: &str = r"\\.\pipe\wisp-sensors";
 pub const ASK: u8 = b'T';
 pub const FN_NAME_LEN: usize = 32;
@@ -42,6 +44,8 @@ pub struct Reply {
     pub cpu: Option<CpuTemp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    #[serde(default)]
+    pub build: String,
 }
 
 /// AMD family 17h–1Ah `THM_TCON_CUR_TMP` (SMN 0x59800) → Tdie where the model has a known offset, else Tctl.

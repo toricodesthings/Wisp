@@ -93,7 +93,15 @@ export function financeMood(input: FinanceMoodInput): EmotionName | null {
 }
 
 // Held expression on the System page: focused while anything runs hot or a speed test runs.
-export function systemMood(input: { hot: boolean; testing: boolean }): EmotionName | null {
+const SHEET_MOOD = { ask: "curious", waiting: "thinking", declined: "content", error: "content" } as const;
+
+/** The consent sheet is something the person is doing right now, so it outranks heat and the speed test. */
+export function systemMood(input: {
+    hot: boolean;
+    testing: boolean;
+    sheet?: keyof typeof SHEET_MOOD | null;
+}): EmotionName | null {
+    if (input.sheet) return SHEET_MOOD[input.sheet];
     return input.hot || input.testing ? "focused" : null;
 }
 
