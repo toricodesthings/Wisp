@@ -68,8 +68,8 @@
         color: var(--ink-soft);
         cursor: pointer;
         transition:
-            color 140ms ease,
-            background-color 140ms ease;
+            color 140ms var(--ease-fold),
+            background-color 140ms var(--ease-fold);
     }
 
     .vol-ring.open {

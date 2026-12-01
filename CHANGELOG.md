@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Clock adds a Pomodoro focus tab with a round chain and cadence menu; Timer adjusts directly on the big readout.
+- Sound output menus fit inside the island, scroll when long, and open and close smoothly.
+- Buttons, switchers and keycaps look the same on every page, with one focus ring and gentle hovers.
+
 ## [0.8.0] - 2026-11-30
 
 - Wisp no longer says a timer is done at sign-in when it ended long before.

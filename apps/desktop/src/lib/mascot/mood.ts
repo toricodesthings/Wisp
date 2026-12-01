@@ -12,6 +12,7 @@ export type MoodInput = {
     idleS: number;
     sleepWhenIdle: boolean;
     timerRunning: boolean;
+    pomodoroPhase?: "focus" | "break" | null;
     stopwatchRunning: boolean;
     playing: boolean;
     loadingMs: number | null;
@@ -46,7 +47,8 @@ export function sleepAt(night: boolean, playing: boolean): { drowsy: number; asl
 export function mood(input: MoodInput): EmotionName {
     if (!input.expressions) return "neutral";
     if (input.glance) return "happy";
-    if (input.timerRunning) return "focused";
+    if (input.timerRunning || input.pomodoroPhase === "focus") return "focused";
+    if (input.pomodoroPhase === "break") return "content";
     if (input.sleepWhenIdle) {
         const at = sleepAt(input.night, input.playing);
         if (input.idleS >= at.asleep) return "asleep";

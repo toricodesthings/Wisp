@@ -4,7 +4,7 @@
     import type { Layout } from "../settings.ts";
     import BottomBar from "./BottomBar.svelte";
     import Icon from "./Icon.svelte";
-    import Menu from "./Menu.svelte";
+    import OutputPicker from "./OutputPicker.svelte";
     import Button from "./primitives/Button.svelte";
     import SlumberHorizon from "./SlumberHorizon.svelte";
     import VolumeSlider from "./VolumeSlider.svelte";
@@ -27,18 +27,7 @@
 </script>
 
 {#snippet devicePopover()}
-    {#if menuOpen && sound.menuItems.length > 0}
-        <Menu
-            items={sound.menuItems}
-            current={sound.current}
-            align="start"
-            trigger={deviceBtn}
-            readonly={sound.switchFailed}
-            note={sound.switchFailed ? "Change it in Windows sound settings" : ""}
-            onpick={(id) => void sound.pickOutput(id)}
-            onclose={() => (menuOpen = false)}
-        />
-    {/if}
+    <OutputPicker open={menuOpen} align="start" trigger={deviceBtn} onclose={() => (menuOpen = false)} />
 {/snippet}
 
 {#if layout === "horizon"}
@@ -113,17 +102,7 @@
                 </span>
                 <Icon name="down" size={14} />
             </Button>
-            {#if menuOpen && sound.menuItems.length > 0}
-                <Menu
-                    items={sound.menuItems}
-                    current={sound.current}
-                    align="center"
-                    readonly={sound.switchFailed}
-                    note={sound.switchFailed ? "Change it in Windows sound settings" : ""}
-                    onpick={(id) => void sound.pickOutput(id)}
-                    onclose={() => (menuOpen = false)}
-                />
-            {/if}
+            <OutputPicker open={menuOpen} align="center" onclose={() => (menuOpen = false)} />
         {/snippet}
 
         {#snippet center()}
@@ -197,8 +176,8 @@
         min-width: 0;
         cursor: pointer;
         transition:
-            background-color 140ms ease,
-            box-shadow 140ms ease;
+            background-color 140ms var(--ease-fold),
+            box-shadow 140ms var(--ease-fold);
     }
 
     .idle-dev:disabled {
@@ -261,7 +240,7 @@
         padding: 6px 4px;
         border-radius: 12px;
         cursor: pointer;
-        transition: opacity 140ms ease;
+        transition: opacity 140ms ease-out;
     }
 
     @media (hover: hover) {

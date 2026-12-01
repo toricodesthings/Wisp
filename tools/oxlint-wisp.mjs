@@ -58,7 +58,7 @@ function svelteRule(messages, check) {
                             messageId,
                             data: { ...data, line: lineOf(file.source, offset) },
                         });
-                    check({ ...file, report });
+                    check({ ...file, file: context.physicalFilename, report });
                 },
             };
         },
@@ -143,9 +143,15 @@ const focusRing = svelteRule(
         css: "{{prop}} restyles focus; the ring lives in app.css (line {{line}}).",
         cls: '"{{token}}" hides the focus ring; it lives in app.css (line {{line}}).',
     },
-    ({ ast, report }) => {
+    ({ ast, source, report }) => {
         declarations(ast, (prop, value, at) => {
             if (prop.startsWith("outline")) report("css", at, { prop });
+        });
+        walk(ast.css, (rule) => {
+            if (rule.type !== "Rule" || !/:focus/.test(source.slice(rule.prelude.start, rule.prelude.end))) return;
+            for (const d of rule.block.children)
+                if (d.type === "Declaration" && /^(box-shadow|border(-color)?)$/.test(d.property.toLowerCase()))
+                    report("css", d.start, { prop: d.property });
         });
         classTokens(ast, (token, at) => {
             if (/^(outline-none|outline-hidden|outline-0|focus-visible:.*|focus:.*)$/.test(token))
@@ -182,6 +188,7 @@ const motion = svelteRule(
         reduced: "This file animates but never handles @media (prefers-reduced-motion: reduce) (line {{line}}).",
         calm: 'This file animates but never handles :root[data-calm="true"] (line {{line}}).',
         all: "Transition named properties, never all (line {{line}}).",
+        bareEase: "Use var(--ease-fold) or var(--ease-unfold), not {{curve}} (line {{line}}).",
         easeIn: "ease-in starts slow and feels laggy; use ease-out or an --ease-* spring (line {{line}}).",
     },
     ({ ast, source, report }) => {
@@ -189,8 +196,11 @@ const motion = svelteRule(
         declarations(ast, (prop, value, at) => {
             if (isMotion(prop, value)) first ??= at;
             if (/^transition(-property)?$/.test(prop) && /(^|[\s,])all\b/.test(value)) report("all", at);
-            if (/^(transition|animation)(-timing-function)?$/.test(prop) && /\bease-in\b(?!-)/.test(value))
-                report("easeIn", at);
+            if (/^(transition|animation)(-timing-function)?$/.test(prop)) {
+                if (/\bease-in\b(?!-)/.test(value)) report("easeIn", at);
+                const bare = /(^|[\s,])ease(?![-\w])|cubic-bezier\(/.exec(value);
+                if (bare) report("bareEase", at, { curve: bare[0].trim() });
+            }
         });
         classTokens(ast, (token, at) => {
             if (MOTION_CLASS.test(token)) first ??= at;
@@ -262,6 +272,56 @@ const primitives = svelteRule(
     },
 );
 
+const searchField = svelteRule(
+    { search: "Use Search; it is the only search field (line {{line}})." },
+    ({ ast, report, file }) => {
+        if (file.endsWith("ui/Search.svelte")) return;
+        elements(ast, (el) => {
+            const type = attr(el, "type");
+            if (el.name === "input" && type && type.value !== true && strings(type.value).join("") === "search")
+                report("search", el.start);
+        });
+    },
+);
+
+const keycap = svelteRule(
+    { cls: 'Use <kbd>; keycaps are styled in app.css, not "{{token}}" (line {{line}}).' },
+    ({ ast, report }) => {
+        elements(ast, (el) => {
+            const cls = attr(el, "class");
+            if (el.name === "kbd" || !cls || cls.value === true) return;
+            for (const text of strings(cls.value))
+                for (const t of tokens(text))
+                    if (/(^|-)(kbd|keycap)$/.test(utility(t))) report("cls", cls.start, { token: t });
+        });
+    },
+);
+
+const SWITCHER_HOMES =
+    /(primitives[\\/]|ui[\\/]Tabs\.svelte$|mascot[\\/]TintPicker\.svelte$|pages[\\/]Weather\.svelte$)/;
+const switcher = svelteRule(
+    { group: "Use Segmented for a choice between options (line {{line}})." },
+    ({ ast, report, file }) => {
+        if (SWITCHER_HOMES.test(file)) return;
+        elements(ast, (el) => {
+            const role = attr(el, "role");
+            const value = role && role.value !== true ? strings(role.value).join("") : "";
+            if (!/^(group|radiogroup|tablist)$/.test(value)) return;
+            const each = el.fragment.nodes.find((n) => n.type === "EachBlock");
+            let button = false;
+            walk(each?.body, (n) => {
+                if (
+                    n.type === "RegularElement" &&
+                    n.name === "button" &&
+                    (attr(n, "aria-pressed") || attr(n, "aria-checked"))
+                )
+                    button = true;
+            });
+            if (button) report("group", el.start);
+        });
+    },
+);
+
 const noArbitrary = svelteRule(
     { cls: '"{{token}}" is a one-off Tailwind value; use the scale, a primitive size or scoped CSS (line {{line}}).' },
     ({ ast, report }) => {
@@ -310,6 +370,9 @@ export default {
         "no-dom-title": noDomTitle,
         "icon-label": iconLabel,
         primitives,
+        "search-field": searchField,
+        keycap,
+        switcher,
         "no-arbitrary": noArbitrary,
         "no-banner": noBanner,
         "tests-dir": testsDir,

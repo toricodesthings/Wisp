@@ -14,6 +14,10 @@
     import Halo from "../ui/Halo.svelte";
     import Icon from "../ui/Icon.svelte";
     import Button from "../ui/primitives/Button.svelte";
+    import { Glide } from "../ui/primitives/glide.svelte.ts";
+    import { HoverPlate } from "../ui/primitives/hover.svelte.ts";
+    import Mark from "../ui/primitives/Mark.svelte";
+    import Plate from "../ui/primitives/Plate.svelte";
     import SkyChart from "../ui/SkyChart.svelte";
     import WeatherGlyph from "../ui/WeatherGlyph.svelte";
     import Widget from "../ui/Widget.svelte";
@@ -41,29 +45,14 @@
     const nextAt = $derived(next ? parts(new Date(next.time), undefined, settings.clockFormat) : null);
 
     let pick = $state(0);
-    let hovered = $state<number | null>(null);
-    let hoverSlot = $state(0);
-    let hoverGlide = $state(false);
+    const weekHover = new HoverPlate();
+    const weekGlide = new Glide<string>(
+        () => "weather-week",
+        () => String(pick),
+    );
     const hours = $derived(weather.hours(clock, pick));
     let lastDay: number | null = null;
     let lastCueAt: number | null = null;
-
-    function enterDay(i: number) {
-        const fresh = hovered === null;
-        hoverSlot = i;
-        hovered = i;
-        if (fresh) {
-            hoverGlide = false;
-            requestAnimationFrame(() => {
-                if (hovered !== null) hoverGlide = true;
-            });
-        }
-    }
-
-    function leaveWeek() {
-        hovered = null;
-        hoverGlide = false;
-    }
 
     const dayName = (iso: string, weekday: "short" | "long") =>
         new Intl.DateTimeFormat(undefined, { weekday }).format(new Date(iso));
@@ -184,13 +173,15 @@
                     {mode}
                     onscrub={scrubbed}
                 />
-                <div class="week" role="group" aria-label="7-day forecast" onpointerleave={leaveWeek}>
-                    <span
-                        class={["hover", hoverGlide && "glide", hovered !== null && hovered !== pick && "show"]}
-                        style:--slot={hoverSlot}
-                        aria-hidden="true"
-                    ></span>
-                    <span class="lift" style:--slot={pick} aria-hidden="true"></span>
+                <div
+                    class="week"
+                    role="group"
+                    aria-label="7-day forecast"
+                    onpointerleave={weekHover.leave}
+                    {@attach weekGlide.attach}
+                >
+                    <Plate hover={weekHover} />
+                    <Mark glide={weekGlide} />
                     {#each days as d, i (d.date)}
                         <button
                             type="button"
@@ -200,7 +191,8 @@
                                 d.high,
                             )}°, low {weather.temp(d.low)}°"
                             onclick={() => choose(i)}
-                            onpointerenter={() => enterDay(i)}
+                            onpointerenter={weekHover.enter}
+                            {@attach weekGlide.track(String(i))}
                         >
                             <span class="dn">{i === 0 ? "Today" : dayName(d.date, "short")}</span>
                             <WeatherGlyph name={wmo(d.code).glyph} size={24} />
@@ -285,45 +277,8 @@
         display: grid;
         grid-template-columns: repeat(7, 1fr);
         gap: 6px;
-    }
-
-    .hover,
-    .lift {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: calc((100% - 36px) / 7);
-        border-radius: 18px;
-        corner-shape: superellipse(1.3);
-        translate: calc(var(--slot) * (100% + 6px)) 0;
-        pointer-events: none;
-    }
-
-    .hover {
-        display: none;
-        background: var(--row-hover);
-        opacity: 0;
-        transition: opacity 140ms ease;
-    }
-
-    .hover.glide {
-        transition:
-            translate 200ms cubic-bezier(0.23, 1, 0.32, 1),
-            opacity 140ms ease;
-    }
-
-    .hover.show {
-        opacity: 1;
-    }
-
-    /* The chosen day carries a whisper of the eyes' colour, tying it to the glass glow below. */
-    .lift {
-        background: color-mix(in oklab, var(--accent) 7%, color-mix(in oklab, var(--ink) 9%, transparent));
-        box-shadow:
-            inset 0 1px 0 color-mix(in oklab, var(--accent) 24%, var(--glass-rim)),
-            inset 0 0 0 1px color-mix(in oklab, var(--accent) 16%, var(--glass-edge));
-        transition: translate 220ms cubic-bezier(0.23, 1, 0.32, 1);
+        --mark-inset: 0px;
+        --mark-radius: 18px;
     }
 
     .d {
@@ -337,18 +292,9 @@
         border-radius: 18px;
         corner-shape: superellipse(1.3);
         cursor: pointer;
-        transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
-    }
-
-    .d:active {
-        transform: scale(0.97);
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .hover {
-            display: block;
-        }
-
         .d:hover .dn {
             color: var(--ink);
         }
@@ -357,7 +303,7 @@
     .dn {
         font: 500 11.5px/1 var(--font-sans);
         color: var(--ink-muted);
-        transition: color 160ms ease;
+        transition: color 160ms var(--ease-fold);
     }
 
     .d.on .dn {
@@ -426,28 +372,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .hover,
-        .hover.glide,
-        .lift,
-        .d,
         .dn {
             transition-duration: 1ms;
         }
-
-        .d:active {
-            transform: none;
-        }
     }
 
-    :global(:root[data-calm="true"]) .hover,
-    :global(:root[data-calm="true"]) .hover.glide,
-    :global(:root[data-calm="true"]) .lift,
-    :global(:root[data-calm="true"]) .d,
     :global(:root[data-calm="true"]) .dn {
         transition-duration: 1ms;
-    }
-
-    :global(:root[data-calm="true"]) .d:active {
-        transform: none;
     }
 </style>

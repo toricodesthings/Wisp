@@ -2,6 +2,7 @@
     import { tick } from "svelte";
     import { predictDropSlot, type AssetQuote, type GridRect } from "../../modules/finance.ts";
     import Icon from "../Icon.svelte";
+    import Button from "../primitives/Button.svelte";
     import AssetBadge from "./AssetBadge.svelte";
 
     type Props = {
@@ -82,7 +83,7 @@
             if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
             el.animate([{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: "translate3d(0, 0, 0)" }], {
                 duration: 220,
-                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-fold"),
             });
         }
     }
@@ -270,8 +271,8 @@
                             <div class="es-sym">{slot.item.symbol}</div>
                             <div class="es-sub">{slot.item.name}</div>
                         </div>
-                        <button
-                            type="button"
+                        <Button
+                            size={28}
                             class="edit-x"
                             aria-label="Unpin {slot.item.symbol}"
                             onclick={(e) => {
@@ -280,7 +281,7 @@
                             }}
                         >
                             <Icon name="pinOff" size={14} />
-                        </button>
+                        </Button>
                     </div>
                 {/if}
             {/each}
@@ -433,25 +434,6 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-    }
-
-    .edit-x {
-        width: 28px;
-        height: 28px;
-        border-radius: 999px;
-        display: grid;
-        place-items: center;
-        background: color-mix(in oklab, var(--ink) 6%, transparent);
-        color: var(--ink-muted);
-        flex: none;
-        cursor: pointer;
-    }
-
-    @media (hover: hover) {
-        .edit-x:hover {
-            color: var(--ink);
-            background: var(--row-hover);
-        }
     }
 
     .drag-grip {

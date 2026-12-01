@@ -15,6 +15,8 @@
     import { TINTS, type EmotionName } from "../mascot/rig.ts";
     import { restLift } from "../mascot/wisp.ts";
     import { media } from "../modules/media.svelte.ts";
+    import { onPomodoroDone, pomodoro } from "../modules/pomodoro.svelte.ts";
+    import { isBreakPhase, type PomodoroEvent } from "../modules/pomodoro.ts";
     import { stopwatch } from "../modules/stopwatch.svelte.ts";
     import { onTimerDone, timer } from "../modules/timer.svelte.ts";
     import { doneIsFresh } from "../modules/timer.ts";
@@ -93,8 +95,9 @@
     let hoverTimer = 0;
     let closedOutsideAt = 0;
     let glanceTimer = 0;
-    let activeGlance = $state<{ minutes: number } | null>(null);
-    let queuedGlance = $state<{ minutes: number; at: number } | null>(null);
+    type GlanceNote = { title: string; detail: string };
+    let activeGlance = $state<GlanceNote | null>(null);
+    let queuedGlance = $state<{ note: GlanceNote; at: number } | null>(null);
 
     let idleS = $state(0);
     let previewEmotion = $state<EmotionName | null>(null);
@@ -287,8 +290,8 @@
         page = pagesFor(weather.hasLocation, settings.layout).includes(returnPage) ? returnPage : "home";
     }
 
-    function playGlance(minutes: number) {
-        activeGlance = { minutes };
+    function playGlance(note: GlanceNote) {
+        activeGlance = note;
         dispatch("glance");
         clearTimeout(glanceTimer);
         glanceTimer = window.setTimeout(() => {
@@ -297,35 +300,60 @@
         }, GLANCE_HOLD_MS);
     }
 
+    function queueOrPlayGlance(note: GlanceNote) {
+        if (islandState === "rest" && !fullscreenHidden) {
+            playGlance(note);
+        } else {
+            queuedGlance = { note, at: Date.now() };
+        }
+    }
+
+    function pomodoroGlance(ev: PomodoroEvent): GlanceNote {
+        if (ev.finished === "focus") {
+            const label = ev.next === "longBreak" ? `${ev.nextMinutes} min long break` : `${ev.nextMinutes} min break`;
+            return { title: "Focus done", detail: label };
+        }
+        if (ev.finished === "shortBreak") {
+            return { title: "Break done", detail: "Focus ready" };
+        }
+        return { title: "Cycle done", detail: `${ev.rounds} rounds` };
+    }
+
     function playQueuedGlance() {
         if (islandState === "rest" && !fullscreenHidden && queuedGlance) {
             const item = queuedGlance;
             queuedGlance = null;
             if (doneIsFresh(item.at, Date.now())) {
-                playGlance(item.minutes);
+                playGlance(item.note);
             }
         }
     }
 
-    // Subscribes to the timer module's done listeners; nothing reactive to derive it from.
-    $effect(() =>
-        onTimerDone((minutes) => {
-            if (islandState === "rest" && !fullscreenHidden) {
-                playGlance(minutes);
-            } else {
-                queuedGlance = { minutes, at: Date.now() };
-            }
-        }),
-    );
+    // Subscribes to the timer and pomodoro completion listeners; nothing reactive to derive them from.
+    $effect(() => {
+        const stopTimer = onTimerDone((minutes) =>
+            queueOrPlayGlance({ title: "Timer done", detail: `${minutes} min` }),
+        );
+        const stopPomodoro = onPomodoroDone((ev) => queueOrPlayGlance(pomodoroGlance(ev)));
+        return () => {
+            stopTimer();
+            stopPomodoro();
+        };
+    });
 
     const moodNow = $derived(now("second"));
 
     const activity = $derived.by<PeekInput>(() => {
         const ms = moodNow.getTime();
         const timerStatus = timer.status(ms);
+        const pomoStatus = pomodoro.status(ms);
         return {
             timer:
                 timerStatus === "running" || timerStatus === "paused" ? { active: true, leftMs: timer.left(ms) } : null,
+            pomodoro:
+                pomoStatus === "running" || pomoStatus === "paused"
+                    ? { active: true, leftMs: pomodoro.left(ms), phase: pomodoro.state.phase }
+                    : null,
             stopwatch: stopwatch.running ? { running: true, elapsedMs: stopwatch.elapsed(ms) } : null,
             media: media.session
                 ? { playing: media.session.playing, title: media.session.title, coverUrl: media.coverUrl }
@@ -409,6 +437,12 @@
             idleS: islandState === "open" ? 0 : idleS,
             sleepWhenIdle: settings.sleepWhenIdle,
             timerRunning: timer.status(moodNow.getTime()) === "running",
+            pomodoroPhase:
+                pomodoro.status(moodNow.getTime()) === "running"
+                    ? isBreakPhase(pomodoro.state.phase)
+                        ? "break"
+                        : "focus"
+                    : null,
             stopwatchRunning: stopwatch.running,
             playing,
             loadingMs: weather.loadingSince === null ? null : moodNow.getTime() - weather.loadingSince,
@@ -686,7 +720,7 @@
             <Peek now={moodNow} right={peekData} />
         {:else if islandState === "glance" && activeGlance}
             <div class="glance-line">
-                Timer done <span class="muted">· {activeGlance.minutes} min</span>
+                {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
             </div>
         {:else if islandState === "open"}
             <div class="open-shell" bind:clientHeight={openContentHeight}>

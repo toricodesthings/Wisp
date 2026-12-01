@@ -22,15 +22,15 @@
         background: var(--row-hover);
         opacity: 0;
         pointer-events: none;
-        transition: opacity 140ms ease;
+        transition: opacity 140ms ease-out;
     }
 
     .plate.glide {
         transition:
-            translate 200ms cubic-bezier(0.23, 1, 0.32, 1),
-            width 200ms cubic-bezier(0.23, 1, 0.32, 1),
-            height 200ms cubic-bezier(0.23, 1, 0.32, 1),
-            opacity 140ms ease;
+            translate 200ms var(--ease-fold),
+            width 200ms var(--ease-fold),
+            height 200ms var(--ease-fold),
+            opacity 140ms ease-out;
     }
 
     .plate.show {

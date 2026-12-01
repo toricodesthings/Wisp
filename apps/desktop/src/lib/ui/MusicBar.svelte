@@ -9,7 +9,7 @@
     import { clockText } from "../time.ts";
     import BottomBar from "./BottomBar.svelte";
     import Icon from "./Icon.svelte";
-    import Menu from "./Menu.svelte";
+    import OutputPicker from "./OutputPicker.svelte";
     import Button from "./primitives/Button.svelte";
     import SilkWave from "./SilkWave.svelte";
     import VolumeRing from "./VolumeRing.svelte";
@@ -76,19 +76,13 @@
 {/snippet}
 
 {#snippet volumePopover()}
-    {#if volumeOpen}
-        <Menu
-            align="end"
-            trigger={volumeBtn}
-            header={volumeHeader}
-            items={sound.menuItems}
-            current={sound.current}
-            readonly={sound.switchFailed}
-            note={sound.switchFailed ? "Change it in Windows sound settings" : ""}
-            onpick={(id) => void sound.pickOutput(id)}
-            onclose={() => (volumeOpen = false)}
-        />
-    {/if}
+    <OutputPicker
+        open={volumeOpen}
+        align="end"
+        trigger={volumeBtn}
+        header={volumeHeader}
+        onclose={() => (volumeOpen = false)}
+    />
 {/snippet}
 
 {#if session}
@@ -315,8 +309,8 @@
         color: var(--ink-soft);
         cursor: pointer;
         transition:
-            color 140ms ease,
-            background-color 140ms ease;
+            color 140ms var(--ease-fold),
+            background-color 140ms var(--ease-fold);
     }
 
     .hm-play-halo {

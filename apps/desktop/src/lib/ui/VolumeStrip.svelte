@@ -48,8 +48,8 @@
         cursor: pointer;
         flex: none;
         transition:
-            color 140ms ease,
-            background-color 140ms ease;
+            color 140ms var(--ease-fold),
+            background-color 140ms var(--ease-fold);
     }
 
     @media (hover: hover) {

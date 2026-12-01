@@ -9,6 +9,7 @@
         type SentimentSnapshot,
     } from "../../modules/finance.ts";
     import Icon from "../Icon.svelte";
+    import Segmented from "../primitives/Segmented.svelte";
     import AssetBadge from "./AssetBadge.svelte";
     import { ScrollRail } from "./scrollRail.svelte.ts";
 
@@ -74,18 +75,13 @@
     <section class="carved news-folio" aria-label="Market headlines">
         <header class="news-head">
             <span class="news-title">Market headlines</span>
-            <div class="news-tabs" role="group" aria-label="Headline filter">
-                {#each NEWS_FILTERS as f (f)}
-                    <button
-                        type="button"
-                        class={[newsFilter === f && "on"]}
-                        aria-pressed={newsFilter === f}
-                        onclick={() => (newsFilter = f)}
-                    >
-                        {f}
-                    </button>
-                {/each}
-            </div>
+            <Segmented
+                size="xs"
+                label="Headline filter"
+                items={NEWS_FILTERS.map((f) => ({ id: f, label: f }))}
+                value={newsFilter}
+                onchange={(f) => (newsFilter = f)}
+            />
         </header>
         <div class={["news-scroll-wrap", newsRail.hasMore && "has-more"]}>
             <div class="news-list" onscroll={newsRail.onScroll} {@attach newsRail.attach}>
@@ -311,29 +307,6 @@
         letter-spacing: -0.01em;
     }
 
-    .news-tabs {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-    }
-
-    .news-tabs > button {
-        height: 20px;
-        padding: 0 7.5px;
-        border-radius: 999px;
-        display: inline-flex;
-        align-items: center;
-        font: 500 10.5px/1 var(--font-display);
-        color: var(--ink-muted);
-        cursor: pointer;
-    }
-
-    .news-tabs > button.on {
-        color: var(--ink);
-        background: color-mix(in oklab, var(--accent) 13%, var(--item));
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 26%, transparent);
-    }
-
     .news-empty {
         padding: 14px 2px;
         font: 400 12px/1.3 var(--font-sans);
@@ -379,7 +352,7 @@
         width: 100%;
         border-radius: 999px;
         background: color-mix(in oklab, var(--ink-muted) 48%, transparent);
-        transition: background-color 180ms ease;
+        transition: background-color 180ms var(--ease-fold);
     }
 
     .scroll-thumb.active {

@@ -60,8 +60,8 @@
         cursor: pointer;
         transition:
             scale 200ms var(--ease-unfold),
-            box-shadow 200ms ease,
-            background-color 200ms ease;
+            box-shadow 200ms var(--ease-fold),
+            background-color 200ms var(--ease-fold);
     }
 
     .tint:hover {

@@ -151,7 +151,7 @@
         background: color-mix(in oklab, var(--accent) 17%, var(--item));
         color: var(--accent);
         box-shadow: inset 0 1px 0 color-mix(in oklab, var(--accent) 28%, transparent);
-        transition: background-color 140ms ease;
+        transition: background-color 140ms var(--ease-fold);
     }
 
     @media (hover: hover) {

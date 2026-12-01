@@ -37,6 +37,9 @@
                 "wisp/no-dom-title": "error",
                 "wisp/icon-label": "error",
                 "wisp/primitives": "error",
+                "wisp/search-field": "error",
+                "wisp/keycap": "error",
+                "wisp/switcher": "error",
                 "wisp/no-arbitrary": "error"
             }
         },

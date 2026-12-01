@@ -6,6 +6,7 @@ export const ICONS = {
     calendar: '<rect x="4.5" y="6" width="15" height="13.5" rx="3"/><path d="M4.5 10.5h15M9 4v3.5M15 4v3.5"/>',
     music: '<path d="M9.5 17.5V6.5l9-2v11"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="15.5" r="2"/>',
     timer: '<circle cx="12" cy="13" r="7"/><path d="M12 13V9.5M10 3.5h4M18 6.5l1.2-1.2"/>',
+    pomodoro: '<circle cx="12" cy="13" r="7"/><path d="M12 6V4M9.5 4h5M12 13l3-2"/>',
     stopwatch: '<circle cx="12" cy="13.5" r="6.5"/><path d="m12 13.5 2.8-2.4M12 4v3M10.5 4h3"/>',
     play: '<path d="M8.5 6.5v11l9-5.5z" fill="currentColor"/>',
     pause: '<path d="M9 6.5v11M15 6.5v11" stroke-width="2.6"/>',
@@ -17,6 +18,9 @@ export const ICONS = {
     chevron: '<path d="m10 7 5 5-5 5"/>',
     arrowUpRight: '<path d="M8 16 16 8M10 8h6v6"/>',
     down: '<path d="m7 10 5 5 5-5"/>',
+    up: '<path d="m7 14 5-5 5 5"/>',
+    sliders:
+        '<path d="M4.5 8h8M17.5 8h2M4.5 16h2M11.5 16h8"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/>',
     check: '<path d="m6 12.5 4 4 8-9"/>',
     speaker: '<path d="M5 9.5h3l4-3.5v12l-4-3.5H5z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
     muted: '<path d="M5 9.5h3l4-3.5v12l-4-3.5H5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
@@ -74,6 +78,8 @@ export const ICONS = {
     markets:
         '<rect x="4.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.8"/>',
     coin: '<ellipse cx="12" cy="7.5" rx="6.5" ry="2.8"/><path d="M5.5 7.5v4.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V7.5M5.5 12v4.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V12"/>',
+    eyes: '<ellipse cx="8" cy="12" rx="3.2" ry="4.4"/><ellipse cx="16" cy="12" rx="3.2" ry="4.4"/><path d="M8 12.5h.01M16 12.5h.01" stroke-width="2.6"/>',
+    info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01" stroke-width="2"/>',
     gauge: '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 3.2-4.2"/>',
 } as const;
 

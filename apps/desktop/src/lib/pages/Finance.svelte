@@ -389,7 +389,7 @@
     {@const sparkTone = p.flat ? "var(--accent)" : p.up ? "var(--fin-up)" : "var(--fin-down)"}
     <button
         type="button"
-        class={["t-row", active.symbol === q.symbol && "on"]}
+        class={["row t-row", active.symbol === q.symbol && "on"]}
         aria-current={active.symbol === q.symbol ? "true" : undefined}
         onclick={() => selectTicker(q.symbol)}
     >
@@ -457,18 +457,13 @@
                                 oninput={onSearchInput}
                                 onkeydown={onSearchKeyDown}
                             />
-                            <div class="r-chips" role="group" aria-label="Market kind">
-                                {#each KINDS as k (k.id)}
-                                    <button
-                                        type="button"
-                                        class={["r-chip", trayKind === k.id && "on"]}
-                                        aria-pressed={trayKind === k.id}
-                                        onclick={() => (trayKind = k.id)}
-                                    >
-                                        {k.label}
-                                    </button>
-                                {/each}
-                            </div>
+                            <Segmented
+                                size="xs"
+                                label="Market kind"
+                                items={KINDS}
+                                value={trayKind}
+                                onchange={(k) => (trayKind = k)}
+                            />
                         </div>
                         <div class="tray-cards">
                             {#each trayCards as hit (hit.symbol)}
@@ -483,9 +478,9 @@
                                     </div>
                                     <div class="tc-foot">
                                         <span class="tc-p">{hitPriceText(hit)}</span>
-                                        <button
-                                            type="button"
-                                            class={["tc-add", pinned && "on"]}
+                                        <Button
+                                            size="chip"
+                                            selected={pinned}
                                             aria-pressed={pinned}
                                             aria-label={pinned ? `Unpin ${hit.symbol}` : `Pin ${hit.symbol}`}
                                             onpointerdown={(e) => e.preventDefault()}
@@ -493,7 +488,7 @@
                                         >
                                             <Icon name={pinned ? "pinFill" : "pinLine"} size={12} />
                                             {#if !pinned}<span>Pin</span>{/if}
-                                        </button>
+                                        </Button>
                                     </div>
                                 </div>
                             {:else}
@@ -556,31 +551,26 @@
                                 <span class={["delta-pill", activePrice.up ? "up" : "down"]}>
                                     {activePrice.delta} ({activePrice.pct})
                                 </span>
-                                <button
-                                    type="button"
-                                    class="pin-orb"
+                                <Button
+                                    size={28}
+                                    selected={activePinned}
                                     aria-pressed={activePinned}
                                     aria-label={activePinned ? `Unpin ${active.symbol}` : `Pin ${active.symbol}`}
                                     onclick={() => finance.togglePin(active.symbol)}
                                 >
                                     <Icon name={activePinned ? "pinFill" : "pinLine"} size={14} />
-                                </button>
+                                </Button>
                             </div>
                         </div>
 
                         <div class="detail-tools">
-                            <div class="r-chips" role="group" aria-label="Timeframe">
-                                {#each FULL_TIMEFRAMES as tf (tf)}
-                                    <button
-                                        type="button"
-                                        class={["r-chip", timeframe === tf && "on"]}
-                                        aria-pressed={timeframe === tf}
-                                        onclick={() => (timeframe = tf)}
-                                    >
-                                        {tf}
-                                    </button>
-                                {/each}
-                            </div>
+                            <Segmented
+                                size="xs"
+                                label="Detail timeframe"
+                                items={FULL_TIMEFRAMES.map((tf) => ({ id: tf, label: tf }))}
+                                value={timeframe}
+                                onchange={(tf) => (timeframe = tf)}
+                            />
                             <Segmented
                                 items={CHART_MODES}
                                 value={chartMode}
@@ -644,7 +634,7 @@
                                             <Icon name="close" size={12} />
                                         </button>
                                     {:else}
-                                        <span class="ls-kbd" aria-hidden="true">{searchFocused ? "Esc" : "/"}</span>
+                                        <kbd class="ml-auto" aria-hidden="true">{searchFocused ? "Esc" : "/"}</kbd>
                                     {/if}
                                 {/snippet}
                             </Search>
@@ -664,7 +654,7 @@
                                         </div>
                                         {#each list as hit (hit.symbol)}
                                             {@const pinned = finance.isPinned(hit.symbol)}
-                                            <div class={["res-row", active.symbol === hit.symbol && "on"]}>
+                                            <div class={["row res-row", active.symbol === hit.symbol && "on"]}>
                                                 <button
                                                     type="button"
                                                     class="res-main"
@@ -678,16 +668,16 @@
                                                     </div>
                                                     <span class="res-p">{hitPriceText(hit)}</span>
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    class={["pin-btn", pinned && "on"]}
+                                                <Button
+                                                    size={28}
+                                                    selected={pinned}
                                                     aria-pressed={pinned}
                                                     aria-label={pinned ? `Unpin ${hit.symbol}` : `Pin ${hit.symbol}`}
                                                     onpointerdown={(e) => e.preventDefault()}
                                                     onclick={() => finance.togglePin(hit.symbol, hit)}
                                                 >
                                                     <Icon name={pinned ? "pinFill" : "pinLine"} size={14} />
-                                                </button>
+                                                </Button>
                                             </div>
                                         {/each}
                                     </div>
@@ -771,18 +761,13 @@
                                 </div>
 
                                 <div class="focus-bar">
-                                    <div class="r-chips" role="group" aria-label="Timeframe">
-                                        {#each FOCUS_TIMEFRAMES as tf (tf)}
-                                            <button
-                                                type="button"
-                                                class={["r-chip", timeframe === tf && "on"]}
-                                                aria-pressed={timeframe === tf}
-                                                onclick={() => (timeframe = tf)}
-                                            >
-                                                {tf}
-                                            </button>
-                                        {/each}
-                                    </div>
+                                    <Segmented
+                                        size="xs"
+                                        label="Focus timeframe"
+                                        items={FOCUS_TIMEFRAMES.map((tf) => ({ id: tf, label: tf }))}
+                                        value={timeframe}
+                                        onchange={(tf) => (timeframe = tf)}
+                                    />
                                     <button
                                         type="button"
                                         class="expand-pill"
@@ -956,16 +941,6 @@
         height: 292px;
     }
 
-    .ls-kbd {
-        margin-left: auto;
-        font: 500 11px/1 var(--font-display);
-        padding: 2px 5px;
-        border-radius: 5px;
-        background: color-mix(in oklab, var(--ink) 7%, transparent);
-        color: var(--ink-muted);
-        opacity: 0.78;
-    }
-
     .ls-clear {
         width: 20px;
         height: 20px;
@@ -1016,7 +991,7 @@
         width: 100%;
         border-radius: 999px;
         background: color-mix(in oklab, var(--ink-muted) 48%, transparent);
-        transition: background-color 180ms ease;
+        transition: background-color 180ms var(--ease-fold);
     }
 
     .scroll-thumb.active {
@@ -1031,8 +1006,6 @@
         height: 41px;
         flex: none;
         padding: 0 9px;
-        border-radius: 13px;
-        corner-shape: superellipse(1.3);
         background: transparent;
         text-align: left;
         cursor: pointer;
@@ -1192,28 +1165,6 @@
         color: var(--ink-soft);
     }
 
-    .tc-add {
-        height: 24px;
-        min-width: 28px;
-        padding: 0 7px;
-        border-radius: 999px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 2.5px;
-        flex: none;
-        background: var(--item);
-        color: var(--ink-soft);
-        font: 500 11.5px/1 var(--font-display);
-        cursor: pointer;
-    }
-
-    .tc-add.on {
-        background: color-mix(in oklab, var(--accent) 16%, var(--item));
-        color: var(--accent);
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
-    }
-
     .tray-empty {
         grid-column: 1 / -1;
         padding: 18px 2px;
@@ -1238,8 +1189,6 @@
         height: 41px;
         flex: none;
         padding: 0 6px 0 9px;
-        border-radius: 13px;
-        corner-shape: superellipse(1.3);
     }
 
     .res-row.on {
@@ -1268,23 +1217,6 @@
         font: 500 12.5px/1 var(--font-display);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
-    }
-
-    .pin-btn {
-        width: 28px;
-        height: 28px;
-        border-radius: 999px;
-        display: grid;
-        place-items: center;
-        background: var(--item);
-        color: var(--ink-soft);
-        cursor: pointer;
-    }
-
-    .pin-btn.on {
-        background: color-mix(in oklab, var(--accent) 16%, var(--item));
-        color: var(--accent);
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
     }
 
     .focus-pane {
@@ -1402,37 +1334,6 @@
         margin-top: 9px;
     }
 
-    .r-chips {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-    }
-
-    .r-chip {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        height: 24px;
-        padding: 0 8px;
-        border-radius: 999px;
-        font: 500 11.5px/1 var(--font-display);
-        font-variant-numeric: tabular-nums;
-        color: var(--ink-muted);
-        cursor: pointer;
-    }
-
-    .r-chip.on {
-        color: var(--ink);
-        background: color-mix(in oklab, var(--accent) 12%, var(--item));
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 28%, transparent);
-    }
-
-    @media (prefers-color-scheme: light) {
-        .r-chip.on {
-            background: color-mix(in oklab, var(--accent) 10%, color-mix(in oklab, white 76%, transparent));
-        }
-    }
-
     .expand-pill {
         display: inline-flex;
         align-items: center;
@@ -1512,23 +1413,6 @@
         display: flex;
         align-items: center;
         gap: 9px;
-    }
-
-    .pin-orb {
-        width: 30px;
-        height: 30px;
-        border-radius: 999px;
-        display: grid;
-        place-items: center;
-        background: var(--item);
-        color: var(--ink-soft);
-        cursor: pointer;
-    }
-
-    .pin-orb[aria-pressed="true"] {
-        background: color-mix(in oklab, var(--accent) 16%, var(--item));
-        color: var(--accent);
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
     }
 
     .detail-tools {

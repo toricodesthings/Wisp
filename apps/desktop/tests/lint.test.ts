@@ -21,6 +21,9 @@ const RULES = [
     "no-dom-title",
     "icon-label",
     "primitives",
+    "search-field",
+    "keycap",
+    "switcher",
     "no-banner",
     "no-arbitrary",
 ];
@@ -47,7 +50,7 @@ test("every Wisp UI rule catches its violation in markup, style and script", () 
             found.some((d) => d.startsWith(`wisp(${rule})`)),
             `wisp/${rule} missed:\n${found.join("\n")}`,
         );
-    for (const message of ["never all", "ease-in", "prefers-reduced-motion", "data-calm"])
+    for (const message of ["never all", "ease-in", "var(--ease-fold)", "prefers-reduced-motion", "data-calm"])
         assert.ok(
             found.some((d) => d.includes(message)),
             `motion missed "${message}"`,

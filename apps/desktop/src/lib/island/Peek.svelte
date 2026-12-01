@@ -69,6 +69,10 @@
         color: var(--accent);
     }
 
+    .lunar {
+        color: var(--lunar);
+    }
+
     .ink {
         color: var(--ink);
     }

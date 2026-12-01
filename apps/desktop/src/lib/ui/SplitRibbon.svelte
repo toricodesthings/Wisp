@@ -134,7 +134,6 @@
     .ribbon {
         display: block;
         overflow: visible;
-        margin-top: 6px;
     }
 
     .seg-hit {

@@ -33,8 +33,11 @@
         white-space: nowrap;
         cursor: pointer;
         transition:
-            background-color 140ms ease,
-            filter 140ms ease;
+            background-color 160ms var(--ease-fold),
+            color 160ms var(--ease-fold),
+            box-shadow 160ms var(--ease-fold),
+            scale 160ms var(--ease-fold),
+            filter 160ms var(--ease-fold);
     }
 
     .control {
@@ -121,7 +124,9 @@
     }
 
     .selected {
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 50%, transparent);
+        background-color: color-mix(in oklab, var(--accent) 16%, var(--item));
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
     }
 
     @media (prefers-reduced-motion: reduce) {

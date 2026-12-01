@@ -85,6 +85,10 @@
         color: var(--accent);
     }
 
+    .lunar {
+        color: var(--lunar);
+    }
+
     .figure {
         font-size: 18px;
         font-weight: 500;
@@ -95,6 +99,10 @@
 
     .figure.accent {
         color: var(--accent);
+    }
+
+    .figure.lunar {
+        color: var(--lunar);
     }
 
     .bars {

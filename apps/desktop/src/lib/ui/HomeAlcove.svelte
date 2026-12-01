@@ -49,8 +49,8 @@
             inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
             inset 0 0 0 1px color-mix(in oklab, white 3.2%, transparent);
         transition:
-            box-shadow 140ms ease,
-            scale 100ms ease;
+            box-shadow 140ms var(--ease-fold),
+            scale 100ms var(--ease-fold);
     }
 
     .alcove.washed {
@@ -88,7 +88,7 @@
         translate: -2px 2px;
         pointer-events: none;
         transition:
-            opacity 140ms ease,
+            opacity 140ms ease-out,
             translate 160ms var(--ease-fold);
     }
 

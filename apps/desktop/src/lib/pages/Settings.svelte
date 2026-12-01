@@ -21,6 +21,7 @@
     import { reset as resetSettings, settings } from "../settings.svelte.ts";
     import { resolveHourFormat, type HourFormat } from "../time.ts";
     import Icon from "../ui/Icon.svelte";
+    import type { IconName } from "../ui/icons.ts";
     import Menu from "../ui/Menu.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
@@ -40,12 +41,12 @@
 
     const layout = $derived(settings.layout);
     const light = new MediaQuery("(prefers-color-scheme: light)");
-    const SECTIONS: { id: SettingsSection; label: string }[] = [
-        { id: "general", label: "General" },
-        { id: "wisp", label: "Wisp" },
-        { id: "appearance", label: "Appearance" },
-        { id: "privacy", label: "Privacy" },
-        { id: "about", label: "About" },
+    const SECTIONS: { id: SettingsSection; label: string; icon: IconName }[] = [
+        { id: "general", label: "General", icon: "cog" },
+        { id: "wisp", label: "Wisp", icon: "eyes" },
+        { id: "appearance", label: "Appearance", icon: "sun" },
+        { id: "privacy", label: "Privacy", icon: "key" },
+        { id: "about", label: "About", icon: "info" },
     ];
 
     const LYRICS: { id: LyricsMode; label: string }[] = [
@@ -687,10 +688,23 @@
         color: var(--ink-muted);
         white-space: nowrap;
         cursor: pointer;
+        transition: color 160ms var(--ease-fold);
     }
 
-    .calm-btn:hover {
-        color: var(--ink);
+    @media (hover: hover) {
+        .calm-btn:hover {
+            color: var(--ink);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .calm-btn {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .calm-btn {
+        transition-duration: 1ms;
     }
 
     .undo-btn {

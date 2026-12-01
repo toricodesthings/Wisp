@@ -19,7 +19,7 @@
         top: var(--mark-inset);
         bottom: var(--mark-inset);
         left: 0;
-        border-radius: 999px;
+        border-radius: var(--mark-radius, 999px);
         background: color-mix(in oklab, var(--ink) 12%, transparent);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
         pointer-events: none;

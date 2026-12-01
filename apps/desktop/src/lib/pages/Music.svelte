@@ -111,7 +111,6 @@
     let morphUri = $state("");
     let listQuery = $state("");
     let sortOpen = $state(false);
-    let sortChip = $state<HTMLElement | null>(null);
     const listTracks = $derived(spotify.list?.uri === opened?.uri ? (spotify.list?.tracks ?? []) : []);
     const listRows = $derived.by(() => {
         const hits = new Set(filterTracks(listTracks, listQuery));
@@ -727,10 +726,9 @@
                     <span class="flex-1"></span>
                     {#if filter === "playlists" && !spotify.results}
                         <span class="sort-wrap">
-                            <button
-                                bind:this={sortChip}
-                                type="button"
-                                class={["sort-chip", sortOpen && "open"]}
+                            <Button
+                                size="chip"
+                                selected={sortOpen}
                                 aria-haspopup="menu"
                                 aria-expanded={sortOpen}
                                 onclick={() => (sortOpen = !sortOpen)}
@@ -738,14 +736,13 @@
                                 <Icon name="sort" size={13} />
                                 {SORTS.find((o) => o.id === spotify.sort)?.label}
                                 <Icon name="down" size={12} />
-                            </button>
+                            </Button>
                             {#if sortOpen}
                                 <Menu
                                     below
                                     align="end"
                                     items={SORTS}
                                     current={spotify.sort}
-                                    trigger={sortChip}
                                     onpick={(id) => {
                                         spotify.sort = id as PlaylistSort;
                                         sortOpen = false;
@@ -904,11 +901,11 @@
                                 <Icon name="library" size={15} /> Open Browse <Icon name="arrowRight" size={14} />
                             </Button>
                         {:else if phase === "byo1"}
-                            <button type="button" class="copy-chip" onclick={copyRedirect}>
+                            <Button size="chip" onclick={copyRedirect}>
                                 <Icon name="copy" size={12} />
                                 <span class="mono">{REDIRECT}</span>
                                 <span class="tag">{copied ? "Copied" : "Copy"}</span>
-                            </button>
+                            </Button>
                             <span class="connect-row">
                                 <Button size="md" onclick={() => toStep("ready")}>
                                     <Icon name="arrowLeft" size={14} /> Back
@@ -1199,8 +1196,8 @@
         color: var(--ink-soft);
         cursor: pointer;
         transition:
-            color 140ms ease,
-            background-color 140ms ease;
+            color 140ms var(--ease-fold),
+            background-color 140ms var(--ease-fold);
     }
 
     @media (hover: hover) {
@@ -1474,9 +1471,9 @@
         cursor: pointer;
         transition:
             scale 680ms var(--ease-lyric),
-            color 320ms ease,
-            opacity 320ms ease,
-            text-shadow 320ms ease;
+            color 320ms var(--ease-fold),
+            opacity 320ms ease-out,
+            text-shadow 320ms var(--ease-fold);
     }
 
     .lyric.past {
@@ -1559,7 +1556,7 @@
         cursor: pointer;
         background: color-mix(in oklab, var(--ink) 4%, transparent);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
-        transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+        transition: scale 160ms var(--ease-fold);
     }
 
     .card:active {
@@ -1591,7 +1588,7 @@
         display: grid;
         place-items: center;
         color: var(--ink-soft);
-        transition: scale 420ms cubic-bezier(0.23, 1, 0.32, 1);
+        transition: scale 420ms var(--ease-fold);
     }
 
     .badge {
@@ -1599,8 +1596,8 @@
         right: 7px;
         bottom: 7px;
         transition:
-            opacity 180ms ease,
-            translate 220ms cubic-bezier(0.23, 1, 0.32, 1);
+            opacity 180ms ease-out,
+            translate 220ms var(--ease-fold);
     }
 
     .badge.cue {
@@ -1656,8 +1653,8 @@
         opacity: 0;
         translate: 0 6px;
         transition:
-            opacity 180ms ease,
-            translate 220ms cubic-bezier(0.23, 1, 0.32, 1);
+            opacity 180ms ease-out,
+            translate 220ms var(--ease-fold);
     }
 
     .card:focus-within :global(.fab) {
@@ -1674,31 +1671,6 @@
 
     .sort-wrap {
         position: relative;
-    }
-
-    .sort-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 28px;
-        padding: 0 11px;
-        border-radius: 999px;
-        font: 500 12px/1 var(--font-display);
-        color: var(--ink-soft);
-        background: var(--item);
-        cursor: pointer;
-        transition: background-color 140ms ease;
-    }
-
-    .sort-chip.open {
-        color: var(--ink);
-        background: var(--row-hover);
-    }
-
-    @media (hover: hover) {
-        .sort-chip:hover {
-            color: var(--ink);
-        }
     }
 
     .pl-band {
@@ -1720,7 +1692,7 @@
         color: var(--ink-soft);
         background: var(--item);
         cursor: pointer;
-        transition: background-color 140ms ease;
+        transition: background-color 140ms var(--ease-fold);
     }
 
     @media (hover: hover) {
@@ -2074,8 +2046,8 @@
         transform: translateX(-50%) scale(0.96);
         pointer-events: none;
         transition:
-            opacity 140ms ease,
-            transform 140ms ease;
+            opacity 140ms ease-out,
+            transform 140ms var(--ease-fold);
     }
 
     .info:hover .bubble,
@@ -2107,22 +2079,7 @@
         letter-spacing: 0.02em;
     }
 
-    .copy-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        height: 26px;
-        padding: 0 11px;
-        border-radius: 999px;
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--ink-soft);
-        background: color-mix(in oklab, var(--ink) 7%, transparent);
-        box-shadow: inset 0 0 0 1px var(--glass-edge);
-        cursor: pointer;
-    }
-
-    .copy-chip .tag {
+    .tag {
         margin-left: 2px;
         font-family: var(--font-display);
         color: var(--accent);
@@ -2137,9 +2094,7 @@
         gap: 10px;
         border-radius: 999px;
         background: color-mix(in oklab, var(--surface-menu) 56%, var(--item));
-        box-shadow:
-            inset 0 0 0 1px color-mix(in oklab, var(--accent) 44%, var(--glass-edge)),
-            0 0 0 3px color-mix(in oklab, var(--accent) 12%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 44%, var(--glass-edge));
     }
 
     .id-input input {
@@ -2217,7 +2172,7 @@
     }
 
     .stage {
-        --ease-lyric: cubic-bezier(0.22, 1, 0.36, 1);
+        --ease-lyric: var(--ease-fold);
     }
 
     :global(::view-transition-group(*)) {

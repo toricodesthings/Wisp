@@ -5,7 +5,8 @@
 <script lang="ts">
     import { sound } from "../modules/sound.svelte.ts";
     import Icon from "./Icon.svelte";
-    import Menu from "./Menu.svelte";
+    import OutputPicker from "./OutputPicker.svelte";
+    import Segmented from "./primitives/Segmented.svelte";
     import VolumeSlider from "./VolumeSlider.svelte";
 
     import type { IconName } from "./icons.ts";
@@ -42,33 +43,11 @@
             <span class="chev"><Icon name="down" size={13} /></span>
         </button>
 
-        {#if menuOpen && sound.menuItems.length > 0}
-            <Menu
-                items={sound.menuItems}
-                current={sound.current}
-                align="start"
-                readonly={sound.switchFailed}
-                note={sound.switchFailed ? "Change it in Windows sound settings" : ""}
-                onpick={(id) => void sound.pickOutput(id)}
-                onclose={() => (menuOpen = false)}
-            />
-        {/if}
+        <OutputPicker open={menuOpen} align="start" onclose={() => (menuOpen = false)} />
     </div>
 
     <div class="dock-c">
-        <div class="view-pill" role="group" aria-label="Music views">
-            {#each views as v (v.id)}
-                <button
-                    type="button"
-                    class={["pill-item", view === v.id && "on"]}
-                    aria-pressed={view === v.id}
-                    onclick={() => onview(v.id)}
-                >
-                    <Icon name={v.icon} size={14} />
-                    <span>{v.label}</span>
-                </button>
-            {/each}
-        </div>
+        <Segmented label="Music views" items={views} value={view} onchange={onview} />
     </div>
 
     <div class="dock-r" onwheel={(e) => sound.wheel(e)}>
@@ -132,7 +111,7 @@
         font: 400 12.5px/1 var(--font-sans);
         white-space: nowrap;
         cursor: pointer;
-        transition: background-color 140ms ease;
+        transition: background-color 140ms var(--ease-fold);
     }
 
     .out-pill:disabled {
@@ -168,44 +147,6 @@
         display: inline-flex;
     }
 
-    .view-pill {
-        display: inline-flex;
-        padding: 3px;
-        gap: 2px;
-        border-radius: 999px;
-        background: var(--item);
-        box-shadow: inset 0 0 0 1px var(--glass-edge);
-    }
-
-    .pill-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 28px;
-        padding: 0 13px;
-        border-radius: 999px;
-        font: 500 12.5px/1 var(--font-display);
-        color: var(--ink-muted);
-        white-space: nowrap;
-        cursor: pointer;
-    }
-
-    .pill-item.on {
-        color: var(--ink);
-        background: color-mix(in oklab, var(--ink) 12%, transparent);
-        box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
-    }
-
-    .pill-item.on :global(svg) {
-        color: var(--accent);
-    }
-
-    @media (hover: hover) {
-        .pill-item:not(.on):hover {
-            color: var(--ink);
-        }
-    }
-
     .mute-btn {
         display: inline-grid;
         place-items: center;
@@ -214,7 +155,7 @@
         border-radius: 999px;
         color: var(--ink);
         cursor: pointer;
-        transition: background-color 140ms ease;
+        transition: background-color 140ms var(--ease-fold);
     }
 
     @media (hover: hover) {
@@ -234,13 +175,6 @@
     @media (prefers-color-scheme: light) {
         .out-pill {
             box-shadow: inset 0 1px 0 color-mix(in oklab, white 75%, transparent);
-        }
-
-        .pill-item.on {
-            background: color-mix(in oklab, white 72%, transparent);
-            box-shadow:
-                inset 0 1px 0 white,
-                0 1px 3px rgb(0 0 0 / 0.08);
         }
     }
 

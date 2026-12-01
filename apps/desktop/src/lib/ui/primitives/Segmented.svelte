@@ -9,7 +9,7 @@
         items: readonly { id: T; label: string; icon?: IconName; running?: boolean }[];
         value: T;
         label: string;
-        size?: "xs" | "sm" | "md";
+        size?: "xs" | "sm";
         onchange: (id: T) => void;
     };
     let { items, value, label, size = "sm", onchange }: Props = $props();
@@ -77,18 +77,13 @@
         color: var(--ink-muted);
         cursor: pointer;
         transition:
-            color 140ms ease,
-            background-color 140ms ease;
+            color 140ms var(--ease-fold),
+            background-color 140ms var(--ease-fold);
     }
 
     .xs .item {
         padding: 5px 8px;
         font-size: 12px;
-    }
-
-    .md .item {
-        padding: 8px 16px;
-        font: 500 13px/1 var(--font-display);
     }
 
     .item[aria-checked="true"] {

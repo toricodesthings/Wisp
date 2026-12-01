@@ -324,6 +324,13 @@ kbd {
     gap: 12px;
     border-radius: 14px;
     corner-shape: superellipse(1.3);
+    transition: background-color 160ms var(--ease-fold);
+    @media (prefers-reduced-motion: reduce) {
+        transition-duration: 1ms;
+    }
+    :root[data-calm="true"] & {
+        transition-duration: 1ms;
+    }
 }
 
 @utility carved {
@@ -367,13 +374,15 @@ kbd {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+[role="slider"]:focus-visible {
     outline: 2px solid var(--glass-rim);
     outline-offset: 2px;
 }
 
-/* A search field's ring wraps the whole pill instead of hugging the bare input; Search.svelte animates it. */
-label:has(> input[type="search"]) {
+/* A text field's ring wraps the whole pill instead of hugging the bare input; Search.svelte animates it. */
+label:has(> input:is([type="search"], [type="text"], :not([type]))) {
     outline: 2px solid transparent;
     outline-offset: -2px;
     &:has(> input:focus-visible) {
@@ -383,6 +392,10 @@ label:has(> input[type="search"]) {
     & > input:focus-visible {
         outline: none;
     }
+}
+
+button {
+    transition: scale 160ms var(--ease-fold);
 }
 
 button:not(:disabled):active {

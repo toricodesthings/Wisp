@@ -4,12 +4,12 @@
         seconds?: string;
         suffix?: string;
         suffixSize?: string;
-        tone?: "ink" | "accent";
+        tone?: "ink" | "accent" | "lunar";
     };
     let { main, seconds = "", suffix = "", suffixSize = "", tone = "ink" }: Props = $props();
 </script>
 
-<div class={["display anchor", tone === "accent" && "accent"]} data-anchor>
+<div class={["display anchor", tone === "accent" && "accent", tone === "lunar" && "lunar"]} data-anchor>
     {#if suffix}
         <span class="sub ghost" style:font-size={suffixSize || undefined} aria-hidden="true">{suffix}</span>
     {/if}
@@ -30,6 +30,10 @@
 
     .anchor.accent {
         color: var(--accent);
+    }
+
+    .anchor.lunar {
+        color: var(--lunar);
     }
 
     .seconds {

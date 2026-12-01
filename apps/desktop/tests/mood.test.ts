@@ -47,6 +47,8 @@ test("idle dozes then sleeps, sooner at night, later with music, never when swit
 test("a stopwatch can't hold off sleep, a timer can", () => {
     assert.equal(mood({ ...base, stopwatchRunning: true, idleS: 480 }), "asleep");
     assert.equal(mood({ ...base, timerRunning: true, idleS: 480 }), "focused");
+    assert.equal(mood({ ...base, pomodoroPhase: "focus", idleS: 480 }), "focused");
+    assert.equal(mood({ ...base, pomodoroPhase: "break", idleS: 480 }), "content");
 });
 
 test("loading shows nothing under a second, puzzles until 8 s, then thinks", () => {

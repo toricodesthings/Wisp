@@ -78,7 +78,9 @@
         color: var(--ink-muted);
         font: 500 14px/1 var(--font-display);
         cursor: pointer;
-        transition: color 160ms ease;
+        transition:
+            color 160ms var(--ease-fold),
+            background-color 160ms var(--ease-fold);
     }
 
     .md .tab {
@@ -92,8 +94,10 @@
         color: var(--ink);
     }
 
-    .tab:not(.on):hover {
-        background: var(--row-hover);
+    @media (hover: hover) {
+        .tab:not(.on):hover {
+            background: var(--row-hover);
+        }
     }
 
     .label {
@@ -103,7 +107,7 @@
         opacity: 0;
         transition:
             grid-template-columns 380ms var(--ease-fold),
-            opacity 180ms ease;
+            opacity 180ms ease-out;
     }
 
     .label.open {
@@ -111,7 +115,7 @@
         opacity: 1;
         transition:
             grid-template-columns 420ms var(--ease-unfold),
-            opacity 260ms ease 80ms;
+            opacity 260ms ease-out 80ms;
     }
 
     .label > span {

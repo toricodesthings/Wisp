@@ -160,7 +160,6 @@
     .fuse {
         display: block;
         overflow: visible;
-        margin-top: 6px;
     }
 
     .fuse.interactive {

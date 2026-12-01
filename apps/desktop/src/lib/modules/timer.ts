@@ -72,7 +72,7 @@ export function parseTimer(raw: string | null, fallbackPreset = 25): TimerState 
     }
 }
 
-export function status(state: TimerState, now: number): TimerStatus {
+export function status(state: Pick<TimerState, "endsAt" | "pausedLeft">, now: number): TimerStatus {
     if (state.endsAt !== undefined) return now >= state.endsAt ? "done" : "running";
     if (state.pausedLeft !== undefined) return "paused";
     return "ready";
