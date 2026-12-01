@@ -24,6 +24,7 @@
     import { clockText } from "../time.ts";
     import ConnectCrest from "../ui/ConnectCrest.svelte";
     import Icon from "../ui/Icon.svelte";
+    import type { IconName } from "../ui/icons.ts";
     import Marquee from "../ui/Marquee.svelte";
     import Menu from "../ui/Menu.svelte";
     import MusicDock, { type MusicView } from "../ui/MusicDock.svelte";
@@ -45,14 +46,14 @@
 
     type Filter = "recent" | "playlists" | "queue";
     const SHELVES = [
-        { id: "recent", label: "Recently played", icon: "history" },
+        { id: "recent", label: "Recent", icon: "history" },
         { id: "playlists", label: "Playlists", icon: "library" },
         { id: "queue", label: "Up next", icon: "queue" },
     ] as const;
-    const SORTS: { id: PlaylistSort; label: string }[] = [
-        { id: "recent", label: "Recent" },
-        { id: "name", label: "A–Z" },
-        { id: "size", label: "Most tracks" },
+    const SORTS: { id: PlaylistSort; label: string; icon: IconName }[] = [
+        { id: "recent", label: "Recent", icon: "history" },
+        { id: "name", label: "A–Z", icon: "az" },
+        { id: "size", label: "Most tracks", icon: "count" },
     ];
 
     let view = $state<MusicView>("playing");
@@ -111,6 +112,7 @@
     let morphUri = $state("");
     let listQuery = $state("");
     let sortOpen = $state(false);
+    const sortNow = $derived(SORTS.find((o) => o.id === spotify.sort) ?? SORTS[0]);
     const listTracks = $derived(spotify.list?.uri === opened?.uri ? (spotify.list?.tracks ?? []) : []);
     const listRows = $derived.by(() => {
         const hits = new Set(filterTracks(listTracks, listQuery));
@@ -731,10 +733,10 @@
                                 selected={sortOpen}
                                 aria-haspopup="menu"
                                 aria-expanded={sortOpen}
+                                aria-label="Sort: {sortNow.label}"
                                 onclick={() => (sortOpen = !sortOpen)}
                             >
-                                <Icon name="sort" size={13} />
-                                {SORTS.find((o) => o.id === spotify.sort)?.label}
+                                <Icon name={sortNow.icon} size={13} />
                                 <Icon name="down" size={12} />
                             </Button>
                             {#if sortOpen}
@@ -753,7 +755,7 @@
                         </span>
                     {/if}
                     <Search
-                        class="w-44 flex-none"
+                        class="w-56 flex-none"
                         placeholder="Search Spotify…"
                         label="Search Spotify"
                         bind:value={searchText}
@@ -849,7 +851,7 @@
                             {#if phase === "ready"}
                                 Connect Spotify
                                 <button type="button" class="info" aria-label="Works with Spotify Premium">
-                                    i<span class="bubble" aria-hidden="true">Works with Spotify Premium</span>
+                                    i<span class="bubble float" aria-hidden="true">Works with Spotify Premium</span>
                                 </button>
                             {:else if phase === "waiting"}
                                 Waiting for Spotify
@@ -2039,9 +2041,6 @@
         font: 400 12px/1.2 var(--font-sans);
         letter-spacing: 0;
         color: var(--ink);
-        background: var(--surface-menu);
-        border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
-        box-shadow: 0 10px 26px -10px rgb(0 0 0 / 0.55);
         opacity: 0;
         transform: translateX(-50%) scale(0.96);
         pointer-events: none;

@@ -1,4 +1,4 @@
-import type { Layout } from "../settings.ts";
+import type { Layout, ModuleId } from "../settings.ts";
 
 export type Island = "rest" | "peek" | "glance" | "open";
 export type IslandEvent = "hover" | "leave" | "toggle" | "glance" | "glanceEnd" | "close";
@@ -20,9 +20,32 @@ export function next(state: Island, event: IslandEvent): Island {
     }
 }
 
-export type TabId = "home" | "clock" | "weather" | "music" | "finance";
+export type TabId = "home" | ModuleId;
+export type Page = TabId | "settings";
 
-export function pagesFor(hasWeather: boolean, layout: Layout): TabId[] {
-    if (layout !== "horizon") return ["home", "clock"];
-    return hasWeather ? ["home", "clock", "weather", "music", "finance"] : ["home", "clock", "music", "finance"];
+const VERTICAL_PAGES = new Set<ModuleId>(["clock"]);
+
+export function shownModules(
+    order: readonly ModuleId[],
+    off: readonly ModuleId[],
+    hasWeather: boolean,
+    layout: Layout,
+): ModuleId[] {
+    return order.filter(
+        (id) =>
+            !off.includes(id) && (id !== "weather" || hasWeather) && (layout === "horizon" || VERTICAL_PAGES.has(id)),
+    );
+}
+
+export function splitNav(shown: readonly ModuleId[], slots: number): { bar: ModuleId[]; more: ModuleId[] } {
+    if (shown.length <= slots) return { bar: [...shown], more: [] };
+    return { bar: shown.slice(0, slots - 1), more: shown.slice(slots - 1) };
+}
+
+export function keyPages(shown: readonly ModuleId[]): TabId[] {
+    return ["home", ...shown];
+}
+
+export function wispAction(state: Island, page: Page): "home" | "toggle" {
+    return state === "open" && page !== "home" ? "home" : "toggle";
 }

@@ -1,7 +1,11 @@
 <script lang="ts">
     import { untrack, type Snippet } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
+    import { MODULE_TABS } from "../island/modules.ts";
+    import { NAV_SLOTS } from "../island/notch.ts";
     import Shelf from "../island/Shelf.svelte";
+    import { shownModules, splitNav } from "../island/state.ts";
+    import { move } from "../modules/order.ts";
     import { TINTS } from "../mascot/rig.ts";
     import TintPicker from "../mascot/TintPicker.svelte";
     import type { TempUnit } from "../modules/weather.ts";
@@ -16,6 +20,7 @@
         type GlassMode,
         type Layout,
         type LyricsMode,
+        type ModuleId,
         type Place,
     } from "../settings.ts";
     import { reset as resetSettings, settings } from "../settings.svelte.ts";
@@ -161,6 +166,29 @@
         searchingPlace = false;
     }
 
+    const nav = $derived(
+        splitNav(shownModules(settings.pageOrder, settings.pagesOff, weather.hasLocation, layout), NAV_SLOTS[layout]),
+    );
+
+    function pageNote(id: ModuleId): string {
+        if (layout === "vertical" && id !== "clock") return "Horizon only";
+        if (nav.bar.includes(id)) return "On the bar";
+        return nav.more.includes(id) ? "In More" : "Off";
+    }
+
+    function pageOn(id: ModuleId): boolean {
+        return id === "weather" ? settings.weather === "on" : !settings.pagesOff.includes(id);
+    }
+
+    function togglePage(id: ModuleId) {
+        if (id === "weather") toggleWeatherOnOff();
+        else {
+            settings.pagesOff = settings.pagesOff.includes(id)
+                ? settings.pagesOff.filter((x) => x !== id)
+                : [...settings.pagesOff, id];
+        }
+    }
+
     const CALM_LABELS: Record<Calm, string> = {
         system: "Match Windows",
         on: "On",
@@ -261,6 +289,48 @@
                     )}
                 {/snippet}
                 {@render group("Island", islandGroup)}
+
+                {#snippet pagesGroup()}
+                    {#each settings.pageOrder as id, i (id)}
+                        {@const tab = MODULE_TABS[id]}
+                        <div class="row pref-row">
+                            <Icon name={tab.icon} size={18} />
+                            <div class="min-w-0 flex-1">
+                                <div class="t">{tab.label}</div>
+                                <div class="s">{pageNote(id)}</div>
+                            </div>
+                            <Button
+                                size={28}
+                                aria-label="Move {tab.label} up"
+                                disabled={i === 0}
+                                onclick={() => (settings.pageOrder = move(settings.pageOrder, i, i - 1))}
+                            >
+                                <Icon name="up" size={16} />
+                            </Button>
+                            <Button
+                                size={28}
+                                aria-label="Move {tab.label} down"
+                                disabled={i === settings.pageOrder.length - 1}
+                                onclick={() => (settings.pageOrder = move(settings.pageOrder, i, i + 1))}
+                            >
+                                <Icon name="down" size={16} />
+                            </Button>
+                            {#if id === "clock"}
+                                <span class="switch-gap" aria-hidden="true"></span>
+                            {:else}
+                                <button
+                                    type="button"
+                                    class="toggle cursor-pointer"
+                                    role="switch"
+                                    aria-label={tab.label}
+                                    aria-checked={pageOn(id)}
+                                    onclick={() => togglePage(id)}
+                                ></button>
+                            {/if}
+                        </div>
+                    {/each}
+                {/snippet}
+                {@render group("Pages", pagesGroup)}
 
                 {#snippet resetGroup()}
                     {#if undoReset}
@@ -672,6 +742,11 @@
         color: var(--ink-muted);
         line-height: 1.3;
         margin-top: 2px;
+    }
+
+    .switch-gap {
+        width: 40px;
+        flex: none;
     }
 
     .keys {

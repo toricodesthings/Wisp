@@ -175,7 +175,7 @@
                     cx={gauge.px.toFixed(1)}
                     cy={gauge.py.toFixed(1)}
                     r="7.5"
-                    fill="var(--surface-menu)"
+                    fill="var(--glass-fallback)"
                     stroke={bandColor}
                     stroke-width="2.6"
                 />

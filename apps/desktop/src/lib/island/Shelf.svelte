@@ -3,11 +3,15 @@
     import type { Layout } from "../settings.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { alignShelf } from "./align.ts";
-    import { pagesFor, type TabId } from "./state.ts";
+    import { media } from "../modules/media.svelte.ts";
+    import { settings } from "../settings.svelte.ts";
+    import { MODULE_TABS } from "./modules.ts";
+    import { NAV_SLOTS } from "./notch.ts";
+    import { shownModules, splitNav, type Page as StatePage } from "./state.ts";
     import Tabs from "../ui/Tabs.svelte";
     import type { IconName } from "../ui/icons.ts";
 
-    export type Page = TabId | "settings";
+    export type Page = StatePage;
 
     type Props = {
         layout: Layout;
@@ -46,14 +50,22 @@
         bottom,
     }: Props = $props();
 
-    const TABS: Record<TabId, { id: TabId; label: string; icon: IconName }> = {
-        home: { id: "home", label: "Home", icon: "home" },
-        clock: { id: "clock", label: "Clock", icon: "clock" },
-        weather: { id: "weather", label: "Weather", icon: "partly" },
-        music: { id: "music", label: "Music", icon: "music" },
-        finance: { id: "finance", label: "Finance", icon: "finance" },
-    };
-    const PAGES = $derived(pagesFor(weather.hasLocation, layout).map((id) => TABS[id]));
+    const nav = $derived(
+        splitNav(shownModules(settings.pageOrder, settings.pagesOff, weather.hasLocation, layout), NAV_SLOTS[layout]),
+    );
+    const PAGES = $derived(nav.bar.map((id) => MODULE_TABS[id]));
+    const MORE = $derived(
+        nav.more.map((id) => {
+            const { label, icon } = MODULE_TABS[id];
+            const detail =
+                id === "weather" && weather.data
+                    ? `${weather.temp(weather.data.current.temperature_2m)}°`
+                    : id === "music"
+                      ? media.session?.title
+                      : undefined;
+            return { id, label, icon, detail };
+        }),
+    );
     const SETTINGS: { id: "settings"; label: string; icon: IconName }[] = [
         { id: "settings", label: "Settings", icon: "cog" },
     ];
@@ -70,7 +82,14 @@
         {#if headerLeft}
             {@render headerLeft()}
         {:else}
-            <Tabs items={PAGES} active={page === "settings" ? undefined : page} {size} onselect={onnavigate} {onlook} />
+            <Tabs
+                items={PAGES}
+                more={MORE}
+                active={page === "settings" || page === "home" ? undefined : page}
+                {size}
+                onselect={onnavigate}
+                {onlook}
+            />
         {/if}
     </div>
 

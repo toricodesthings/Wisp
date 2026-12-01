@@ -1,5 +1,6 @@
 import { untrack } from "svelte";
 import { settings } from "../settings.svelte.ts";
+import { move } from "./order.ts";
 import { createFinanceSource, isFinancePreview } from "../platform/finance.ts";
 import {
     convertCandles,
@@ -15,7 +16,6 @@ import {
     isStale,
     parseCache,
     recordRecent,
-    reorderPins,
     type AssetQuote,
     type ChartSeries,
     type FinanceDataSource,
@@ -367,7 +367,7 @@ class FinanceStore {
     }
 
     reorder(fromIndex: number, toIndex: number) {
-        const next = reorderPins(this.pins, fromIndex, toIndex);
+        const next = move(this.pins, fromIndex, toIndex);
         this.pins = next;
         saveJson(PINS_KEY, this.pins);
     }

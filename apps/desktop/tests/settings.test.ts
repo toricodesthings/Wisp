@@ -80,3 +80,16 @@ test("currency defaults to USD, parses supported codes, and falls back on invali
     assert.equal(parse(JSON.stringify({ currency: "BTC" })).currency, "USD");
     assert.equal(parse(JSON.stringify({ currency: 123 })).currency, "USD");
 });
+
+test("pageOrder drops unknown and duplicate ids and appends missing ones; pagesOff never holds clock or weather", () => {
+    assert.deepEqual(parse(JSON.stringify({ pageOrder: ["finance", "x", "finance", "clock"] })).pageOrder, [
+        "finance",
+        "clock",
+        "weather",
+        "music",
+    ]);
+    assert.deepEqual(parse(JSON.stringify({ pageOrder: "nope" })).pageOrder, DEFAULTS.pageOrder);
+    assert.deepEqual(parse(JSON.stringify({ pagesOff: ["clock", "weather", "music", "music", "?"] })).pagesOff, [
+        "music",
+    ]);
+});

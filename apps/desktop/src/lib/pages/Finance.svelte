@@ -611,33 +611,34 @@
                 {:else}
                     <div class="split">
                         <div class="list-panel">
-                            <Search
-                                class="mb-2 flex-none"
-                                bind:input={searchInputEl}
-                                placeholder={SEARCH_LABEL[kind]}
-                                label={SEARCH_LABEL[kind].slice(0, -1)}
-                                bind:value={searchQuery}
-                                onfocus={onSearchFocus}
-                                onblur={onSearchBlur}
-                                oninput={onSearchInput}
-                                onkeydown={onSearchKeyDown}
-                            >
-                                {#snippet trailing()}
-                                    {#if searchQuery}
-                                        <button
-                                            type="button"
-                                            class="ls-clear"
-                                            aria-label="Clear search"
-                                            onpointerdown={(e) => e.preventDefault()}
-                                            onclick={clearSearch}
-                                        >
-                                            <Icon name="close" size={12} />
-                                        </button>
-                                    {:else}
-                                        <kbd class="ml-auto" aria-hidden="true">{searchFocused ? "Esc" : "/"}</kbd>
-                                    {/if}
-                                {/snippet}
-                            </Search>
+                            <div class="mb-2 flex flex-none">
+                                <Search
+                                    bind:input={searchInputEl}
+                                    placeholder={SEARCH_LABEL[kind]}
+                                    label={SEARCH_LABEL[kind].slice(0, -1)}
+                                    bind:value={searchQuery}
+                                    onfocus={onSearchFocus}
+                                    onblur={onSearchBlur}
+                                    oninput={onSearchInput}
+                                    onkeydown={onSearchKeyDown}
+                                >
+                                    {#snippet trailing()}
+                                        {#if searchQuery}
+                                            <button
+                                                type="button"
+                                                class="ls-clear"
+                                                aria-label="Clear search"
+                                                onpointerdown={(e) => e.preventDefault()}
+                                                onclick={clearSearch}
+                                            >
+                                                <Icon name="close" size={12} />
+                                            </button>
+                                        {:else}
+                                            <kbd class="ml-auto" aria-hidden="true">{searchFocused ? "Esc" : "/"}</kbd>
+                                        {/if}
+                                    {/snippet}
+                                </Search>
+                            </div>
 
                             {#if showingSearch}
                                 {@const list = searchQuery.trim() ? results : recentHits}
@@ -1513,12 +1514,12 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        height: 28px;
-        padding: 0 12px 0 11px;
+        height: 30px;
+        padding: 0 14px 0 12px;
         border-radius: 999px;
         background: color-mix(in oklab, var(--ink) 6.5%, transparent);
         box-shadow: inset 0 0 0 1px var(--glass-edge);
-        font: 400 12px/1 var(--font-sans);
+        font: 400 12.5px/1 var(--font-sans);
         color: var(--ink-soft);
         white-space: nowrap;
     }

@@ -101,9 +101,9 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        height: 34px;
+        height: 30px;
         max-width: 196px;
-        padding: 0 11px 0 6px;
+        padding: 0 11px 0 4px;
         border-radius: 999px;
         background: var(--item);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
@@ -127,8 +127,8 @@
 
     .out-orb {
         flex: none;
-        width: 24px;
-        height: 24px;
+        width: 22px;
+        height: 22px;
         border-radius: 999px;
         display: grid;
         place-items: center;

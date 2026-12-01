@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { next, pagesFor } from "../src/lib/island/state.ts";
+import { keyPages, next, shownModules, splitNav, wispAction } from "../src/lib/island/state.ts";
 
 test("hover and leave only move between rest and peek", () => {
     assert.equal(next("rest", "hover"), "peek");
@@ -35,8 +35,37 @@ test("close always returns to rest", () => {
     assert.equal(next("rest", "close"), "rest");
 });
 
-test("pagesFor includes Weather with a location, Music and Finance in the horizon layout only", () => {
-    assert.deepEqual(pagesFor(true, "horizon"), ["home", "clock", "weather", "music", "finance"]);
-    assert.deepEqual(pagesFor(false, "horizon"), ["home", "clock", "music", "finance"]);
-    assert.deepEqual(pagesFor(true, "vertical"), ["home", "clock"]);
+const ORDER = ["clock", "weather", "music", "finance"] as const;
+
+test("shownModules drops off pages, weather without a location, and non-vertical pages in vertical", () => {
+    assert.deepEqual(shownModules(ORDER, [], true, "horizon"), ["clock", "weather", "music", "finance"]);
+    assert.deepEqual(shownModules(ORDER, [], false, "horizon"), ["clock", "music", "finance"]);
+    assert.deepEqual(shownModules(ORDER, ["music"], true, "horizon"), ["clock", "weather", "finance"]);
+    assert.deepEqual(shownModules(ORDER, [], true, "vertical"), ["clock"]);
+    assert.deepEqual(shownModules(["finance", "clock", "music", "weather"], [], true, "horizon"), [
+        "finance",
+        "clock",
+        "music",
+        "weather",
+    ]);
+});
+
+test("splitNav keeps everything on the bar until it overflows, then More takes the last slot", () => {
+    assert.deepEqual(splitNav(["clock", "weather", "music", "finance"], 5), {
+        bar: ["clock", "weather", "music", "finance"],
+        more: [],
+    });
+    assert.deepEqual(splitNav(["clock", "weather", "music", "finance", "clock"], 5).more, []);
+    assert.deepEqual(splitNav(["clock", "weather", "music", "finance", "clock", "weather"], 5), {
+        bar: ["clock", "weather", "music", "finance"],
+        more: ["clock", "weather"],
+    });
+});
+
+test("keyPages puts Home first and wispAction goes Home only from another open page", () => {
+    assert.deepEqual(keyPages(["finance", "clock"]), ["home", "finance", "clock"]);
+    assert.equal(wispAction("open", "home"), "toggle");
+    assert.equal(wispAction("open", "clock"), "home");
+    assert.equal(wispAction("open", "settings"), "home");
+    assert.equal(wispAction("rest", "clock"), "toggle");
 });

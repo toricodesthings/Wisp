@@ -1,6 +1,6 @@
 import { TINTS, type Mode, type TintName } from "./mascot/rig.ts";
 
-export const GROUND: Record<Mode, string> = { dark: "#1c2028", day: "#f5f3ef" };
+export const GROUND: Record<Mode, string> = { dark: "#1a1a1a", day: "#f4f4f4" };
 export const MIN_CONTRAST = 4.5;
 
 type Rgb = [number, number, number];
@@ -37,5 +37,5 @@ export function accentFor(tint: TintName, mode: Mode): { accent: string; ink: st
     for (let t = 0.05; contrast(accent, ground) < MIN_CONTRAST && t <= 1; t += 0.05) {
         accent = toHex(mix(base, away, t));
     }
-    return { accent, ink: pickInk(accent, mode === "dark" ? set.pupil : "#fffaf3") };
+    return { accent, ink: pickInk(accent, mode === "dark" ? set.pupil : "#ffffff") };
 }

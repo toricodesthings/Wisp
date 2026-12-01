@@ -2,6 +2,7 @@
 name = "wisp"
 version = "0.9.0"
 description = "Wisp"
+license = "AGPL-3.0-only"
 authors = ["you"]
 edition = "2024"
 

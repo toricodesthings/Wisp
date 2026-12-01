@@ -24,6 +24,8 @@ const TOKENS = [
     "--row-hover",
     "--track",
     "--shadow",
+    "--shadow-float",
+    "--surface-menu",
     "--lunar",
     "--wx-sun",
     "--wx-sun-top",
@@ -65,11 +67,16 @@ test("every colour token is defined in both dark and light themes", () => {
     }
 });
 
-test("surfaces carry no hue of their own, so the glass can take on what's beneath it", () => {
-    for (const [, value] of css.matchAll(/--item\s*:\s*([^;]+);/g)) {
-        assert.ok(!value.includes("#"), `--item has a fixed colour: ${value}`);
-    }
-    for (const [, value] of css.matchAll(/--(?:glass-fill|surface-menu)\s*:\s*([^;]+);/g)) {
-        assert.ok(!/#(070e1a|1c2f50)\b/i.test(value), `fixed blue surface token remains: ${value}`);
+test("chrome tokens are neutral: every hex and rgb() has equal channels", () => {
+    const neutral =
+        /--(ink|ink-soft|ink-muted|glass-fill|glass-live|glass-fallback|glass-edge[a-z-]*|item|row-hover|track|shadow|shadow-float|surface-menu|fin-card[a-z-]*|preview-ground)\s*:\s*([^;]+);/g;
+    for (const [, name, value] of css.matchAll(neutral)) {
+        for (const [hex] of value.matchAll(/#[0-9a-f]{6}\b/gi)) {
+            const [r, g, b] = [1, 3, 5].map((i) => hex.slice(i, i + 2).toLowerCase());
+            assert.ok(r === g && g === b, `--${name} has a hued ${hex}`);
+        }
+        for (const [, a, b, c] of value.matchAll(/rgb\(\s*(\d+)\s+(\d+)\s+(\d+)/g)) {
+            assert.ok(a === b && b === c, `--${name} has a hued rgb(${a} ${b} ${c})`);
+        }
     }
 });

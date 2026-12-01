@@ -239,7 +239,7 @@
             {@const cy = g.y(hours[0].temp)}
             <circle {cx} {cy} r="13" fill="var(--accent)" opacity=".32" filter="url(#{uid}-bloom)" />
             <circle {cx} {cy} r="5.2" fill="var(--accent)" />
-            <circle {cx} {cy} r="2.4" fill="var(--surface-menu)" />
+            <circle {cx} {cy} r="2.4" fill="var(--glass-fallback)" />
         {/if}
         {#each g.sunMarks as m (m.kind + m.x)}
             <g class="sunmark">

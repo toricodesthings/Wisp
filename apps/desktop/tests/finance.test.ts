@@ -16,7 +16,6 @@ import {
     parseCache,
     predictDropSlot,
     recordRecent,
-    reorderPins,
     sentimentBand,
     STALE_AFTER_MS,
     isOfKind,
@@ -55,11 +54,6 @@ test("predictDropSlot uses velocity lead and 20% hysteresis without flickering o
     assert.equal(predictDropSlot({ x: 260, y: 22 }, { vx: 0, vy: 0 }, rects, 0), 1);
     // Positive velocity projects forward 45ms and crosses hysteresis
     assert.equal(predictDropSlot({ x: 210, y: 22 }, { vx: 1.0, vy: 0 }, rects, 0), 1);
-});
-
-test("reorderPins moves an item cleanly and ignores out-of-range indices", () => {
-    assert.deepEqual(reorderPins(["NVDA", "BTC", "AAPL"], 2, 0), ["AAPL", "NVDA", "BTC"]);
-    assert.deepEqual(reorderPins(["NVDA", "BTC"], 0, 5), ["NVDA", "BTC"]);
 });
 
 test("recordRecent moves to front, dedupes, and caps at 5", () => {

@@ -83,15 +83,15 @@
 
 :root {
     color-scheme: dark light;
-    --ink: #e8edf5;
-    --ink-soft: #b8c5d4;
-    --ink-muted: #8899b0;
+    --ink: #ededed;
+    --ink-soft: #bdbdbd;
+    --ink-muted: #949494;
     --accent: #ffc98a;
     --accent-ink: #2a1608;
     --accent-soft: color-mix(in oklab, #ffc98a 16%, transparent);
-    --glass-fill: color-mix(in oklab, #181c24 90%, transparent);
-    --glass-live: color-mix(in oklab, #141820 78%, transparent);
-    --glass-fallback: #1c2028;
+    --glass-fill: color-mix(in oklab, #141414 84%, transparent);
+    --glass-live: color-mix(in oklab, #121212 72%, transparent);
+    --glass-fallback: #1a1a1a;
     --glass-sheen: color-mix(in oklab, white 7%, transparent);
     --glass-glow: color-mix(in oklab, white 11%, transparent);
     --glass-rim: color-mix(in oklab, white 18%, transparent);
@@ -100,13 +100,15 @@
     --glass-edge-lo: color-mix(in oklab, white 4%, transparent);
     --mica-image: var(--mica-dark);
     --item: color-mix(in oklab, var(--ink) 7%, transparent);
-    --row-hover: color-mix(in oklab, #e8edf5 6%, transparent);
-    --track: color-mix(in oklab, #e8edf5 12%, transparent);
-    --shadow: 0 28px 70px -24px rgb(2 6 16 / 0.75);
-    --surface-menu: color-mix(in oklab, #1a1e26 92%, transparent);
+    --row-hover: color-mix(in oklab, var(--ink) 6%, transparent);
+    --track: color-mix(in oklab, var(--ink) 12%, transparent);
+    --shadow: 0 28px 70px -24px rgb(0 0 0 / 0.6);
+    --surface-menu: color-mix(in oklab, #1a1a1a 72%, transparent);
+    --shadow-float: 0 18px 40px -16px rgb(0 0 0 / 0.6);
     --cover-wash: #c98a5a;
     --cover-art:
-        radial-gradient(70% 70% at 30% 25%, #f4c48a, transparent 70%), linear-gradient(150deg, #5b3f7a, #1e3a5c);
+        radial-gradient(70% 70% at 30% 25%, color-mix(in oklab, white 22%, transparent), transparent 70%),
+        linear-gradient(150deg, #3a3a3a, #1e1e1e);
     --layer-menu: 20;
     --sky-warm: var(--accent);
     --sky-calm: #9fb4d8;
@@ -142,32 +144,33 @@
     --fin-card-rim: color-mix(in oklab, white 9%, transparent);
     --fin-card-edge: color-mix(in oklab, white 4.5%, transparent);
     --preview-ground:
-        radial-gradient(90% 60% at 80% 0%, #2a3f66, transparent), linear-gradient(175deg, #1c2f50, #070e1a);
+        radial-gradient(90% 60% at 80% 0%, #2a2a2a, transparent), linear-gradient(175deg, #1c1c1c, #0e0e0e);
 }
 
 @media (prefers-color-scheme: light) {
     :root {
-        --ink: #1e293b;
-        --ink-soft: #475569;
-        --ink-muted: #56657a;
+        --ink: #1c1c1c;
+        --ink-soft: #4a4a4a;
+        --ink-muted: #5e5e5e;
         --accent: #964200;
-        --accent-ink: #fffaf3;
+        --accent-ink: #ffffff;
         --accent-soft: color-mix(in oklab, #964200 12%, transparent);
-        --glass-fill: color-mix(in oklab, #f5f3ef 82%, transparent);
-        --glass-live: color-mix(in oklab, #f6f4f0 68%, transparent);
-        --glass-fallback: #f3f1ed;
+        --glass-fill: color-mix(in oklab, #f7f7f7 80%, transparent);
+        --glass-live: color-mix(in oklab, #f8f8f8 66%, transparent);
+        --glass-fallback: #f4f4f4;
         --glass-sheen: color-mix(in oklab, white 42%, transparent);
         --glass-glow: color-mix(in oklab, white 34%, transparent);
         --glass-rim: color-mix(in oklab, white 70%, transparent);
-        --glass-edge: rgb(60 40 10 / 0.12);
+        --glass-edge: rgb(0 0 0 / 0.1);
         --glass-edge-hi: color-mix(in oklab, white 72%, transparent);
-        --glass-edge-lo: rgb(60 40 10 / 0.08);
+        --glass-edge-lo: rgb(0 0 0 / 0.07);
         --mica-image: var(--mica-light);
         --item: color-mix(in oklab, white 45%, transparent);
-        --row-hover: rgb(60 40 10 / 0.05);
-        --track: rgb(60 40 10 / 0.12);
-        --shadow: 0 28px 70px -26px rgb(94 72 41 / 0.45);
-        --surface-menu: color-mix(in oklab, #f5f3ef 94%, transparent);
+        --row-hover: rgb(0 0 0 / 0.045);
+        --track: rgb(0 0 0 / 0.1);
+        --shadow: 0 28px 70px -26px rgb(0 0 0 / 0.18);
+        --surface-menu: color-mix(in oklab, #fafafa 78%, transparent);
+        --shadow-float: 0 18px 36px -14px rgb(0 0 0 / 0.16);
         --sky-calm: #4f6a94;
         --lunar: #4e6d99;
         --wx-sun: #d98512;
@@ -199,9 +202,9 @@
         --fin-card: color-mix(in oklab, white 50%, transparent);
         --fin-card-hi: color-mix(in oklab, white 74%, transparent);
         --fin-card-rim: color-mix(in oklab, white 88%, transparent);
-        --fin-card-edge: rgb(60 40 10 / 0.065);
+        --fin-card-edge: rgb(0 0 0 / 0.06);
         --preview-ground:
-            radial-gradient(90% 60% at 80% 0%, #f3dcc0, transparent), linear-gradient(175deg, #ece8e2, #d8d1c8);
+            radial-gradient(90% 60% at 80% 0%, #ffffff, transparent), linear-gradient(175deg, #ececec, #dcdcdc);
     }
 }
 
@@ -284,11 +287,22 @@ kbd {
     backdrop-filter: blur(48px) saturate(1.35);
 }
 
+@utility float {
+    background: var(--surface-menu);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    backdrop-filter: blur(16px) saturate(1.3);
+    box-shadow:
+        inset 0 1px 0 var(--glass-rim),
+        inset 0 0 0 1px var(--glass-edge),
+        var(--shadow-float);
+}
+
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
     .glass,
     :root[data-mica="live"] .glass,
     :root[data-mica="on"] .glass,
-    :root[data-preview] .glass {
+    :root[data-preview] .glass,
+    .float {
         background: var(--glass-fallback);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;

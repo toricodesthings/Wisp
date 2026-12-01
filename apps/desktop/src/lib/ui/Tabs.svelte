@@ -3,24 +3,54 @@
     import type { IconName } from "./icons.ts";
     import { Glide } from "./primitives/glide.svelte.ts";
     import Mark from "./primitives/Mark.svelte";
+    import Menu from "./Menu.svelte";
 
     type Props = {
         items: { id: T; label: string; icon: IconName }[];
+        more?: { id: T; label: string; icon: IconName; detail?: string }[];
         active?: T;
         size: "sm" | "md";
         onselect: (id: T) => void;
         onlook?: (x: number | null, y?: number) => void;
     };
-    let { items, active, size, onselect, onlook }: Props = $props();
+    let { items, more = [], active, size, onselect, onlook }: Props = $props();
 
-    let hovered = $state<T | null>(null);
-    const shown = $derived(hovered ?? active);
-    const glide = new Glide<T>(
+    const OPEN_DELAY = 150;
+    const CLOSE_DELAY = 200;
+
+    let hovered = $state<T | "more" | null>(null);
+    let drawer = $state(false);
+    let moreEl = $state<HTMLButtonElement | null>(null);
+    let timer = 0;
+    const inMore = $derived(more.find((m) => m.id === active));
+    const slotId = $derived(inMore ? "more" : active);
+    const slot = $derived(inMore ?? { label: "More", icon: "more" as IconName });
+    const shown = $derived(hovered ?? slotId);
+    const glide = new Glide<T | "more">(
         () => "pages",
-        () => active,
+        () => slotId,
     );
 
-    function enter(id: T, el: HTMLElement) {
+    const later = (open: boolean, ms: number) => {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => (drawer = open), ms);
+    };
+
+    // The hover timer outlives no component: clear it on teardown.
+    const hold = () => () => clearTimeout(timer);
+
+    function toggle(e: MouseEvent) {
+        clearTimeout(timer);
+        drawer = !drawer;
+        // Enter and Space arrive as clicks with no pointer: move focus into the list.
+        if (drawer && e.detail === 0) {
+            requestAnimationFrame(() =>
+                moreEl?.parentElement?.querySelector<HTMLButtonElement>('[role="menuitemradio"]')?.focus(),
+            );
+        }
+    }
+
+    function enter(id: T | "more", el: HTMLElement) {
         hovered = id;
         const r = el.getBoundingClientRect();
         onlook?.(r.left + r.width / 2, r.top + r.height / 2);
@@ -53,6 +83,50 @@
             >
         </button>
     {/each}
+    {#if more.length}
+        <span
+            class="slot"
+            role="presentation"
+            onpointerenter={() => drawer && clearTimeout(timer)}
+            onpointerleave={() => later(false, CLOSE_DELAY)}
+            {@attach hold}
+        >
+            <button
+                type="button"
+                class={["tab", slotId === "more" && "on"]}
+                data-page-tab="more"
+                aria-haspopup="menu"
+                aria-expanded={drawer}
+                aria-current={inMore ? "page" : undefined}
+                bind:this={moreEl}
+                {@attach glide.track("more")}
+                onclick={toggle}
+                onpointerenter={(e) => {
+                    enter("more", e.currentTarget);
+                    later(true, OPEN_DELAY);
+                }}
+                onpointerleave={leave}
+                onfocus={(e) => enter("more", e.currentTarget)}
+                onblur={leave}
+            >
+                <Icon name={slot.icon} size={size === "sm" ? 18 : 19} />
+                <span class={["label", shown === "more" && "open"]}
+                    ><span><span class="text">{slot.label}</span></span></span
+                >
+            </button>
+            {#if drawer}
+                <Menu
+                    below
+                    align="end"
+                    items={more}
+                    current={inMore?.id ?? ""}
+                    trigger={moreEl}
+                    onpick={(id) => onselect(id as T)}
+                    onclose={() => (drawer = false)}
+                />
+            {/if}
+        </span>
+    {/if}
 </div>
 
 <style>
@@ -66,6 +140,11 @@
         background: color-mix(in oklab, var(--ink) 4%, transparent);
         box-shadow: inset 0 0 0 1px var(--glass-edge);
         --mark-inset: 2px;
+    }
+
+    .slot {
+        position: relative;
+        display: inline-flex;
     }
 
     .tab {

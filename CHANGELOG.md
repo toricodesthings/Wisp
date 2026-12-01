@@ -6,7 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Finance search bar no longer stretches to half the page height.
+- Click the wisp to go Home from any page; the Home tab is gone, freeing room in the page bar.
+- Settings › Pages lets you reorder pages and turn Music, Weather or Finance off.
+- When pages outgrow the bar, the last slot becomes More and opens a list of the rest on hover.
 - Covers and buttons inside cards now curve in line with their card corners.
+- Wisp's glass is now truly neutral in dark and light mode, and menus and tooltips are see-through glass.
 
 ## [0.9.0] - 2026-11-30
 

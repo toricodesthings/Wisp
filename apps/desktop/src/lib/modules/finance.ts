@@ -262,16 +262,6 @@ export function withLivePrice(candles: OhlcPoint[], price: number): OhlcPoint[] 
     return [...candles.slice(0, -1), { ...last, h: Math.max(last.h, price), l: Math.min(last.l, price), c: price }];
 }
 
-export function reorderPins(pins: readonly string[], fromIndex: number, toIndex: number): string[] {
-    if (fromIndex < 0 || toIndex < 0 || fromIndex >= pins.length || toIndex >= pins.length || fromIndex === toIndex) {
-        return [...pins];
-    }
-    const next = [...pins];
-    const [moved] = next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, moved);
-    return next;
-}
-
 export function isOfKind(market: MarketKind, view: Exclude<FinanceView, "sentiment">): boolean {
     return view === "all" || (market === "crypto") === (view === "crypto");
 }

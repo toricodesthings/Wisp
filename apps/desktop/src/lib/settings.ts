@@ -11,6 +11,8 @@ export type LyricsMode = "ask" | "on" | "off";
 export type TempUnitSetting = "auto" | "celsius" | "fahrenheit";
 export const CURRENCIES = ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "CHF"] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
+export const MODULES = ["clock", "weather", "music", "finance"] as const;
+export type ModuleId = (typeof MODULES)[number];
 export type Place = { name: string; lat: number; lon: number };
 
 export type Settings = {
@@ -32,6 +34,8 @@ export type Settings = {
     currency: CurrencyCode;
     tint: TintName;
     matchAccent: boolean;
+    pageOrder: ModuleId[];
+    pagesOff: ModuleId[];
 };
 
 export const SETTINGS_KEY = "wisp.settings";
@@ -55,6 +59,8 @@ export const DEFAULTS: Settings = {
     currency: "USD",
     tint: "frost",
     matchAccent: true,
+    pageOrder: [...MODULES],
+    pagesOff: [],
 };
 
 function parsePlace(value: unknown): Place | null {
@@ -64,6 +70,11 @@ function parsePlace(value: unknown): Place | null {
     if (typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
     if (typeof lon !== "number" || !Number.isFinite(lon) || lon < -180 || lon > 180) return null;
     return { name: name.trim(), lat, lon };
+}
+
+function parseModules(value: unknown): ModuleId[] {
+    const known = Array.isArray(value) ? value.filter((id): id is ModuleId => MODULES.includes(id)) : [];
+    return [...new Set(known)];
 }
 
 export function parse(raw: string | null): Settings {
@@ -111,6 +122,11 @@ export function parse(raw: string | null): Settings {
                 ? (r.currency as CurrencyCode)
                 : DEFAULTS.currency,
         matchAccent: typeof r.matchAccent === "boolean" ? r.matchAccent : DEFAULTS.matchAccent,
+        pageOrder: (() => {
+            const kept = parseModules(r.pageOrder);
+            return [...kept, ...MODULES.filter((id) => !kept.includes(id))];
+        })(),
+        pagesOff: parseModules(r.pagesOff).filter((id) => id !== "clock" && id !== "weather"),
         tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
     };
 }

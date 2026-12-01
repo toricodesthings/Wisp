@@ -24,6 +24,6 @@ $effect.root(() => {
 
 export function reset(): () => void {
     const previous: Settings = { ...settings, place: settings.place ? { ...settings.place } : null };
-    Object.assign(settings, { ...DEFAULTS });
+    Object.assign(settings, { ...DEFAULTS, pageOrder: [...DEFAULTS.pageOrder], pagesOff: [] });
     return () => Object.assign(settings, previous);
 }

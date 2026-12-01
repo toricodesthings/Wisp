@@ -105,7 +105,7 @@
 </script>
 
 <div
-    class={["menu", align]}
+    class={["menu float", align]}
     data-side={below ? "below" : "above"}
     role="menu"
     {@attach dismiss}
@@ -170,13 +170,6 @@
         padding: 4px;
         border-radius: 14px;
         corner-shape: superellipse(1.3);
-        background: var(--surface-menu);
-        -webkit-backdrop-filter: blur(20px) saturate(1.4);
-        backdrop-filter: blur(20px) saturate(1.4);
-        box-shadow:
-            inset 0 1px 0 var(--glass-rim),
-            inset 0 0 0 1px var(--glass-edge),
-            0 18px 40px -16px rgb(0 0 0 / 0.7);
         text-align: left;
     }
 
@@ -234,15 +227,6 @@
         transition-duration: 1ms;
     }
 
-    @media (prefers-color-scheme: light) {
-        .menu {
-            box-shadow:
-                inset 0 1px 0 white,
-                inset 0 0 0 1px var(--glass-edge),
-                0 18px 36px -14px rgb(0 0 0 / 0.22);
-        }
-    }
-
     .menu-header {
         padding: 2px 2px 3px;
     }
@@ -252,14 +236,6 @@
         height: 1px;
         margin: 2px 6px 4px;
         background: var(--glass-edge);
-    }
-
-    @media (prefers-reduced-transparency: reduce) {
-        .menu {
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-            background: var(--glass-fallback);
-        }
     }
 
     .menu.start {

@@ -50,7 +50,7 @@
     import { live, peekRight, type PeekInput } from "./peek.ts";
     import Peek from "./Peek.svelte";
     import type { Page } from "./Shelf.svelte";
-    import { next, pagesFor, type Island, type IslandEvent, type TabId } from "./state.ts";
+    import { keyPages, next, shownModules, wispAction, type Island, type IslandEvent, type TabId } from "./state.ts";
 
     const HOVER_DELAY_MS = 120;
     const OUTSIDE_GRACE_MS = 400;
@@ -286,8 +286,12 @@
         });
     }
 
+    const shown = $derived(shownModules(settings.pageOrder, settings.pagesOff, weather.hasLocation, settings.layout));
+    const goesHome = $derived(wispAction(islandState, page) === "home");
+    const musicOff = $derived(settings.pagesOff.includes("music"));
+
     function leaveSettings() {
-        page = pagesFor(weather.hasLocation, settings.layout).includes(returnPage) ? returnPage : "home";
+        page = keyPages(shown).includes(returnPage) ? returnPage : "home";
     }
 
     function playGlance(note: GlanceNote) {
@@ -355,9 +359,10 @@
                     ? { active: true, leftMs: pomodoro.left(ms), phase: pomodoro.state.phase }
                     : null,
             stopwatch: stopwatch.running ? { running: true, elapsedMs: stopwatch.elapsed(ms) } : null,
-            media: media.session
-                ? { playing: media.session.playing, title: media.session.title, coverUrl: media.coverUrl }
-                : null,
+            media:
+                media.session && !musicOff
+                    ? { playing: media.session.playing, title: media.session.title, coverUrl: media.coverUrl }
+                    : null,
             weather: weather.data ? { temp: weather.temp(weather.data.current.temperature_2m) } : null,
             now: moodNow,
         };
@@ -476,7 +481,7 @@
     }
 
     function cueMusicStart() {
-        if (media.startedAt === null) return;
+        if (media.startedAt === null || musicOff) return;
         untrack(() => cue(REACTIONS.music(media.startGapMs)));
     }
 
@@ -565,7 +570,8 @@
             suppressNextClick = false;
             return;
         }
-        void handleToggle(false);
+        if (wispAction(islandState, page) === "home") navigate("home");
+        else void handleToggle(false);
     }
 
     function onLeaveIsland() {
@@ -647,7 +653,7 @@
             return;
         }
         const idx = Number(e.key) - 1;
-        const pages = pagesFor(weather.hasLocation, settings.layout);
+        const pages = keyPages(shown);
         if (idx >= 0 && idx < pages.length) {
             const targetPage = pages[idx];
             if (targetPage) navigate(targetPage);
@@ -698,7 +704,7 @@
             type="button"
             class={["wisp-anchor", islandState === "open" && "is-open"]}
             style:transform="translateY({wispY}px) scale({wispScale})"
-            aria-label={islandState === "open" ? "Close Wisp" : "Open Wisp"}
+            aria-label={goesHome ? "Home" : islandState === "open" ? "Close Wisp" : "Open Wisp"}
             aria-expanded={islandState === "open"}
             onclick={onWispClick}
         >
@@ -712,6 +718,7 @@
                 calm={calmOverride}
                 class="h-16"
             />
+            {#if goesHome}<span class="wisp-label">Home</span>{/if}
         </button>
 
         {#if liveData}
@@ -797,6 +804,25 @@
         transition: transform 420ms var(--ease-fold);
     }
 
+    .wisp-label {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        translate: -50% 0;
+        padding: 0 4px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--ink);
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 260ms ease-out 80ms;
+    }
+
+    .wisp-anchor:hover .wisp-label,
+    .wisp-anchor:focus-visible .wisp-label {
+        opacity: 1;
+    }
+
     .island.open .wisp-anchor {
         transition: transform 520ms var(--ease-unfold);
     }
@@ -821,6 +847,7 @@
         .island,
         .island.open,
         .wisp-anchor,
+        .wisp-label,
         .island.open .wisp-anchor {
             transition-duration: 1ms;
         }
@@ -829,6 +856,7 @@
     :global(:root[data-calm="true"]) .island,
     :global(:root[data-calm="true"]) .island.open,
     :global(:root[data-calm="true"]) .wisp-anchor,
+    :global(:root[data-calm="true"]) .wisp-label,
     :global(:root[data-calm="true"]) .island.open .wisp-anchor {
         transition-duration: 1ms;
     }

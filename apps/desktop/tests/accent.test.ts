@@ -27,3 +27,8 @@ test("finance directional tokens meet WCAG AA contrast on both dark and day grou
     assert.ok(contrast("#157a4e", GROUND.day) >= MIN_CONTRAST, "day --fin-up");
     assert.ok(contrast("#b83c38", GROUND.day) >= MIN_CONTRAST, "day --fin-down");
 });
+
+test("the grounds are neutral grey", () => {
+    for (const hex of Object.values(GROUND))
+        assert.ok(hex.slice(1, 3) === hex.slice(3, 5) && hex.slice(3, 5) === hex.slice(5, 7), hex);
+});

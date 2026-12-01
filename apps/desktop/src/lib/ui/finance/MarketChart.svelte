@@ -309,7 +309,7 @@
                 cx={xOf(pts.length - 1).toFixed(1)}
                 cy={yOf(lastClose).toFixed(1)}
                 r="1.8"
-                fill="var(--surface-menu)"
+                fill="var(--glass-fallback)"
             />
         {/if}
     {/if}
@@ -331,7 +331,7 @@
                 cy={scrubY.toFixed(1)}
                 r="4.2"
                 fill={tone}
-                stroke="var(--surface-menu)"
+                stroke="var(--glass-fallback)"
                 stroke-width="2"
             />
         {/if}
@@ -341,7 +341,7 @@
             width="86"
             height="19"
             rx="9.5"
-            fill="var(--surface-menu)"
+            fill="var(--glass-fallback)"
             stroke="var(--accent)"
             stroke-opacity="0.38"
         />
