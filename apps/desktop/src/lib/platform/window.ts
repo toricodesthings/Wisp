@@ -1,7 +1,11 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { createLogger } from "../log.ts";
 
-const fit = (width: number, height: number) => invoke("fit", { width, height }).catch(console.error);
+const log = createLogger("platform:window");
+
+const fit = (width: number, height: number) =>
+    invoke("fit", { width, height }).catch((err) => log.error("IPC fit failed", err, { kind: "ipc", cmd: "fit" }));
 
 export function fitWindow(el: HTMLElement) {
     if (!isTauri()) return;
@@ -17,7 +21,7 @@ export function fitWindow(el: HTMLElement) {
 
 export function holdFocus(on: boolean) {
     if (!isTauri()) return;
-    void invoke("focus", { on }).catch(console.error);
+    void invoke("focus", { on }).catch((err) => log.error("IPC focus failed", err, { kind: "ipc", cmd: "focus" }));
 }
 
 export function onToggle(handler: (keyboard: boolean) => void) {
@@ -30,7 +34,9 @@ export function onToggle(handler: (keyboard: boolean) => void) {
 
 export function watchOutside(on: boolean) {
     if (!isTauri()) return;
-    void invoke("watch_outside", { on }).catch(console.error);
+    void invoke("watch_outside", { on }).catch((err) =>
+        log.error("IPC watch_outside failed", err, { kind: "ipc", cmd: "watch_outside" }),
+    );
 }
 
 export function onOutside(handler: () => void) {
@@ -41,7 +47,9 @@ export function onOutside(handler: () => void) {
 
 export function watchTyping(on: boolean) {
     if (!isTauri()) return;
-    void invoke("watch_typing", { on }).catch(console.error);
+    void invoke("watch_typing", { on }).catch((err) =>
+        log.error("IPC watch_typing failed", err, { kind: "ipc", cmd: "watch_typing" }),
+    );
 }
 
 export function onDesktopTyping(handler: () => void) {
@@ -52,7 +60,9 @@ export function onDesktopTyping(handler: () => void) {
 
 export function followCursor(on: boolean) {
     if (!isTauri()) return;
-    void invoke("follow_cursor", { on }).catch(console.error);
+    void invoke("follow_cursor", { on }).catch((err) =>
+        log.error("IPC follow_cursor failed", err, { kind: "ipc", cmd: "follow_cursor" }),
+    );
 }
 
 export function onCursor(handler: (x: number, y: number) => void) {
@@ -63,7 +73,9 @@ export function onCursor(handler: (x: number, y: number) => void) {
 
 export function setHideFullscreen(on: boolean) {
     if (!isTauri()) return;
-    void invoke("set_hide_fullscreen", { on }).catch(console.error);
+    void invoke("set_hide_fullscreen", { on }).catch((err) =>
+        log.error("IPC set_hide_fullscreen failed", err, { kind: "ipc", cmd: "set_hide_fullscreen" }),
+    );
 }
 
 export function onFullscreen(handler: (hidden: boolean) => void) {
@@ -76,7 +88,8 @@ export async function idleSeconds(): Promise<number> {
     if (!isTauri()) return 0;
     try {
         return await invoke<number>("idle_seconds");
-    } catch {
+    } catch (err) {
+        log.warn("IPC idle_seconds failed", { kind: "ipc", cmd: "idle_seconds" }, err);
         return 0;
     }
 }
@@ -85,21 +98,23 @@ export async function autostart(enabled?: boolean): Promise<boolean> {
     if (!isTauri()) return false;
     try {
         return await invoke<boolean>("autostart", { enabled: enabled ?? null });
-    } catch {
+    } catch (err) {
+        log.warn("IPC autostart failed", { kind: "ipc", cmd: "autostart" }, err);
         return false;
     }
 }
 
 export async function quitApp(): Promise<void> {
     if (!isTauri()) return;
-    await invoke("quit").catch(console.error);
+    await invoke("quit").catch((err) => log.error("IPC quit failed", err, { kind: "ipc", cmd: "quit" }));
 }
 
 export async function locate(): Promise<[number, number] | null> {
     if (!isTauri()) return null;
     try {
         return await invoke<[number, number] | null>("locate");
-    } catch {
+    } catch (err) {
+        log.error("IPC locate failed", err, { kind: "ipc", cmd: "locate" });
         return null;
     }
 }

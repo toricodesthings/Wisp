@@ -1,13 +1,12 @@
 <script lang="ts">
-    import { untrack, type Snippet } from "svelte";
-    import { MediaQuery } from "svelte/reactivity";
+    import { untrack, type Component, type Snippet } from "svelte";
+    import { createLogger, isAbortError } from "../log.ts";
     import { MODULE_TABS } from "../island/modules.ts";
     import { NAV_SLOTS } from "../island/notch.ts";
     import Shelf from "../island/Shelf.svelte";
     import { shownModules, splitNav } from "../island/state.ts";
     import { move } from "../modules/order.ts";
     import { TINTS } from "../mascot/rig.ts";
-    import TintPicker from "../mascot/TintPicker.svelte";
     import type { TempUnit } from "../modules/weather.ts";
     import { spotify } from "../modules/spotify.svelte.ts";
     import { sensors } from "../modules/system.svelte.ts";
@@ -26,15 +25,17 @@
     } from "../settings.ts";
     import { reset as resetSettings, settings } from "../settings.svelte.ts";
     import { resolveHourFormat, type HourFormat } from "../time.ts";
+    import Group from "../ui/Group.svelte";
     import Icon from "../ui/Icon.svelte";
     import type { IconName } from "../ui/icons.ts";
     import Menu from "../ui/Menu.svelte";
+    import PrefRow from "../ui/PrefRow.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
     import Skeleton from "../ui/primitives/Skeleton.svelte";
     import Search from "../ui/Search.svelte";
 
-    export type SettingsSection = "general" | "wisp" | "appearance" | "privacy" | "about";
+    export type SettingsSection = "general" | "wisp" | "appearance" | "privacy" | "about" | "dev";
     export type PreviewKind = "follow" | "expressions" | "sleep" | "calm" | "tint";
 
     type Props = {
@@ -42,9 +43,10 @@
         onsection: (section: SettingsSection) => void;
         ondone: () => void;
         onpreview: (kind: PreviewKind) => void;
+        oncustomize: () => void;
         initialSearch?: boolean;
     };
-    let { section, onsection, ondone, onpreview, initialSearch = false }: Props = $props();
+    let { section, onsection, ondone, onpreview, oncustomize, initialSearch = false }: Props = $props();
 
     const layout = $derived(settings.layout);
     let removeError = $state<string | null>(null);
@@ -53,14 +55,22 @@
         const failed = await sensors.remove();
         removeError = failed && failed !== "declined" ? `Couldn't remove it: ${failed}.` : null;
     }
-    const light = new MediaQuery("(prefers-color-scheme: light)");
     const SECTIONS: { id: SettingsSection; label: string; icon: IconName }[] = [
         { id: "general", label: "General", icon: "cog" },
         { id: "wisp", label: "Wisp", icon: "eyes" },
         { id: "appearance", label: "Appearance", icon: "sun" },
         { id: "privacy", label: "Privacy", icon: "key" },
         { id: "about", label: "About", icon: "info" },
+        ...(import.meta.env.DEV ? [{ id: "dev" as const, label: "Dev", icon: "terminal" as const }] : []),
     ];
+
+    let DevTab = $state<Component<{ layout: Layout }> | null>(null);
+    function loadDevTab() {
+        if (!import.meta.env.DEV || DevTab) return;
+        void import("../dev/DevTab.svelte").then((m) => {
+            DevTab = m.default;
+        });
+    }
 
     const LYRICS: { id: LyricsMode; label: string }[] = [
         { id: "ask", label: "Ask" },
@@ -109,6 +119,8 @@
         return () => holdFocus(false);
     }
 
+    const log = createLogger("settings");
+
     function searchPlaces() {
         const q = query.trim();
         if (q.length < 2) {
@@ -118,10 +130,15 @@
         const ctrl = new AbortController();
         const id = window.setTimeout(async () => {
             placeSearching = true;
+            const started = performance.now();
             try {
                 const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5`;
                 const res = await fetch(url, { signal: ctrl.signal });
-                if (!res.ok) return;
+                const ms = Math.round(performance.now() - started);
+                if (!res.ok) {
+                    log.warn("Open-Meteo geocoding failed", { service: "open-meteo-geo", status: res.status, ms });
+                    return;
+                }
                 const data = (await res.json()) as {
                     results?: {
                         name: string;
@@ -136,8 +153,12 @@
                     lat: r.latitude,
                     lon: r.longitude,
                 }));
-            } catch {
-                // Ignore aborted or failed search requests.
+                log.ext("open-meteo-geo", "GET search", { status: res.status, count: results.length, ms });
+            } catch (err) {
+                if (!isAbortError(err)) {
+                    const ms = Math.round(performance.now() - started);
+                    log.error("Open-Meteo geocoding request failed", err, { service: "open-meteo-geo", ms });
+                }
             } finally {
                 if (!ctrl.signal.aborted) placeSearching = false;
             }
@@ -211,36 +232,11 @@
 </script>
 
 {#snippet group(label: string, content: Snippet, note?: string)}
-    <section class="group">
-        {#if label}
-            <h3 class="micro group-label">{label}</h3>
-        {/if}
-        <div class="group-card">
-            {@render content()}
-        </div>
-        {#if note}
-            <p class="group-note">{note}</p>
-        {/if}
-    </section>
+    <Group {label} {note}>{@render content()}</Group>
 {/snippet}
 
 {#snippet toggleRow(title: string, subtitle: string, checked: boolean, onclick: () => void)}
-    <div class="row pref-row">
-        <div class="min-w-0">
-            <div class="t">{title}</div>
-            {#if subtitle}
-                <div class="s">{subtitle}</div>
-            {/if}
-        </div>
-        <button
-            type="button"
-            class="toggle cursor-pointer"
-            role="switch"
-            aria-label={title}
-            aria-checked={checked}
-            {onclick}
-        ></button>
-    </div>
+    <PrefRow {title} {subtitle} {checked} ontoggle={onclick} />
 {/snippet}
 
 <Shelf {layout} page="settings" onnavigate={() => ondone()}>
@@ -253,7 +249,7 @@
     {/snippet}
 
     {#snippet body()}
-        <div class="mt-2.5">
+        <div class="sections-wrap mt-2.5">
             <Segmented
                 items={SECTIONS}
                 value={section}
@@ -350,11 +346,11 @@
                     {#if undoReset}
                         <div class="row pref-row">
                             <div class="t">Settings reset</div>
-                            <button type="button" class="undo-btn" onclick={performUndo}>Undo</button>
+                            <Button size="chip" variant="lit" onclick={performUndo}>Undo</Button>
                         </div>
                     {:else}
                         <button type="button" class="row pref-row clickable" onclick={triggerReset}>
-                            <div><div class="t">Reset to defaults</div></div>
+                            <div class="t">Reset to defaults</div>
                             <Icon name="chevron" size={16} />
                         </button>
                     {/if}
@@ -362,32 +358,17 @@
                 {@render group("", resetGroup)}
             {:else if section === "wisp"}
                 {#snippet eyesGroup()}
-                    <div class="row pref-row">
+                    <button type="button" class="row pref-row clickable" onclick={oncustomize}>
                         <div class="min-w-0">
-                            <div class="t">Eye colour</div>
+                            <div class="t">Customize</div>
                             <div class="s">
-                                {TINTS[settings.tint].label}{settings.matchAccent ? " · accent matches" : ""}
+                                {TINTS[settings.tint].label} eyes · face shape and expressions
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            class="toggle cursor-pointer"
-                            role="switch"
-                            aria-label="Match the accent colour to the eyes"
-                            aria-checked={settings.matchAccent}
-                            onclick={() => (settings.matchAccent = !settings.matchAccent)}
-                        ></button>
-                    </div>
-                    <TintPicker
-                        value={settings.tint}
-                        mode={light.current ? "day" : "dark"}
-                        onpick={(tint) => {
-                            settings.tint = tint;
-                            onpreview("tint");
-                        }}
-                    />
+                        <Icon name="chevron" size={16} />
+                    </button>
                 {/snippet}
-                {@render group("Eyes", eyesGroup)}
+                {@render group("Mascot", eyesGroup)}
 
                 {#snippet behaviourGroup()}
                     {@render toggleRow(
@@ -431,16 +412,15 @@
                             <div class="s">Fewer blinks, no tracking</div>
                         </div>
                         <div class="relative">
-                            <button
-                                type="button"
-                                class="calm-btn"
+                            <Button
+                                size="chip"
                                 aria-haspopup="menu"
                                 aria-expanded={calmMenuOpen}
                                 onclick={() => (calmMenuOpen = !calmMenuOpen)}
                             >
                                 <span>{CALM_LABELS[settings.calm]}</span>
                                 <Icon name="down" size={14} />
-                            </button>
+                            </Button>
                             {#if calmMenuOpen}
                                 <Menu
                                     items={[
@@ -529,16 +509,15 @@
                     <div class="row pref-row relative">
                         <div class="min-w-0"><div class="t">Currency</div></div>
                         <div class="relative">
-                            <button
-                                type="button"
-                                class="calm-btn"
+                            <Button
+                                size="chip"
                                 aria-haspopup="menu"
                                 aria-expanded={currencyMenuOpen}
                                 onclick={() => (currencyMenuOpen = !currencyMenuOpen)}
                             >
                                 <span>{settings.currency}</span>
                                 <Icon name="down" size={14} />
-                            </button>
+                            </Button>
                             {#if currencyMenuOpen}
                                 <Menu
                                     items={CURRENCIES.map((c) => ({ id: c, label: c }))}
@@ -602,7 +581,7 @@
                             <Button size="chip" onclick={() => (searchingPlace = false)}>Back</Button>
                         </div>
                         <button type="button" class="row pref-row clickable" onclick={() => pickPlace(null)}>
-                            <div><div class="t">Use Windows location</div></div>
+                            <div class="t">Use Windows location</div>
                         </button>
                         {#if placeSearching && results.length === 0}
                             <div role="status" aria-label="Loading places">
@@ -644,7 +623,12 @@
                 )}
                 {#snippet spotifyGroup()}
                     <div class="row pref-row">
-                        <div class="min-w-0">
+                        {#if spotify.connected && spotify.status?.avatarUrl}
+                            <img class="avatar" src={spotify.status.avatarUrl} alt="" />
+                        {:else}
+                            <span class="avatar"><Icon name="spotify" size={18} /></span>
+                        {/if}
+                        <div class="min-w-0 flex-1">
                             <div class="t">Spotify</div>
                             <div class="s truncate">
                                 {spotify.connected
@@ -680,14 +664,20 @@
                     </div>
                 {/snippet}
                 {@render group("Lyrics", lyricsGroup)}
+            {:else if import.meta.env.DEV && section === "dev"}
+                <div class="contents" {@attach loadDevTab}>
+                    {#if DevTab}
+                        <DevTab {layout} />
+                    {/if}
+                </div>
             {:else}
                 {#snippet aboutGroup()}
                     <div class="row pref-row">
-                        <div><div class="t">Version</div></div>
+                        <div class="t">Version</div>
                         <span class="version">{__WISP_VERSION__}</span>
                     </div>
                     <button type="button" class="row pref-row clickable" onclick={() => void quitApp()}>
-                        <div><div class="t">Quit Wisp</div></div>
+                        <div class="t">Quit Wisp</div>
                         <Icon name="chevron" size={16} />
                     </button>
                 {/snippet}
@@ -702,96 +692,28 @@
         font: 550 22px/1 var(--font-display);
     }
 
+    .sections-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
     .prefs {
         margin-top: 14px;
         width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-height: 340px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--glass-edge) transparent;
+        scrollbar-gutter: stable;
     }
 
     .prefs.horizon {
         width: 560px;
-    }
-
-    .group + .group {
-        margin-top: 14px;
-    }
-
-    .group-label {
-        margin: 0 0 6px;
-        padding: 0 14px;
-        font-weight: 500;
-    }
-
-    .group-card {
-        display: flex;
-        flex-direction: column;
-        padding: 4px;
-        border-radius: 16px;
-        corner-shape: superellipse(1.3);
-        background: var(--item);
-        box-shadow: inset 0 0 0 1px var(--glass-edge);
-    }
-
-    .group-note {
-        margin: 7px 0 0;
-        padding: 0 14px;
-        font-size: 12px;
-        line-height: 1.4;
-        color: var(--ink-muted);
-    }
-
-    .pref-row {
-        position: relative;
-        width: 100%;
-        padding: 9px 12px;
-        border-radius: 12px;
-        justify-content: space-between;
-        text-align: left;
-    }
-
-    .prefs.vertical .pref-row {
-        padding: 9px 10px;
-        gap: 12px;
-    }
-
-    .group-card > .pref-row + .pref-row {
-        margin-top: 1px;
-    }
-
-    .group-card > .pref-row + .pref-row::before {
-        content: "";
-        position: absolute;
-        top: -1px;
-        left: 12px;
-        right: 12px;
-        height: 1px;
-        background: var(--glass-edge);
-        pointer-events: none;
-    }
-
-    .group-card > .clickable:hover::before,
-    .group-card > .clickable:hover + .pref-row::before {
-        opacity: 0;
-    }
-
-    .clickable {
-        cursor: pointer;
-    }
-
-    .clickable:hover {
-        background: var(--row-hover);
-    }
-
-    .t {
-        font-size: 15px;
-        line-height: 1.25;
-        color: var(--ink);
-    }
-
-    .s {
-        font-size: 12.5px;
-        color: var(--ink-muted);
-        line-height: 1.3;
-        margin-top: 2px;
     }
 
     .switch-gap {
@@ -805,38 +727,16 @@
         flex: none;
     }
 
-    .calm-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 13px;
+    .avatar {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--item);
         color: var(--ink-muted);
-        white-space: nowrap;
-        cursor: pointer;
-        transition: color 160ms var(--ease-fold);
-    }
-
-    @media (hover: hover) {
-        .calm-btn:hover {
-            color: var(--ink);
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .calm-btn {
-            transition-duration: 1ms;
-        }
-    }
-
-    :global(:root[data-calm="true"]) .calm-btn {
-        transition-duration: 1ms;
-    }
-
-    .undo-btn {
-        color: var(--accent);
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
     }
 
     .version {

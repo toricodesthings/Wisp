@@ -1,5 +1,8 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import { createLogger } from "../log.ts";
 import type { PowerModeId, Wire } from "../modules/system.ts";
+
+const log = createLogger("platform:system");
 
 export type SpeedEvent =
     | { event: "server"; city: string }
@@ -23,29 +26,36 @@ export function watchSystem(onFrame: (frame: Wire) => void): () => void {
             if (stopped) void invoke("unwatch_system", { id }).catch(() => {});
             else subId = id;
         })
-        .catch(() => {});
+        .catch((err) => log.error("IPC watch_system failed", err, { kind: "ipc", cmd: "watch_system" }));
     return () => {
         stopped = true;
         if (subId !== null) void invoke("unwatch_system", { id: subId }).catch(() => {});
     };
 }
 
-const quiet = (command: string, args?: Record<string, unknown>) => {
-    if (isTauri()) void invoke(command, args).catch(() => {});
+const fire = (command: string, args?: Record<string, unknown>) => {
+    if (isTauri()) {
+        void invoke(command, args).catch((err) =>
+            log.error(`IPC ${command} failed`, err, { kind: "ipc", cmd: command }),
+        );
+    }
 };
 
-export const watchNetworkDetail = (on: boolean) => quiet("watch_network_detail", { on });
-export const openTaskManager = () => quiet("open_task_manager");
-export const openDrive = (letter: string) => quiet("open_drive", { letter });
-export const openNetworkSettings = () => quiet("open_network_settings");
-export const cpuTemperature = (on: boolean) => quiet("cpu_temperature", { on });
+export const watchNetworkDetail = (on: boolean) => fire("watch_network_detail", { on });
+export const openTaskManager = () => fire("open_task_manager");
+export const openDrive = (letter: string) => fire("open_drive", { letter });
+export const openNetworkSettings = () => fire("open_network_settings");
+export const cpuTemperature = (on: boolean) => fire("cpu_temperature", { on });
 
 export type SensorStatus = { service: boolean; pawnio: boolean; pawnioByWisp: boolean; outdated: boolean };
 
 export async function sensorsStatus(): Promise<SensorStatus> {
     const none = { service: false, pawnio: false, pawnioByWisp: false, outdated: false };
     if (!isTauri()) return none;
-    return invoke<SensorStatus>("sensors_status").catch(() => none);
+    return invoke<SensorStatus>("sensors_status").catch((err) => {
+        log.error("IPC sensors_status failed", err, { kind: "ipc", cmd: "sensors_status" });
+        return none;
+    });
 }
 
 /** Resolves to null when done, "declined" when the Windows prompt was declined, else a one-line reason. */
@@ -53,20 +63,31 @@ export async function sensors(verb: "allow" | "remove"): Promise<string | null> 
     if (!isTauri()) return "CPU temperature needs the desktop app";
     return invoke(`sensors_${verb}`).then(
         () => null,
-        (e) => String(e),
+        (e) => {
+            if (String(e) !== "declined") {
+                log.error(`IPC sensors_${verb} failed`, e, { kind: "ipc", cmd: `sensors_${verb}` });
+            }
+            return String(e);
+        },
     );
 }
 
 export async function powerMode(): Promise<PowerModeId | null> {
     if (!isTauri()) return "balanced";
-    return invoke<PowerModeId | null>("power_mode").catch(() => null);
+    return invoke<PowerModeId | null>("power_mode").catch((err) => {
+        log.error("IPC power_mode failed", err, { kind: "ipc", cmd: "power_mode" });
+        return null;
+    });
 }
 
 export async function setPowerMode(id: PowerModeId): Promise<boolean> {
     if (!isTauri()) return true;
     return invoke("set_power_mode", { id }).then(
         () => true,
-        () => false,
+        (err) => {
+            log.error("IPC set_power_mode failed", err, { kind: "ipc", cmd: "set_power_mode" });
+            return false;
+        },
     );
 }
 
@@ -77,9 +98,10 @@ export function speedTest(onEvent: (e: SpeedEvent) => void): Promise<void> {
     }
     const channel = new Channel<SpeedEvent>();
     channel.onmessage = onEvent;
-    return invoke<void>("speed_test", { onEvent: channel }).catch((e) =>
-        onEvent({ event: "stopped", reason: String(e) }),
-    );
+    return invoke<void>("speed_test", { onEvent: channel }).catch((e) => {
+        log.error("IPC speed_test failed", e, { kind: "ipc", cmd: "speed_test" });
+        onEvent({ event: "stopped", reason: String(e) });
+    });
 }
 
-export const cancelSpeedTest = () => quiet("cancel_speed_test");
+export const cancelSpeedTest = () => fire("cancel_speed_test");

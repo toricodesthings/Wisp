@@ -332,34 +332,96 @@ async fn lrclib(c: &reqwest::Client, title: &str, artist: &str, album: &str, dur
                 .headers()
                 .get("retry-after")
                 .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.parse().ok());
-            LRCLIB_BLOCKED_UNTIL.store(now_ms() + wait.unwrap_or(30u64) * 1000, Ordering::Relaxed);
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(30u64);
+            tracing::warn!(
+                scope = "lyrics",
+                service = "lrclib",
+                blocked_s = wait,
+                "lrclib rate limited"
+            );
+            LRCLIB_BLOCKED_UNTIL.store(now_ms() + wait * 1000, Ordering::Relaxed);
         }
         if definitive(r.status()) { Ok(()) } else { Err(()) }
     };
-    let r = c
-        .get("https://lrclib.net/api/get")
-        .query(&exact)
-        .send()
-        .await
-        .map_err(|_| ())?;
+    let get_url = "https://lrclib.net/api/get";
+    let started = std::time::Instant::now();
+    let r = match c.get(get_url).query(&exact).send().await {
+        Ok(r) => r,
+        Err(e) => {
+            let err_str = e.to_string();
+            crate::logging::http_done(
+                "lyrics",
+                "lrclib",
+                "GET",
+                get_url,
+                Err(&err_str),
+                started.elapsed().as_millis() as u64,
+            );
+            return Err(());
+        }
+    };
+    crate::logging::http_done(
+        "lyrics",
+        "lrclib",
+        "GET",
+        get_url,
+        Ok(r.status().as_u16()),
+        started.elapsed().as_millis() as u64,
+    );
     guard(&r)?;
     if r.status().is_success() {
-        let p = r.json::<Lrclib>().await.map_err(|_| ())?.payload();
+        let p = match r.json::<Lrclib>().await {
+            Ok(v) => v.payload(),
+            Err(e) => {
+                tracing::warn!(scope = "lyrics", service = "lrclib", err = %e, "lrclib /api/get json parse failed");
+                return Err(());
+            }
+        };
         if settled(&p) {
             return Ok(p);
         }
         held = better(held, p);
     }
-    let r = c
-        .get("https://lrclib.net/api/search")
+    let search_url = "https://lrclib.net/api/search";
+    let started = std::time::Instant::now();
+    let r = match c
+        .get(search_url)
         .query(&[("track_name", title), ("artist_name", artist)])
         .send()
         .await
-        .map_err(|_| ())?;
+    {
+        Ok(r) => r,
+        Err(e) => {
+            let err_str = e.to_string();
+            crate::logging::http_done(
+                "lyrics",
+                "lrclib",
+                "GET",
+                search_url,
+                Err(&err_str),
+                started.elapsed().as_millis() as u64,
+            );
+            return Err(());
+        }
+    };
+    crate::logging::http_done(
+        "lyrics",
+        "lrclib",
+        "GET",
+        search_url,
+        Ok(r.status().as_u16()),
+        started.elapsed().as_millis() as u64,
+    );
     guard(&r)?;
     if r.status().is_success() {
-        let cands = r.json::<Vec<Lrclib>>().await.map_err(|_| ())?;
+        let cands = match r.json::<Vec<Lrclib>>().await {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::warn!(scope = "lyrics", service = "lrclib", err = %e, "lrclib /api/search json parse failed");
+                return Err(());
+            }
+        };
         if let Some(p) = pick_lrclib(&cands, title, artist, seconds.map(|s| s as f64)) {
             held = better(held, p);
         }
@@ -393,8 +455,10 @@ struct NeteaseLrc {
 }
 
 async fn netease(c: &reqwest::Client, title: &str, artist: &str, duration_ms: Option<u64>) -> Lookup {
-    let r = c
-        .post("https://music.163.com/api/search/get")
+    let search_url = "https://music.163.com/api/search/get";
+    let started = std::time::Instant::now();
+    let r = match c
+        .post(search_url)
         .form(&[
             ("s", format!("{title} {artist}")),
             ("type", "1".into()),
@@ -403,30 +467,82 @@ async fn netease(c: &reqwest::Client, title: &str, artist: &str, duration_ms: Op
         ])
         .send()
         .await
-        .map_err(|_| ())?;
+    {
+        Ok(r) => r,
+        Err(e) => {
+            let err_str = e.to_string();
+            crate::logging::http_done(
+                "lyrics",
+                "netease",
+                "POST",
+                search_url,
+                Err(&err_str),
+                started.elapsed().as_millis() as u64,
+            );
+            return Err(());
+        }
+    };
+    crate::logging::http_done(
+        "lyrics",
+        "netease",
+        "POST",
+        search_url,
+        Ok(r.status().as_u16()),
+        started.elapsed().as_millis() as u64,
+    );
     if !r.status().is_success() {
         return Err(());
     }
-    let songs = r
-        .json::<NeteaseSearch>()
-        .await
-        .map_err(|_| ())?
-        .result
-        .map(|r| r.songs)
-        .unwrap_or_default();
+    let songs = match r.json::<NeteaseSearch>().await {
+        Ok(v) => v.result.map(|r| r.songs).unwrap_or_default(),
+        Err(e) => {
+            tracing::warn!(scope = "lyrics", service = "netease", err = %e, "netease search json parse failed");
+            return Err(());
+        }
+    };
     let Some(id) = pick_netease(&songs, title, artist, duration_ms) else {
         return Ok(LyricsPayload::none());
     };
-    let r = c
-        .get("https://music.163.com/api/song/lyric")
+    let lyric_url = "https://music.163.com/api/song/lyric";
+    let started = std::time::Instant::now();
+    let r = match c
+        .get(lyric_url)
         .query(&[("id", id.to_string()), ("lv", "1".into()), ("tv", "-1".into())])
         .send()
         .await
-        .map_err(|_| ())?;
+    {
+        Ok(r) => r,
+        Err(e) => {
+            let err_str = e.to_string();
+            crate::logging::http_done(
+                "lyrics",
+                "netease",
+                "GET",
+                lyric_url,
+                Err(&err_str),
+                started.elapsed().as_millis() as u64,
+            );
+            return Err(());
+        }
+    };
+    crate::logging::http_done(
+        "lyrics",
+        "netease",
+        "GET",
+        lyric_url,
+        Ok(r.status().as_u16()),
+        started.elapsed().as_millis() as u64,
+    );
     if !r.status().is_success() {
         return Err(());
     }
-    let body = r.json::<NeteaseLyric>().await.map_err(|_| ())?;
+    let body = match r.json::<NeteaseLyric>().await {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::warn!(scope = "lyrics", service = "netease", err = %e, "netease lyric json parse failed");
+            return Err(());
+        }
+    };
     let raw = body.lrc.and_then(|l| l.lyric).unwrap_or_default();
     if body.nolyric || body.uncollected || raw.trim().is_empty() {
         return Ok(LyricsPayload::none());

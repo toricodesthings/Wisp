@@ -1,9 +1,10 @@
-import { ATTENTION, EMOTIONS, NEUTRAL, PERK, RANGES, STYLE, ambient, gazeFor, render, route } from "./rig.ts";
+import { ATTENTION, EMOTIONS, PERK, RANGES, STYLE, ambient, gazeFor, render, route } from "./rig.ts";
+import { pose, type Face } from "./face.ts";
 import type { EmotionName, Lod, Mode, Param, Params, TintName } from "./rig.ts";
 
 export type Spring = { k: number; c: number };
 export type SpringState = { x: number; v: number; t: number };
-export type WispOptions = { mode?: Mode; tint?: TintName; lod?: Lod; follow?: boolean; calm?: boolean };
+export type WispOptions = { mode?: Mode; tint?: TintName; lod?: Lod; follow?: boolean; calm?: boolean; base?: Face };
 
 export const lodFor = (height: number): Lod => ((height * 24) / 62 <= 16 ? "rest" : "full");
 // The frame keeps headroom above the brows for raised expressions; at rest the brow-to-lid box centres on y = -4.8.
@@ -50,15 +51,15 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         lod: "full" as Lod,
         follow: true,
         calm: undefined as boolean | undefined,
+        base: {} as Face,
         ...options,
     };
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const isCalm = () => opts.calm ?? reduce.matches;
     const id = `wisp${++uid}`;
-    const state = Object.fromEntries(KEYS.map((k) => [k, { x: NEUTRAL[k], v: 0, t: NEUTRAL[k] }])) as Record<
-        Param,
-        SpringState
-    >;
+    const state = Object.fromEntries(
+        KEYS.map((k) => [k, { x: pose(opts.base)[k], v: 0, t: pose(opts.base)[k] }]),
+    ) as Record<Param, SpringState>;
     const gaze: SpringState[] = [
         { x: 0, v: 0, t: 0 },
         { x: 0, v: 0, t: 0 },
@@ -78,7 +79,8 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         raf = 0,
         last = 0,
         dirty = true,
-        ambKey = "";
+        ambKey = "",
+        baseKey = JSON.stringify(opts.base);
 
     if (!document.getElementById("wisp-style")) {
         const s = document.createElement("style");
@@ -106,7 +108,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     };
 
     function target(params: Partial<Params>) {
-        const goal: Params = { ...NEUTRAL, ...params };
+        const goal = pose(opts.base, params);
         for (const g of GROUPS) {
             later(() => {
                 for (const k of g.keys) {
@@ -220,10 +222,10 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         kick();
         perkTimer = window.setTimeout(() => {
             perkTimer = 0;
-            const pose: Params = { ...NEUTRAL, ...EMOTIONS[current].params };
+            const rest = pose(opts.base, EMOTIONS[current].params);
             // Only undo what the perk set; an emotion picked meanwhile keeps its own targets.
             for (const [k, v] of Object.entries(bumped) as [Param, number][])
-                if (state[k].t === v) state[k].t = pose[k];
+                if (state[k].t === v) state[k].t = rest[k];
             kick();
         }, PERK.ms);
     }
@@ -311,6 +313,11 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         look,
         set(next: WispOptions) {
             Object.assign(opts, next);
+            const key = JSON.stringify(opts.base);
+            if (key !== baseKey) {
+                baseKey = key;
+                target(EMOTIONS[current].params);
+            }
             dirty = true;
             ambKey = "";
             retarget();

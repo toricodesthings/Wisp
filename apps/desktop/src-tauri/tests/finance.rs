@@ -1,8 +1,8 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use wisp_lib::finance::{
-    FinanceState, KrakenFrame, MarketKind, backoff_secs, dedupe_headlines, parse_chart, parse_coinbase,
-    parse_coinbase_ack, parse_fng, parse_kraken, parse_paprika, parse_rss, parse_search, parse_spark,
-    parse_yahoo_frame, rest_backoff_secs, timeframe, valid_chart_symbol, yahoo_rss_url,
+    FinanceState, KrakenFrame, MarketKind, backoff_secs, dedupe_headlines, kraken_timeframe, parse_chart,
+    parse_coinbase, parse_coinbase_ack, parse_fng, parse_kraken, parse_kraken_ohlc, parse_paprika, parse_rss,
+    parse_search, parse_spark, parse_yahoo_frame, rest_backoff_secs, timeframe, valid_chart_symbol, yahoo_rss_url,
 };
 
 #[test]
@@ -227,4 +227,16 @@ fn general_feed_keeps_only_stories_about_pins() {
         .map(|(h, _)| h.symbol)
         .collect();
     assert_eq!(symbols, vec!["BTC", "XRP"]);
+}
+
+#[test]
+fn kraken_ohlc_parses_rows_keeps_tail_and_rejects_errors() {
+    let body = r#"{"error":[],"result":{"XXBTZUSD":[[100,"1","3","0.5","2","x","y",1],[160,"2","4","1","3","x","y",1],[220,"3","5","2","4","x","y",1]],"last":220}}"#;
+    let all = parse_kraken_ohlc(body, None).unwrap();
+    assert_eq!(all.candles.len(), 3);
+    assert_eq!(all.candles[0].t, 100_000);
+    let tail = parse_kraken_ohlc(body, Some(2)).unwrap();
+    assert!((tail.candles[1].c - 4.0).abs() < 1e-9 && tail.open);
+    assert!(parse_kraken_ohlc(r#"{"error":["EGeneral:Invalid arguments"]}"#, None).is_none());
+    assert_eq!(kraken_timeframe("All"), (10080, None));
 }

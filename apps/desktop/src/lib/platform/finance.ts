@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { createLogger } from "../log.ts";
 import {
     buildFixtureCandles,
     displaySymbolFor,
@@ -182,14 +183,20 @@ function createFixtureSource(): FinanceDataSource {
     };
 }
 
+const log = createLogger("platform:finance");
+
 function createTauriSource(): FinanceDataSource {
     return {
         async watch(symbols, currency) {
             const yahooSymbols = symbols.map(yahooSymbolFor);
-            await invoke("finance_watch", { symbols: yahooSymbols, currency }).catch(console.error);
+            await invoke("finance_watch", { symbols: yahooSymbols, currency }).catch((err) =>
+                log.error("IPC finance_watch failed", err, { kind: "ipc", cmd: "finance_watch" }),
+            );
         },
         async retry() {
-            await invoke("finance_retry").catch(console.error);
+            await invoke("finance_retry").catch((err) =>
+                log.error("IPC finance_retry failed", err, { kind: "ipc", cmd: "finance_retry" }),
+            );
         },
         async chart(symbol, tf) {
             const res = await invoke<RustChartPayload>("finance_chart", {
@@ -212,14 +219,16 @@ function createTauriSource(): FinanceDataSource {
         async btcDominance() {
             try {
                 return await invoke<number | null>("finance_btc_dominance");
-            } catch {
+            } catch (err) {
+                log.error("IPC finance_btc_dominance failed", err, { kind: "ipc", cmd: "finance_btc_dominance" });
                 return null;
             }
         },
         async sentiment() {
             try {
                 return await invoke<RustSentimentPayload | null>("finance_sentiment");
-            } catch {
+            } catch (err) {
+                log.error("IPC finance_sentiment failed", err, { kind: "ipc", cmd: "finance_sentiment" });
                 return null;
             }
         },
@@ -238,12 +247,15 @@ function createTauriSource(): FinanceDataSource {
                     title: item.title,
                     mood: classifyHeadlineMood(item.title),
                 }));
-            } catch {
+            } catch (err) {
+                log.error("IPC finance_news failed", err, { kind: "ipc", cmd: "finance_news" });
                 return [];
             }
         },
         async openHeadline(id) {
-            await invoke("finance_open", { id }).catch(console.error);
+            await invoke("finance_open", { id }).catch((err) =>
+                log.error("IPC finance_open failed", err, { kind: "ipc", cmd: "finance_open" }),
+            );
         },
         onQuotes(handler) {
             const off = listen<RustQuotesPayload>("finance:quotes", (event) => {

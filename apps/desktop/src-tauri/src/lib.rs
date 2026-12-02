@@ -7,6 +7,7 @@ pub mod controls;
 pub mod finance;
 pub mod island;
 pub mod location;
+pub mod logging;
 pub mod lyrics;
 pub mod media;
 pub mod network;
@@ -27,6 +28,7 @@ pub(crate) fn open_url(url: &str) -> Result<(), String> {
         if result.0 as usize > 32 {
             Ok(())
         } else {
+            tracing::warn!(scope = "runtime", url = %url, code = result.0 as usize, "ShellExecuteW failed to open url");
             Err("could not open the browser".into())
         }
     }
@@ -35,11 +37,15 @@ pub(crate) fn open_url(url: &str) -> Result<(), String> {
         .arg(url)
         .spawn()
         .map(drop)
-        .map_err(|e| e.to_string())
+        .map_err(|e| {
+            tracing::warn!(scope = "runtime", url = %url, err = %e, "xdg-open failed to open url");
+            e.to_string()
+        })
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    logging::init();
     let hide_fullscreen = Arc::new(AtomicBool::new(true));
     let hide_for_loop = hide_fullscreen.clone();
     let follow = Arc::new(AtomicBool::new(true));
@@ -120,8 +126,11 @@ pub fn run() {
             system::sensors_remove,
             speedtest::speed_test,
             speedtest::cancel_speed_test,
+            logging::log_history,
+            logging::log_clear,
         ])
         .setup(move |app| {
+            logging::attach_app(app.handle().clone());
             let window = island::create(app)?;
             island::feed_cursor(window.clone(), follow_for_feed);
             let backdrop_state = backdrop::init(window.clone());

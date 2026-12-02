@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Crypto charts now load their history from Kraken, falling back to Yahoo if a pair isn't listed.
+- New Customize page in Settings: pick eye colour, shape the resting face and preview every expression.
+- Settings scrolls when a section is taller than the island, and its dropdowns and Undo use the shared buttons.
+
 ## [1.0.5] - 2026-12-02
 
 - Click anywhere on the Home music strip to open the Music page, in every layout.

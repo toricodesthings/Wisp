@@ -53,7 +53,7 @@ pub fn hotkey(app: &App) {
     });
     // Another app may own the combination; the notch and tray still open Wisp, so start anyway.
     if let Err(error) = registered {
-        eprintln!("hotkey {HOTKEY} unavailable: {error}");
+        tracing::warn!(scope = "controls", hotkey = HOTKEY, err = %error, "hotkey unavailable");
     }
 }
 

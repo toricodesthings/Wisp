@@ -647,9 +647,8 @@ mod win {
             let host_backdrop = compositor.CreateHostBackdropBrush()?;
             let brush: CompositionBrush = match create_refraction_brush(&compositor, &host_backdrop, scale) {
                 Ok(effect_brush) => effect_brush.cast()?,
-                Err(_err) => {
-                    #[cfg(debug_assertions)]
-                    eprintln!("wisp: D2D refraction fallback: {_err}");
+                Err(err) => {
+                    tracing::warn!(scope = "backdrop", err = %err, "D2D refraction fallback");
                     host_backdrop.cast()?
                 }
             };
@@ -720,9 +719,8 @@ mod win {
                 LIVE.with(|cell| *cell.borrow_mut() = Some(live));
                 true
             }
-            Err(_err) => {
-                #[cfg(debug_assertions)]
-                eprintln!("wisp: live backdrop unavailable: {_err}");
+            Err(err) => {
+                tracing::warn!(scope = "backdrop", err = %err, "live backdrop unavailable");
                 false
             }
         }

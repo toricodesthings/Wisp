@@ -271,15 +271,6 @@
         };
     }
 
-    function openQueue() {
-        morph(() => {
-            filter = "queue";
-            searchText = "";
-            spotify.query("");
-            view = "browse";
-        });
-    }
-
     async function connect(custom?: string) {
         lastCustom = custom;
         await spotify.connect(custom);
@@ -465,12 +456,24 @@
                         </div>
                     </div>
                     {#if nextUp}
-                        <button type="button" class="row upnext" onclick={openQueue}>
+                        <button
+                            type="button"
+                            class="row upnext"
+                            aria-label="Play {nextUp.name}"
+                            onclick={() => void spotify.playQueued(0, nextUp.uri)}
+                        >
                             <span class="upnext-head"
                                 ><span>Up next</span><span>{clockText(nextUp.durationMs).main}</span></span
                             >
                             <span class="upnext-body">
-                                {#if nextUp.imageUrl}<img class="mini-art" src={nextUp.imageUrl} alt="" />{/if}
+                                <span class="upnext-art">
+                                    {#if nextUp.imageUrl}<img
+                                            class="mini-art"
+                                            src={nextUp.imageUrl}
+                                            alt=""
+                                        />{:else}<span class="mini-art"></span>{/if}
+                                    <span class="upnext-play" aria-hidden="true"><Icon name="play" size={14} /></span>
+                                </span>
                                 <span class="min-w-0">
                                     <span class="mini-name block truncate">{nextUp.name}</span>
                                     <span class="mini-sub block truncate">{nextUp.subline}</span>
@@ -1418,6 +1421,45 @@
         align-items: center;
         gap: 8px;
         min-width: 0;
+    }
+
+    .upnext-art {
+        position: relative;
+        flex: none;
+        display: grid;
+    }
+
+    .upnext-play {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        border-radius: 8.5px;
+        corner-shape: superellipse(1.3);
+        color: white;
+        background: color-mix(in oklab, black 45%, transparent);
+        opacity: 0;
+        transition: opacity 140ms var(--ease-fold);
+    }
+
+    .upnext:focus-visible .upnext-play {
+        opacity: 1;
+    }
+
+    @media (hover: hover) {
+        .upnext:hover .upnext-play {
+            opacity: 1;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .upnext-play {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .upnext-play {
+        transition-duration: 1ms;
     }
 
     .mini-art {

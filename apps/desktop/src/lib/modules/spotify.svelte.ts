@@ -1,6 +1,9 @@
+import { createLogger } from "../log.ts";
 import * as api from "../platform/spotify.ts";
 import type { SpotifyCard, SpotifyCmd, SpotifyPlayer, SpotifyStatus } from "../platform/spotify.ts";
 import { dedupeRecentCards, quickResumeCards, type PlaylistSort } from "./spotify.ts";
+
+const log = createLogger("spotify");
 
 const SHELF_KEY = "wisp.spotify.shelf.v1";
 const PLAYLISTS_TTL = 5 * 60_000;
@@ -63,9 +66,13 @@ const searchCache = new Map<string, SpotifyCard[]>();
 function fail(e: unknown) {
     const message = String(e);
     if (message.includes("rate limited")) {
+        log.warn("Spotify rate limited", { kind: "ipc" }, e);
         void api.status().then((s) => (limitedUntil = s?.rateLimitedUntil ?? 0));
     } else if (message.includes("reconnect")) {
+        log.warn("Spotify session requires reconnect", { kind: "ipc" }, e);
         status = status && { ...status, connected: false };
+    } else if (!message.includes("cancelled")) {
+        log.error("Spotify request failed", e, { kind: "ipc" });
     }
     return message;
 }
@@ -76,7 +83,7 @@ void api
         status = s;
         limitedUntil = s?.rateLimitedUntil ?? 0;
     })
-    .catch(() => {});
+    .catch((err) => log.error("Spotify status failed", err, { kind: "ipc", cmd: "spotify_status" }));
 
 api.onSpotifyAuth(({ displayName, avatarUrl }) => {
     if (status) status = { ...status, connected: true, accountName: displayName, avatarUrl };
@@ -173,13 +180,13 @@ export const spotify = {
         error = "";
     },
     reopen() {
-        void api.reopenBrowser().catch(() => {});
+        void api.reopenBrowser().catch((err) => log.error("Spotify reopen browser failed", err, { kind: "ipc" }));
     },
     openDashboard() {
-        void api.openDashboard().catch(() => {});
+        void api.openDashboard().catch((err) => log.error("Spotify open dashboard failed", err, { kind: "ipc" }));
     },
     async disconnect() {
-        await api.disconnect().catch(() => {});
+        await api.disconnect().catch((err) => log.error("Spotify disconnect failed", err, { kind: "ipc" }));
         status = status && { ...status, connected: false, accountName: "", avatarUrl: "", customClientId: false };
         player = null;
         synced = false;
@@ -240,14 +247,19 @@ export const spotify = {
         return context ? this.playAt(context, uri) : this.play(uri);
     },
     async shuffle(context: string) {
-        await api.transport({ type: "shuffle", on: true }).catch(() => {});
+        await api
+            .transport({ type: "shuffle", on: true })
+            .catch((err) => log.warn("Spotify shuffle failed", { kind: "ipc" }, err));
         return this.play(context);
     },
     async toggleSaved() {
         if (!player?.trackUri) return;
         const save = !player.liked;
         player = { ...player, liked: save };
-        const ok = await api.toggleSaved(player.trackUri, save).catch(() => false);
+        const ok = await api.toggleSaved(player.trackUri, save).catch((err) => {
+            log.error("Spotify toggleSaved failed", err, { kind: "ipc" });
+            return false;
+        });
         if (!ok && player) player = { ...player, liked: !save };
     },
     query(text: string) {

@@ -84,8 +84,27 @@ impl Sampler {
                 let (cache, active) = (self.cache.clone(), self.pinging.clone());
                 std::thread::spawn(move || {
                     win::init_thread();
+                    let mut prev_up: Option<bool> = None;
                     while active.load(Ordering::Relaxed) {
                         let (router, internet) = win::reach();
+                        let up = !matches!(internet, Reach::None);
+                        if prev_up != Some(up) {
+                            if prev_up.is_some() {
+                                if up {
+                                    crate::logging::service_event(
+                                        "network",
+                                        "icmp",
+                                        "internet reachable",
+                                        None,
+                                        None,
+                                        false,
+                                    );
+                                } else {
+                                    tracing::warn!(scope = "network", service = "icmp", "internet unreachable");
+                                }
+                            }
+                            prev_up = Some(up);
+                        }
                         *cache.lock().unwrap() = Cache { router, internet };
                         for _ in 0..5 {
                             if !active.load(Ordering::Relaxed) {
@@ -218,7 +237,19 @@ mod win {
     }
 
     fn ping(addr: [u8; 4]) -> Option<u32> {
-        let handle = unsafe { IcmpCreateFile() }.ok()?;
+        static ICMP_WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        let handle = match unsafe { IcmpCreateFile() } {
+            Ok(h) => {
+                ICMP_WARNED.store(false, std::sync::atomic::Ordering::Relaxed);
+                h
+            }
+            Err(e) => {
+                if !ICMP_WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                    tracing::warn!(scope = "network", service = "icmp", err = %e, "IcmpCreateFile failed");
+                }
+                return None;
+            }
+        };
         let mut reply = [0u8; 128];
         let found = unsafe {
             IcmpSendEcho(

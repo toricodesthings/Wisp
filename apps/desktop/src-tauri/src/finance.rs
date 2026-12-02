@@ -17,6 +17,7 @@ const USER_AGENT: &str =
 const YAHOO_SPARK: &str = "https://query1.finance.yahoo.com/v7/finance/spark";
 const YAHOO_CHART: &str = "https://query1.finance.yahoo.com/v8/finance/chart";
 const YAHOO_SEARCH: &str = "https://query1.finance.yahoo.com/v1/finance/search";
+const KRAKEN_OHLC: &str = "https://api.kraken.com/0/public/OHLC";
 const YAHOO_WS: &str = "wss://streamer.finance.yahoo.com/?version=2";
 const COINBASE_WS: &str = "wss://advanced-trade-ws.coinbase.com";
 const KRAKEN_WS: &str = "wss://ws.kraken.com/v2";
@@ -163,6 +164,55 @@ pub fn timeframe(tf: &str) -> (&'static str, &'static str, Option<usize>) {
         "All" => ("max", "1wk", None),
         _ => ("1d", "5m", None),
     }
+}
+
+pub fn kraken_timeframe(tf: &str) -> (u32, Option<usize>) {
+    match tf {
+        "1H" => (1, Some(60)),
+        "4H" => (5, Some(48)),
+        "1W" => (30, Some(336)),
+        "1M" => (60, Some(720)),
+        "3M" => (1440, Some(90)),
+        "1Y" => (1440, Some(365)),
+        "All" => (10080, None),
+        _ => (5, Some(288)),
+    }
+}
+
+pub fn parse_kraken_ohlc(body: &str, keep: Option<usize>) -> Option<ChartPayload> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    if v.get("error").and_then(Value::as_array).is_some_and(|e| !e.is_empty()) {
+        return None;
+    }
+    let rows = v
+        .get("result")?
+        .as_object()?
+        .iter()
+        .find(|(k, _)| *k != "last")?
+        .1
+        .as_array()?;
+    let num = |row: &Value, i: usize| row.get(i)?.as_str()?.parse::<f64>().ok();
+    let mut candles: Vec<Candle> = rows
+        .iter()
+        .filter_map(|r| {
+            Some(Candle {
+                t: r.get(0)?.as_i64()? * 1000,
+                o: num(r, 1)?,
+                h: num(r, 2)?,
+                l: num(r, 3)?,
+                c: num(r, 4)?,
+            })
+        })
+        .collect();
+    if candles.is_empty() {
+        return None;
+    }
+    if let Some(n) = keep
+        && candles.len() > n
+    {
+        candles = candles.split_off(candles.len() - n);
+    }
+    Some(ChartPayload { candles, open: true })
 }
 
 fn chart_ttl(tf: &str) -> Duration {
@@ -934,31 +984,60 @@ async fn fetch_spark_batch(
     let mut all = Vec::new();
     for chunk in symbols.chunks(20) {
         let csv = chunk.join(",");
-        let resp = http
+        let started = Instant::now();
+        let resp = match http
             .get(YAHOO_SPARK)
             .query(&[("symbols", csv.as_str()), ("range", "1d"), ("interval", "5m")])
             .send()
             .await
-            .map_err(|e| (classify_reqwest_err(&e), None))?;
-        if resp.status().as_u16() == 429 {
+        {
+            Ok(r) => r,
+            Err(e) => {
+                let err_str = e.to_string();
+                crate::logging::http_done(
+                    "finance",
+                    "yahoo-spark",
+                    "GET",
+                    YAHOO_SPARK,
+                    Err(&err_str),
+                    started.elapsed().as_millis() as u64,
+                );
+                return Err((classify_reqwest_err(&e), None));
+            }
+        };
+        let status = resp.status().as_u16();
+        let ms = started.elapsed().as_millis() as u64;
+        if status == 429 {
             let wait = resp
                 .headers()
                 .get("retry-after")
                 .and_then(|v| v.to_str().ok())
                 .and_then(|s| s.trim().parse::<u64>().ok())
                 .unwrap_or(60);
+            crate::logging::http_done("finance", "yahoo-spark", "GET", YAHOO_SPARK, Ok(status), ms);
+            tracing::warn!(
+                scope = "finance",
+                service = "yahoo-spark",
+                retry_after_s = wait,
+                "yahoo spark rate limited"
+            );
             return Err(("unavailable", Some(wait)));
         }
+        crate::logging::http_done("finance", "yahoo-spark", "GET", YAHOO_SPARK, Ok(status), ms);
         if !resp.status().is_success() {
             return Err(("unavailable", None));
         }
-        let body = resp.text().await.map_err(|_| ("unavailable", None))?;
+        let body = resp.text().await.map_err(|e| {
+            tracing::warn!(scope = "finance", service = "yahoo-spark", err = %e, "yahoo spark body read failed");
+            ("unavailable", None)
+        })?;
         all.extend(parse_spark(&body, now_sec));
     }
     Ok(all)
 }
 
 async fn run_ws_stream<FBuild, FMsg>(
+    service: &'static str,
     mut make_req: FBuild,
     sub_messages: Vec<String>,
     mut on_text: FMsg,
@@ -975,36 +1054,68 @@ async fn run_ws_stream<FBuild, FMsg>(
         let Some(req) = make_req() else {
             return;
         };
-        let Ok((mut ws, _)) = tokio_tungstenite::connect_async(req).await else {
-            let wait = Duration::from_secs(backoff_secs(attempt));
-            attempt = attempt.saturating_add(1);
-            tokio::select! {
-                _ = tokio::time::sleep(wait) => {}
-                _ = stop.changed() => return,
+        let mut ws = match tokio_tungstenite::connect_async(req).await {
+            Ok((ws, _)) => ws,
+            Err(e) => {
+                let wait_s = backoff_secs(attempt);
+                let err_str = e.to_string();
+                crate::logging::ws_event(
+                    "finance",
+                    service,
+                    "connect_failed",
+                    Some(&err_str),
+                    Some(attempt),
+                    Some(wait_s),
+                    true,
+                );
+                attempt = attempt.saturating_add(1);
+                tokio::select! {
+                    _ = tokio::time::sleep(Duration::from_secs(wait_s)) => {}
+                    _ = stop.changed() => return,
+                }
+                continue;
             }
-            continue;
         };
-        let mut send_ok = true;
+        let mut send_err: Option<String> = None;
         for msg in &sub_messages {
-            if ws.send(Message::Text(msg.clone().into())).await.is_err() {
-                send_ok = false;
+            if let Err(e) = ws.send(Message::Text(msg.clone().into())).await {
+                send_err = Some(e.to_string());
                 break;
             }
         }
-        if !send_ok {
-            let wait = Duration::from_secs(backoff_secs(attempt));
+        if let Some(err_str) = send_err {
+            let wait_s = backoff_secs(attempt);
+            crate::logging::ws_event(
+                "finance",
+                service,
+                "subscribe_failed",
+                Some(&err_str),
+                Some(attempt),
+                Some(wait_s),
+                true,
+            );
             attempt = attempt.saturating_add(1);
             tokio::select! {
-                _ = tokio::time::sleep(wait) => {}
+                _ = tokio::time::sleep(Duration::from_secs(wait_s)) => {}
                 _ = stop.changed() => return,
             }
             continue;
         }
+        crate::logging::ws_event(
+            "finance",
+            service,
+            "connected",
+            None,
+            (attempt > 0).then_some(attempt),
+            None,
+            false,
+        );
         let mut got_frame = false;
-        loop {
+        let disconnect_detail = loop {
             tokio::select! {
                 _ = stop.changed() => {
                     let _ = ws.close(None).await;
+                    crate::logging::ws_event("finance", service, "disconnected", Some("stopped"), None, None, false);
                     return;
                 }
                 msg = ws.next() => {
@@ -1019,17 +1130,34 @@ async fn run_ws_stream<FBuild, FMsg>(
                         Some(Ok(Message::Ping(p))) => {
                             let _ = ws.send(Message::Pong(p)).await;
                         }
-                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
+                        Some(Ok(Message::Close(_))) => {
+                            break Some("closed by peer".to_string());
+                        }
+                        Some(Err(e)) => {
+                            break Some(e.to_string());
+                        }
+                        None => {
+                            break Some("stream ended".to_string());
+                        }
                         _ => {}
                     }
                 }
             }
-        }
-        if !got_frame {
-            let wait = Duration::from_secs(backoff_secs(attempt));
+        };
+        let wait_s = if !got_frame { Some(backoff_secs(attempt)) } else { None };
+        crate::logging::ws_event(
+            "finance",
+            service,
+            "disconnected",
+            disconnect_detail.as_deref(),
+            (!got_frame).then_some(attempt),
+            wait_s,
+            true,
+        );
+        if let Some(secs) = wait_s {
             attempt = attempt.saturating_add(1);
             tokio::select! {
-                _ = tokio::time::sleep(wait) => {}
+                _ = tokio::time::sleep(Duration::from_secs(secs)) => {}
                 _ = stop.changed() => return,
             }
         }
@@ -1051,6 +1179,7 @@ async fn run_coinbase_stream(
     ];
     let mut acked = false;
     run_ws_stream(
+        "coinbase",
         || COINBASE_WS.into_client_request().ok(),
         subs,
         move |txt| {
@@ -1059,6 +1188,16 @@ async fn run_coinbase_stream(
                 let set: HashSet<&str> = accepted.iter().map(String::as_str).collect();
                 let missing: Vec<String> = symbols.iter().filter(|s| !set.contains(s.as_str())).cloned().collect();
                 if !missing.is_empty() {
+                    let missing_csv = missing.join(",");
+                    crate::logging::ws_event(
+                        "finance",
+                        "coinbase",
+                        "symbols_rejected",
+                        Some(&missing_csv),
+                        None,
+                        None,
+                        true,
+                    );
                     let _ = rejected_tx.send(missing);
                 }
             }
@@ -1090,6 +1229,7 @@ async fn run_kraken_stream(
     ];
     let mut reported: HashSet<String> = HashSet::new();
     run_ws_stream(
+        "kraken",
         || KRAKEN_WS.into_client_request().ok(),
         subs,
         move |txt| match parse_kraken(txt) {
@@ -1100,6 +1240,7 @@ async fn run_kraken_stream(
             }
             KrakenFrame::Rejected(sym) => {
                 if reported.insert(sym.clone()) {
+                    crate::logging::ws_event("finance", "kraken", "symbols_rejected", Some(&sym), None, None, true);
                     let _ = rejected_tx.send(sym);
                 }
             }
@@ -1116,6 +1257,7 @@ async fn run_yahoo_stream(symbols: Vec<String>, tick_tx: mpsc::UnboundedSender<T
     }
     let subs = vec![json!({ "subscribe": symbols }).to_string()];
     run_ws_stream(
+        "yahoo",
         || {
             let mut req = YAHOO_WS.into_client_request().ok()?;
             if let Ok(ua) = USER_AGENT.parse() {
@@ -1421,20 +1563,75 @@ pub async fn finance_chart(state: State<'_, FinanceState>, symbol: String, tf: S
     {
         return Ok(payload.clone());
     }
+    if symbol.ends_with("-USD") {
+        let (minutes, keep) = kraken_timeframe(&tf);
+        let started = Instant::now();
+        let resp = state
+            .http
+            .get(KRAKEN_OHLC)
+            .query(&[("pair", symbol.replace('-', "/")), ("interval", minutes.to_string())])
+            .send()
+            .await;
+        let ms = started.elapsed().as_millis() as u64;
+        let body = match resp {
+            Ok(r) => {
+                let status = r.status().as_u16();
+                crate::logging::http_done("finance", "kraken-ohlc", "GET", KRAKEN_OHLC, Ok(status), ms);
+                r.text().await.ok()
+            }
+            Err(e) => {
+                crate::logging::http_done("finance", "kraken-ohlc", "GET", KRAKEN_OHLC, Err(&e.to_string()), ms);
+                None
+            }
+        };
+        if let Some(payload) = body.and_then(|b| parse_kraken_ohlc(&b, keep)) {
+            if let Ok(mut cache) = state.charts.lock() {
+                cache.insert(key, (Instant::now(), chart_ttl(&tf), payload.clone()));
+            }
+            return Ok(payload);
+        }
+    }
     let (range, interval, keep) = timeframe(&tf);
     let url = format!("{YAHOO_CHART}/{}", symbol.replace('^', "%5E"));
-    let resp = state
+    let started = Instant::now();
+    let resp = match state
         .http
         .get(&url)
         .query(&[("range", range), ("interval", interval)])
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+    {
+        Ok(r) => r,
+        Err(e) => {
+            let err_str = e.to_string();
+            crate::logging::http_done(
+                "finance",
+                "yahoo-chart",
+                "GET",
+                &url,
+                Err(&err_str),
+                started.elapsed().as_millis() as u64,
+            );
+            return Err(err_str);
+        }
+    };
+    let status = resp.status().as_u16();
+    crate::logging::http_done(
+        "finance",
+        "yahoo-chart",
+        "GET",
+        &url,
+        Ok(status),
+        started.elapsed().as_millis() as u64,
+    );
     if !resp.status().is_success() {
         return Err(format!("chart status {}", resp.status()));
     }
     let body = resp.text().await.map_err(|e| e.to_string())?;
-    let payload = parse_chart(&body, keep, now_secs()).ok_or_else(|| "bad chart body".to_string())?;
+    let payload = parse_chart(&body, keep, now_secs()).ok_or_else(|| {
+        tracing::warn!(scope = "finance", service = "yahoo-chart", symbol = %symbol, tf = %tf, "bad chart body");
+        "bad chart body".to_string()
+    })?;
     if let Ok(mut cache) = state.charts.lock() {
         if cache.len() >= CHART_CACHE_CAP && !cache.contains_key(&key) {
             cache.retain(|_, (at, ttl, _)| at.elapsed() < *ttl);
@@ -1453,13 +1650,37 @@ pub async fn finance_search(state: State<'_, FinanceState>, q: String) -> Result
     if trimmed.is_empty() {
         return Ok(Vec::new());
     }
-    let resp = state
+    let started = Instant::now();
+    let resp = match state
         .http
         .get(YAHOO_SEARCH)
         .query(&[("q", trimmed), ("quotesCount", "8"), ("newsCount", "0")])
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+    {
+        Ok(r) => r,
+        Err(e) => {
+            let err_str = e.to_string();
+            crate::logging::http_done(
+                "finance",
+                "yahoo-search",
+                "GET",
+                YAHOO_SEARCH,
+                Err(&err_str),
+                started.elapsed().as_millis() as u64,
+            );
+            return Err(err_str);
+        }
+    };
+    let status = resp.status().as_u16();
+    crate::logging::http_done(
+        "finance",
+        "yahoo-search",
+        "GET",
+        YAHOO_SEARCH,
+        Ok(status),
+        started.elapsed().as_millis() as u64,
+    );
     if !resp.status().is_success() {
         return Err(format!("search status {}", resp.status()));
     }
@@ -1475,17 +1696,43 @@ pub async fn finance_btc_dominance(state: State<'_, FinanceState>) -> Result<Opt
     {
         return Ok(Some(val));
     }
-    let resp = state
-        .http
-        .get(COINPAPRIKA_GLOBAL)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
+    let started = Instant::now();
+    let resp = match state.http.get(COINPAPRIKA_GLOBAL).send().await {
+        Ok(r) => r,
+        Err(e) => {
+            let err_str = e.to_string();
+            crate::logging::http_done(
+                "finance",
+                "coinpaprika",
+                "GET",
+                COINPAPRIKA_GLOBAL,
+                Err(&err_str),
+                started.elapsed().as_millis() as u64,
+            );
+            return Err(err_str);
+        }
+    };
+    let status = resp.status().as_u16();
+    crate::logging::http_done(
+        "finance",
+        "coinpaprika",
+        "GET",
+        COINPAPRIKA_GLOBAL,
+        Ok(status),
+        started.elapsed().as_millis() as u64,
+    );
     if !resp.status().is_success() {
         return Ok(None);
     }
     let body = resp.text().await.map_err(|e| e.to_string())?;
     let val = parse_paprika(&body);
+    if val.is_none() {
+        tracing::warn!(
+            scope = "finance",
+            service = "coinpaprika",
+            "failed to parse btc dominance"
+        );
+    }
     if let (Some(v), Ok(mut cache)) = (val, state.dominance.lock()) {
         *cache = Some((Instant::now(), v));
     }
@@ -1502,30 +1749,147 @@ pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<
     }
     let http = state.http.clone();
     let spy_fut = async {
-        let r = http
-            .get(format!("{YAHOO_CHART}/SPY"))
+        let url = format!("{YAHOO_CHART}/SPY");
+        let started = Instant::now();
+        let r = match http
+            .get(&url)
             .query(&[("range", "1y"), ("interval", "1d")])
             .send()
             .await
-            .ok()?;
-        let body = r.text().await.ok()?;
-        let chart = parse_chart(&body, None, now_secs())?;
+        {
+            Ok(r) => r,
+            Err(e) => {
+                let err_str = e.to_string();
+                crate::logging::http_done(
+                    "finance",
+                    "yahoo-chart",
+                    "GET",
+                    &url,
+                    Err(&err_str),
+                    started.elapsed().as_millis() as u64,
+                );
+                return None;
+            }
+        };
+        let status = r.status().as_u16();
+        crate::logging::http_done(
+            "finance",
+            "yahoo-chart",
+            "GET",
+            &url,
+            Ok(status),
+            started.elapsed().as_millis() as u64,
+        );
+        if !r.status().is_success() {
+            return None;
+        }
+        let body = match r.text().await {
+            Ok(b) => b,
+            Err(e) => {
+                tracing::warn!(scope = "finance", service = "yahoo-chart", symbol = "SPY", err = %e, "sentiment body read failed");
+                return None;
+            }
+        };
+        let Some(chart) = parse_chart(&body, None, now_secs()) else {
+            tracing::warn!(
+                scope = "finance",
+                service = "yahoo-chart",
+                symbol = "SPY",
+                "bad sentiment chart body"
+            );
+            return None;
+        };
         Some(chart.candles.into_iter().map(|c| c.c).collect::<Vec<_>>())
     };
     let vix_fut = async {
-        let r = http
-            .get(format!("{YAHOO_CHART}/%5EVIX"))
+        let url = format!("{YAHOO_CHART}/%5EVIX");
+        let started = Instant::now();
+        let r = match http
+            .get(&url)
             .query(&[("range", "1y"), ("interval", "1d")])
             .send()
             .await
-            .ok()?;
-        let body = r.text().await.ok()?;
-        let chart = parse_chart(&body, None, now_secs())?;
+        {
+            Ok(r) => r,
+            Err(e) => {
+                let err_str = e.to_string();
+                crate::logging::http_done(
+                    "finance",
+                    "yahoo-chart",
+                    "GET",
+                    &url,
+                    Err(&err_str),
+                    started.elapsed().as_millis() as u64,
+                );
+                return None;
+            }
+        };
+        let status = r.status().as_u16();
+        crate::logging::http_done(
+            "finance",
+            "yahoo-chart",
+            "GET",
+            &url,
+            Ok(status),
+            started.elapsed().as_millis() as u64,
+        );
+        if !r.status().is_success() {
+            return None;
+        }
+        let body = match r.text().await {
+            Ok(b) => b,
+            Err(e) => {
+                tracing::warn!(scope = "finance", service = "yahoo-chart", symbol = "^VIX", err = %e, "sentiment body read failed");
+                return None;
+            }
+        };
+        let Some(chart) = parse_chart(&body, None, now_secs()) else {
+            tracing::warn!(
+                scope = "finance",
+                service = "yahoo-chart",
+                symbol = "^VIX",
+                "bad sentiment chart body"
+            );
+            return None;
+        };
         Some(chart.candles.into_iter().map(|c| c.c).collect::<Vec<_>>())
     };
     let fng_fut = async {
-        let r = http.get(ALTERNATIVE_FNG).send().await.ok()?;
-        let body = r.text().await.ok()?;
+        let started = Instant::now();
+        let r = match http.get(ALTERNATIVE_FNG).send().await {
+            Ok(r) => r,
+            Err(e) => {
+                let err_str = e.to_string();
+                crate::logging::http_done(
+                    "finance",
+                    "alternative-fng",
+                    "GET",
+                    ALTERNATIVE_FNG,
+                    Err(&err_str),
+                    started.elapsed().as_millis() as u64,
+                );
+                return None;
+            }
+        };
+        let status = r.status().as_u16();
+        crate::logging::http_done(
+            "finance",
+            "alternative-fng",
+            "GET",
+            ALTERNATIVE_FNG,
+            Ok(status),
+            started.elapsed().as_millis() as u64,
+        );
+        if !r.status().is_success() {
+            return None;
+        }
+        let body = match r.text().await {
+            Ok(b) => b,
+            Err(e) => {
+                tracing::warn!(scope = "finance", service = "alternative-fng", err = %e, "fng body read failed");
+                return None;
+            }
+        };
         Some(parse_fng(&body))
     };
     let (spy, vix, fng) = tokio::join!(spy_fut, vix_fut, fng_fut);
@@ -1569,18 +1933,31 @@ pub async fn finance_news(
     {
         return Ok(items.clone());
     }
+    let started = Instant::now();
     let pins = Arc::new(pins);
     let fetch_feed = |url: String, feed_symbol: Option<String>, src: &'static str| {
         let client = state.http.clone();
         let pins = pins.clone();
         tauri::async_runtime::spawn(async move {
-            let Ok(resp) = client.get(&url).send().await else {
-                return Vec::new();
+            let resp = match client.get(&url).send().await {
+                Ok(r) => r,
+                Err(e) => {
+                    tracing::warn!(scope = "finance", service = "rss", source = src, url = %url, err = %e, "rss feed request failed");
+                    return (false, Vec::new());
+                }
             };
-            let Ok(xml) = resp.text().await else {
-                return Vec::new();
+            if !resp.status().is_success() {
+                tracing::warn!(scope = "finance", service = "rss", source = src, url = %url, status = resp.status().as_u16(), "rss feed non-2xx");
+                return (false, Vec::new());
+            }
+            let xml = match resp.text().await {
+                Ok(x) => x,
+                Err(e) => {
+                    tracing::warn!(scope = "finance", service = "rss", source = src, url = %url, err = %e, "rss feed body read failed");
+                    return (false, Vec::new());
+                }
             };
-            parse_rss(&xml, feed_symbol.as_deref(), &pins, src)
+            (true, parse_rss(&xml, feed_symbol.as_deref(), &pins, src))
         })
     };
     // One Yahoo feed per stock: a combined feed doesn't say which ticker each story is about.
@@ -1593,9 +1970,16 @@ pub async fn finance_news(
     tasks.push(fetch_feed(CNBC_RSS.to_string(), None, "CNBC"));
     tasks.push(fetch_feed(COINDESK_RSS.to_string(), None, "CoinDesk"));
     tasks.push(fetch_feed(COINTELEGRAPH_RSS.to_string(), None, "Cointelegraph"));
+    let total = tasks.len();
+    let mut ok = 0usize;
     let mut combined = Vec::new();
     for task in tasks {
-        combined.extend(task.await.unwrap_or_default());
+        if let Ok((succeeded, items)) = task.await {
+            if succeeded {
+                ok += 1;
+            }
+            combined.extend(items);
+        }
     }
     combined.sort_by_key(|a| std::cmp::Reverse(a.0.published_at));
     let deduped = dedupe_headlines(combined, 12);
@@ -1604,6 +1988,15 @@ pub async fn finance_news(
         state.insert_headline_url(h.id.clone(), url);
         headlines.push(h);
     }
+    let summary = format!("{ok}/{total} feeds · {} items", headlines.len());
+    crate::logging::service_event(
+        "finance",
+        "rss",
+        "fetched headlines",
+        Some(&summary),
+        Some(started.elapsed().as_millis() as u64),
+        false,
+    );
     if !headlines.is_empty()
         && let Ok(mut cache) = state.news.lock()
     {

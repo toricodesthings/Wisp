@@ -1,4 +1,7 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import { createLogger } from "../log.ts";
+
+const log = createLogger("platform:waveform");
 
 export type VisualizerFrame = {
     bands5: [number, number, number, number, number];
@@ -16,7 +19,8 @@ export async function trackWaveform(trackHash: number): Promise<WaveformSnapshot
     if (!isTauri() || !trackHash) return null;
     try {
         return await invoke<WaveformSnapshot>("track_waveform", { trackHash });
-    } catch {
+    } catch (err) {
+        log.error("IPC track_waveform failed", err, { kind: "ipc", cmd: "track_waveform" });
         return null;
     }
 }
@@ -37,7 +41,7 @@ export function watchAudioLevels(onFrame: (frame: VisualizerFrame) => void): () 
                 subId = id;
             }
         })
-        .catch(() => {});
+        .catch((err) => log.error("IPC watch_audio_levels failed", err, { kind: "ipc", cmd: "watch_audio_levels" }));
     return () => {
         stopped = true;
         if (subId !== null) {

@@ -1,3 +1,4 @@
+import { parseFace, type Face } from "./mascot/face.ts";
 import { TINTS, type TintName } from "./mascot/rig.ts";
 import type { StoredSpeed } from "./modules/system.ts";
 import type { ClockFormat } from "./time.ts";
@@ -34,6 +35,7 @@ export type Settings = {
     tempUnit: TempUnitSetting;
     currency: CurrencyCode;
     tint: TintName;
+    face: Face;
     matchAccent: boolean;
     pageOrder: ModuleId[];
     pagesOff: ModuleId[];
@@ -61,6 +63,7 @@ export const DEFAULTS: Settings = {
     tempUnit: "auto",
     currency: "USD",
     tint: "frost",
+    face: {},
     matchAccent: true,
     pageOrder: [...MODULES],
     pagesOff: [],
@@ -143,6 +146,7 @@ export function parse(raw: string | null): Settings {
         pagesOff: parseModules(r.pagesOff).filter((id) => id !== "clock" && id !== "weather"),
         lastSpeedTest: parseSpeed(r.lastSpeedTest),
         cpuTemperature: typeof r.cpuTemperature === "boolean" ? r.cpuTemperature : DEFAULTS.cpuTemperature,
+        face: parseFace(r.face),
         tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
     };
 }

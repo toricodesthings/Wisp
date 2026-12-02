@@ -1,6 +1,7 @@
 <script lang="ts">
     import { untrack } from "svelte";
     import { createWisp, type Wisp } from "./wisp.ts";
+    import type { Face } from "./face.ts";
     import type { EmotionName, Lod, Mode, TintName } from "./rig.ts";
 
     type Props = {
@@ -10,6 +11,7 @@
         lod?: Lod;
         follow?: boolean;
         calm?: boolean;
+        base?: Face;
         class?: string;
     };
     let {
@@ -19,6 +21,7 @@
         lod = "full",
         follow = true,
         calm = undefined,
+        base = {},
         class: className = "",
     }: Props = $props();
 
@@ -39,13 +42,13 @@
     function mount(el: HTMLDivElement) {
         const w = createWisp(
             el,
-            untrack(() => ({ mode, tint, lod, follow, calm })),
+            untrack(() => ({ mode, tint, lod, follow, calm, base: $state.snapshot(base) })),
         );
         wisp = w;
         return () => w.destroy();
     }
     function update() {
-        wisp?.set({ mode, tint, lod, follow, calm });
+        wisp?.set({ mode, tint, lod, follow, calm, base: $state.snapshot(base) });
     }
     function express() {
         wisp?.setEmotion(emotion);

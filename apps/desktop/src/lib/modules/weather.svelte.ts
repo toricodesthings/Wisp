@@ -1,4 +1,5 @@
 import { untrack } from "svelte";
+import { createLogger } from "../log.ts";
 import { locate } from "../platform/window.ts";
 import { settings } from "../settings.svelte.ts";
 import {
@@ -18,6 +19,8 @@ import {
     type WeatherData,
 } from "./weather.ts";
 
+const log = createLogger("weather");
+
 // A forecast cached under the old key lacks the wind, hourly temperature and week, so the new page would render half-empty.
 const CACHE_KEY = "wisp.weather.v2";
 const REFRESH_MS = 30 * 60_000;
@@ -32,7 +35,8 @@ function loadCache(): CachedWeather | null {
         const parsed = JSON.parse(raw) as CachedWeather;
         if (parsed?.data?.current && typeof parsed.fetchedAt === "number") return parsed;
         return null;
-    } catch {
+    } catch (err) {
+        log.warn("Weather cache unreadable", undefined, err);
         return null;
     }
 }
@@ -46,11 +50,20 @@ let loadingSince = $state<number | null>(null);
 let lastLoadStart = 0;
 
 async function fetchForecast(lat: number, lon: number, key: string) {
+    const started = performance.now();
     try {
         const res = await fetch(forecastUrl(lat, lon));
-        if (!res.ok) return;
+        const ms = Math.round(performance.now() - started);
+        if (!res.ok) {
+            log.warn("Open-Meteo forecast failed", { service: "open-meteo", status: res.status, ms });
+            return;
+        }
         const json = (await res.json()) as WeatherData;
-        if (!json?.current) return;
+        if (!json?.current) {
+            log.warn("Open-Meteo returned empty forecast", { service: "open-meteo", ms });
+            return;
+        }
+        log.ext("open-meteo", "GET forecast", { status: res.status, ms });
         data = json;
         dataKey = key;
         fetchedAt = Date.now();
@@ -62,8 +75,9 @@ async function fetchForecast(lat: number, lon: number, key: string) {
         } catch {
             // Storage may be unavailable.
         }
-    } catch {
-        // Keep last known forecast on network failure.
+    } catch (err) {
+        const ms = Math.round(performance.now() - started);
+        log.error("Open-Meteo forecast request failed", err, { service: "open-meteo", ms });
     }
 }
 

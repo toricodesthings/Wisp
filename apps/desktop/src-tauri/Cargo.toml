@@ -26,6 +26,8 @@ tokio = { version = "1", features = ["time", "sync", "macros"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "native-tls"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 quick-xml = "0.42"
+tracing = { version = "0.1", features = ["release_max_level_warn"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "env-filter", "ansi", "registry"] }
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }

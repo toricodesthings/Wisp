@@ -23,11 +23,16 @@ $effect.root(() => {
 });
 
 export function reset(): () => void {
-    const previous: Settings = { ...settings, place: settings.place ? { ...settings.place } : null };
+    const previous: Settings = {
+        ...settings,
+        place: settings.place ? { ...settings.place } : null,
+        face: { ...settings.face },
+    };
     Object.assign(settings, {
         ...DEFAULTS,
         pageOrder: [...DEFAULTS.pageOrder],
         pagesOff: [],
+        face: {},
         lastSpeedTest: previous.lastSpeedTest,
     });
     return () => Object.assign(settings, previous);

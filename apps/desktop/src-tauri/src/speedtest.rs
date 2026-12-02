@@ -103,7 +103,7 @@ pub struct SpeedState {
 
 enum Stop {
     Cancelled,
-    Failed(String),
+    Failed(String, String),
 }
 
 async fn until_cancelled<T>(
@@ -114,7 +114,7 @@ async fn until_cancelled<T>(
     tokio::pin!(work);
     loop {
         tokio::select! {
-            out = &mut work => return out.map_err(|e| Stop::Failed(short(&e))),
+            out = &mut work => return out.map_err(|e| Stop::Failed(short(&e), e.to_string())),
             _ = tokio::time::sleep(STEP) => {
                 if cancel.load(Ordering::Relaxed) { return Err(Stop::Cancelled); }
                 tick();
@@ -133,13 +133,16 @@ fn short(e: &reqwest::Error) -> String {
     }
 }
 
-async fn twice<T, F, Fut>(mut attempt: F) -> Result<T, Stop>
+async fn twice<T, F, Fut>(phase: &'static str, mut attempt: F) -> Result<T, Stop>
 where
     F: FnMut() -> Fut,
     Fut: Future<Output = Result<T, Stop>>,
 {
     match attempt().await {
-        Err(Stop::Failed(_)) => attempt().await,
+        Err(Stop::Failed(_, detail)) => {
+            tracing::warn!(scope = "speedtest", service = "cloudflare", phase = phase, err = %detail, "speedtest phase retrying");
+            attempt().await
+        }
         other => other,
     }
 }
@@ -211,12 +214,34 @@ fn phase_rate(rates: &[(u64, f64)]) -> f64 {
 }
 
 async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(SpeedEvent)) -> Result<(), Stop> {
-    let meta: serde_json::Value = until_cancelled(
-        cancel,
-        async { client.get(format!("{HOST}/meta")).send().await?.json().await },
-        || {},
-    )
-    .await?;
+    let total_start = Instant::now();
+    let meta_url = format!("{HOST}/meta");
+    let meta_start = Instant::now();
+    let meta_resp = match until_cancelled(cancel, client.get(&meta_url).send(), || {}).await {
+        Ok(r) => r,
+        Err(Stop::Failed(reason, detail)) => {
+            crate::logging::http_done(
+                "speedtest",
+                "cloudflare",
+                "GET",
+                &meta_url,
+                Err(&detail),
+                meta_start.elapsed().as_millis() as u64,
+            );
+            return Err(Stop::Failed(reason, detail));
+        }
+        Err(Stop::Cancelled) => return Err(Stop::Cancelled),
+    };
+    let meta_status = meta_resp.status().as_u16();
+    crate::logging::http_done(
+        "speedtest",
+        "cloudflare",
+        "GET",
+        &meta_url,
+        Ok(meta_status),
+        meta_start.elapsed().as_millis() as u64,
+    );
+    let meta: serde_json::Value = until_cancelled(cancel, meta_resp.json(), || {}).await?;
     let city = meta["city"]
         .as_str()
         .or(meta["colo"].as_str())
@@ -226,7 +251,7 @@ async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(Speed
 
     let mut pings = Vec::with_capacity(PING_COUNT);
     for _ in 0..PING_COUNT {
-        let ms = twice(|| async {
+        let ms = twice("ping", || async {
             let t = Instant::now();
             until_cancelled(cancel, client.get(format!("{HOST}/__down?bytes=0")).send(), || {}).await?;
             Ok(t.elapsed().as_secs_f64() * 1000.0)
@@ -242,7 +267,10 @@ async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(Speed
     let (mut finished, mut rates) = (0u64, Vec::new());
     for &bytes in &PLAN_DOWN {
         let moved = |got: u64| live(&meter, emit, 1, finished + got, total);
-        rates.push((bytes, twice(|| download(client, bytes, cancel, moved)).await?));
+        rates.push((
+            bytes,
+            twice("download", || download(client, bytes, cancel, moved)).await?,
+        ));
         finished += bytes;
         if started.elapsed() >= ENOUGH {
             break;
@@ -255,15 +283,26 @@ async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(Speed
     let (mut finished, mut rates) = (0u64, Vec::new());
     for &bytes in &PLAN_UP {
         let moved = |sent: u64| live(&meter, emit, 2, finished + sent, total);
-        rates.push((bytes, twice(|| upload(client, bytes, cancel, moved)).await?));
+        rates.push((bytes, twice("upload", || upload(client, bytes, cancel, moved)).await?));
         finished += bytes;
         if started.elapsed() >= ENOUGH {
             break;
         }
     }
+    let up = phase_rate(&rates);
+    let total_ms = total_start.elapsed().as_millis() as u64;
+    let summary = format!("down {down:.1} Mbps · up {up:.1} Mbps · ping {ping:.1} ms · jitter {jit:.1} ms");
+    crate::logging::service_event(
+        "speedtest",
+        "cloudflare",
+        "speed test done",
+        Some(&summary),
+        Some(total_ms),
+        false,
+    );
     emit(SpeedEvent::Done {
         down,
-        up: phase_rate(&rates),
+        up,
         ping,
         jitter: jit,
     });
@@ -286,7 +325,8 @@ pub async fn speed_test(on_event: Channel<SpeedEvent>, state: State<'_, SpeedSta
     };
     let out = run(&client, &state.cancel, &emit).await;
     state.running.store(false, Ordering::SeqCst);
-    if let Err(Stop::Failed(reason)) = out {
+    if let Err(Stop::Failed(reason, detail)) = out {
+        tracing::error!(scope = "speedtest", kind = "http", service = "cloudflare", reason = %reason, err = %detail, "speed test failed");
         emit(SpeedEvent::Stopped { reason });
     }
     Ok(())

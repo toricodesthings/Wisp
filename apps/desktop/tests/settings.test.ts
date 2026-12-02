@@ -108,3 +108,16 @@ test("cpuTemperature defaults on and keeps only a boolean", () => {
     assert.equal(parse(JSON.stringify({ cpuTemperature: false })).cpuTemperature, false);
     assert.equal(parse(JSON.stringify({ cpuTemperature: "no" })).cpuTemperature, true);
 });
+
+test("face keeps known params clamped to their range and drops the rest", () => {
+    const face = parse(JSON.stringify({ face: { open: 5, glow: 0.7, blink: 1, gazeX: 0.5, smile: "big" } })).face;
+    assert.deepEqual(face, { open: 1, glow: 0.7 });
+    assert.deepEqual(parse(JSON.stringify({ face: 3 })).face, {});
+});
+
+test("a face value at Neutral is dropped, so an untouched face stays empty", async () => {
+    const { withFace } = await import("../src/lib/mascot/face.ts");
+    assert.deepEqual(withFace({}, "open", 0.85), {});
+    assert.deepEqual(withFace({ open: 0.5 }, "open", 0.851), {});
+    assert.deepEqual(withFace({ open: 0.5 }, "glow", 1.3), { open: 0.5, glow: 1.3 });
+});

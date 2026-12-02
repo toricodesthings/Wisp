@@ -27,6 +27,7 @@
     import Home from "../pages/Home.svelte";
     import Music from "../pages/Music.svelte";
     import System from "../pages/System.svelte";
+    import Customize from "../pages/Customize.svelte";
     import Settings, { type PreviewKind, type SettingsSection } from "../pages/Settings.svelte";
     import Weather from "../pages/Weather.svelte";
     import { backdropState, onBackdrop, updateBackdrop, type BackdropSnapshot } from "../platform/backdrop.ts";
@@ -79,6 +80,7 @@
     let returnPage = $state<TabId>("home");
     let clockTool = $state<ClockTool>("clock");
     let settingsSection = $state<SettingsSection>("general");
+    let customizing = $state(false);
     let openLocationSearch = $state(false);
     let fullscreenHidden = $state(false);
     let backdrop = $state<BackdropSnapshot>({
@@ -292,6 +294,7 @@
     const musicOff = $derived(settings.pagesOff.includes("music"));
 
     function leaveSettings() {
+        customizing = false;
         page = keyPages(shown).includes(returnPage) ? returnPage : "home";
     }
 
@@ -488,7 +491,8 @@
 
     const emotion = $derived.by<EmotionName>(() => {
         if (previewEmotion) return previewEmotion;
-        if (islandState === "open" && page === "settings" && settingsSection === "wisp") return "content";
+        if (islandState === "open" && page === "settings" && (customizing || settingsSection === "wisp"))
+            return "content";
         if (settings.expressions && typing) return "thinking";
         return reaction ?? (settings.expressions ? heldEmotion : null) ?? shownMood;
     });
@@ -593,6 +597,7 @@
             returnPage = page;
         }
         if (nextPage !== "settings") openLocationSearch = false;
+        customizing = false;
         clearTyping();
         feel(null);
         if (nextPage === "weather" && weather.data && !weather.isStale()) {
@@ -612,6 +617,7 @@
     function openLocationInSettings() {
         if (page !== "settings") returnPage = page;
         settingsSection = "privacy";
+        customizing = false;
         openLocationSearch = true;
         page = "settings";
     }
@@ -641,7 +647,9 @@
         const inField = isTextInput(e.target);
         if (e.key === "Escape") {
             clearTyping();
-            if (page === "settings") {
+            if (page === "settings" && customizing) {
+                customizing = false;
+            } else if (page === "settings") {
                 leaveSettings();
                 openLocationSearch = false;
             } else {
@@ -715,6 +723,7 @@
                 lod="full"
                 mode={light.current ? "day" : "dark"}
                 tint={settings.tint}
+                base={settings.face}
                 follow={settings.follow}
                 calm={calmOverride}
                 class="h-16"
@@ -769,8 +778,11 @@
                         oncue={cue}
                         hidden={fullscreenHidden}
                     />
+                {:else if customizing}
+                    <Customize ondone={() => (customizing = false)} onpreview={playPreview} />
                 {:else}
                     <Settings
+                        oncustomize={() => (customizing = true)}
                         section={settingsSection}
                         onsection={(s) => (settingsSection = s)}
                         ondone={leaveSettings}

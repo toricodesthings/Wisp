@@ -46,8 +46,13 @@
         {
             "files": ["apps/desktop/src/lib/platform/**", "apps/desktop/src/main.ts"],
             "rules": {
-                "eslint/no-console": "off",
                 "eslint/no-restricted-imports": "off"
+            }
+        },
+        {
+            "files": ["apps/desktop/src/lib/log.ts"],
+            "rules": {
+                "eslint/no-console": "off"
             }
         },
         {
