@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-02
+
 - Click anywhere on the Home music strip to open the Music page, in every layout.
 - Home has more room: the clock, timer and weather no longer crowd each other.
 - Music page: smoother view changes, a fitted Browse search and clearer Spotify setup.
