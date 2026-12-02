@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-01
+
 - The Clock page's tool switcher fits the narrow layout and no longer shifts when a tool starts running.
 - Clock tools fade in when you switch, and the timer handle glides to its new time.
 - Timer and Pomodoro editing share one set of up/down arrows, now inside each box and easy to click.
