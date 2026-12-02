@@ -15,6 +15,7 @@ import {
     toUnit,
     unitFor,
     week,
+    windSpeed,
     wmo,
     type WeatherData,
 } from "../src/lib/modules/weather.ts";
@@ -131,6 +132,13 @@ test("compass and lean follow the wind", () => {
     assert.equal(lean(40, 90), 16);
 });
 
+test("wind speed follows the temperature unit", () => {
+    assert.deepEqual(windSpeed(10, "celsius"), { speed: 10, unit: "km/h" });
+    const mph = windSpeed(16.09344, "fahrenheit");
+    assert.equal(mph.unit, "mph");
+    assert.ok(Math.abs(mph.speed - 10) < 1e-3);
+});
+
 const pad = (n: number) => String(n).padStart(2, "0");
 function forecast(code: (i: number) => number, prob: (i: number) => number): WeatherData {
     const time = Array.from({ length: 168 }, (_, i) => {
@@ -164,7 +172,7 @@ function forecast(code: (i: number) => number, prob: (i: number) => number): Wea
     };
 }
 
-test("hours starts at the current hour and dayOffset shifts it by a day", () => {
+test("hours starts at the current hour and a picked day starts at its midnight", () => {
     const data = forecast(
         () => 0,
         () => 0,
@@ -173,7 +181,8 @@ test("hours starts at the current hour and dayOffset shifts it by a day", () => 
     const today = hours(data, now);
     assert.equal(today.length, 24);
     assert.equal(today[0].time, "2026-11-27T14:00");
-    assert.equal(hours(data, now, 1)[0].time, "2026-11-28T14:00");
+    assert.equal(hours(data, now, 1)[0].time, "2026-11-28T00:00");
+    assert.equal(hours(data, now, 6).at(-1)?.time, "2026-12-03T23:00");
     assert.equal(today[0].night, false);
     assert.equal(today[4].night, true);
     assert.equal(today[17].sunrise, true);
@@ -225,6 +234,8 @@ test("summary reads the window aloud", () => {
     );
     const text = summary(hours(data, new Date("2026-11-27T14:32:00")), Math.round, "en-US");
     assert.equal(text, "Next 24 hours: 7° now, low 4° at 11 pm, rain 80% now, clearing by 4 pm");
+    const day = summary(hours(data, new Date("2026-11-27T14:32:00"), 1), Math.round, "en-US", undefined, "Saturday");
+    assert.equal(day, "Saturday: 10° at 12 am, low 4° at 11 pm");
 });
 
 test("placeKey names a place to two decimals, or auto", () => {

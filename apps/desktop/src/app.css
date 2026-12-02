@@ -95,6 +95,7 @@
     --glass-sheen: color-mix(in oklab, white 7%, transparent);
     --glass-glow: color-mix(in oklab, white 11%, transparent);
     --glass-rim: color-mix(in oklab, white 18%, transparent);
+    --focus-ring: color-mix(in oklab, var(--ink) 70%, transparent);
     --glass-edge: color-mix(in oklab, white 8%, transparent);
     --glass-edge-hi: color-mix(in oklab, white 16%, transparent);
     --glass-edge-lo: color-mix(in oklab, white 4%, transparent);
@@ -407,7 +408,7 @@ button:focus-visible,
 input:focus-visible,
 [tabindex]:not([tabindex="-1"]):focus-visible,
 [role="slider"]:focus-visible {
-    outline: 2px solid var(--glass-rim);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -416,7 +417,7 @@ label:has(> input:is([type="search"], [type="text"], :not([type]))) {
     outline: 2px solid transparent;
     outline-offset: -2px;
     &:has(> input:focus-visible) {
-        outline-color: var(--glass-rim);
+        outline-color: var(--focus-ring);
         outline-offset: 2px;
     }
     & > input:focus-visible {

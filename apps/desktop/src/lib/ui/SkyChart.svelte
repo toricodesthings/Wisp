@@ -41,7 +41,7 @@
         ...(day ? [] : [{ x: g.x(0), y: g.y(hours[0].temp), r: 8 }]),
         ...(scrub === null ? [] : [{ x: g.x(scrub), y: g.y(hours[scrub].temp), r: 7.5 }]),
     ]);
-    const label = $derived(summary(hours, (c) => Math.round(toUnit(c, unit)), undefined, clockFormat));
+    const label = $derived(summary(hours, (c) => Math.round(toUnit(c, unit)), undefined, clockFormat, day));
     const spoken = $derived(scrub === null ? "" : `${hourText(scrub)}, ${deg(hours[scrub].temp)}, ${say(scrub)}`);
     const wet = $derived(g.peak?.phase === "snow" ? "--wx-snow" : "--wx-rain");
 
@@ -215,7 +215,7 @@
                 <g transform="translate({g.peak.x - 5} {g.peak.y - 10})">
                     <WeatherGlyph name={g.peak.phase === "snow" ? "flake" : "drop"} size={12} />
                 </g>
-                <text class={["rainpct", g.peak.phase === "snow" && "snow"]} x={g.peak.x + 9} y={g.peak.y}>
+                <text class="rainpct" x={g.peak.x + 9} y={g.peak.y}>
                     {g.peak.pct}%
                 </text>
             {/if}
@@ -312,7 +312,7 @@
 
     .sky .lbl {
         font: 500 11.5px var(--font-sans);
-        fill: var(--ink-muted);
+        fill: var(--ink-soft);
     }
 
     .sky .mark {
@@ -322,11 +322,7 @@
 
     .sky .rainpct {
         font: 600 11px var(--font-sans);
-        fill: var(--wx-rain);
-    }
-
-    .sky .rainpct.snow {
-        fill: var(--wx-snow);
+        fill: var(--ink-soft);
     }
 
     .sky .temps {

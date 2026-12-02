@@ -13,6 +13,7 @@ import {
     toUnit,
     unitFor,
     week,
+    windSpeed,
     type TempUnit,
     type WeatherData,
 } from "./weather.ts";
@@ -163,7 +164,9 @@ export const weather = {
         return sun(data.daily, now, undefined, settings.clockFormat);
     },
     get wind() {
-        return data ? { kmh: data.current.wind_speed_10m, from: data.current.wind_direction_10m } : null;
+        if (!data) return null;
+        const kmh = data.current.wind_speed_10m;
+        return { kmh, from: data.current.wind_direction_10m, ...windSpeed(kmh, this.unit) };
     },
     get feels() {
         return data ? this.temp(data.current.apparent_temperature) : null;

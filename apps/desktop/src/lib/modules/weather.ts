@@ -45,6 +45,10 @@ export function toUnit(celsius: number, unit: TempUnit): number {
     return unit === "fahrenheit" ? (celsius * 9) / 5 + 32 : celsius;
 }
 
+export function windSpeed(kmh: number, unit: TempUnit): { speed: number; unit: "mph" | "km/h" } {
+    return unit === "fahrenheit" ? { speed: kmh * 0.621371, unit: "mph" } : { speed: kmh, unit: "km/h" };
+}
+
 export function forecastUrl(lat: number, lon: number): string {
     const rLat = Math.round(lat * 100) / 100;
     const rLon = Math.round(lon * 100) / 100;
@@ -211,8 +215,8 @@ export function hours(data: WeatherData, now: Date, dayOffset = 0): Hour[] {
     for (let i = 0; i < hourly.time.length; i++) {
         if (new Date(hourly.time[i]).getTime() <= nowMs) current = i;
     }
-    // shortcut: the last picked day starts early rather than short, so the chart always has 24 points; upgrade if a longer forecast is requested.
-    const start = Math.max(0, Math.min(current + 24 * dayOffset, hourly.time.length - 24));
+    const midnight = dayOffset > 0 ? hourly.time.findIndex((t) => dayOf(t) === dayOf(daily.sunrise[dayOffset])) : -1;
+    const start = Math.max(0, Math.min(midnight >= 0 ? midnight : current, hourly.time.length - 24));
     return hourly.time.slice(start, start + 24).map((time, k) => {
         const i = start + k;
         const t = new Date(time).getTime();
@@ -277,21 +281,24 @@ export function summary(
     fmt: (celsius: number) => number = Math.round,
     locale?: string,
     format?: ClockFormat,
+    day?: string,
 ): string {
     if (list.length === 0) return "";
-    const bits: string[] = [`${fmt(list[0].temp)}° now`];
+    const bits: string[] = [
+        day ? `${fmt(list[0].temp)}° at ${hourLabel(list[0].time, locale, format)}` : `${fmt(list[0].temp)}° now`,
+    ];
     const low = list.reduce((a, h) => (h.temp < a.temp ? h : a));
     bits.push(`low ${fmt(low.temp)}° at ${hourLabel(low.time, locale, format)}`);
     const first = list.findIndex((h) => h.precip >= 30);
     if (first >= 0) {
         const peak = list.reduce((a, h) => (h.precip > a.precip ? h : a));
         bits.push(
-            `${precipWord(peak.code)} ${peak.precip}% ${first === 0 ? "now" : `from ${hourLabel(list[first].time, locale, format)}`}`,
+            `${precipWord(peak.code)} ${peak.precip}% ${first === 0 && !day ? "now" : `from ${hourLabel(list[first].time, locale, format)}`}`,
         );
         const end = list.findIndex((h, i) => i > first && h.precip < 30);
         if (end >= 0) bits.push(`clearing by ${hourLabel(list[end].time, locale, format)}`);
     }
-    return `Next 24 hours: ${bits.join(", ")}`;
+    return `${day ?? "Next 24 hours"}: ${bits.join(", ")}`;
 }
 
 export function sun(

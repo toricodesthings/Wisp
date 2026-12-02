@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Picking a day on the Weather page now charts that whole day, so it matches the day's high and low.
+- Wind speed follows your temperature unit: mph with °F, km/h with °C.
+- Weather chart labels, rain chances and keyboard focus rings are easier to see in light and dark mode.
+
 ## [1.0.2] - 2026-12-01
 
 - System VRAM stays steady across refreshes, and switching networks no longer spikes speeds or falsely reads offline.

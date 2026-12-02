@@ -78,9 +78,9 @@
 </script>
 
 {#snippet marks(p: "rain" | "snow" | null, chance: number)}
-    <span class={["rp", p === "snow" && "snow"]}>
+    <span class="rp">
         {#if chance >= 30}
-            <WeatherGlyph name={p === "snow" ? "flake" : "drop"} size={11} />{chance}%
+            <WeatherGlyph name={p === "snow" ? "flake" : "drop"} size={13} />{chance}%
         {/if}
     </span>
 {/snippet}
@@ -125,7 +125,7 @@
         {/snippet}
 
         {#snippet left()}
-            <Widget side="l" layout="horizon" figure={String(Math.round(wind.kmh))} unit="km/h">
+            <Widget side="l" layout="horizon" figure={String(Math.round(wind.speed))} unit={wind.unit}>
                 {#snippet lead()}
                     <Halo>
                         <span class="wind"><Icon name="wind" size={23} /></span>
@@ -279,6 +279,7 @@
 
     .line {
         font-size: 13px;
+        font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
         white-space: nowrap;
     }
@@ -286,7 +287,7 @@
     .status {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
     }
 
     /* The chip overhangs the line so going offline never moves the page. */
@@ -308,9 +309,10 @@
         margin-top: 12px;
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        gap: 6px;
+        gap: 8px;
         --mark-inset: 0px;
         --mark-radius: 18px;
+        --mark-corner: superellipse(1.3);
     }
 
     .d {
@@ -320,7 +322,7 @@
         flex-direction: column;
         align-items: center;
         gap: 8px;
-        padding: 11px 0 10px;
+        padding: 12px 0;
         border-radius: 18px;
         corner-shape: superellipse(1.3);
         cursor: pointer;
@@ -345,7 +347,7 @@
     .hl {
         display: flex;
         align-items: baseline;
-        gap: 6px;
+        gap: 4px;
         font-family: var(--font-display);
         font-variant-numeric: tabular-nums;
     }
@@ -366,7 +368,7 @@
         position: relative;
         width: 72%;
         height: 3.5px;
-        border-radius: 3px;
+        border-radius: 999px;
         background: var(--track);
     }
 
@@ -374,7 +376,7 @@
         position: absolute;
         top: 0;
         bottom: 0;
-        border-radius: 3px;
+        border-radius: 999px;
     }
 
     .dot {
@@ -393,14 +395,11 @@
     .rp {
         display: inline-flex;
         align-items: center;
-        gap: 2px;
-        height: 12px;
-        font: 600 11px/1 var(--font-sans);
-        color: var(--wx-rain);
-    }
-
-    .rp.snow {
-        color: var(--wx-snow);
+        gap: 3px;
+        height: 14px;
+        font: 600 12px/1 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
     }
 
     @media (prefers-reduced-motion: reduce) {
