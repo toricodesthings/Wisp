@@ -8,9 +8,6 @@
         "preview": "vite preview",
         "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
     },
-    "dependencies": {
-        "motion": "^14.14.0"
-    },
     "devDependencies": {
         "@sveltejs/vite-plugin-svelte": "^7.1.2",
         "@tailwindcss/vite": "^4.3.5",

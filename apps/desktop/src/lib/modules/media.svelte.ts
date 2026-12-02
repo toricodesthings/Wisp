@@ -55,7 +55,7 @@ async function refreshCover(id: number) {
     if (id === lastCoverId) return;
     lastCoverId = id;
     const blob = await cover();
-    if (!blob) return;
+    if (!blob || id !== lastCoverId) return;
     const nextUrl = URL.createObjectURL(blob);
     if (coverUrl) URL.revokeObjectURL(coverUrl);
     coverUrl = nextUrl;

@@ -2,7 +2,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use wisp_lib::finance::{
     FinanceState, KrakenFrame, MarketKind, backoff_secs, dedupe_headlines, parse_chart, parse_coinbase,
     parse_coinbase_ack, parse_fng, parse_kraken, parse_paprika, parse_rss, parse_search, parse_spark,
-    parse_yahoo_frame, rest_backoff_secs, timeframe, valid_chart_symbol,
+    parse_yahoo_frame, rest_backoff_secs, timeframe, valid_chart_symbol, yahoo_rss_url,
 };
 
 #[test]
@@ -171,6 +171,11 @@ fn backoff_and_symbol_validation_match_spec() {
     assert!(valid_chart_symbol("VOD.L"));
     assert!(!valid_chart_symbol("../v1/search"));
     assert!(!valid_chart_symbol("AAPL?x=1"));
+    assert_eq!(
+        yahoo_rss_url("^TNX").as_deref(),
+        Some("https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5ETNX&region=US&lang=en-US")
+    );
+    assert_eq!(yahoo_rss_url("AAPL&region=GB"), None);
 }
 
 #[test]

@@ -220,13 +220,14 @@ export function minute(seed: number, end: number, swing = 14, n = 40): number[] 
 
 // Quadratic-smoothed polyline through the points, shared by every trace.
 export function smooth(pts: readonly (readonly [number, number])[]): string {
+    if (pts.length === 0) return "";
     const d = pts.reduce((acc, [x, y], i) => {
-        if (!i) return `M${x} ${y}`;
+        if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
         const [px, py] = pts[i - 1];
-        return `${acc} Q${px} ${py} ${((px + x) / 2).toFixed(1)} ${((py + y) / 2).toFixed(1)}`;
+        return `${acc} Q${px.toFixed(1)} ${py.toFixed(1)} ${((px + x) / 2).toFixed(1)} ${((py + y) / 2).toFixed(1)}`;
     }, "");
     const last = pts[pts.length - 1];
-    return `${d} L${last[0]} ${last[1]}`;
+    return `${d} L${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
 }
 
 // Seconds before "now" of sample `i` in a minute-long series of `n`.

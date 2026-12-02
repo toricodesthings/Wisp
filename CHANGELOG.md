@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- System VRAM stays steady across refreshes, and switching networks no longer spikes speeds or falsely reads offline.
+- Switching weather back to Windows location refreshes right away, and Settings search gives focus back when closed.
+- Wallpaper and transparency changes update live, Calm motion stills sleeping Zs, and audio switching recovers cleanly.
+
 ## [1.0.1] - 2026-12-01
 
 - System page is steadier: smoother heat glow, tidier drives and threads, and a calmer offline Network view.

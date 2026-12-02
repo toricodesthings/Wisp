@@ -9,6 +9,7 @@
         type OhlcPoint,
         type Timeframe,
     } from "../../modules/finance.ts";
+    import { smooth } from "../../modules/system.ts";
 
     type Props = {
         candles: readonly OhlcPoint[];
@@ -96,19 +97,10 @@
 
     const linePaths = $derived.by(() => {
         if (pts.length === 0) return { line: "", area: "" };
-        let d = `M ${xOf(0).toFixed(1)} ${yOf(pts[0].c).toFixed(1)}`;
-        for (let i = 1; i < pts.length; i++) {
-            const x0 = xOf(i - 1);
-            const y0 = yOf(pts[i - 1].c);
-            const mx = ((x0 + xOf(i)) / 2).toFixed(1);
-            const my = ((y0 + yOf(pts[i].c)) / 2).toFixed(1);
-            d += ` Q ${x0.toFixed(1)} ${y0.toFixed(1)} ${mx} ${my}`;
-        }
+        const line = smooth(pts.map((p, i): [number, number] => [xOf(i), yOf(p.c)]));
         const lx = xOf(pts.length - 1).toFixed(1);
-        const ly = yOf(lastClose).toFixed(1);
-        d += ` L ${lx} ${ly}`;
-        const area = `${d} L ${lx} ${(padT + ch).toFixed(1)} L ${xOf(0).toFixed(1)} ${(padT + ch).toFixed(1)} Z`;
-        return { line: d, area };
+        const area = `${line} L ${lx} ${(padT + ch).toFixed(1)} L ${xOf(0).toFixed(1)} ${(padT + ch).toFixed(1)} Z`;
+        return { line, area };
     });
 
     const candleWidth = $derived(Math.max(4, Math.min(9.5, (cw / Math.max(1, pts.length)) * 0.56)));

@@ -305,6 +305,7 @@ pub struct Collector {
     gpu_q: Option<(Query, PDH_HCOUNTER, PDH_HCOUNTER)>,
     gpu_age: u32,
     last_gpu_load: f64,
+    last_vram_used: f64,
     kinds: std::collections::HashMap<char, Option<&'static str>>,
 }
 
@@ -343,6 +344,7 @@ impl Collector {
             gpu_q: None,
             gpu_age: 0,
             last_gpu_load: 0.0,
+            last_vram_used: 0.0,
             kinds: Default::default(),
         }
     }
@@ -358,7 +360,7 @@ impl Collector {
                 q.collect();
                 Some((q, engines, vram))
             });
-            return (self.last_gpu_load, 0.0);
+            return (self.last_gpu_load, self.last_vram_used);
         }
         self.gpu_age += 1;
         let Some((q, engines, vram)) = &self.gpu_q else {
@@ -373,7 +375,8 @@ impl Collector {
             .map(|(_, v)| v)
             .sum();
         self.last_gpu_load = engine_max(&load);
-        (self.last_gpu_load, used / GB)
+        self.last_vram_used = used / GB;
+        (self.last_gpu_load, self.last_vram_used)
     }
 
     pub fn sample(&mut self) -> (Cpu, Gpu, Memory) {

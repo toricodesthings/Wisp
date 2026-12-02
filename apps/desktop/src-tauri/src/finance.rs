@@ -1221,11 +1221,18 @@ async fn watch_loop(
                 } else {
                     grace_deadline = None;
                     let symbols_changed = next.symbols != current.symbols;
+                    let currency_changed = next.currency != current.currency;
                     current = next;
                     if symbols_changed {
+                        let keep: HashSet<&str> = current.symbols.iter().map(String::as_str).collect();
+                        quotes.retain(|sym, _| keep.contains(sym.as_str()));
+                        tick_at.retain(|sym, _| keep.contains(sym.as_str()));
+                        dirty_quotes.retain(|sym, _| keep.contains(sym.as_str()));
                         spawn_streams(&current.symbols, &mut stream_stop, &tick_tx, &cb_rej_tx);
                     }
-                    next_poll = tokio::time::Instant::now();
+                    if symbols_changed || currency_changed || fetched_at.is_none() {
+                        next_poll = tokio::time::Instant::now();
+                    }
                 }
             }
             _ = &mut grace_sleep => {
@@ -1536,6 +1543,18 @@ pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<
     Ok(Some(payload))
 }
 
+pub fn yahoo_rss_url(symbol: &str) -> Option<String> {
+    if !valid_chart_symbol(symbol) {
+        return None;
+    }
+    reqwest::Url::parse_with_params(
+        "https://feeds.finance.yahoo.com/rss/2.0/headline",
+        [("s", symbol), ("region", "US"), ("lang", "en-US")],
+    )
+    .ok()
+    .map(String::from)
+}
+
 #[tauri::command]
 pub async fn finance_news(
     state: State<'_, FinanceState>,
@@ -1567,11 +1586,9 @@ pub async fn finance_news(
     // One Yahoo feed per stock: a combined feed doesn't say which ticker each story is about.
     let mut tasks: Vec<_> = stocks
         .iter()
+        .filter_map(|sym| yahoo_rss_url(sym).map(|url| (sym, url)))
         .take(NEWS_STOCK_CAP)
-        .map(|sym| {
-            let url = format!("https://feeds.finance.yahoo.com/rss/2.0/headline?s={sym}&region=US&lang=en-US");
-            fetch_feed(url, Some(sym.clone()), "Yahoo Finance")
-        })
+        .map(|(sym, url)| fetch_feed(url, Some(sym.clone()), "Yahoo Finance"))
         .collect();
     tasks.push(fetch_feed(CNBC_RSS.to_string(), None, "CNBC"));
     tasks.push(fetch_feed(COINDESK_RSS.to_string(), None, "CoinDesk"));

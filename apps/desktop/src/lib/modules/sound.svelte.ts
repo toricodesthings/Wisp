@@ -19,6 +19,7 @@ function apply(p: SoundPayload) {
     current = p.current;
     volume = p.volume;
     muted = p.muted;
+    switchFailed = false;
 }
 
 void getSoundState().then((s) => {

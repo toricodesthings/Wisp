@@ -106,6 +106,7 @@
     function focusOnMount(el: HTMLInputElement) {
         holdFocus(true);
         el.focus();
+        return () => holdFocus(false);
     }
 
     function searchPlaces() {

@@ -21,6 +21,7 @@
         type SearchHit,
         type Timeframe,
     } from "../modules/finance.ts";
+    import { smooth } from "../modules/system.ts";
     import { holdFocus } from "../platform/window.ts";
     import { settings } from "../settings.svelte.ts";
     import Icon from "../ui/Icon.svelte";
@@ -352,15 +353,12 @@
         const min = Math.min(...points);
         const max = Math.max(...points);
         const span = max - min || 1;
-        const xs = points.map((_, i) => pad + (i / (points.length - 1)) * (w - pad * 2));
-        const ys = points.map((v) => h - pad - ((v - min) / span) * (h - pad * 2));
-        let d = `M ${xs[0].toFixed(1)} ${ys[0].toFixed(1)}`;
-        for (let i = 1; i < xs.length; i++) {
-            const mx = ((xs[i - 1] + xs[i]) / 2).toFixed(1);
-            const my = ((ys[i - 1] + ys[i]) / 2).toFixed(1);
-            d += ` Q ${xs[i - 1].toFixed(1)} ${ys[i - 1].toFixed(1)} ${mx} ${my}`;
-        }
-        return `${d} L ${xs[xs.length - 1].toFixed(1)} ${ys[ys.length - 1].toFixed(1)}`;
+        return smooth(
+            points.map((v, i): [number, number] => [
+                pad + (i / (points.length - 1)) * (w - pad * 2),
+                h - pad - ((v - min) / span) * (h - pad * 2),
+            ]),
+        );
     }
 
     function kindOf(hit: SearchHit): string {

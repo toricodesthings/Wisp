@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMOTIONS, NEUTRAL, RANGES, ambient, eyeShape, gazeFor, render, route } from "../src/lib/mascot/rig.ts";
+import { EMOTIONS, NEUTRAL, RANGES, STYLE, ambient, eyeShape, gazeFor, render, route } from "../src/lib/mascot/rig.ts";
 import type { EmotionName, Param } from "../src/lib/mascot/rig.ts";
 import { GLIDE, SNAP, step } from "../src/lib/mascot/wisp.ts";
 
@@ -53,6 +53,7 @@ test("asleep shows the z's and thinking shows the dots", () => {
     assert.equal(ambient(pose("thinking")).html.match(/wisp-dot/g)?.length, 3);
     assert.ok(render(pose("confused")).includes('data-part="swirl"'));
     assert.ok(render(pose("blush")).includes('data-part="blush"'));
+    assert.ok(STYLE.includes("[data-calm=true]"));
 });
 
 test("routes pass through the in-between poses", () => {

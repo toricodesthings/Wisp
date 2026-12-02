@@ -24,7 +24,7 @@ type Point = (i32, i32);
 type CursorSample = (Point, Point, f64);
 
 #[cfg(windows)]
-static WATCHED: Mutex<Option<WebviewWindow>> = Mutex::new(None);
+static OUTSIDE_TX: Mutex<Option<std::sync::mpsc::SyncSender<(i32, i32)>>> = Mutex::new(None);
 #[cfg(windows)]
 static TYPING_TX: Mutex<Option<std::sync::mpsc::SyncSender<()>>> = Mutex::new(None);
 
@@ -207,18 +207,35 @@ pub fn set_hide_fullscreen(on: bool, state: State<'_, HideFullscreen>) {
 pub fn watch_outside(window: WebviewWindow, on: bool, watch: State<'_, OutsideWatch>) {
     #[cfg(windows)]
     {
-        use windows::Win32::Foundation::{LPARAM, WPARAM};
-        use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_QUIT};
+        use windows::Win32::Foundation::{LPARAM, RECT, WPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, PostThreadMessageW, WM_QUIT};
         let Ok(mut thread_id) = watch.0.lock() else {
             return;
         };
         if let Some(id) = thread_id.take() {
             let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
         }
+        if let Ok(mut tx) = OUTSIDE_TX.lock() {
+            *tx = None;
+        }
         if on {
-            if let Ok(mut watched) = WATCHED.lock() {
-                *watched = Some(window);
+            let (tx, rx) = std::sync::mpsc::sync_channel::<(i32, i32)>(1);
+            if let Ok(mut guard) = OUTSIDE_TX.lock() {
+                *guard = Some(tx);
             }
+            let win = window.clone();
+            thread::spawn(move || {
+                while let Ok((x, y)) = rx.recv() {
+                    if let Ok(hwnd) = win.hwnd() {
+                        let mut rect = RECT::default();
+                        if unsafe { GetWindowRect(hwnd, &mut rect) }.is_ok()
+                            && is_outside((rect.left, rect.top, rect.right, rect.bottom), x, y)
+                        {
+                            let _ = win.emit("outside", ());
+                        }
+                    }
+                }
+            });
             let (started, ready) = std::sync::mpsc::channel();
             thread::spawn(move || watch_clicks(started));
             *thread_id = ready.recv().ok();
@@ -252,23 +269,16 @@ unsafe extern "system" fn on_mouse(
     wparam: windows::Win32::Foundation::WPARAM,
     lparam: windows::Win32::Foundation::LPARAM,
 ) -> windows::Win32::Foundation::LRESULT {
-    use windows::Win32::Foundation::RECT;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CallNextHookEx, GetWindowRect, MSLLHOOKSTRUCT, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN,
+        CallNextHookEx, MSLLHOOKSTRUCT, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN,
     };
     if code >= 0
         && matches!(wparam.0 as u32, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN)
-        && let Ok(watched) = WATCHED.lock()
-        && let Some(window) = watched.as_ref()
-        && let Ok(hwnd) = window.hwnd()
+        && let Ok(guard) = OUTSIDE_TX.try_lock()
+        && let Some(tx) = guard.as_ref()
     {
         let pt = unsafe { (*(lparam.0 as *const MSLLHOOKSTRUCT)).pt };
-        let mut rect = RECT::default();
-        if unsafe { GetWindowRect(hwnd, &mut rect) }.is_ok()
-            && is_outside((rect.left, rect.top, rect.right, rect.bottom), pt.x, pt.y)
-        {
-            let _ = window.emit("outside", ());
-        }
+        let _ = tx.try_send((pt.x, pt.y));
     }
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }

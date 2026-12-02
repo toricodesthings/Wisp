@@ -1,3 +1,4 @@
+import { untrack } from "svelte";
 import { locate } from "../platform/window.ts";
 import { settings } from "../settings.svelte.ts";
 import {
@@ -96,7 +97,7 @@ $effect.root(() => {
         const mode = settings.weather;
         const place = settings.place;
         if (mode !== "on") return;
-        void resolveAndFetch(Boolean(place));
+        untrack(() => void resolveAndFetch(dataKey !== placeKey(place)));
         const id = window.setInterval(() => void resolveAndFetch(false), REFRESH_MS);
         return () => clearInterval(id);
     });

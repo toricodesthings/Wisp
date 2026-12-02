@@ -335,28 +335,8 @@ pub fn encode_rgb_png(rgb: &[u8], w: u32, h: u32) -> Vec<u8> {
 }
 
 pub fn to_data_url(png: &[u8]) -> String {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(22 + png.len().div_ceil(3) * 4);
-    out.push_str("data:image/png;base64,");
-    for chunk in png.chunks(3) {
-        let b0 = u32::from(chunk[0]);
-        let b1 = if chunk.len() > 1 { u32::from(chunk[1]) } else { 0 };
-        let b2 = if chunk.len() > 2 { u32::from(chunk[2]) } else { 0 };
-        let triple = (b0 << 16) | (b1 << 8) | b2;
-        out.push(TABLE[((triple >> 18) & 0x3f) as usize] as char);
-        out.push(TABLE[((triple >> 12) & 0x3f) as usize] as char);
-        out.push(if chunk.len() > 1 {
-            TABLE[((triple >> 6) & 0x3f) as usize] as char
-        } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            TABLE[(triple & 0x3f) as usize] as char
-        } else {
-            '='
-        });
-    }
-    out
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    format!("data:image/png;base64,{}", STANDARD.encode(png))
 }
 
 #[cfg(windows)]
@@ -419,12 +399,12 @@ mod win {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumWindows, FindWindowExW, GetMessageW,
-        HTTRANSPARENT, HWND_MESSAGE, IsWindowVisible, KillTimer, MA_NOACTIVATE, MSG, RegisterClassW,
-        SPI_GETDESKWALLPAPER, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-        SWP_SHOWWINDOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetTimer, SetWindowPos, SystemParametersInfoW,
-        TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ERASEBKGND,
-        WM_MOUSEACTIVATE, WM_NCHITTEST, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW, WS_EX_NOACTIVATE,
-        WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+        HTTRANSPARENT, IsWindowVisible, KillTimer, MA_NOACTIVATE, MSG, RegisterClassW, SPI_GETDESKWALLPAPER,
+        SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
+        SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetTimer, SetWindowPos, SystemParametersInfoW, TranslateMessage,
+        WINDOW_EX_STYLE, WINDOW_STYLE, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ERASEBKGND, WM_MOUSEACTIVATE, WM_NCHITTEST,
+        WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW,
+        WS_EX_TOPMOST, WS_POPUP,
     };
     use windows_core::{BOOL, GUID, HSTRING, Interface, PCWSTR, h, implement, w};
     use windows_numerics::{Vector2, Vector3};
@@ -1259,6 +1239,7 @@ mod win {
                 ..Default::default()
             };
             unsafe { RegisterClassW(&wc) };
+            // A hidden top-level window (not HWND_MESSAGE) is required to receive WM_SETTINGCHANGE / WM_DISPLAYCHANGE broadcasts.
             let Ok(_hwnd) = (unsafe {
                 CreateWindowExW(
                     WINDOW_EX_STYLE(0),
@@ -1269,7 +1250,7 @@ mod win {
                     0,
                     0,
                     0,
-                    Some(HWND_MESSAGE),
+                    None,
                     None,
                     None,
                     None,

@@ -2,8 +2,10 @@
 //! and answers one question on a named pipe. This module holds what both sides share.
 
 #[cfg(windows)]
+#[path = "sensors/client.rs"]
 pub mod client;
 #[cfg(windows)]
+#[path = "sensors/service.rs"]
 pub mod service;
 
 pub const SERVICE: &str = "WispSensors";

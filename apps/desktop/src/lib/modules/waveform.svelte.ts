@@ -7,6 +7,7 @@ const EMPTY_OBSERVED = Array.from({ length: WAVE_BUCKETS }, () => false);
 let peaks = $state<number[]>([...EMPTY_PEAKS]);
 let observed = $state<boolean[]>([...EMPTY_OBSERVED]);
 let loadedHash = $state(0);
+let loadSeq = 0;
 
 type FrameListener = (frame: VisualizerFrame) => void;
 const listeners = new Set<FrameListener>();
@@ -49,6 +50,7 @@ export const waveform = {
         return () => clearInterval(id);
     },
     async loadTrack(hash: number) {
+        const seq = ++loadSeq;
         if (!hash) {
             loadedHash = 0;
             peaks = [...EMPTY_PEAKS];
@@ -56,6 +58,7 @@ export const waveform = {
             return;
         }
         const snap = await trackWaveform(hash);
+        if (seq !== loadSeq) return;
         loadedHash = hash;
         if (snap && snap.peaks.length === WAVE_BUCKETS && snap.observed.length === WAVE_BUCKETS) {
             peaks = snap.peaks;

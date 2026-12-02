@@ -34,6 +34,14 @@ pub fn rate_mbps(prev: u64, now: u64, secs: f64) -> f64 {
     now.wrapping_sub(prev) as f64 * 8.0 / 1e6 / secs
 }
 
+/// Rates for an interface sample; resets to zero when the active interface changes so counters never cross-subtract.
+pub fn delta_rates(prev: Option<(u32, u64, u64)>, index: u32, rx: u64, tx: u64, secs: f64) -> (f64, f64) {
+    match prev {
+        Some((prev_index, prx, ptx)) if prev_index == index => (rate_mbps(prx, rx, secs), rate_mbps(ptx, tx, secs)),
+        _ => (0.0, 0.0),
+    }
+}
+
 /// WinRT signal bars (0-5) onto the four arcs Wisp draws; connected is never zero arcs.
 pub fn bars_from(bars: u8) -> u8 {
     ((bars.min(5) as u32 * 4).div_ceil(5) as u8).max(1)
@@ -62,7 +70,7 @@ pub struct Sampler {
     cache: Arc<Mutex<Cache>>,
     pinging: Arc<AtomicBool>,
     #[cfg(windows)]
-    prev: Option<(std::time::Instant, u64, u64)>,
+    prev: Option<(u32, std::time::Instant, u64, u64)>,
 }
 
 impl Sampler {
@@ -75,6 +83,7 @@ impl Sampler {
             {
                 let (cache, active) = (self.cache.clone(), self.pinging.clone());
                 std::thread::spawn(move || {
+                    win::init_thread();
                     while active.load(Ordering::Relaxed) {
                         let (router, internet) = win::reach();
                         *cache.lock().unwrap() = Cache { router, internet };
@@ -113,7 +122,7 @@ impl Sampler {
 
 #[cfg(windows)]
 mod win {
-    use super::{Net, Reach, bars_from, rate_mbps};
+    use super::{Net, Reach, bars_from, delta_rates};
     use std::ffi::c_void;
     use std::time::Instant;
     use windows::Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation};
@@ -148,7 +157,11 @@ mod win {
         (err == 0 && index != 0).then_some(index)
     }
 
-    pub fn interface(prev: &mut Option<(Instant, u64, u64)>) -> Net {
+    pub fn init_thread() {
+        let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
+    }
+
+    pub fn interface(prev: &mut Option<(u32, Instant, u64, u64)>) -> Net {
         let offline = Net {
             kind: "ethernet",
             name: "Not connected".into(),
@@ -169,13 +182,13 @@ mod win {
         let now = Instant::now();
         let (rx, tx) = (row.InOctets, row.OutOctets);
         let (down, up) = match *prev {
-            Some((at, prx, ptx)) => {
+            Some((prev_index, at, prx, ptx)) => {
                 let secs = now.duration_since(at).as_secs_f64();
-                (rate_mbps(prx, rx, secs), rate_mbps(ptx, tx, secs))
+                delta_rates(Some((prev_index, prx, ptx)), index, rx, tx, secs)
             }
             None => (0.0, 0.0),
         };
-        *prev = Some((now, rx, tx));
+        *prev = Some((index, now, rx, tx));
         let wifi = row.Type == IF_TYPE_IEEE80211;
         Net {
             kind: if wifi { "wifi" } else { "ethernet" },
