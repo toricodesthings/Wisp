@@ -22,7 +22,7 @@
     const shown = $derived(still.current || document.documentElement.dataset.calm === "true" ? target : needle.current);
     const upShown = $derived(testing ? (speed.phase > 1 ? shown : null) : (last?.up ?? null));
     const where = $derived(testing && speed.city ? `Cloudflare · ${speed.city}` : (last?.where ?? "Cloudflare"));
-    const sub = $derived(result ? "Just now" : testing || last ? "" : "No test yet");
+    const sub = $derived(result ? "Just now" : testing ? "" : (last?.ago ?? "No test yet"));
 
     function onkeydown(e: KeyboardEvent) {
         if (e.key !== "Escape") return;
@@ -36,7 +36,7 @@
 <div class="sp">
     <div class="top">
         <Button size="sm" aria-label="Back to Network" onclick={onback}>
-            <Icon name="back" size={15} />
+            <Icon name="back" size={14} />
             <span>Network</span>
         </Button>
         <span class="where"><Icon name="globe" size={14} />{where}</span>
@@ -72,7 +72,7 @@
                     <Button size="sm" onclick={() => speed.cancel()}>Cancel</Button>
                 {:else}
                     <Button variant="lit" size="sm" onclick={() => speed.start()}>
-                        <Icon name="speed" size={15} />
+                        <Icon name="speed" size={14} />
                         <span>{result ? "Test again" : stopped ? "Try again" : "Start test"}</span>
                     </Button>
                     <span class="sub">
@@ -110,11 +110,11 @@
         align-items: center;
         gap: 6px;
         height: 30px;
-        padding: 0 12px 0 10px;
+        padding: 0 12px 0 8px;
         border-radius: 999px;
         background: var(--item);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 13px/1 var(--font-display);
         color: var(--ink-soft);
     }
 
@@ -129,8 +129,8 @@
     .wing {
         display: flex;
         flex-direction: column;
-        gap: 9px;
-        padding-top: 35px;
+        gap: 8px;
+        padding-top: 36px;
     }
 
     .wing.r {
@@ -139,7 +139,7 @@
     }
 
     .k {
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 13px/1 var(--font-display);
         color: var(--ink-soft);
     }
 
@@ -170,7 +170,7 @@
     }
 
     .sub {
-        margin-top: 5px;
+        margin-top: 4px;
     }
 
     .p,
@@ -205,7 +205,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
     }
 
     .phases {
@@ -219,7 +219,7 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: 7px;
+        gap: 8px;
     }
 
     .phases > span::before {

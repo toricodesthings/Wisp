@@ -34,7 +34,7 @@
 
 {#if step}
     <div
-        class="sheet"
+        class="sheet float"
         role="dialog"
         aria-modal="true"
         aria-label="Show your CPU's temperature"
@@ -49,7 +49,7 @@
         {#if step === "ask"}
             <ul class="facts">
                 <li>
-                    <Icon name="thermo" size={16} />
+                    <Icon name="chip" size={16} />
                     <span>Reads <b>only your processor's temperature sensors</b>. Nothing else on your PC.</span>
                 </li>
                 <li>
@@ -108,17 +108,29 @@
         left: 50%;
         top: 50%;
         translate: -50% -50%;
-        z-index: 3;
+        z-index: var(--layer-menu);
         width: 452px;
         padding: 20px 20px 16px;
         border-radius: 22px;
         corner-shape: superellipse(1.3);
-        background: var(--surface-menu);
-        backdrop-filter: blur(22px) saturate(1.6);
-        box-shadow:
-            inset 0 1px 0 var(--glass-rim),
-            inset 0 0 0 1px var(--glass-edge),
-            0 24px 50px -20px rgb(0 0 0 / 0.55);
+        transition:
+            opacity 160ms ease-out,
+            scale 360ms var(--ease-unfold);
+
+        @starting-style {
+            opacity: 0;
+            scale: 0.96;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .sheet {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .sheet {
+        transition-duration: 1ms;
     }
 
     .head {
@@ -148,15 +160,15 @@
         list-style: none;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 12px;
     }
 
     .facts li {
         display: grid;
         grid-template-columns: 18px 1fr;
-        gap: 10px;
+        gap: 8px;
         align-items: start;
-        font: 400 12.5px/1.4 var(--font-sans);
+        font: 400 13px/1.4 var(--font-sans);
         color: var(--ink-soft);
     }
 

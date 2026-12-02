@@ -43,7 +43,7 @@
     }
 
     .keys {
-        margin-top: 10px;
+        margin-top: 12px;
         display: flex;
         gap: 3px;
     }
@@ -51,7 +51,7 @@
     span {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 4px;
         font: 400 11px/1 var(--font-sans);
         color: var(--ink-muted);
         white-space: nowrap;

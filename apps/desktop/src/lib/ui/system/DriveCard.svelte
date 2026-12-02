@@ -12,11 +12,10 @@
 {#if drive && s}
     <button type="button" class="drive carved" aria-label="Open {drive.letter}: in File Explorer" onclick={onopen}>
         <span class="top">
-            <Icon name="drive" size={15} />
+            <Icon name="drive" size={14} />
             <b>{drive.letter}:</b>
             <span class="name">{drive.name}</span>
             {#if drive.kind}<span class="kind">{drive.kind}</span>{/if}
-            <span class="go"><Icon name="chevron" size={14} /></span>
         </span>
         <Meter pct={s.pct} tone={s.almostFull ? "full" : "room"} />
         <span class="bot">
@@ -41,7 +40,7 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        padding: 11px 13px 12px;
+        padding: 12px;
         text-align: left;
         cursor: pointer;
         transition: background-color 160ms var(--ease-fold);
@@ -56,7 +55,7 @@
     .bot {
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
         white-space: nowrap;
     }
 
@@ -65,11 +64,14 @@
     }
 
     b {
-        font: 600 13.5px/1 var(--font-display);
+        font: 600 14px/1 var(--font-display);
     }
 
     .name {
-        font: 400 12.5px/1 var(--font-sans);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font: 400 13px/1 var(--font-sans);
         color: var(--ink-soft);
     }
 
@@ -81,16 +83,6 @@
         border-radius: 6px;
         color: var(--ink-muted);
         background: color-mix(in oklab, var(--ink) 6%, transparent);
-    }
-
-    .go {
-        display: none;
-        color: var(--ink-muted);
-    }
-
-    .drive:hover .go,
-    .drive:focus-visible .go {
-        display: inline-flex;
     }
 
     .bot {

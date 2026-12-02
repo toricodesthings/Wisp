@@ -111,7 +111,7 @@
 <div class="sys-root" {@attach mountSystem} {@attach syncMood} {@attach watchNetwork} {@attach cheerFirstReading}>
     <Shelf layout="horizon" page="system" wide compactBottom {onnavigate} {onlook}>
         {#snippet backdrop()}
-            {#if hot}<div class="ember" aria-hidden="true"></div>{/if}
+            <div class={["ember", hot && "on"]} aria-hidden="true"></div>
         {/snippet}
 
         {#snippet body()}
@@ -153,7 +153,7 @@
                 </div>
                 <Segmented items={TABS} value={tab} label="System view" size="sm" onchange={pick} />
                 <div class="r">
-                    <Button size={32} aria-label="Open Task Manager" onclick={() => handOff(openTaskManager)}>
+                    <Button size={30} aria-label="Open Task Manager" onclick={() => handOff(openTaskManager)}>
                         <Icon name="external" size={14} />
                     </Button>
                 </div>
@@ -172,6 +172,8 @@
         inset: 0;
         z-index: -1;
         pointer-events: none;
+        opacity: 0;
+        transition: opacity 600ms var(--ease-fold);
         border-radius: inherit;
         background: radial-gradient(
             120% 140% at 50% 120%,
@@ -180,11 +182,25 @@
         );
     }
 
+    .ember.on {
+        opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ember {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .ember {
+        transition-duration: 1ms;
+    }
+
     .stage {
         position: relative;
         width: 688px;
         height: 284px;
-        margin: 10px auto 0;
+        margin: 12px auto 0;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -225,7 +241,7 @@
         display: grid;
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
     }
 
     .l {

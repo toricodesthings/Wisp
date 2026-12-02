@@ -23,13 +23,13 @@
     <div class="detail">
         <Connection {net} />
         <div class="right carved">
-            <span class="micro-l">Last minute</span>
+            <span class="micro">Last minute</span>
             <TwinMinute {down} {up} />
             <div class="foot">
                 {#if offline}
                     <span class="last">
-                        Nothing gets past the router
-                        <b class="warn">Speed test needs the internet</b>
+                        Speed test
+                        <b>Needs the internet</b>
                     </span>
                     <Button size="sm" onclick={onsettings}>
                         <Icon name="sliders" size={14} />
@@ -41,7 +41,7 @@
                         {#if net.last}<b>↓ {mbps(net.last.down)} · ↑ {mbps(net.last.up)} Mb/s</b>{/if}
                     </span>
                     <Button size="sm" onclick={onspeed}>
-                        <Icon name="speed" size={15} />
+                        <Icon name="speed" size={14} />
                         <span>Speed test</span>
                         <Icon name="chevron" size={13} />
                     </Button>
@@ -65,20 +65,13 @@
         padding: 14px 16px 12px;
     }
 
-    .micro-l {
-        font: 500 10px/1 var(--font-display);
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--ink-muted);
-    }
-
     .right :global(.twin) {
         margin-top: 8px;
     }
 
     .foot {
         margin-top: auto;
-        padding-top: 10px;
+        padding-top: 12px;
         border-top: 1px solid var(--track);
         display: flex;
         align-items: center;
@@ -92,7 +85,7 @@
     .last {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 4px;
         font: 400 11px/1 var(--font-sans);
         color: var(--ink-muted);
     }
@@ -101,9 +94,5 @@
         font: 550 13px/1 var(--font-display);
         color: var(--ink);
         font-variant-numeric: tabular-nums;
-    }
-
-    .last b.warn {
-        color: var(--sys-warm);
     }
 </style>

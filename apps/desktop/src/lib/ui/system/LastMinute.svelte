@@ -6,7 +6,7 @@
     let { series, room = false }: Props = $props();
     const id = $props.id();
     const W = 344;
-    const H = 176;
+    const H = 220;
     const PAD_L = 34;
     const PAD_T = 26;
     const y = (v: number) => H - 4 - (v / 100) * (H - 4 - PAD_T);
@@ -23,7 +23,7 @@
 
 <div class="minute carved">
     <div class="top">
-        <span class="micro-l">Last minute</span>
+        <span class="micro">Last minute</span>
         <b>Peak {peak(series)}%</b>
     </div>
     <svg
@@ -90,15 +90,8 @@
         margin-bottom: 8px;
     }
 
-    .micro-l {
-        font: 500 10px/1 var(--font-display);
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--ink-muted);
-    }
-
     b {
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 13px/1 var(--font-display);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
     }

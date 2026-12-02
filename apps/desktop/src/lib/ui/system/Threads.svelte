@@ -14,8 +14,9 @@
     .threads {
         height: 96px;
         display: grid;
-        grid-template-columns: repeat(16, 1fr);
-        gap: 5px;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 4px;
     }
 
     span {

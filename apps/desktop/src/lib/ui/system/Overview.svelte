@@ -88,7 +88,7 @@
 <style>
     .alcoves {
         display: grid;
-        grid-template-columns: 1fr 208px 1fr;
+        grid-template-columns: repeat(3, 1fr);
         gap: 8px;
         align-items: start;
     }
@@ -109,19 +109,21 @@
         background: var(--row-hover);
     }
 
-    .alc:has(.hit:hover) {
-        background: var(--row-hover);
-        box-shadow:
-            inset 0 1px 0 color-mix(in oklab, white 14%, transparent),
-            inset 0 0 0 1px color-mix(in oklab, white 6%, transparent);
+    @media (hover: hover) {
+        .alc:has(.hit:hover) {
+            background: var(--row-hover);
+            box-shadow:
+                inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
+                inset 0 0 0 1px color-mix(in oklab, white 7%, transparent);
+        }
+
+        .alc:has(.hit:hover) :global(.dial) {
+            scale: 1.025;
+        }
     }
 
     .alc:has(.hit:active) {
         scale: 0.985;
-    }
-
-    .alc:has(.hit:hover) :global(.dial) {
-        scale: 1.025;
     }
 
     .alc :global(.dial) {
@@ -207,15 +209,19 @@
 
     .model {
         margin-top: 8px;
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 12px/1 var(--font-sans);
         color: var(--ink-muted);
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
     }
 
     .drives {
-        margin-top: 10px;
+        margin-top: 12px;
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
         gap: 8px;
     }
 </style>

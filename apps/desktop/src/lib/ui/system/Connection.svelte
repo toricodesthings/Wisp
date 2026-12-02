@@ -79,7 +79,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding-bottom: 10px;
+        padding-bottom: 12px;
     }
 
     .medal {
@@ -97,14 +97,17 @@
     }
 
     .name {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
         margin-top: 12px;
         font: 550 20px/1 var(--font-display);
         white-space: nowrap;
     }
 
     .sub {
-        margin-top: 7px;
-        font: 400 11.5px/1 var(--font-sans);
+        margin-top: 8px;
+        font: 400 12px/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -133,12 +136,8 @@
         background: var(--sys-mild);
     }
 
-    .hop.bad {
-        color: var(--sys-warm);
-    }
-
     .hop.bad i {
-        background: var(--sys-warm);
+        background: var(--ink-muted);
     }
 
     .now {
@@ -147,7 +146,7 @@
         display: grid;
         grid-template-columns: 1fr 1px 1fr;
         align-items: center;
-        padding: 11px 0;
+        padding: 12px 0;
     }
 
     .now > i {

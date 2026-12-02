@@ -32,7 +32,7 @@
     .stat {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         white-space: nowrap;
     }
 
@@ -41,10 +41,24 @@
         box-shadow: 0 0 0 2px var(--accent);
     }
 
+    .stat :global(.halo) {
+        transition: box-shadow 300ms var(--ease-unfold);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .stat :global(.halo) {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .stat :global(.halo) {
+        transition-duration: 1ms;
+    }
+
     .text {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 4px;
     }
 
     b {

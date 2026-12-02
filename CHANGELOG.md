@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- System page is steadier: smoother heat glow, tidier drives and threads, and a calmer offline Network view.
+
 ## [1.0.0] - 2026-12-01
 
 - System page shows CPU, GPU, memory and drives at a glance, with heat, power mode and a last-minute view.

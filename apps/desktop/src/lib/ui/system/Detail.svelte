@@ -132,7 +132,7 @@
     }
 
     .model {
-        font: 400 12.5px/1 var(--font-sans);
+        font: 400 13px/1 var(--font-sans);
         color: var(--ink-soft);
     }
 
@@ -140,7 +140,7 @@
         margin-top: 16px;
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 10px;
+        gap: 12px;
     }
 
     .allow {

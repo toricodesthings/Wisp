@@ -30,6 +30,9 @@ quick-xml = "0.42"
 [lints.clippy]
 all = { level = "deny", priority = -1 }
 
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 codegen-units = 1
 lto = true
