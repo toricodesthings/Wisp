@@ -34,6 +34,7 @@
 <div class={["seg", size]} role="radiogroup" aria-label={label} tabindex="-1" {onkeydown} {@attach glide.attach}>
     <Mark {glide} />
     {#each items as item (item.id)}
+        {@const on = !!(item.running || item.hot) && value !== item.id}
         <button
             type="button"
             role="radio"
@@ -48,9 +49,13 @@
                 <Icon name={item.icon} size={15} />
             {/if}
             <span>{item.label}</span>
-            {#if (item.running || item.hot) && value !== item.id}
-                <i class={["run", item.hot && "hot"]} aria-label={item.hot ? "Running hot" : "running"}></i>
-            {/if}
+            <i
+                class={["run", item.hot && "hot"]}
+                data-on={on}
+                role={on ? "img" : undefined}
+                aria-label={on ? (item.hot ? "Running hot" : "running") : undefined}
+                aria-hidden={on ? undefined : true}
+            ></i>
         </button>
     {/each}
 </div>
@@ -109,11 +114,24 @@
     }
 
     .run {
+        position: absolute;
+        inset-inline-end: 4px;
+        top: 4px;
         width: 6px;
         height: 6px;
         border-radius: 999px;
         background: var(--accent);
         box-shadow: 0 0 6px var(--accent);
+        opacity: 0;
+        scale: 0.5;
+        transition:
+            opacity 160ms ease-out,
+            scale 360ms var(--ease-unfold);
+    }
+
+    .run[data-on="true"] {
+        opacity: 1;
+        scale: 1;
     }
 
     .run.hot {
@@ -122,12 +140,14 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .item {
+        .item,
+        .run {
             transition-duration: 1ms;
         }
     }
 
-    :global(:root[data-calm="true"]) .item {
+    :global(:root[data-calm="true"]) .item,
+    :global(:root[data-calm="true"]) .run {
         transition-duration: 1ms;
     }
 </style>

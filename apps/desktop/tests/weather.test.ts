@@ -96,7 +96,7 @@ test("sun formats sunrise and sunset before and after sunset", () => {
     const before = sun(daily, new Date("2026-11-26T14:32:00"), "en-US")!;
     assert.equal(before.sunrise.main, "7:21");
     assert.equal(before.sunrise.suffix, "am");
-    assert.equal(before.sunrise.line, "Sunrise · 9 h 17 min of light");
+    assert.equal(before.sunrise.line, "9 h 17 min of daylight");
     assert.equal(before.sunset.main, "4:38");
     assert.equal(before.sunset.line, "Sunset · in 2 h 6 min");
 

@@ -182,6 +182,8 @@
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--ink) 24%, transparent) transparent;
     }
 
     .menu {

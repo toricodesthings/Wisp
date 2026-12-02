@@ -326,7 +326,7 @@ export function sun(
         sunrise: {
             main: riseParts.main,
             suffix: riseParts.suffix,
-            line: `Sunrise · ${duration(daylightSec * 1000)} of light`,
+            line: `${duration(daylightSec * 1000)} of daylight`,
         },
         sunset: {
             main: setParts.main,

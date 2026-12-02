@@ -142,18 +142,20 @@
         <text class="fuse-lbl" x={lbl.x} y={FUSE_Y + 38} text-anchor="middle">{lbl.text}</text>
     {/each}
 
-    <circle
-        cx={g.handleX}
-        cy={FUSE_Y}
-        r="12.5"
-        fill="none"
-        stroke="var(--accent)"
-        stroke-opacity={editing || dragging ? 0.68 : 0.34}
-        stroke-width="1.2"
-    />
-    <circle cx={g.handleX} cy={FUSE_Y} r="16.12" fill="var(--accent)" opacity="0.34" filter="url(#{uid}-bloom)" />
-    <circle cx={g.handleX} cy={FUSE_Y} r="6.2" fill="var(--accent)" />
-    <circle cx={g.handleX} cy={FUSE_Y} r="2.85" fill="var(--accent-ink)" />
+    <g class="handle" style:translate="{g.handleX}px 0">
+        <circle
+            cx="0"
+            cy={FUSE_Y}
+            r="12.5"
+            fill="none"
+            stroke="var(--accent)"
+            stroke-opacity={editing || dragging ? 0.68 : 0.34}
+            stroke-width="1.2"
+        />
+        <circle cx="0" cy={FUSE_Y} r="16.12" fill="var(--accent)" opacity="0.34" filter="url(#{uid}-bloom)" />
+        <circle cx="0" cy={FUSE_Y} r="6.2" fill="var(--accent)" />
+        <circle cx="0" cy={FUSE_Y} r="2.85" fill="var(--accent-ink)" />
+    </g>
 </svg>
 
 <style>
@@ -169,6 +171,24 @@
 
     .fuse.dragging {
         cursor: grabbing;
+    }
+
+    .handle {
+        transition: translate 240ms var(--ease-unfold);
+    }
+
+    .fuse.dragging .handle {
+        transition-duration: 0ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .handle {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .handle {
+        transition-duration: 1ms;
     }
 
     .fuse-lbl {

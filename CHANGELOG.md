@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- The Clock page's tool switcher fits the narrow layout and no longer shifts when a tool starts running.
+- Clock tools fade in when you switch, and the timer handle glides to its new time.
+- Timer and Pomodoro editing share one set of up/down arrows, now inside each box and easy to click.
+- Reset is a labelled button, and disabled buttons look quieter in light mode.
+- The Pomodoro menu fits without scrolling, with plainer round labels and no repeated break lengths.
+- The analog clock drops its tiny numerals, and the Timer and Pomodoro icons are easier to tell apart.
+
 ## [1.0.3] - 2026-12-01
 
 - Picking a day on the Weather page now charts that whole day, so it matches the day's high and low.

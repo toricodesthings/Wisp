@@ -125,6 +125,10 @@ test("chainGeometry places all segments within track bounds and switches lantern
     assert.equal(ready.segments[0].state, "previewFirst");
     assert.equal(ready.lanternLunar, false);
     assert.equal(ready.lanternX, TRACK_X0);
+    assert.deepEqual(
+        ready.segments.map((seg) => seg.label),
+        ["1", null, "2", null, "3", null, "4", "15 min"],
+    );
 
     let s = { ...initialPomodoro(), round: 2 };
     s = reducePomodoro(s, { type: "start", now: 0 });

@@ -24,6 +24,7 @@
     import Anchor from "../ui/Anchor.svelte";
     import ClockFace from "../ui/ClockFace.svelte";
     import EmberFuse from "../ui/EmberFuse.svelte";
+    import DialSegment from "../ui/DialSegment.svelte";
     import Icon from "../ui/Icon.svelte";
     import type { IconName } from "../ui/icons.ts";
     import LanternChain from "../ui/LanternChain.svelte";
@@ -33,6 +34,7 @@
     import Skeleton from "../ui/primitives/Skeleton.svelte";
     import SkyDome from "../ui/SkyDome.svelte";
     import SplitRibbon from "../ui/SplitRibbon.svelte";
+    import WeatherGlyph from "../ui/WeatherGlyph.svelte";
     import Widget from "../ui/Widget.svelte";
 
     export type ClockTool = "clock" | "timer" | "pomodoro" | "stopwatch";
@@ -339,8 +341,7 @@
     const CADENCE_ITEMS: MenuItem[] = [
         ...POMODORO_PRESETS.map((p) => ({
             id: p.id,
-            label: p.label,
-            detail: `${p.name} · ${p.longMin}m long · ${p.rounds} rounds`,
+            label: `${p.label} · ${p.name}`,
         })),
         {
             id: "custom",
@@ -462,7 +463,7 @@
     const orbIcon = 18;
 
     const TOOLS: { id: ClockTool; label: string; icon: IconName }[] = [
-        { id: "clock", label: "Clock", icon: "clock" },
+        { id: "clock", label: "Time", icon: "clock" },
         { id: "timer", label: "Timer", icon: "timer" },
         { id: "pomodoro", label: "Pomodoro", icon: "pomodoro" },
         { id: "stopwatch", label: "Stopwatch", icon: "stopwatch" },
@@ -493,6 +494,7 @@
         <Segmented
             items={TOOLS.map((t) => ({
                 ...t,
+                icon: layout === "horizon" ? t.icon : undefined,
                 running:
                     (t.id === "timer" && timerRunning) ||
                     (t.id === "pomodoro" && pomoRunning) ||
@@ -513,48 +515,17 @@
     </span>
 {/snippet}
 
-{#snippet timerDialSeg(
-    value: string,
-    kind: 0 | 1 | 2,
-    idx: number,
-    active: boolean,
-    label: string,
-    onclick: () => void,
-)}
-    <span class={["dial-seg", active && "active"]} onwheel={(e) => onTimerSegmentWheel(e, kind)}>
-        <button
-            type="button"
-            tabindex="-1"
-            class="dial-chev up"
-            aria-label="Increase {label}"
-            onmousedown={(e) => e.preventDefault()}
-            onclick={() => stepTimerSegment(kind, 1)}
-        >
-            <Icon name="up" size={12} />
-        </button>
-        <button
-            type="button"
-            tabindex={editActive ? -1 : 0}
-            class="dial-hit"
-            aria-label="Edit {label}"
-            onmousedown={(e) => {
-                if (editActive) e.preventDefault();
-            }}
-            {onclick}
-        >
-            {value}
-        </button>
-        <button
-            type="button"
-            tabindex="-1"
-            class="dial-chev dn"
-            aria-label="Decrease {label}"
-            onmousedown={(e) => e.preventDefault()}
-            onclick={() => stepTimerSegment(kind, -1)}
-        >
-            <Icon name="down" size={12} />
-        </button>
-    </span>
+{#snippet timerDialSeg(value: string, kind: 0 | 1 | 2, active: boolean, label: string, onselect: () => void)}
+    <DialSegment
+        {value}
+        {label}
+        {active}
+        tabbable={!editActive}
+        keepFocus={editActive}
+        {onselect}
+        onstep={(d) => stepTimerSegment(kind, d)}
+        onwheel={(e) => onTimerSegmentWheel(e, kind)}
+    />
 {/snippet}
 
 {#if layout === "horizon"}
@@ -579,6 +550,7 @@
                         {#if analog}
                             <ClockFace
                                 size={102}
+                                numerals={false}
                                 h={tickSec.getHours()}
                                 m={tickSec.getMinutes()}
                                 s={tickSec.getSeconds()}
@@ -626,7 +598,7 @@
                                     {@attach focusOnMount}
                                 >
                                     {#if editShowH}
-                                        {@render timerDialSeg(String(editH), 0, 0, editIdx === 0, "hours", () => {
+                                        {@render timerDialSeg(String(editH), 0, editIdx === 0, "hours", () => {
                                             editIdx = 0;
                                             editFresh = true;
                                         })}<span class="edit-colon">:</span>
@@ -634,7 +606,6 @@
                                     {@render timerDialSeg(
                                         pad2(editM),
                                         1,
-                                        editShowH ? 1 : 0,
                                         editIdx === (editShowH ? 1 : 0),
                                         "minutes",
                                         () => {
@@ -645,7 +616,6 @@
                                     {@render timerDialSeg(
                                         pad2(editS),
                                         2,
-                                        editShowH ? 2 : 1,
                                         editIdx === (editShowH ? 2 : 1),
                                         "seconds",
                                         () => {
@@ -657,25 +627,15 @@
                             {:else if timerUnstarted}
                                 <div class="display t hero-dial" role="group" aria-label="Timer duration">
                                     {#if timerDisplayH > 0}
-                                        {@render timerDialSeg(String(timerDisplayH), 0, 0, false, "hours", () =>
+                                        {@render timerDialSeg(String(timerDisplayH), 0, false, "hours", () =>
                                             startEdit(0),
                                         )}<span class="edit-colon">:</span>
                                     {/if}
-                                    {@render timerDialSeg(
-                                        pad2(timerDisplayM),
-                                        1,
-                                        timerDisplayH > 0 ? 1 : 0,
-                                        false,
-                                        "minutes",
-                                        () => startEdit(timerDisplayH > 0 ? 1 : 0),
+                                    {@render timerDialSeg(pad2(timerDisplayM), 1, false, "minutes", () =>
+                                        startEdit(timerDisplayH > 0 ? 1 : 0),
                                     )}<span class="edit-colon">:</span>
-                                    {@render timerDialSeg(
-                                        pad2(timerDisplayS),
-                                        2,
-                                        timerDisplayH > 0 ? 2 : 1,
-                                        false,
-                                        "seconds",
-                                        () => startEdit(timerDisplayH > 0 ? 2 : 1),
+                                    {@render timerDialSeg(pad2(timerDisplayS), 2, false, "seconds", () =>
+                                        startEdit(timerDisplayH > 0 ? 2 : 1),
                                     )}
                                 </div>
                             {:else}
@@ -684,7 +644,7 @@
                         </div>
                         <span class="meta-line">
                             {#if editActive}
-                                Ends {timerEndText} · Type, scroll, or drag lantern
+                                Ends {timerEndText} · Type, scroll or drag
                             {:else if timerUnstarted}
                                 {#if timer.hasUndo}
                                     {@render undoLine("Timer", () => timer.undo())}
@@ -712,13 +672,9 @@
                     </div>
                     <div class="act">
                         <span class="act-l">
-                            <Button
-                                size={44}
-                                aria-label="Reset"
-                                disabled={timerUnstarted}
-                                onclick={() => timer.reset()}
-                            >
-                                <Icon name="reset" size={17} />
+                            <Button size="lg" disabled={timerUnstarted} onclick={() => timer.reset()}>
+                                <Icon name="reset" size={15} />
+                                Reset
                             </Button>
                         </span>
                         <span class="act-c">
@@ -768,20 +724,26 @@
                                             <span class="cadence-slash" aria-hidden="true">{idx === 3 ? "×" : "/"}</span
                                             >
                                         {/if}
-                                        <span class="cadence-slot" onwheel={(e) => onPomoSlotWheel(e, idx)}>
-                                            <button
-                                                type="button"
-                                                tabindex="-1"
-                                                class={["cadence-val", pomoSlot === idx && "active"]}
-                                                aria-label={slot.label}
-                                                onmousedown={(e) => e.preventDefault()}
-                                                onclick={() => {
+                                        <span class="cadence-slot">
+                                            <DialSegment
+                                                font="cadence"
+                                                value={String(pomoDraft[slot.key])}
+                                                unit={slot.unit}
+                                                label={slot.label}
+                                                active={pomoSlot === idx}
+                                                tabbable={false}
+                                                keepFocus
+                                                onselect={() => {
                                                     pomoSlot = idx;
                                                     pomoFreshDigit = true;
                                                 }}
-                                            >
-                                                {pomoDraft[slot.key]}{#if slot.unit}<small>{slot.unit}</small>{/if}
-                                            </button>
+                                                onstep={(d) => {
+                                                    pomoSlot = idx;
+                                                    pomoFreshDigit = true;
+                                                    stepPomoSlot(idx, d);
+                                                }}
+                                                onwheel={(e) => onPomoSlotWheel(e, idx)}
+                                            />
                                             <span class="cadence-lbl">{slot.label}</span>
                                         </span>
                                     {/each}
@@ -794,12 +756,11 @@
                         </div>
                         <span class="meta-line">
                             {#if pomoEditActive}
-                                {pomoDraftCycleLabel} full cycle · Scroll or arrow keys to adjust
+                                {pomoDraftCycleLabel} full cycle · Click, scroll or use arrow keys
                             {:else if pomodoro.hasUndo}
                                 {@render undoLine("Pomodoro", () => pomodoro.undo())}
                             {:else if pomoFresh}
-                                Ends {pomoCycleEndText} · {pomodoro.cadence.breakMin} min breaks · {pomodoro.cadence
-                                    .longMin} min long
+                                Ends {pomoCycleEndText} · {pomodoro.cadence.rounds} rounds
                             {:else if pomoBreak}
                                 <span class="phase-lunar">
                                     {pomodoro.state.phase === "longBreak" ? "Long break" : "Short break"}
@@ -832,15 +793,15 @@
                         {:else}
                             <span class="act-l">
                                 <Button
-                                    size={44}
-                                    aria-label="Reset"
+                                    size="lg"
                                     disabled={pomoFresh}
                                     onclick={() => {
                                         cadenceMenuOpen = false;
                                         pomodoro.reset();
                                     }}
                                 >
-                                    <Icon name="reset" size={17} />
+                                    <Icon name="reset" size={15} />
+                                    Reset
                                 </Button>
                             </span>
                             <span class="act-c">
@@ -909,15 +870,15 @@
                     <div class="act">
                         <span class="act-l">
                             <Button
-                                size={44}
-                                aria-label="Reset"
+                                size="lg"
                                 disabled={!swCanReset}
                                 onclick={() => {
                                     scrubbedLap = null;
                                     stopwatch.reset();
                                 }}
                             >
-                                <Icon name="reset" size={17} />
+                                <Icon name="reset" size={15} />
+                                Reset
                             </Button>
                         </span>
                         <span class="act-c">
@@ -941,11 +902,6 @@
                                 <span class="best">Best {swBestText.main}{swBestText.centis}</span>
                                 <span class="sep">·</span>
                                 <span>Last {lastLap.main}{lastLap.centis}</span>
-                                <span class="sep">·</span>
-                                <span>
-                                    {stopwatch.laps.length}
-                                    {stopwatch.laps.length === 1 ? "lap" : "laps"}
-                                </span>
                             </span>
                         {/if}
                     </div>
@@ -960,7 +916,7 @@
                 <Widget side="l" {layout} figure={sunInfo.sunrise.main} unit={sunInfo.sunrise.suffix}>
                     {#snippet lead()}
                         <div class="orb" style:width="{orbSize}px" style:height="{orbSize}px">
-                            <Icon name="sun" size={orbIcon} />
+                            <WeatherGlyph name="sunrise" size={orbIcon} />
                         </div>
                     {/snippet}
                     {#snippet line()}
@@ -983,7 +939,7 @@
                 <Widget side="r" {layout} figure={sunInfo.sunset.main} unit={sunInfo.sunset.suffix}>
                     {#snippet lead()}
                         <div class="orb" style:width="{orbSize}px" style:height="{orbSize}px">
-                            <Icon name="moon" size={orbIcon} />
+                            <WeatherGlyph name="sunset" size={orbIcon} />
                         </div>
                     {/snippet}
                     {#snippet line()}
@@ -1051,9 +1007,9 @@
                 {:else if pomoBreak}
                     {pomodoro.state.phase === "longBreak" ? "Long break" : "Short break"} · Ends {pomoEndText}
                 {:else if pomoStatus === "paused"}
-                    Paused · R{pomodoro.state.round}/{pomodoro.cadence.rounds}
+                    Paused · Round {pomodoro.state.round} of {pomodoro.cadence.rounds}
                 {:else}
-                    R{pomodoro.state.round}/{pomodoro.cadence.rounds} · Ends {pomoEndText}
+                    Round {pomodoro.state.round} of {pomodoro.cadence.rounds} · Ends {pomoEndText}
                 {/if}
             </div>
         {/snippet}
@@ -1159,6 +1115,21 @@
 {/if}
 
 <style>
+    .stage,
+    .cadence-edit,
+    .hero-dial,
+    .undo-line,
+    .lapstrip {
+        transition:
+            opacity 160ms ease-out,
+            translate 360ms var(--ease-unfold);
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 4px;
+        }
+    }
+
     .stage {
         position: relative;
         width: 688px;
@@ -1200,15 +1171,15 @@
     .readout {
         position: absolute;
         left: 50%;
-        top: 72px;
+        top: 60px;
         translate: -50% 0;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 8px;
+        gap: 12px;
         cursor: pointer;
         border-radius: 16px;
-        padding: 2px 10px;
+        padding: 4px 12px;
     }
 
     .readout.analog {
@@ -1254,7 +1225,7 @@
     .clock-below {
         position: absolute;
         left: 50%;
-        top: 192px;
+        top: 198px;
         translate: -50% 0;
         display: flex;
         flex-direction: column;
@@ -1263,7 +1234,7 @@
     }
 
     .clock-below.analog-below {
-        top: 180px;
+        top: 186px;
     }
 
     .clock-stage .t {
@@ -1295,7 +1266,7 @@
     .meta-sep {
         color: var(--ink-muted);
         opacity: 0.55;
-        margin: 0 5px;
+        margin: 0 4px;
     }
 
     .meta-dur {
@@ -1303,10 +1274,21 @@
         color: var(--phase);
     }
 
-    .loc-link {
+    .loc-link,
+    .undo-btn {
         font-weight: 500;
         color: var(--accent);
         cursor: pointer;
+        padding-block: 4px;
+        margin-block: -4px;
+        transition: color 140ms var(--ease-fold);
+    }
+
+    @media (hover: hover) {
+        .loc-link:hover,
+        .undo-btn:hover {
+            color: color-mix(in oklab, var(--accent) 70%, var(--ink));
+        }
     }
 
     .hero-block {
@@ -1331,104 +1313,6 @@
         gap: 4px;
     }
 
-    .dial-seg {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 74px;
-        padding: 3px 8px;
-        border-radius: 14px;
-        corner-shape: superellipse(1.3);
-        background: color-mix(in oklab, var(--ink) 5%, transparent);
-        color: var(--ink);
-        transition:
-            background-color 140ms var(--ease-fold),
-            color 140ms var(--ease-fold);
-    }
-
-    .hero-dial.editing .dial-seg {
-        background: transparent;
-    }
-
-    .hero-dial.editing .dial-seg.active,
-    .dial-seg.active {
-        background: var(--accent-soft);
-        color: var(--accent);
-    }
-
-    .dial-seg.active::after {
-        content: "";
-        position: absolute;
-        left: 16px;
-        right: 16px;
-        bottom: 1px;
-        height: 2px;
-        border-radius: 999px;
-        background: var(--accent);
-    }
-
-    .dial-hit {
-        font: inherit;
-        color: inherit;
-        cursor: pointer;
-        line-height: 1;
-    }
-
-    .dial-chev {
-        position: absolute;
-        left: 50%;
-        translate: -50% 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 14px;
-        color: var(--ink-muted);
-        opacity: 0;
-        cursor: pointer;
-        transition:
-            opacity 140ms var(--ease-fold),
-            color 140ms var(--ease-fold);
-    }
-
-    .dial-chev.up {
-        top: -13px;
-    }
-
-    .dial-chev.dn {
-        bottom: -13px;
-    }
-
-    .dial-seg.active .dial-chev {
-        color: var(--accent);
-        opacity: 0.72;
-    }
-
-    @media (hover: hover) {
-        .dial-seg:hover {
-            background: color-mix(in oklab, var(--ink) 8%, transparent);
-        }
-
-        .dial-seg.active:hover {
-            background: var(--accent-soft);
-        }
-
-        .dial-seg:hover .dial-chev {
-            opacity: 0.65;
-        }
-
-        .dial-chev:hover {
-            color: var(--ink);
-            opacity: 1;
-        }
-
-        .dial-seg.active .dial-chev:hover {
-            color: var(--accent);
-            opacity: 1;
-        }
-    }
-
     .edit-colon {
         color: var(--ink-muted);
         padding: 0 2px;
@@ -1438,58 +1322,18 @@
         display: inline-flex;
         align-items: baseline;
         gap: 12px;
+        margin-bottom: 6px;
     }
 
     .cadence-slot {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 4px;
-    }
-
-    .cadence-val {
-        position: relative;
-        display: inline-flex;
-        align-items: baseline;
-        justify-content: center;
         gap: 2px;
-        min-width: 66px;
-        padding: 4px 10px 6px;
-        border-radius: 12px;
-        corner-shape: superellipse(1.3);
-        font: 450 34px/1 var(--font-display);
-        font-variant-numeric: tabular-nums;
-        color: var(--ink);
-        cursor: pointer;
-        transition:
-            background-color 140ms var(--ease-fold),
-            color 140ms var(--ease-fold);
-    }
-
-    .cadence-val small {
-        font-size: 14px;
-        color: var(--ink-muted);
-        font-weight: 400;
-    }
-
-    .cadence-val.active {
-        background: var(--accent-soft);
-        color: var(--accent);
-    }
-
-    .cadence-val.active::after {
-        content: "";
-        position: absolute;
-        left: 16px;
-        right: 16px;
-        bottom: 1px;
-        height: 2px;
-        border-radius: 999px;
-        background: var(--accent);
     }
 
     .cadence-lbl {
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 12px/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
@@ -1535,7 +1379,7 @@
 
     .lapstrip {
         display: flex;
-        gap: 14px;
+        gap: 12px;
         font: 400 12.5px/1 var(--font-sans);
         color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
@@ -1555,7 +1399,7 @@
         width: 180px;
         position: relative;
         height: 3px;
-        border-radius: 3px;
+        border-radius: 999px;
         background: var(--track);
         overflow: hidden;
     }
@@ -1563,7 +1407,7 @@
     .bar i {
         position: absolute;
         inset: 0 auto 0 0;
-        border-radius: 3px;
+        border-radius: 999px;
         background: var(--accent);
         box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
     }
@@ -1581,12 +1425,6 @@
         color: var(--ink-soft);
     }
 
-    .undo-btn {
-        color: var(--accent);
-        font-weight: 500;
-        cursor: pointer;
-    }
-
     .v-meta {
         font-size: 12.5px;
         color: var(--ink-soft);
@@ -1597,7 +1435,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 14px;
+        gap: 16px;
         margin-top: 22px;
     }
 
@@ -1635,16 +1473,16 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .dial-seg,
-        .dial-chev,
-        .cadence-val {
+        .stage,
+        .cadence-edit,
+        .hero-dial,
+        .undo-line,
+        .lapstrip {
             transition-duration: 1ms;
         }
     }
 
-    :global(:root[data-calm="true"]) .dial-seg,
-    :global(:root[data-calm="true"]) .dial-chev,
-    :global(:root[data-calm="true"]) .cadence-val {
+    :global(:root[data-calm="true"]) :is(.stage, .cadence-edit, .hero-dial, .undo-line, .lapstrip) {
         transition-duration: 1ms;
     }
 </style>

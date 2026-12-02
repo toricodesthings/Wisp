@@ -79,7 +79,7 @@
     }
 
     .control:disabled {
-        background-color: var(--track);
+        background-color: color-mix(in oklab, var(--item) 50%, transparent);
         box-shadow: none;
         color: color-mix(in oklab, var(--ink-muted) 62%, transparent);
         opacity: 1;

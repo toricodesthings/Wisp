@@ -351,7 +351,7 @@ export function chainGeometry(state: PomodoroState, now: number, editing = false
             }
         }
 
-        const label = d.kind === "focus" ? `R${d.round}` : d.kind === "longBreak" ? `${d.min}m` : null;
+        const label = d.kind === "focus" ? `${d.round}` : d.kind === "longBreak" ? `${d.min} min` : null;
         segments.push({ kind: d.kind, round: d.round, x0, x1, mid, h, state: segState, remX, label });
         cursor += w + gap;
     }

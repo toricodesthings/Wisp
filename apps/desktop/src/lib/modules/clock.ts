@@ -7,7 +7,7 @@ export const HZ = 166;
 export const PAD = 36;
 export const X_RISE = 128;
 export const X_SET = 560;
-export const ARCH_H = 132;
+export const ARCH_H = 140;
 export const NIGHT_DIP = 32;
 
 export const TRACK_H = 64;
