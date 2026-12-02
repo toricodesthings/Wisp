@@ -1,6 +1,7 @@
 <script lang="ts">
     import { settings } from "../settings.svelte.ts";
     import { parts } from "../time.ts";
+    import Marquee from "../ui/Marquee.svelte";
     import type { PeekRight } from "./peek.ts";
 
     type Props = {
@@ -16,9 +17,11 @@
         {t.main}{#if t.suffix}<span class="suffix">{t.suffix}</span>{/if}
     </span>
     <div class="center-gap" aria-hidden="true"></div>
-    <span class={["right", right.truncate ? "track" : "display figure", right.tone]}>
-        {right.text}
-    </span>
+    {#if right.truncate}
+        <span class={["track", right.tone]}><Marquee text={right.text} /></span>
+    {:else}
+        <span class={["right", "display figure", right.tone]}>{right.text}</span>
+    {/if}
 </div>
 
 <style>
@@ -26,7 +29,7 @@
         width: 100%;
         height: 48px;
         display: grid;
-        grid-template-columns: 1fr auto 1fr;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         align-items: center;
         padding: 0 20px;
         pointer-events: none;
@@ -35,6 +38,10 @@
     .center-gap {
         width: 96px;
         height: 48px;
+    }
+
+    .time {
+        justify-self: end;
     }
 
     .time,
@@ -58,11 +65,8 @@
     }
 
     .track {
+        min-width: 0;
         font-size: 13px;
-        max-width: 120px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .accent {

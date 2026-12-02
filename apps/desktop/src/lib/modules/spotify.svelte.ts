@@ -175,6 +175,9 @@ export const spotify = {
     reopen() {
         void api.reopenBrowser().catch(() => {});
     },
+    openDashboard() {
+        void api.openDashboard().catch(() => {});
+    },
     async disconnect() {
         await api.disconnect().catch(() => {});
         status = status && { ...status, connected: false, accountName: "", avatarUrl: "", customClientId: false };
@@ -229,6 +232,12 @@ export const spotify = {
     },
     playAt(context: string, uri: string) {
         return this.transport({ type: "playAt", context, uri });
+    },
+    // shortcut: an item ahead of user-queued tracks plays within the context, skipping them; walk Next if that matters.
+    playQueued(index: number, uri: string) {
+        if (index === 0) return this.transport({ type: "next" });
+        const context = player?.contextUri;
+        return context ? this.playAt(context, uri) : this.play(uri);
     },
     async shuffle(context: string) {
         await api.transport({ type: "shuffle", on: true }).catch(() => {});

@@ -88,9 +88,9 @@
 {#if session}
     {#if horizon}
         <div class="w-full" {@attach syncRibbon}>
-            <BottomBar layout="horizon" cols="playing" {wash} popover={volumePopover}>
+            <BottomBar layout="horizon" cols="playing" {wash} popover={volumePopover} onopen={onopenmusic}>
                 {#snippet left()}
-                    <button type="button" class="hm-id" aria-label="Open Music" onclick={() => onopenmusic?.()}>
+                    <div class="hm-id">
                         <div class="hm-cover-halo" style:--wash={wash}>
                             {#if media.coverUrl}
                                 <img class="hm-art" src={media.coverUrl} alt="" width="42" height="42" />
@@ -109,7 +109,7 @@
                                 <span class="truncate">{session.artist || session.sourceLabel || "Windows Media"}</span>
                             </div>
                         </div>
-                    </button>
+                    </div>
                 {/snippet}
 
                 {#snippet center()}
@@ -157,7 +157,7 @@
             </BottomBar>
         </div>
     {:else}
-        <BottomBar {layout} {wash}>
+        <BottomBar {layout} {wash} onopen={onopenmusic}>
             {#snippet left()}
                 <div class="track">
                     {#if media.coverUrl}
@@ -213,7 +213,6 @@
         gap: 11px;
         text-align: left;
         border-radius: 11px;
-        cursor: pointer;
     }
 
     .hm-cover-halo {
@@ -261,7 +260,7 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 5px;
     }
 
     .hm-title {
@@ -422,7 +421,7 @@
     .artist {
         font-size: 12px;
         color: var(--ink-muted);
-        margin-top: 2px;
+        margin-top: 4px;
     }
 
     .prog {

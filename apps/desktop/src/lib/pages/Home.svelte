@@ -228,7 +228,7 @@
                     {#if precipPct >= 30}
                         <span class="sub-dot">·</span>
                         <span class={["sub-p", precipPhase === "snow" && "snow"]}>
-                            <WeatherGlyph name={precipPhase === "snow" ? "flake" : "drop"} size={10} />{precipPct}%
+                            <WeatherGlyph name={precipPhase === "snow" ? "flake" : "drop"} size={12} />{precipPct}%
                         </span>
                     {/if}
                 {/if}
@@ -418,12 +418,12 @@
 <style>
     .stage {
         position: relative;
-        width: 688px;
+        width: 736px;
         height: 138px;
-        margin: 4px auto 0;
+        margin: 12px auto 0;
         display: grid;
         grid-template-columns: minmax(0, 1fr) 204px minmax(0, 1fr);
-        gap: 10px;
+        gap: 20px;
         align-items: center;
     }
 

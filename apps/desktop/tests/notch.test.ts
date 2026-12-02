@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NOTCH, WISP_OPEN } from "../src/lib/island/notch.ts";
+import { NOTCH, OPEN_WIDTH } from "../src/lib/island/notch.ts";
 import { NEUTRAL, eyeShape, render } from "../src/lib/mascot/rig.ts";
 import { lodFor, restLift } from "../src/lib/mascot/wisp.ts";
 
 const VIEW_W = 120,
     VIEW_H = 62;
-const REST_HEIGHT = WISP_OPEN * 0.75;
+const REST_HEIGHT = NOTCH.height;
 
 test("lodFor switches to Rest detail at a 16 px eye", () => {
     const eye = eyeShape({ ...NEUTRAL, open: 1 }, 1);
@@ -34,4 +34,8 @@ test("the resting brows and eyes sit centred in the notch", () => {
     const top = (Math.min(...brows) + 38) * scale - restLift(REST_HEIGHT);
     const bottom = NOTCH.height - ((Math.max(...eyes) + 38) * scale - restLift(REST_HEIGHT));
     assert.ok(Math.abs(top - bottom) < 0.25, `${top.toFixed(2)} px above, ${bottom.toFixed(2)} px below`);
+});
+
+test("the horizon Home stage fills the island inside its 16px padding", () => {
+    assert.equal(736 + 2 * 16, OPEN_WIDTH.horizon);
 });

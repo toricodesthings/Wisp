@@ -53,6 +53,7 @@ export type BrowseKind = "recent" | "playlists" | "queue";
 export const status = () => (isTauri() ? invoke<SpotifyStatus>("spotify_status") : Promise.resolve(null));
 export const connect = (customClientId?: string) => invoke<SpotifyStatus>("spotify_connect", { customClientId });
 export const reopenBrowser = () => invoke<void>("spotify_reopen_browser");
+export const openDashboard = () => invoke<void>("spotify_open_dashboard");
 export const cancelConnect = () => invoke<void>("spotify_cancel_connect");
 export const disconnect = () => invoke<void>("spotify_disconnect");
 export const syncPlayer = () => invoke<SpotifyPlayer | null>("spotify_sync_player");

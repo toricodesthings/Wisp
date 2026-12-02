@@ -82,6 +82,9 @@
 }
 
 :root {
+    --rim-hover:
+        inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
+        inset 0 0 0 1px color-mix(in oklab, white 7%, transparent);
     color-scheme: dark light;
     --ink: #ededed;
     --ink-soft: #bdbdbd;
@@ -158,6 +161,7 @@
 
 @media (prefers-color-scheme: light) {
     :root {
+        --rim-hover: inset 0 1px 0 color-mix(in oklab, white 96%, transparent), inset 0 0 0 1px var(--glass-edge);
         --ink: #1c1c1c;
         --ink-soft: #4a4a4a;
         --ink-muted: #5e5e5e;
@@ -361,6 +365,23 @@ kbd {
     }
     :root[data-calm="true"] & {
         transition-duration: 1ms;
+    }
+}
+
+@keyframes feed {
+    from {
+        transform: translateX(var(--step));
+    }
+}
+
+/* A live trace slides left one sample per second at constant speed, so the newest point arrives instead of snapping in. */
+@utility feed {
+    animation: feed 1s linear;
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+    :root[data-calm="true"] & {
+        animation: none;
     }
 }
 

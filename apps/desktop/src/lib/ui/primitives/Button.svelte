@@ -3,7 +3,7 @@
     import type { HTMLButtonAttributes } from "svelte/elements";
 
     type Props = HTMLButtonAttributes & {
-        variant?: "control" | "lit";
+        variant?: "control" | "lit" | "ghost";
         /** A number makes a round button of that diameter. */
         size?: "chip" | "sm" | "md" | "lg" | number;
         selected?: boolean;
@@ -60,7 +60,45 @@
             0 8px 20px -8px color-mix(in oklab, var(--accent) 70%, transparent);
     }
 
+    .ghost {
+        position: relative;
+        color: var(--ink-soft);
+    }
+
+    .ghost::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        width: 4px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--accent);
+        opacity: 0;
+        scale: 0.5;
+        transition:
+            opacity 160ms var(--ease-fold),
+            scale 160ms var(--ease-fold);
+    }
+
+    .ghost[aria-pressed="true"] {
+        color: var(--accent);
+    }
+
+    .ghost[aria-pressed="true"]::after {
+        opacity: 1;
+        scale: 1;
+    }
+
     @media (hover: hover) {
+        .ghost:not(:disabled):hover {
+            color: var(--ink);
+            background-color: var(--row-hover);
+        }
+
+        .ghost[aria-pressed="true"]:not(:disabled):hover {
+            color: var(--accent);
+        }
+
         .control:not(:disabled):hover {
             background-color: color-mix(in oklab, var(--item), var(--ink) 8%);
         }
@@ -130,12 +168,14 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .btn {
+        .btn,
+        .ghost::after {
             transition-duration: 1ms;
         }
     }
 
-    :global(:root[data-calm="true"]) .btn {
+    :global(:root[data-calm="true"]) .btn,
+    :global(:root[data-calm="true"]) .ghost::after {
         transition-duration: 1ms;
     }
 </style>

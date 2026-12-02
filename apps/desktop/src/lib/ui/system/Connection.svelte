@@ -1,5 +1,6 @@
 <script lang="ts">
     import { mbps, rate, reachState, unit, type Net } from "../../modules/system.ts";
+    import Halo from "../Halo.svelte";
     import Icon from "../Icon.svelte";
 
     let { net }: { net: Net } = $props();
@@ -18,9 +19,9 @@
 
 <div class="conn">
     <div class="hub">
-        <div class="medal">
+        <Halo sky="var(--accent)" size={88}>
             {#if wifi}
-                <svg width="40" height="40" viewBox="6 6 48 48" fill="none" role="img" aria-label={SIGNAL[bars]}>
+                <svg width="46" height="46" viewBox="6 6 48 48" fill="none" role="img" aria-label={SIGNAL[bars]}>
                     {#each arcs as r, i (r)}
                         <path
                             d="M{30 - r * 0.92} {36 - r * 0.39}A{r} {r} 0 0 1 {30 + r * 0.92} {36 - r * 0.39}"
@@ -32,20 +33,20 @@
                     <circle cx="30" cy="37" r="2.6" fill={lit(0)} />
                 </svg>
             {:else}
-                <span class="wired"><Icon name="router" size={34} /></span>
+                <span class="wired"><Icon name="router" size={40} /></span>
             {/if}
-        </div>
+        </Halo>
         <b class="name">{net.name}</b>
         <span class="sub">{sub}</span>
         <div class="hops">
             <span class="hop"
-                ><i></i>Router{#if net.routerMs !== null}&nbsp;{net.routerMs} ms{/if}</span
+                ><Icon name="router" size={18} />Router{#if net.routerMs !== null}&nbsp;{net.routerMs} ms{/if}</span
             >
             {#if state === "offline"}
-                <span class="hop bad"><i></i>No internet</span>
+                <span class="hop bad"><Icon name="globe" size={18} />No internet</span>
             {:else}
                 <span class="hop">
-                    <i></i>Internet{#if typeof net.internet === "object"}&nbsp;{net.internet.ms} ms{/if}
+                    <Icon name="globe" size={18} />Internet{#if typeof net.internet === "object"}&nbsp;{net.internet.ms} ms{/if}
                 </span>
             {/if}
         </div>
@@ -80,15 +81,7 @@
         align-items: center;
         justify-content: center;
         padding-bottom: 12px;
-    }
-
-    .medal {
-        display: grid;
-        place-items: center;
-        width: 76px;
-        height: 76px;
-        border-radius: 999px;
-        background: var(--accent-soft);
+        max-width: 100%;
     }
 
     .wired {
@@ -101,43 +94,40 @@
         overflow: hidden;
         text-overflow: ellipsis;
         margin-top: 12px;
-        font: 550 20px/1 var(--font-display);
+        font: 550 22px/1 var(--font-display);
         white-space: nowrap;
     }
 
     .sub {
-        margin-top: 8px;
-        font: 400 12px/1 var(--font-sans);
+        margin-top: 10px;
+        font: 400 13px/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
     .hops {
-        margin-top: 14px;
+        margin-top: 16px;
         display: flex;
-        gap: 16px;
+        gap: 18px;
     }
 
     .hop {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font: 500 12px/1 var(--font-display);
+        gap: 7px;
+        font: 500 14px/1 var(--font-display);
         color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
-    .hop i {
-        width: 7px;
-        height: 7px;
-        border-radius: 999px;
-        background: var(--sys-mild);
+    .hop :global(svg) {
+        color: var(--sys-mild);
     }
 
-    .hop.bad i {
-        background: var(--ink-muted);
+    .hop.bad :global(svg) {
+        color: var(--ink-muted);
     }
 
     .now {
@@ -146,11 +136,11 @@
         display: grid;
         grid-template-columns: 1fr 1px 1fr;
         align-items: center;
-        padding: 12px 0;
+        padding: 14px 0;
     }
 
     .now > i {
-        height: 30px;
+        height: 36px;
         background: var(--track);
     }
 
@@ -162,7 +152,7 @@
     }
 
     .now b {
-        font: 500 20px/1 var(--font-display);
+        font: 500 24px/1 var(--font-display);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
@@ -175,7 +165,7 @@
     }
 
     .now span {
-        font: 400 11px/1 var(--font-sans);
+        font: 400 12px/1 var(--font-sans);
         color: var(--ink-muted);
     }
 

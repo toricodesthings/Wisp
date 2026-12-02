@@ -173,11 +173,11 @@
     }
 
     .shelf.horizon .corner.l {
-        left: 22px;
+        left: 16px;
     }
 
     .shelf.horizon .corner.r {
-        right: 22px;
+        right: 16px;
     }
 
     .shelf.horizon.is-settings .corner.l {
@@ -237,6 +237,6 @@
     }
 
     .bottom-wrap.compact {
-        margin-top: 12px;
+        margin-top: 20px;
     }
 </style>

@@ -90,6 +90,7 @@ pub fn run() {
             spotify::spotify_connect,
             spotify::spotify_reopen_browser,
             spotify::spotify_cancel_connect,
+            spotify::spotify_open_dashboard,
             spotify::spotify_disconnect,
             spotify::spotify_sync_player,
             spotify::spotify_toggle_saved,

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { system } from "../../modules/system.svelte.ts";
     import { heatColor, heatWord, type SystemFrame } from "../../modules/system.ts";
+    import Marquee from "../Marquee.svelte";
     import Skeleton from "../primitives/Skeleton.svelte";
     import LastMinute from "./LastMinute.svelte";
     import MemorySplit from "./MemorySplit.svelte";
@@ -32,7 +33,7 @@
             <div class="lead">
                 <span class="v">{p.load}<span class="u">%</span></span>
                 <Meter pct={p.load} tone="work" thick />
-                <span class="model">{p.name}</span>
+                <span class="model"><Marquee text={p.name} /></span>
             </div>
             <div class="pair">
                 <Stat
@@ -75,7 +76,7 @@
         {:else}
             <div class="lead">
                 <span class="v">{m.usedGb}<span class="u">GB</span></span>
-                <Meter pct={memPct} thick />
+                <Meter pct={memPct} tone="work" thick />
                 <span class="model">{memPct}% of {m.totalGb} GB in use</span>
             </div>
             <div class="pair">

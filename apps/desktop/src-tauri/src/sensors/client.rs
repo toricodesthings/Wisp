@@ -8,8 +8,6 @@ use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, Shel
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 use windows::core::{HRESULT, PCWSTR, w};
 
-pub use super::service::{pawnio_by_wisp, pawnio_installed, service_installed};
-
 /// One question to the service; `None` when it isn't installed, isn't running or didn't answer in time.
 pub fn query() -> Option<Reply> {
     let (mut out, mut read) = ([0u8; 256], 0u32);

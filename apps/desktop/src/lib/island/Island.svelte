@@ -403,7 +403,7 @@
         }
     });
 
-    const wispScale = $derived(islandState === "open" ? 1 : islandState === "glance" ? 0.72 : 0.75);
+    const wispScale = $derived(islandState === "open" ? 1 : islandState === "glance" ? 0.72 : NOTCH.height / WISP_OPEN);
     const wispY = $derived(
         islandState === "open"
             ? 4

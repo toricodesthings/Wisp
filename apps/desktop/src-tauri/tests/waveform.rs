@@ -67,15 +67,16 @@ fn quiet_intro_before_loud_drop_never_inverts_and_preserves_db_spacing() {
 
     let measure = |scale: f32| {
         let mut rec = EnvelopeRecord::new(42);
+        let mut open = None;
         // Play quiet intro FIRST (the exact order that broke causal crest trackers), then the loud drop.
         for b_ms in [0u64, 5_000, 10_000] {
             for _ in 0..10 {
-                record_bucket(&mut rec, b_ms, dur, intro_rms * scale);
+                record_bucket(&mut rec, b_ms, dur, intro_rms * scale, &mut open);
             }
         }
         for b_ms in [45_000u64, 50_000] {
             for _ in 0..10 {
-                record_bucket(&mut rec, b_ms, dur, drop_rms * scale);
+                record_bucket(&mut rec, b_ms, dur, drop_rms * scale, &mut open);
             }
         }
         rec
@@ -141,5 +142,28 @@ fn bars16_punches_above_sustained_loud_bed_on_transient_hit() {
         "expected transient kick to punch bars16[1] above steady bed: steady={}, hit={}",
         steady[1],
         after_hit[1]
+    );
+}
+
+#[test]
+fn sealed_buckets_and_silence_never_overwrite_a_recorded_envelope() {
+    let dur = 78_000u64;
+    let mut rec = EnvelopeRecord::new(7);
+    let mut open = None;
+    for _ in 0..10 {
+        record_bucket(&mut rec, 1_000, dur, 0.2, &mut open);
+    }
+    let heard = rec.peaks[1];
+
+    record_bucket(&mut rec, 1_000, dur, 0.0, &mut open);
+    assert_eq!(rec.peaks[1], heard, "silence is not data");
+
+    let mut replay = None;
+    for _ in 0..10 {
+        record_bucket(&mut rec, 1_000, dur, 0.01, &mut replay);
+    }
+    assert_eq!(
+        rec.peaks[1], heard,
+        "an observed bucket from an earlier visit is sealed"
     );
 }

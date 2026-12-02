@@ -34,12 +34,13 @@
 
     let dragging = $state(false);
     let dragFrac = $state(0);
+    let hoverFrac = $state<number | null>(null);
 
     const mode = $derived<SilkWaveVariant>(variant ?? (mini ? "mini" : "full"));
     const compact = $derived(mode !== "full");
     const seekable = $derived(canSeek && durationMs > 0 && Boolean(onseek));
     const activeFrac = $derived(dragging ? dragFrac : Math.min(1, Math.max(0, frac)));
-    const samples = $derived(mode === "ribbon" ? 30 : mode === "mini" ? 34 : 78);
+    const samples = $derived(mode === "ribbon" ? 40 : mode === "mini" ? 34 : 78);
     const envFrac = $derived(Math.round(activeFrac * 156) / 156);
     const targetEnv = $derived(resolveEnvelope(peaks, observed, envFrac, samples));
 
@@ -53,7 +54,7 @@
         lastTick = now;
         const goal = latestGoal;
         const cur = smoothEnv && smoothEnv.length === goal.length ? smoothEnv : goal;
-        const k = 1 - Math.exp(-dt * 9);
+        const k = 1 - Math.exp(-dt * 16);
         let maxDiff = 0;
         const next = goal.map((g, i) => {
             const c = cur[i] ?? g;
@@ -117,6 +118,8 @@
 
     const durationSec = $derived(Math.round(durationMs / 1000));
     const elapsedMs = $derived(Math.round(activeFrac * durationMs));
+    const tipFrac = $derived(dragging ? dragFrac : hoverFrac);
+    const tipText = $derived(tipFrac === null ? "" : clockText(Math.round(tipFrac * durationMs)).main);
     const elapsedSec = $derived(Math.round(elapsedMs / 1000));
     const valueText = $derived(`${clockText(elapsedMs).main} of ${clockText(durationMs).main}`);
 
@@ -134,6 +137,7 @@
     }
 
     function onpointermove(e: PointerEvent) {
+        if (e.pointerType === "mouse" && durationMs > 0) hoverFrac = fracFromPointer(e);
         if (!dragging) return;
         dragFrac = fracFromPointer(e);
     }
@@ -163,7 +167,7 @@
 </script>
 
 <div
-    class={["wave-hit", compact && "mini", seekable && "seekable"]}
+    class={["wave-hit", compact && "mini", mode === "ribbon" && "ribbon", seekable && "seekable"]}
     role="slider"
     tabindex={seekable ? 0 : -1}
     aria-label="Track position"
@@ -178,6 +182,7 @@
     {onpointermove}
     {onpointerup}
     {onpointercancel}
+    onpointerleave={() => (hoverFrac = null)}
     {onkeydown}
 >
     <svg
@@ -283,10 +288,16 @@
         <circle cx={geom.playheadX} cy={geom.mid} r={dotR} fill="var(--accent)" />
         <circle cx={geom.playheadX} cy={geom.mid} r={(dotR * 0.44).toFixed(1)} fill="var(--glass-fill)" />
     </svg>
+    <span
+        class={["tip", "float", tipFrac !== null && "on"]}
+        style:left="{Math.min(0.9, Math.max(0.1, tipFrac ?? 0)) * 100}%"
+        aria-hidden="true">{tipText}</span
+    >
 </div>
 
 <style>
     .wave-hit {
+        position: relative;
         display: block;
         width: 100%;
         border-radius: 10px;
@@ -295,6 +306,45 @@
 
     .wave-hit.seekable {
         cursor: pointer;
+    }
+
+    .wave-hit.ribbon {
+        padding-block: 12px;
+        margin-block: -12px;
+    }
+
+    .tip {
+        position: absolute;
+        bottom: calc(100% - 2px);
+        translate: -50% 0;
+        padding: 2px 6px;
+        border-radius: 8px;
+        font: 400 11px/1.2 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 120ms ease-out;
+    }
+
+    .tip.on {
+        opacity: 1;
+    }
+
+    .wave-hit.ribbon .tip {
+        top: 0;
+        bottom: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tip {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .tip {
+        transition-duration: 1ms;
     }
 
     .wave-hit.mini {
@@ -319,7 +369,7 @@
     .ribbon-svg {
         display: block;
         width: 100%;
-        height: 26px;
+        height: 34px;
         overflow: visible;
     }
 </style>

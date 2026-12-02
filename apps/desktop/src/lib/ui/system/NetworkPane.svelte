@@ -5,6 +5,7 @@
     import Button from "../primitives/Button.svelte";
     import Skeleton from "../primitives/Skeleton.svelte";
     import Connection from "./Connection.svelte";
+    import CardHead from "../CardHead.svelte";
     import TwinMinute from "./TwinMinute.svelte";
 
     type Props = { net: Net | null; onspeed: () => void; onsettings: () => void };
@@ -23,7 +24,7 @@
     <div class="detail">
         <Connection {net} />
         <div class="right carved">
-            <span class="micro">Last minute</span>
+            <CardHead title="Last minute" />
             <TwinMinute {down} {up} />
             <div class="foot">
                 {#if offline}
@@ -38,7 +39,13 @@
                 {:else}
                     <span class="last">
                         {net.last ? `Last test · ${net.last.ago}` : "No test yet"}
-                        {#if net.last}<b>↓ {mbps(net.last.down)} · ↑ {mbps(net.last.up)} Mb/s</b>{/if}
+                        {#if net.last}
+                            <span class="vals">
+                                <b><span class="a">↓</span> {mbps(net.last.down)}</b>
+                                <b><span class="m">↑</span> {mbps(net.last.up)}</b>
+                                <small>Mb/s</small>
+                            </span>
+                        {/if}
                     </span>
                     <Button size="sm" onclick={onspeed}>
                         <Icon name="speed" size={14} />
@@ -71,28 +78,44 @@
 
     .foot {
         margin-top: auto;
-        padding-top: 12px;
+        padding-top: 14px;
         border-top: 1px solid var(--track);
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 20px;
     }
 
-    .foot > :last-child {
-        margin-left: auto;
+    .foot > :global(.btn) {
+        flex: none;
     }
 
     .last {
+        flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 8px;
         font: 400 11px/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
+    .vals {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+    }
+
     .last b {
-        font: 550 13px/1 var(--font-display);
+        font: 550 16px/1 var(--font-display);
         color: var(--ink);
         font-variant-numeric: tabular-nums;
+    }
+
+    .last small {
+        font: 400 11px/1 var(--font-sans);
+    }
+
+    .a {
+        color: var(--accent);
     }
 </style>

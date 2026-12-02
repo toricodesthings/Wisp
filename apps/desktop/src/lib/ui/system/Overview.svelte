@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Drive, SystemFrame } from "../../modules/system.ts";
     import CornerLink from "../CornerLink.svelte";
+    import Marquee from "../Marquee.svelte";
     import Skeleton from "../primitives/Skeleton.svelte";
     import Dial from "./Dial.svelte";
     import DriveCard from "./DriveCard.svelte";
@@ -43,7 +44,9 @@
             {/if}
         </div>
         <div class="model">
-            {tab === "mem" ? `of ${frame.mem.totalGb} GB` : frame[tab].name.replace(/^(AMD|NVIDIA) /, "")}
+            <Marquee
+                text={tab === "mem" ? `of ${frame.mem.totalGb} GB` : frame[tab].name.replace(/^(AMD|NVIDIA) /, "")}
+            />
         </div>
     </div>
 {/snippet}
@@ -88,7 +91,7 @@
 <style>
     .alcoves {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
         align-items: start;
     }
@@ -211,10 +214,11 @@
         margin-top: 8px;
         font: 400 12px/1 var(--font-sans);
         color: var(--ink-muted);
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        width: 100%;
+    }
+
+    .model :global(.track) {
+        margin-inline: auto;
     }
 
     .drives {

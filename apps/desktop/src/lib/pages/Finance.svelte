@@ -914,11 +914,11 @@
                                 </button>
                             </span>
                         {:else if view === "sentiment"}
-                            <span class="dock-card">
-                                {finance.sentiment.fetchedAt > 0
-                                    ? `${formatAge((finance.nowMs - finance.sentiment.fetchedAt) / 1000)} · `
-                                    : ""}Tone by Wisp
-                            </span>
+                            {#if finance.sentiment.fetchedAt > 0}
+                                <span class="dock-card">
+                                    {formatAge((finance.nowMs - finance.sentiment.fetchedAt) / 1000)}
+                                </span>
+                            {/if}
                         {:else if finance.quotesPending}
                             <span class="dock-card"><Skeleton w="5em" /></span>
                         {:else}

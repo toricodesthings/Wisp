@@ -31,7 +31,7 @@
 {/snippet}
 
 {#if layout === "horizon"}
-    <BottomBar layout="horizon" cols="idle" popover={devicePopover}>
+    <BottomBar layout="horizon" cols="idle" popover={devicePopover} onopen={onopenmusic}>
         {#snippet left()}
             <button
                 bind:this={deviceBtn}
@@ -47,7 +47,6 @@
                 </span>
                 <span class="id-txt">
                     <span class="id-name truncate">{active?.name ?? "System output"}</span>
-                    <span class="id-sub truncate">Audio output</span>
                 </span>
                 <span class="id-chev" aria-hidden="true">
                     <Icon name="down" size={12} />
@@ -66,15 +65,9 @@
                     {/each}
                 </div>
             {:else}
-                <button
-                    type="button"
-                    class="slumber-hit"
-                    aria-label="Open Music"
-                    {@attach loadShelf}
-                    onclick={() => onopenmusic?.()}
-                >
+                <div class="slumber" {@attach loadShelf}>
                     <SlumberHorizon variant="ribbon" />
-                </button>
+                </div>
             {/if}
         {/snippet}
 
@@ -83,7 +76,7 @@
         {/snippet}
     </BottomBar>
 {:else}
-    <BottomBar {layout}>
+    <BottomBar {layout} onopen={onopenmusic}>
         {#snippet left()}
             <Button
                 size="lg"
@@ -149,6 +142,7 @@
         cursor: pointer;
         background: color-mix(in oklab, var(--ink) 5%, transparent);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
+        transition: background-color 140ms var(--ease-fold);
     }
 
     .resume-pill img {
@@ -211,7 +205,6 @@
     .id-txt {
         display: flex;
         flex-direction: column;
-        gap: 1px;
         min-width: 0;
         text-align: left;
     }
@@ -221,11 +214,6 @@
         color: var(--ink);
     }
 
-    .id-sub {
-        font: 400 10.5px/1.15 var(--font-sans);
-        color: var(--ink-muted);
-    }
-
     .id-chev {
         color: var(--ink-muted);
         flex: none;
@@ -233,23 +221,10 @@
         display: inline-flex;
     }
 
-    .slumber-hit {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 6px 4px;
-        border-radius: 12px;
-        cursor: pointer;
-        transition: opacity 140ms ease-out;
-    }
-
     @media (hover: hover) {
+        .resume-pill:hover,
         .idle-dev:not(:disabled):not(.open):hover {
             background: color-mix(in oklab, var(--ink) 8%, transparent);
-        }
-
-        .slumber-hit:hover {
-            opacity: 0.85;
         }
     }
 
@@ -264,13 +239,13 @@
 
     @media (prefers-reduced-motion: reduce) {
         .idle-dev,
-        .slumber-hit {
+        .resume-pill {
             transition-duration: 1ms;
         }
     }
 
     :global(:root[data-calm="true"]) .idle-dev,
-    :global(:root[data-calm="true"]) .slumber-hit {
+    :global(:root[data-calm="true"]) .resume-pill {
         transition-duration: 1ms;
     }
 

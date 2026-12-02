@@ -232,8 +232,12 @@ pub fn decay_frame(prev: &mut SmoothState) -> VisualizerFrame {
     }
 }
 
-pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, perceived_rms: f32) {
-    if dur_ms < 5_000 || !perceived_rms.is_finite() {
+/// Silence is no data: a remote-playing session (phone) captures nothing and must not paint over a real envelope.
+const SILENCE_RMS: f32 = 0.003_16;
+
+/// `open` is the bucket being filled this visit; any other already-observed bucket is sealed and never rewritten.
+pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, perceived_rms: f32, open: &mut Option<usize>) {
+    if dur_ms < 5_000 || !perceived_rms.is_finite() || perceived_rms < SILENCE_RMS {
         return;
     }
     // Store monotonic K-weighted dBFS (-52..0 dB -> 1..=255) so early quiet buckets never invert when loud drops arrive.
@@ -247,13 +251,17 @@ pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, perceiv
 
     let b = ((u128::from(pos_ms) * BUCKETS as u128) / u128::from(dur_ms)).min((BUCKETS - 1) as u128) as usize;
     let bit = 1u128 << b;
+    if (rec.observed & bit) != 0 && *open != Some(b) {
+        return;
+    }
+    *open = Some(b);
     if (rec.observed & bit) == 0 {
         rec.peaks[b] = q;
         rec.observed |= bit;
     } else {
         let cur = f32::from(rec.peaks[b]);
         let target = f32::from(q);
-        let alpha = if target > cur { 0.38 } else { 0.10 };
+        let alpha = if target > cur { 0.5 } else { 0.2 };
         rec.peaks[b] = (cur + (target - cur) * alpha).round().clamp(1.0, 255.0) as u8;
     }
 }
@@ -496,6 +504,8 @@ mod imp {
             let mut smooth = SmoothState::default();
             let mut momentary_sq: Option<f32> = None;
             let mut last_track_hash = 0u64;
+            let mut last_frame = Instant::now();
+            let mut open_bucket: Option<usize> = None;
 
             loop {
                 let hint: MediaHint = {
@@ -523,6 +533,7 @@ mod imp {
                     continue;
                 };
 
+                open_bucket = None;
                 let start_gen = crate::audio::device_generation();
                 let mut ring = [0.0f32; FFT_SIZE];
                 let mut ring_pos = 0usize;
@@ -547,6 +558,7 @@ mod imp {
                     }
                     if cur_hint.track_hash != last_track_hash {
                         momentary_sq = None;
+                        open_bucket = None;
                         last_track_hash = cur_hint.track_hash;
                     }
 
@@ -597,17 +609,20 @@ mod imp {
                         }
                         if cur_hint.track_hash != 0 && cur_hint.duration_ms >= 5_000 {
                             let sq = rms * rms;
+                            // ~120 ms time constant whatever the emit cadence, so the bar follows what is playing now.
+                            let alpha = 1.0 - (-last_frame.elapsed().as_secs_f32() / 0.12).exp();
                             let mom_sq = match momentary_sq {
-                                Some(prev) => prev + (sq - prev) * 0.14,
+                                Some(prev) => prev + (sq - prev) * alpha,
                                 None => sq,
                             };
                             momentary_sq = Some(mom_sq);
+                            last_frame = Instant::now();
                             let momentary_rms = mom_sq.max(0.0).sqrt();
                             let elapsed = now_ms().saturating_sub(cur_hint.updated_at_ms);
                             let pos_ms = cur_hint.position_ms.saturating_add(elapsed).min(cur_hint.duration_ms);
                             if let Ok(mut guard) = lock.lock() {
                                 let rec = guard.get_or_insert(cur_hint.track_hash);
-                                record_bucket(rec, pos_ms, cur_hint.duration_ms, momentary_rms);
+                                record_bucket(rec, pos_ms, cur_hint.duration_ms, momentary_rms, &mut open_bucket);
                                 guard.dirty = true;
                             }
                         }

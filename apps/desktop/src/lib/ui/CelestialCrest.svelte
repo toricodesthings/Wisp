@@ -155,7 +155,8 @@
     }
 
     .c-solar {
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 12px/1 var(--font-sans);
+        font-variant-numeric: tabular-nums;
         color: var(--ink-muted);
         white-space: nowrap;
     }

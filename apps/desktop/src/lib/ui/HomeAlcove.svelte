@@ -91,9 +91,7 @@
 
     @media (hover: hover) {
         .alcove.interactive:has(.alcove-hit:hover) {
-            box-shadow:
-                inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
-                inset 0 0 0 1px color-mix(in oklab, white 7%, transparent);
+            box-shadow: var(--rim-hover);
         }
     }
 
@@ -117,14 +115,6 @@
                     transparent 73%
                 ),
                 color-mix(in oklab, white 48%, transparent);
-        }
-
-        @media (hover: hover) {
-            .alcove.interactive:has(.alcove-hit:hover) {
-                box-shadow:
-                    inset 0 1px 0 color-mix(in oklab, white 96%, transparent),
-                    inset 0 0 0 1px var(--glass-edge);
-            }
         }
     }
 

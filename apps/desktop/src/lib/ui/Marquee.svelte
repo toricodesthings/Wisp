@@ -1,7 +1,7 @@
 <script lang="ts">
     let { text, class: cls }: { text: string; class?: string } = $props();
 
-    const GAP = 40;
+    const GAP = 20;
     const SPEED = 32;
     let box = $state(0);
     let inner = $state(0);

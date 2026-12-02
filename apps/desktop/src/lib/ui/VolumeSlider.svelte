@@ -57,8 +57,11 @@
 
     .slider.compact {
         width: 104px;
-        height: 5px;
-        background: linear-gradient(
+        height: 24px;
+        background-size: 100% 5px;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-image: linear-gradient(
             to right,
             var(--ink) 0%,
             var(--ink) var(--pct),

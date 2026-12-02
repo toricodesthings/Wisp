@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { system } from "../../modules/system.svelte.ts";
     import { agoLabel, peak, scrubAt, smooth } from "../../modules/system.ts";
+    import CardHead from "../CardHead.svelte";
     import ScrubPill from "./ScrubPill.svelte";
 
     type Props = { series: readonly number[]; room?: boolean };
@@ -13,6 +15,7 @@
     const pts = $derived(
         series.map((v, i): [number, number] => [(i / (series.length - 1)) * (W - PAD_L - 3) + PAD_L, y(v)]),
     );
+    const step = $derived((W - PAD_L - 3) / (series.length - 1));
     const line = $derived(smooth(pts));
     const end = $derived(pts[pts.length - 1]);
     let svg = $state<SVGSVGElement>();
@@ -22,10 +25,7 @@
 </script>
 
 <div class="minute carved">
-    <div class="top">
-        <span class="micro">Last minute</span>
-        <b>Peak {peak(series)}%</b>
-    </div>
+    <CardHead title="Last minute"><span>Peak {peak(series)}%</span></CardHead>
     <svg
         bind:this={svg}
         class="trace"
@@ -48,9 +48,20 @@
                 <text x="0" y={y(g) + 3.5} class="tick">{g}%</text>
             {/if}
         {/each}
-        <path d="{line} L{end[0]} {H} L{pts[0][0]} {H}Z" fill="url(#{id}-fill)" />
-        <path d={line} fill="none" stroke={color} stroke-width="1.8" stroke-linecap="round" />
-        <circle cx={end[0]} cy={end[1]} r="3.2" fill={color} stroke="var(--glass-fallback)" stroke-width="1.6" />
+        {#key system.now}
+            <g class="feed" style:--step="{step}px">
+                <path d="{line} L{end[0]} {H} L{pts[0][0]} {H}Z" fill="url(#{id}-fill)" />
+                <path d={line} fill="none" stroke={color} stroke-width="1.8" stroke-linecap="round" />
+                <circle
+                    cx={end[0]}
+                    cy={end[1]}
+                    r="3.2"
+                    fill={color}
+                    stroke="var(--glass-fallback)"
+                    stroke-width="1.6"
+                />
+            </g>
+        {/key}
         {#if at !== null}
             {@const [x, py] = pts[at]}
             <line
@@ -80,20 +91,8 @@
     .minute {
         display: flex;
         flex-direction: column;
+        gap: 8px;
         padding: 14px 16px 12px;
-    }
-
-    .top {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        margin-bottom: 8px;
-    }
-
-    b {
-        font: 500 13px/1 var(--font-display);
-        font-variant-numeric: tabular-nums;
-        color: var(--ink-soft);
     }
 
     .trace {

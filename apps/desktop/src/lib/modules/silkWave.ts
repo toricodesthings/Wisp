@@ -23,7 +23,7 @@ type VariantPreset = {
 const PRESETS: Record<SilkWaveVariant, VariantPreset> = {
     full: { width: 632, height: 56, samples: 78, amp: 24, barCount: 78, barW: 2.6, minH: 3.4 },
     mini: { width: 248, height: 28, samples: 34, amp: 11.5, barCount: 42, barW: 1.8, minH: 2.2 },
-    ribbon: { width: 166, height: 26, samples: 30, amp: 10.5, barCount: 32, barW: 1.8, minH: 2.2 },
+    ribbon: { width: 224, height: 34, samples: 40, amp: 14, barCount: 43, barW: 1.8, minH: 2.2 },
 };
 
 function presetFor(opts: SilkWaveOptions): VariantPreset {
@@ -59,8 +59,8 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Maps observed K-weighted dBFS buckets (1..=255 => -52..0 dB) through a psychoacoustic
- * sone curve (Stevens's power law) and C1-tapers unobserved future buckets into a calm 0.16 horizon.
+ * Maps observed K-weighted dBFS buckets (1..=255 => -52..0 dB) onto the track's own loudness range
+ * (percentile-calibrated) and C1-tapers unobserved future buckets into a calm 0.16 horizon.
  */
 export function resolveEnvelope(
     peaks: readonly number[],
@@ -73,29 +73,29 @@ export function resolveEnvelope(
     const len = WAVE_BUCKETS;
     const REST = 0.16;
     const MIN_REF = 172;
-    const DB_PER_STEP = 52 / 254;
+    const MIN_SPAN = 30;
 
-    let maxPeak = 0;
-    let minPeak = Infinity;
-    let obsCount = 0;
+    const seen: number[] = [];
     for (let i = 0; i < len; i++) {
-        if (observed[i]) {
-            const v = Number.isFinite(peaks[i]) ? Math.max(0, peaks[i]) : 0;
-            if (v > maxPeak) maxPeak = v;
-            if (v < minPeak) minPeak = v;
-            obsCount++;
-        }
+        if (observed[i]) seen.push(Number.isFinite(peaks[i]) ? Math.max(1, peaks[i]) : 1);
     }
-    const refPeak = Math.max(MIN_REF, maxPeak);
-    const loudWall = obsCount >= 8 && minPeak > 165 ? clamp01((minPeak - 165) / 55) : 0;
-    const divisor = 7.5 - 3.3 * loudWall;
+    seen.sort((x, y) => x - y);
+    const at = (q: number) => seen[Math.round(q * (seen.length - 1))] ?? 0;
+    // Recalibrate per track: the 8th..95th percentile of what was heard spans the envelope, so a limited master
+    // still moves and one stray transient cannot flatten the rest. A minimum span keeps near-constant tracks calm.
+    let lo = at(0.08);
+    let hi = at(0.95);
+    if (hi - lo < MIN_SPAN) {
+        const mid = (lo + hi) / 2;
+        lo = mid - MIN_SPAN / 2;
+        hi = mid + MIN_SPAN / 2;
+    }
+    hi = Math.max(hi, MIN_REF);
 
     const bucketEnv = Array.from({ length: len }, (_, i) => {
         if (observed[i]) {
             const v = Number.isFinite(peaks[i]) ? Math.max(1, peaks[i]) : 1;
-            const relDb = (v - refPeak) * DB_PER_STEP;
-            const sone = Math.pow(2, relDb / divisor);
-            return 0.12 + 0.88 * clamp01(sone);
+            return 0.12 + 0.88 * clamp01((v - lo) / (hi - lo));
         }
         return -1;
     });

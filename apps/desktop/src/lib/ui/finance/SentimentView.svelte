@@ -1,5 +1,7 @@
 <script lang="ts">
     import { MediaQuery } from "svelte/reactivity";
+    import { cubicOut } from "svelte/easing";
+    import { fade, slide } from "svelte/transition";
     import {
         formatRelativeTime,
         sentimentBand,
@@ -9,6 +11,7 @@
         type SentimentSnapshot,
     } from "../../modules/finance.ts";
     import Icon from "../Icon.svelte";
+    import CardHead from "../CardHead.svelte";
     import Segmented from "../primitives/Segmented.svelte";
     import Skeleton from "../primitives/Skeleton.svelte";
     import AssetBadge from "./AssetBadge.svelte";
@@ -25,6 +28,13 @@
     let { gaugePending, newsPending, headlines, sentiment, nowMs, onopen }: Props = $props();
 
     const light = new MediaQuery("(prefers-color-scheme: light)");
+    const still = new MediaQuery("(prefers-reduced-motion: reduce)");
+    const arrive = (node: Element) => {
+        const duration = still.current ? 0 : 380;
+        const grow = slide(node, { duration, easing: cubicOut });
+        const show = fade(node, { duration });
+        return { duration, css: (t: number, u: number) => `${grow.css?.(t, u)};${show.css?.(t, u)}` };
+    };
     const uid = $props.id();
 
     const newsRail = new ScrollRail(18);
@@ -76,16 +86,17 @@
 
 <div class="sent-split">
     <section class="carved news-folio" aria-label="Market headlines">
-        <header class="news-head">
-            <span class="news-title">Market headlines</span>
-            <Segmented
-                size="xs"
-                label="Headline filter"
-                items={NEWS_FILTERS.map((f) => ({ id: f, label: f }))}
-                value={newsFilter}
-                onchange={(f) => (newsFilter = f)}
-            />
-        </header>
+        <div class="news-head">
+            <CardHead title="Market headlines">
+                <Segmented
+                    size="xs"
+                    label="Headline filter"
+                    items={NEWS_FILTERS.map((f) => ({ id: f, label: f }))}
+                    value={newsFilter}
+                    onchange={(f) => (newsFilter = f)}
+                />
+            </CardHead>
+        </div>
         <div class={["news-scroll-wrap", newsRail.hasMore && "has-more"]}>
             <div class="news-list" onscroll={newsRail.onScroll} {@attach newsRail.attach}>
                 {#if newsPending}
@@ -104,8 +115,12 @@
                     </div>
                 {/if}
                 {#each shownHeadlines as story, i (story.id)}
-                    <article class={["story", i === 0 && "lead"]} style:--story-accent={moodAccent(story.mood)}>
-                        <button type="button" class="story-btn" onclick={() => onopen(story.id)}>
+                    <article
+                        class={["story", i === 0 && "lead"]}
+                        style:--story-accent={moodAccent(story.mood)}
+                        in:arrive
+                    >
+                        <button type="button" class="row story-btn" onclick={() => onopen(story.id)}>
                             <div class="story-emblem">
                                 <AssetBadge symbol={story.symbol} market={story.market} size={26} />
                             </div>
@@ -146,9 +161,7 @@
     </section>
 
     <section class="carved sent-pane" style:--sent-wash={bandColor} aria-label="Market sentiment">
-        <header class="sent-head">
-            <span class="sent-head-t">Market sentiment</span>
-        </header>
+        <CardHead title="Market sentiment"><span>Tone by Wisp</span></CardHead>
 
         <div
             class="gauge-wrap"
@@ -310,12 +323,7 @@
     }
 
     .news-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        height: 20px;
         padding-bottom: 10px;
-        box-sizing: content-box;
         flex: none;
         position: relative;
     }
@@ -333,12 +341,6 @@
             var(--card-edge) 72%,
             transparent 100%
         );
-    }
-
-    .news-title {
-        font: 540 13px/1 var(--font-display);
-        color: var(--ink);
-        letter-spacing: -0.01em;
     }
 
     .news-empty {
@@ -402,8 +404,8 @@
         content: "";
         position: absolute;
         left: 0;
-        top: 14px;
-        bottom: 14px;
+        top: 18px;
+        bottom: 18px;
         width: 2px;
         border-radius: 999px;
         background: var(--story-accent, var(--ink-muted));
@@ -438,9 +440,14 @@
         grid-template-columns: 26px minmax(0, 1fr);
         gap: 10px;
         align-items: center;
-        padding: 12px 0;
+        padding: 15px 10px;
         cursor: pointer;
-        border-radius: 10px;
+        border-radius: 12px;
+    }
+
+    .story-btn:hover,
+    .story-btn:focus-visible {
+        background: color-mix(in oklab, var(--ink) 10%, transparent);
     }
 
     .story-emblem {
@@ -453,7 +460,7 @@
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 6px;
+        gap: 9px;
     }
 
     .story-hl {
@@ -549,18 +556,6 @@
     .sent-pane > * {
         position: relative;
         z-index: 1;
-    }
-
-    .sent-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        height: 20px;
-    }
-
-    .sent-head-t {
-        font: 550 13px/1 var(--font-display);
-        color: var(--ink);
     }
 
     .gauge-wrap {

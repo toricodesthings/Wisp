@@ -295,12 +295,12 @@ pub struct SensorStatus {
 pub fn sensors_status() -> SensorStatus {
     #[cfg(windows)]
     {
-        use crate::sensors::{BUILD, client};
-        let service = client::service_installed();
+        use crate::sensors::{BUILD, client, service};
+        let service = service::service_installed();
         SensorStatus {
             service,
-            pawnio: client::pawnio_installed(),
-            pawnio_by_wisp: client::pawnio_by_wisp(),
+            pawnio: service::pawnio_installed(),
+            pawnio_by_wisp: service::pawnio_by_wisp(),
             outdated: service && client::query().is_some_and(|r| r.build != BUILD),
         }
     }

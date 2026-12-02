@@ -31,6 +31,7 @@
     import Button from "../ui/primitives/Button.svelte";
     import { HoverPlate } from "../ui/primitives/hover.svelte.ts";
     import Skeleton from "../ui/primitives/Skeleton.svelte";
+    import { ScrollRail } from "../ui/finance/scrollRail.svelte.ts";
     import Plate from "../ui/primitives/Plate.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
     import Search from "../ui/Search.svelte";
@@ -52,10 +53,12 @@
         { id: "queue", label: "Up next", icon: "queue" },
     ] as const;
     const SORTS: { id: PlaylistSort; label: string; icon: IconName }[] = [
-        { id: "recent", label: "Recent", icon: "history" },
+        { id: "recent", label: "Spotify order", icon: "history" },
         { id: "name", label: "A–Z", icon: "az" },
         { id: "size", label: "Most tracks", icon: "count" },
     ];
+
+    const rail = new ScrollRail(10);
 
     let view = $state<MusicView>("playing");
     let filter = $state<Filter>("playlists");
@@ -70,6 +73,7 @@
     const session = $derived(media.session);
     const playback = $derived(mergePlaybackSource(session, spotify.player));
     const linked = $derived(spotify.connected);
+    const resume = $derived(linked && spotify.quickResume.length > 0);
     const rich = $derived(Boolean(playback?.isSpotify && linked));
     const shown = $derived<"idle" | MusicView>(
         view === "connect" && !linked
@@ -238,9 +242,7 @@
     }
 
     function go(next: MusicView) {
-        const shared = (shown === "playing" && next === "lyrics") || (shown === "lyrics" && next === "playing");
-        if (shared) morph(() => (view = next));
-        else view = next;
+        morph(() => (view = next));
     }
 
     function openCard(card: SpotifyCard) {
@@ -270,26 +272,32 @@
     }
 
     function openQueue() {
-        filter = "queue";
-        searchText = "";
-        spotify.query("");
-        view = "browse";
+        morph(() => {
+            filter = "queue";
+            searchText = "";
+            spotify.query("");
+            view = "browse";
+        });
     }
 
     async function connect(custom?: string) {
         lastCustom = custom;
         await spotify.connect(custom);
-        if (spotify.connected) {
-            step = "ready";
-            confirmed = true;
-            view = "browse";
-        } else if (spotify.status?.needsCustomClientId && !custom) step = "byo1";
-        else step = "ready";
+        morph(() => {
+            if (spotify.connected) {
+                step = "ready";
+                confirmed = true;
+                view = "browse";
+            } else if (spotify.status?.needsCustomClientId && !custom) step = "byo1";
+            else step = "ready";
+        });
     }
 
     function toStep(next: typeof step) {
-        spotify.clearError();
-        step = next;
+        morph(() => {
+            spotify.clearError();
+            step = next;
+        });
     }
 
     async function copyRedirect() {
@@ -305,7 +313,7 @@
     const validId = $derived(/^[0-9a-f]{32}$/i.test(clientId.trim()));
 </script>
 
-{#snippet art(card: SpotifyCard, marker?: "live" | "cue", morphs = false)}
+{#snippet art(card: SpotifyCard, morphs = false)}
     <span class="art-box">
         <span class="art-frame" style:view-transition-name={morphs ? "pl-cover" : null}>
             {#if card.imageUrl}
@@ -314,14 +322,48 @@
                 <span class="card-art" aria-hidden="true"><Icon name="music" size={22} /></span>
             {/if}
         </span>
-        {#if marker}
-            <span class={["badge", marker]} aria-hidden="true">
-                <Button variant="lit" size={30} tabindex={-1}>
-                    <Icon name={marker === "live" ? "wave" : "play"} size={marker === "live" ? 13 : 14} />
-                </Button>
-            </span>
-        {/if}
     </span>
+{/snippet}
+
+{#snippet railBar()}
+    {#if rail.thumbHeight > 0}
+        <div class="scroll-rail" aria-hidden="true">
+            <div
+                class={["scroll-thumb", rail.scrolling && "active"]}
+                style:height="{rail.thumbHeight}px"
+                style:transform="translateY({rail.thumbTop}px)"
+            ></div>
+        </div>
+    {/if}
+{/snippet}
+
+{#snippet trackRow(t: SpotifyCard, n: number, live: boolean, onplay: () => void)}
+    <button
+        type="button"
+        class={["trk", live && "live"]}
+        aria-label="Play {t.name} by {t.subline}"
+        onpointerenter={rowHover.enter}
+        onclick={onplay}
+    >
+        <span class="ix">
+            {#if live}
+                <Icon name="wave" size={13} />
+            {:else}
+                <span class="num">{n}</span><span class="cue"><Icon name="play" size={12} /></span>
+            {/if}
+        </span>
+        {#if t.imageUrl}
+            <img class="trk-art" src={t.imageUrl} alt="" loading="lazy" />
+        {:else}
+            <span class="trk-art"></span>
+        {/if}
+        <span class="tt">
+            <span class="t1 truncate">{t.name}</span>
+            <span class="t2 truncate">{t.subline}</span>
+        </span>
+        <span class="al truncate">{t.album}</span>
+        <span class="du">{clockText(t.durationMs).main}</span>
+    </button>
 {/snippet}
 
 <Shelf layout="horizon" page="music" wide compactBottom {onnavigate} {onlook}>
@@ -343,8 +385,8 @@
         <div
             class={[
                 "stage",
-                ((shown === "idle" && !spotify.syncing) || shown === "connect") && "compact",
-                shown === "connect" && "fit",
+                (shown === "connect" || (shown === "idle" && !spotify.syncing && !resume)) && "compact",
+                (shown === "connect" || (shown === "idle" && resume)) && "fit",
             ]}
             {@attach syncClock}
             {@attach syncTrackWaveform}
@@ -353,7 +395,7 @@
             {@attach syncLyrics}
         >
             {#if waitSeconds > 0}
-                <div class="status-line">Spotify rate limit · resumes in {waitSeconds}s</div>
+                <div class="status-line">Spotify is busy · back in {waitSeconds}s</div>
             {/if}
 
             {#if shown === "idle" && spotify.syncing}
@@ -393,10 +435,7 @@
                         </div>
                         <div class="meta">
                             <span class="source-tag">
-                                <Icon
-                                    name={playback.isSpotify ? "spotify" : "music"}
-                                    size={playback.isSpotify ? 16 : 14}
-                                />
+                                <Icon name={playback.isSpotify ? "spotify" : "music"} size={16} />
                                 <span>{playback.sourceLabel || "Windows Media"}</span>
                             </span>
                             <div class="title-row">
@@ -404,15 +443,15 @@
                                     ><Marquee text={playback.title} /></span
                                 >
                                 {#if rich && playback.trackUri}
-                                    <button
-                                        type="button"
-                                        class={["heart", playback.liked && "saved"]}
+                                    <Button
+                                        variant="ghost"
+                                        size={28}
                                         aria-label={playback.liked ? "Remove from Liked Songs" : "Save to Liked Songs"}
                                         aria-pressed={playback.liked}
                                         onclick={() => void spotify.toggleSaved()}
                                     >
                                         <Icon name={playback.liked ? "heartFill" : "heart"} size={17} />
-                                    </button>
+                                    </Button>
                                 {/if}
                             </div>
                             {#if playback.artist || playback.album}
@@ -426,7 +465,7 @@
                         </div>
                     </div>
                     {#if nextUp}
-                        <button type="button" class="upnext" onclick={openQueue}>
+                        <button type="button" class="row upnext" onclick={openQueue}>
                             <span class="upnext-head"
                                 ><span>Up next</span><span>{clockText(nextUp.durationMs).main}</span></span
                             >
@@ -459,25 +498,25 @@
 
                 <div class="transport-row">
                     {#if rich}
-                        <button
-                            type="button"
-                            class={["mode", playback.shuffle && "on"]}
+                        <Button
+                            variant="ghost"
+                            size={34}
                             aria-label="Shuffle"
                             aria-pressed={playback.shuffle}
                             onclick={() => void spotify.transport({ type: "shuffle", on: !playback.shuffle })}
                         >
                             <Icon name="shuffle" size={17} />
-                        </button>
+                        </Button>
                     {/if}
-                    <button
-                        type="button"
-                        class="ghost-btn"
+                    <Button
+                        variant="ghost"
+                        size={44}
                         aria-label="Previous"
-                        style:view-transition-name="music-prev"
+                        style="view-transition-name: music-prev"
                         onclick={() => control("previous")}
                     >
                         <Icon name="prev" size={23} />
-                    </button>
+                    </Button>
                     <span class="vt-play" style:view-transition-name="music-play">
                         <Button
                             variant="lit"
@@ -488,20 +527,21 @@
                             <Icon name={playback.playing ? "pause" : "play"} size={22} />
                         </Button>
                     </span>
-                    <button
-                        type="button"
-                        class="ghost-btn"
+                    <Button
+                        variant="ghost"
+                        size={44}
                         aria-label="Next"
-                        style:view-transition-name="music-next"
+                        style="view-transition-name: music-next"
                         onclick={() => control("next")}
                     >
                         <Icon name="next" size={23} />
-                    </button>
+                    </Button>
                     {#if rich}
-                        <button
-                            type="button"
-                            class={["mode", playback.repeat !== "off" && "on"]}
+                        <Button
+                            variant="ghost"
+                            size={34}
                             aria-label="Repeat {playback.repeat}"
+                            aria-pressed={playback.repeat !== "off"}
                             onclick={() =>
                                 void spotify.transport({
                                     type: "repeat",
@@ -514,7 +554,7 @@
                                 })}
                         >
                             <Icon name="repeat" size={17} />
-                        </button>
+                        </Button>
                     {/if}
                 </div>
             {:else if shown === "lyrics" && playback}
@@ -558,15 +598,15 @@
                         <span>{timing.remaining}</span>
                     </div>
                     <div class="mini-ctl">
-                        <button
-                            type="button"
-                            class="ghost-btn"
+                        <Button
+                            variant="ghost"
+                            size={44}
                             aria-label="Previous"
-                            style:view-transition-name="music-prev"
+                            style="view-transition-name: music-prev"
                             onclick={() => control("previous")}
                         >
                             <Icon name="prev" size={18} />
-                        </button>
+                        </Button>
                         <span class="vt-play" style:view-transition-name="music-play">
                             <Button
                                 variant="lit"
@@ -577,30 +617,32 @@
                                 <Icon name={playback.playing ? "pause" : "play"} size={16} />
                             </Button>
                         </span>
-                        <button
-                            type="button"
-                            class="ghost-btn"
+                        <Button
+                            variant="ghost"
+                            size={44}
                             aria-label="Next"
-                            style:view-transition-name="music-next"
+                            style="view-transition-name: music-next"
                             onclick={() => control("next")}
                         >
                             <Icon name="next" size={18} />
-                        </button>
+                        </Button>
                     </div>
                 </div>
 
                 {#if settings.lyrics === "ask"}
                     <div class="quiet">
-                        <span>Look up synced lyrics for playing tracks via LRCLIB?</span>
+                        <span>Find synced lyrics? Wisp sends the song title and artist to LRCLIB and NetEase</span>
                         <span class="quiet-actions">
-                            <Button variant="lit" size="chip" onclick={() => (settings.lyrics = "on")}>Turn on</Button>
-                            <Button size="chip" onclick={() => (settings.lyrics = "off")}>Not now</Button>
+                            <Button variant="lit" size="chip" onclick={() => morph(() => (settings.lyrics = "on"))}
+                                >Turn on</Button
+                            >
+                            <Button size="chip" onclick={() => morph(() => (settings.lyrics = "off"))}>Not now</Button>
                         </span>
                     </div>
                 {:else if settings.lyrics === "off"}
                     <div class="quiet">
                         <span class="muted">Synced lyrics are off</span>
-                        <Button size="chip" onclick={() => (settings.lyrics = "on")}>Turn on</Button>
+                        <Button size="chip" onclick={() => morph(() => (settings.lyrics = "on"))}>Turn on</Button>
                     </div>
                 {:else if lyrics.loading}
                     <div class="lyric-stream" role="status" aria-label="Loading lyrics">
@@ -638,9 +680,9 @@
             {:else if shown === "browse" && opened}
                 {@const list = spotify.list}
                 <div class="pl-band">
-                    <button type="button" class="orb" aria-label="Back to playlists" onclick={closeList}>
+                    <Button size={30} aria-label="Back to playlists" onclick={closeList}>
                         <Icon name="arrowLeft" size={15} />
-                    </button>
+                    </Button>
                     <span class="pl-cover" style:view-transition-name="pl-cover">
                         {#if opened.imageUrl}
                             <img src={opened.imageUrl} alt="" />
@@ -652,32 +694,32 @@
                         <div class="pl-name truncate" style:view-transition-name="pl-name">{opened.name}</div>
                         <div class="pl-meta truncate">{opened.subline}</div>
                     </div>
-                    <Search
-                        class="w-50 flex-none"
-                        placeholder="Search playlist…"
-                        label="Search {opened.name}"
-                        bind:value={listQuery}
-                        onfocus={() => holdFocus(true)}
-                        onblur={() => holdFocus(false)}
-                        onkeydown={(e) => {
-                            if (e.key !== "Escape") return;
-                            e.stopPropagation();
-                            if (listQuery) listQuery = "";
-                            else closeList();
-                        }}
-                    >
-                        {#snippet trailing()}
-                            {#if listQuery}<span class="pl-count">{listRows.length}</span>{/if}
-                        {/snippet}
-                    </Search>
-                    <button
-                        type="button"
-                        class="orb"
+                    <div class="flex w-50 flex-none">
+                        <Search
+                            placeholder="Search playlist…"
+                            label="Search {opened.name}"
+                            bind:value={listQuery}
+                            onfocus={() => holdFocus(true)}
+                            onblur={() => holdFocus(false)}
+                            onkeydown={(e) => {
+                                if (e.key !== "Escape") return;
+                                e.stopPropagation();
+                                if (listQuery) listQuery = "";
+                                else closeList();
+                            }}
+                        >
+                            {#snippet trailing()}
+                                {#if listQuery}<span class="pl-count">{listRows.length}</span>{/if}
+                            {/snippet}
+                        </Search>
+                    </div>
+                    <Button
+                        size={30}
                         aria-label="Shuffle {opened.name}"
                         onclick={() => opened && void spotify.shuffle(opened.uri)}
                     >
                         <Icon name="shuffle" size={15} />
-                    </button>
+                    </Button>
                     <Button
                         variant="lit"
                         size={34}
@@ -692,69 +734,53 @@
                         >Time</span
                     >
                 </div>
-                <div
-                    class={["pl-rows", stale && "stale"]}
-                    role="group"
-                    aria-label="{opened.name} tracks"
-                    onpointerleave={rowHover.leave}
-                >
-                    <Plate hover={rowHover} />
-                    {#each listRows as { t, n } (n)}
-                        {@const live = t.uri === playback?.trackUri}
-                        <button
-                            type="button"
-                            class={["trk", live && "live"]}
-                            aria-label="Play {t.name} by {t.subline}"
-                            onpointerenter={rowHover.enter}
-                            onclick={() => opened && void spotify.playAt(opened.uri, t.uri)}
-                        >
-                            <span class="ix">
-                                {#if live}
-                                    <Icon name="wave" size={13} />
-                                {:else}
-                                    <span class="num">{n}</span><span class="cue"><Icon name="play" size={12} /></span>
-                                {/if}
-                            </span>
-                            {#if t.imageUrl}
-                                <img class="trk-art" src={t.imageUrl} alt="" loading="lazy" />
-                            {:else}
-                                <span class="trk-art"></span>
-                            {/if}
-                            <span class="tt">
-                                <span class="t1 truncate">{t.name}</span>
-                                <span class="t2 truncate">{t.subline}</span>
-                            </span>
-                            <span class="al truncate">{t.album}</span>
-                            <span class="du">{clockText(t.durationMs).main}</span>
-                        </button>
-                    {:else}
-                        {#if !list || list.loading}
-                            {#each { length: 8 } as _, i (i)}
-                                <div class="trk" role="status" aria-label="Loading tracks">
-                                    <span class="ix"><Skeleton w="2ch" /></span>
-                                    <span class="trk-art"><Skeleton w={32} h={32} r={8} /></span>
-                                    <span class="tt">
-                                        <span class="t1"><Skeleton w="70%" /></span>
-                                        <span class="t2"><Skeleton w="45%" /></span>
-                                    </span>
-                                    <span class="al"><Skeleton w="60%" /></span>
-                                    <span class="du"><Skeleton w="4ch" /></span>
-                                </div>
-                            {/each}
+                <div class="pl-wrap">
+                    <div
+                        class={["pl-rows", stale && "stale"]}
+                        role="group"
+                        aria-label="{opened.name} tracks"
+                        onpointerleave={rowHover.leave}
+                        onscroll={rail.onScroll}
+                        {@attach rail.attach}
+                    >
+                        <Plate hover={rowHover} />
+                        {#each listRows as { t, n } (n)}
+                            {@render trackRow(
+                                t,
+                                n,
+                                t.uri === playback?.trackUri,
+                                () => opened && void spotify.playAt(opened.uri, t.uri),
+                            )}
                         {:else}
-                            <div class="quiet">
-                                <span class="muted">
-                                    {#if list.failed}
-                                        Spotify only shares tracks for playlists you own or follow as a collaborator
-                                    {:else if listQuery}
-                                        No tracks match "{listQuery}"
-                                    {:else}
-                                        This playlist is empty
-                                    {/if}
-                                </span>
-                            </div>
-                        {/if}
-                    {/each}
+                            {#if !list || list.loading}
+                                {#each { length: 8 } as _, i (i)}
+                                    <div class="trk" role="status" aria-label="Loading tracks">
+                                        <span class="ix"><Skeleton w="2ch" /></span>
+                                        <span class="trk-art"><Skeleton w={32} h={32} r={8} /></span>
+                                        <span class="tt">
+                                            <span class="t1"><Skeleton w="70%" /></span>
+                                            <span class="t2"><Skeleton w="45%" /></span>
+                                        </span>
+                                        <span class="al"><Skeleton w="60%" /></span>
+                                        <span class="du"><Skeleton w="4ch" /></span>
+                                    </div>
+                                {/each}
+                            {:else}
+                                <div class="quiet">
+                                    <span class="muted">
+                                        {#if list.failed}
+                                            Spotify only shares tracks for playlists you own or follow as a collaborator
+                                        {:else if listQuery}
+                                            No tracks match "{listQuery}"
+                                        {:else}
+                                            This playlist is empty
+                                        {/if}
+                                    </span>
+                                </div>
+                            {/if}
+                        {/each}
+                    </div>
+                    {@render railBar()}
                 </div>
             {:else if shown === "browse"}
                 <div class="browse-top">
@@ -763,13 +789,13 @@
                         label="Spotify shelves"
                         items={SHELVES}
                         value={filter}
-                        onchange={(id) => {
-                            filter = id;
-                            searchText = "";
-                            spotify.query("");
-                        }}
+                        onchange={(id) =>
+                            morph(() => {
+                                filter = id;
+                                searchText = "";
+                                spotify.query("");
+                            })}
                     />
-                    <span class="flex-1"></span>
                     {#if filter === "playlists" && !spotify.results}
                         <span class="sort-wrap">
                             <Button
@@ -780,7 +806,7 @@
                                 aria-label="Sort: {sortNow.label}"
                                 onclick={() => (sortOpen = !sortOpen)}
                             >
-                                <Icon name={sortNow.icon} size={13} />
+                                {sortNow.label}
                                 <Icon name="down" size={12} />
                             </Button>
                             {#if sortOpen}
@@ -798,90 +824,126 @@
                             {/if}
                         </span>
                     {/if}
-                    <Search
-                        class="w-56 flex-none"
-                        placeholder="Search Spotify…"
-                        label="Search Spotify"
-                        bind:value={searchText}
-                        oninput={() => spotify.query(searchText)}
-                        onfocus={() => holdFocus(true)}
-                        onblur={() => holdFocus(false)}
-                        onkeydown={(e) => {
-                            if (e.key !== "Escape") return;
-                            e.stopPropagation();
-                            if (searchText) {
-                                searchText = "";
-                                spotify.query("");
-                            } else e.currentTarget.blur();
-                        }}
-                    />
+                    <div class="browse-search">
+                        <Search
+                            placeholder="Search Spotify…"
+                            label="Search Spotify"
+                            bind:value={searchText}
+                            oninput={() => spotify.query(searchText)}
+                            onfocus={() => holdFocus(true)}
+                            onblur={() => holdFocus(false)}
+                            onkeydown={(e) => {
+                                if (e.key !== "Escape") return;
+                                e.stopPropagation();
+                                if (searchText) {
+                                    searchText = "";
+                                    spotify.query("");
+                                } else e.currentTarget.blur();
+                            }}
+                        />
+                    </div>
                 </div>
-                <div
-                    class={["cards", stale && "stale"]}
-                    role="list"
-                    aria-label="Spotify shelf"
-                    onpointerleave={cardHover.leave}
-                >
-                    <Plate hover={cardHover} />
-                    {#if loadingCards}
-                        {#each { length: 8 } as _, i (i)}
-                            <div class="card" role="listitem" aria-label="Loading Spotify">
-                                <div class="card-hit">
-                                    <span class="art-box">
-                                        <span class="art-frame"><Skeleton w="100%" h="100%" r={10} /></span>
-                                    </span>
-                                    <span class="min-w-0">
-                                        <span class="card-name block"><Skeleton w="80%" /></span>
-                                        <span class="card-sub block"><Skeleton w="55%" /></span>
-                                    </span>
-                                </div>
-                            </div>
-                        {/each}
-                    {/if}
-                    {#each cards as card (card.uri)}
-                        {@const active = card.uri === playback?.trackUri || card.uri === spotify.player?.contextUri}
-                        {@const openable = opensList(card.uri)}
-                        <div class={["card", active && "active"]} role="listitem" onpointerenter={cardHover.enter}>
-                            <button
-                                type="button"
-                                class="card-hit"
-                                aria-label="{openable ? 'Open' : 'Play'} {card.name}"
-                                onclick={() => (openable ? openCard(card) : void spotify.play(card.uri))}
-                            >
-                                {@render art(
-                                    card,
-                                    active ? "live" : openable ? undefined : "cue",
-                                    card.uri === morphUri,
+                {#if filter === "queue" && !spotify.results}
+                    <div class="pl-wrap">
+                        <div
+                            class={["pl-rows", stale && "stale"]}
+                            role="group"
+                            aria-label="Up next"
+                            onpointerleave={rowHover.leave}
+                            onscroll={rail.onScroll}
+                            {@attach rail.attach}
+                        >
+                            <Plate hover={rowHover} />
+                            {#each cards as t, i (i)}
+                                {@render trackRow(
+                                    t,
+                                    i + 1,
+                                    t.uri === playback?.trackUri,
+                                    () => void spotify.playQueued(i, t.uri),
                                 )}
-                                <span class="min-w-0">
-                                    <span
-                                        class="card-name block truncate"
-                                        style:view-transition-name={card.uri === morphUri ? "pl-name" : null}
-                                        >{card.name}</span
-                                    >
-                                    <span class="card-sub block truncate">{card.subline}</span>
-                                </span>
-                            </button>
-                            {#if openable && !active}
-                                <Button
-                                    variant="lit"
-                                    size={30}
-                                    class="fab"
-                                    aria-label="Play {card.name}"
-                                    onclick={() => void spotify.play(card.uri)}
-                                >
-                                    <Icon name="play" size={14} />
-                                </Button>
-                            {/if}
+                            {:else}
+                                <div class="quiet"><span class="muted">Nothing queued</span></div>
+                            {/each}
                         </div>
-                    {:else}
-                        {#if !loadingCards}
-                            <div class="quiet" role="listitem" style:grid-column="1 / -1">
-                                <span class="muted">{filter === "queue" ? "Nothing queued" : "Nothing here yet"}</span>
-                            </div>
+                        {@render railBar()}
+                    </div>
+                {:else}
+                    <div
+                        class={["cards", stale && "stale"]}
+                        role="list"
+                        aria-label="Spotify shelf"
+                        onpointerleave={cardHover.leave}
+                    >
+                        <Plate hover={cardHover} />
+                        {#if loadingCards}
+                            {#each { length: 8 } as _, i (i)}
+                                <div class="card" role="listitem" aria-label="Loading Spotify">
+                                    <div class="card-hit">
+                                        <span class="art-box">
+                                            <span class="art-frame"><Skeleton w="100%" h="100%" r={10} /></span>
+                                        </span>
+                                        <span class="min-w-0">
+                                            <span class="card-name block"><Skeleton w="80%" /></span>
+                                            <span class="card-sub block"><Skeleton w="55%" /></span>
+                                        </span>
+                                    </div>
+                                </div>
+                            {/each}
                         {/if}
-                    {/each}
-                </div>
+                        {#each cards as card (card.uri)}
+                            {@const active = card.uri === playback?.trackUri || card.uri === spotify.player?.contextUri}
+                            {@const openable = opensList(card.uri)}
+                            <div class={["card", active && "active"]} role="listitem" onpointerenter={cardHover.enter}>
+                                <button
+                                    type="button"
+                                    class="card-hit"
+                                    aria-label="{openable ? 'Open' : 'Play'} {card.name}"
+                                    onclick={() => (openable ? openCard(card) : void spotify.play(card.uri))}
+                                >
+                                    {@render art(card, card.uri === morphUri)}
+                                    <span class="min-w-0">
+                                        <span
+                                            class="card-name block truncate"
+                                            style:view-transition-name={card.uri === morphUri ? "pl-name" : null}
+                                            >{card.name}</span
+                                        >
+                                        <span class="card-sub block truncate">{card.subline}</span>
+                                    </span>
+                                </button>
+                                {#if active}
+                                    <Button
+                                        variant="lit"
+                                        size={30}
+                                        class="fab live"
+                                        tabindex={-1}
+                                        inert
+                                        aria-hidden="true"
+                                    >
+                                        <Icon name="wave" size={13} />
+                                    </Button>
+                                {:else}
+                                    <Button
+                                        variant="lit"
+                                        size={30}
+                                        class="fab"
+                                        aria-label="Play {card.name}"
+                                        onclick={() => void spotify.play(card.uri)}
+                                    >
+                                        <Icon name="play" size={14} />
+                                    </Button>
+                                {/if}
+                            </div>
+                        {:else}
+                            {#if !loadingCards}
+                                <div class="quiet" role="listitem" style:grid-column="1 / -1">
+                                    <span class="muted"
+                                        >{filter === "queue" ? "Nothing queued" : "Nothing here yet"}</span
+                                    >
+                                </div>
+                            {/if}
+                        {/each}
+                    </div>
+                {/if}
             {:else if shown === "connect"}
                 <div class="connect">
                     <ConnectCrest
@@ -910,10 +972,7 @@
                         {/if}
                         <div class="connect-title">
                             {#if phase === "ready"}
-                                Connect Spotify
-                                <button type="button" class="info" aria-label="Works with Spotify Premium">
-                                    i<span class="bubble float" aria-hidden="true">Works with Spotify Premium</span>
-                                </button>
+                                Spotify
                             {:else if phase === "waiting"}
                                 Waiting for Spotify
                             {:else if phase === "connected"}
@@ -928,15 +987,19 @@
                         </div>
                         <div class="connect-sub">
                             {#if phase === "ready"}
-                                Playlists, Up Next, and liked tracks in Wisp.
+                                Playlists, Up next and Liked Songs in Wisp · Needs Spotify Premium
                             {:else if phase === "waiting"}
-                                Finish sign-in in your browser.
+                                Finish sign-in in your browser
                             {:else if phase === "connected"}
                                 Signed in as {spotify.status?.accountName}
                             {:else if phase === "byo1"}
-                                Add this Redirect URI at developer.spotify.com
+                                Add this Redirect URI at <button
+                                    type="button"
+                                    class="link"
+                                    onclick={() => spotify.openDashboard()}>developer.spotify.com</button
+                                >
                             {:else if phase === "byo2"}
-                                Found in your app's Settings on Spotify.
+                                Found in your app's Settings on Spotify
                             {:else}
                                 {failure}
                             {/if}
@@ -946,8 +1009,7 @@
                         {#if phase === "ready"}
                             <Button variant="lit" size="lg" class="cta" onclick={() => void connect()}>
                                 <Icon name="spotify" size={18} />
-                                Connect to Spotify
-                                <Icon name="arrowRight" size={16} />
+                                Connect Spotify
                             </Button>
                             <button type="button" class="link" onclick={() => toStep("byo1")}
                                 >Use personal Client ID</button
@@ -1031,7 +1093,7 @@
                         <div class="sanctuary-sub">
                             {linked
                                 ? "Start playing anywhere, or pick up a playlist"
-                                : "Play music in any app to see it here, or connect Spotify from the dock"}
+                                : "Play music in any app to see it here, or connect Spotify below"}
                         </div>
                     </div>
                     {#if linked && spotify.quickResume.length > 0}
@@ -1138,7 +1200,7 @@
         min-width: 0;
         display: flex;
         align-items: center;
-        gap: 18px;
+        gap: 20px;
     }
 
     .art-halo {
@@ -1184,7 +1246,7 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 4px;
     }
 
     .source-tag {
@@ -1212,6 +1274,7 @@
     }
 
     .artist-line {
+        margin-top: 4px;
         font: 400 13.5px/1.25 var(--font-sans);
         color: var(--ink-soft);
     }
@@ -1228,7 +1291,7 @@
     .silk-block {
         width: 100%;
         max-width: 632px;
-        margin: 22px auto 0;
+        margin: 24px auto 0;
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -1247,27 +1310,7 @@
         align-items: center;
         justify-content: center;
         gap: 32px;
-        margin-top: 10px;
-    }
-
-    .ghost-btn {
-        display: inline-grid;
-        place-items: center;
-        width: 44px;
-        height: 44px;
-        border-radius: 999px;
-        color: var(--ink-soft);
-        cursor: pointer;
-        transition:
-            color 140ms var(--ease-fold),
-            background-color 140ms var(--ease-fold);
-    }
-
-    @media (hover: hover) {
-        .ghost-btn:hover {
-            color: var(--ink);
-            background: var(--row-hover);
-        }
+        margin-top: 8px;
     }
 
     .sanctuary {
@@ -1286,7 +1329,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
     }
 
     .medallion-wrap {
@@ -1295,7 +1338,7 @@
         place-items: center;
         width: 46px;
         height: 46px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
     }
 
     .hearth-medallion {
@@ -1338,34 +1381,15 @@
         color: var(--ink-muted);
     }
 
-    .title-row .heart {
-        flex: none;
-        display: inline-grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        border-radius: 999px;
-        color: var(--ink-muted);
-        cursor: pointer;
-    }
-
-    .heart.saved {
-        color: var(--accent);
-    }
-
-    .note {
-        margin-left: 8px;
-        color: var(--ink-muted);
-        font-weight: 400;
-    }
-
     .upnext {
-        flex: none;
-        width: 196px;
+        flex: 0 1 auto;
+        width: fit-content;
+        min-width: 0;
+        max-width: 260px;
         display: flex;
         flex-direction: column;
-        gap: 7px;
-        padding: 9px 11px;
+        gap: 8px;
+        padding: 8px 12px;
         border-radius: 17px;
         corner-shape: superellipse(1.3);
         text-align: left;
@@ -1374,9 +1398,16 @@
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
     }
 
+    @media (hover: hover) {
+        .upnext:hover {
+            background: color-mix(in oklab, var(--ink) 8%, transparent);
+        }
+    }
+
     .upnext-head {
         display: flex;
         justify-content: space-between;
+        gap: 12px;
         font: 500 11px/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
@@ -1385,7 +1416,7 @@
     .upnext-body {
         display: flex;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
         min-width: 0;
     }
 
@@ -1409,36 +1440,11 @@
         color: var(--ink-soft);
     }
 
-    .transport-row .mode {
-        position: relative;
-        width: 34px;
-        height: 34px;
-        display: inline-grid;
-        place-items: center;
-        border-radius: 999px;
-        color: var(--ink-muted);
-        cursor: pointer;
-    }
-
-    .mode.on {
-        color: var(--accent);
-    }
-
-    .mode.on::after {
-        content: "";
-        position: absolute;
-        bottom: -1px;
-        width: 4px;
-        height: 4px;
-        border-radius: 999px;
-        background: var(--accent);
-    }
-
     .mini-bar {
         display: flex;
         align-items: center;
         gap: 16px;
-        padding: 4px 10px 0;
+        padding: 4px 12px 0;
     }
 
     .mini-track {
@@ -1463,6 +1469,7 @@
     }
 
     .mini-artist {
+        margin-top: 2px;
         font: 400 11.5px/1.2 var(--font-sans);
         color: var(--ink-soft);
     }
@@ -1472,7 +1479,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 9px;
+        gap: 8px;
         font: 500 11px/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
@@ -1506,6 +1513,7 @@
         text-align: center;
         font: 400 14.5px/1.4 var(--font-sans);
         color: var(--ink-soft);
+        mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
     }
 
     .lyric-track {
@@ -1581,7 +1589,6 @@
     .browse-top {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 12px;
         width: 100%;
         max-width: 632px;
@@ -1595,11 +1602,11 @@
         min-height: 0;
         overflow-y: auto;
         scrollbar-width: none;
-        padding-bottom: 14px;
+        padding-bottom: 12px;
         mask-image: linear-gradient(to bottom, black calc(100% - 30px), transparent);
         width: 100%;
         max-width: 632px;
-        margin: 14px auto 0;
+        margin: 12px auto 0;
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 12px;
@@ -1654,34 +1661,9 @@
         transition: scale 420ms var(--ease-fold);
     }
 
-    .badge {
-        position: absolute;
-        right: 7px;
-        bottom: 7px;
-        transition:
-            opacity 180ms ease-out,
-            translate 220ms var(--ease-fold);
-    }
-
-    .badge.cue {
-        opacity: 0;
-        translate: 0 6px;
-    }
-
-    .card:focus-within .badge.cue,
-    .card:focus-visible .badge.cue {
-        opacity: 1;
-        translate: 0 0;
-    }
-
     @media (hover: hover) and (pointer: fine) {
         .card:hover .card-art {
             scale: 1.045;
-        }
-
-        .card:hover .badge.cue {
-            opacity: 1;
-            translate: 0 0;
         }
     }
 
@@ -1693,6 +1675,7 @@
     .card-sub {
         font: 400 11.5px/1.2 var(--font-sans);
         color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
     }
 
     .cards .card {
@@ -1720,6 +1703,7 @@
             translate 220ms var(--ease-fold);
     }
 
+    .card :global(.fab.live),
     .card:focus-within :global(.fab) {
         opacity: 1;
         translate: 0 0;
@@ -1743,26 +1727,6 @@
         display: flex;
         align-items: center;
         gap: 12px;
-    }
-
-    .orb {
-        flex: none;
-        display: inline-grid;
-        place-items: center;
-        width: 30px;
-        height: 30px;
-        border-radius: 999px;
-        color: var(--ink-soft);
-        background: var(--item);
-        cursor: pointer;
-        transition: background-color 140ms var(--ease-fold);
-    }
-
-    @media (hover: hover) {
-        .orb:hover {
-            color: var(--ink);
-            background: var(--row-hover);
-        }
     }
 
     .pl-cover {
@@ -1802,6 +1766,7 @@
         margin-top: 3px;
         font: 400 11.5px/1.2 var(--font-sans);
         color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
     }
 
     .pl-count {
@@ -1814,15 +1779,15 @@
     .trk {
         display: flex;
         align-items: center;
-        gap: 11px;
-        padding: 0 10px;
+        gap: 12px;
+        padding: 0 12px;
     }
 
     .pl-head {
         width: 100%;
         max-width: 632px;
         height: 22px;
-        margin: 10px auto 0;
+        margin: 8px auto 0;
         font: 500 10.5px/1 var(--font-sans);
         letter-spacing: 0.02em;
         color: var(--ink-muted);
@@ -1830,7 +1795,52 @@
     }
 
     .pl-head .tt {
-        padding-left: 43px;
+        padding-left: 44px;
+    }
+
+    .browse-top + .pl-wrap {
+        margin-top: 12px;
+    }
+
+    .pl-wrap {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: 632px;
+        margin: 4px auto 0;
+    }
+
+    .browse-search {
+        display: flex;
+        flex: 1 1 0;
+        min-width: 7rem;
+        max-width: 14rem;
+        margin-left: auto;
+    }
+
+    .scroll-rail {
+        position: absolute;
+        top: 4px;
+        right: 0;
+        bottom: 6px;
+        width: 3px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 6%, transparent);
+        pointer-events: none;
+    }
+
+    .scroll-thumb {
+        width: 100%;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink-muted) 48%, transparent);
+        transition: background-color 180ms var(--ease-fold);
+    }
+
+    .scroll-thumb.active {
+        background: color-mix(in oklab, var(--accent) 55%, var(--ink-muted));
     }
 
     .pl-rows {
@@ -1838,9 +1848,6 @@
         position: relative;
         flex: 1;
         min-height: 0;
-        width: 100%;
-        max-width: 632px;
-        margin: 4px auto 0;
         overflow-y: auto;
         scrollbar-width: none;
         mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
@@ -1938,7 +1945,7 @@
         --plate-radius: 16px;
         position: relative;
         width: 616px;
-        margin-top: 14px;
+        margin-top: 12px;
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 10px;
@@ -1947,9 +1954,9 @@
     .resume .card {
         flex-direction: row;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
         height: 52px;
-        padding: 8px 10px;
+        padding: 8px 12px;
         border-radius: 16px;
     }
 
@@ -2017,11 +2024,11 @@
     }
 
     .connect-footer {
-        margin-top: 18px;
+        margin-top: 16px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
     }
 
     .connect-footer.tight {
@@ -2032,16 +2039,15 @@
     .connect-row {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
     }
 
     .connect :global(.cta) {
         min-width: 248px;
         gap: 10px;
-        padding: 0 26px;
+        padding: 0 24px;
         font-weight: 600;
         font-size: 14.5px;
-        letter-spacing: -0.01em;
     }
 
     .step-dots {
@@ -2073,47 +2079,6 @@
         font: 600 18px/1 var(--font-display);
         color: var(--accent);
         background: var(--accent-soft);
-    }
-
-    .info {
-        position: relative;
-        display: inline-grid;
-        place-items: center;
-        width: 17px;
-        height: 17px;
-        margin-left: 8px;
-        vertical-align: 2px;
-        border-radius: 999px;
-        border: 1px solid color-mix(in oklab, var(--accent) 62%, transparent);
-        background: var(--accent-soft);
-        color: var(--accent);
-        font: 600 11px/1 var(--font-display);
-        cursor: help;
-    }
-
-    .info .bubble {
-        position: absolute;
-        top: calc(100% + 8px);
-        left: 50%;
-        z-index: 5;
-        padding: 7px 11px;
-        border-radius: 12px;
-        white-space: nowrap;
-        font: 400 12px/1.2 var(--font-sans);
-        letter-spacing: 0;
-        color: var(--ink);
-        opacity: 0;
-        transform: translateX(-50%) scale(0.96);
-        pointer-events: none;
-        transition:
-            opacity 140ms ease-out,
-            transform 140ms var(--ease-fold);
-    }
-
-    .info:hover .bubble,
-    .info:focus-visible .bubble {
-        opacity: 1;
-        transform: translateX(-50%) scale(1);
     }
 
     .link {
@@ -2178,9 +2143,14 @@
     .status-line {
         position: absolute;
         top: 0;
-        right: 4px;
+        right: calc((100% - 632px) / 2);
         font: 400 11.5px/1 var(--font-sans);
         color: var(--ink-muted);
+        transition: opacity 160ms ease-out;
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     .stale {
@@ -2263,11 +2233,10 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .ghost-btn,
         .card,
         .card-art,
         .card :global(.fab),
-        .badge,
+        .status-line,
         .lyric,
         .lyric-track:global([data-glide]) {
             transition-duration: 1ms;
@@ -2278,11 +2247,10 @@
         }
     }
 
-    :global(:root[data-calm="true"]) .ghost-btn,
     :global(:root[data-calm="true"]) .card,
     :global(:root[data-calm="true"]) .card-art,
     :global(:root[data-calm="true"]) .card :global(.fab),
-    :global(:root[data-calm="true"]) .badge,
+    :global(:root[data-calm="true"]) .status-line,
     :global(:root[data-calm="true"]) .lyric,
     :global(:root[data-calm="true"]) .lyric-track:global([data-glide]) {
         transition-duration: 1ms;

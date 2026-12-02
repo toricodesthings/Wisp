@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Click anywhere on the Home music strip to open the Music page, in every layout.
+- Home has more room: the clock, timer and weather no longer crowd each other.
+- Music page: smoother view changes, a fitted Browse search and clearer Spotify setup.
+- Card titles match everywhere: Sentiment and System cards share one larger, clearer header.
+- New headlines slide in at the top of Market headlines and ease the others down.
+- Music Browse: playlists and Up next show a scrollbar, the header fits every sort, and the Up next card hugs its text.
+- The resting island is slimmer, and it and its wisp are a touch smaller, including the hover preview.
+- Long song titles in the hover preview now scroll as a marquee instead of clipping.
+- The Music waveform follows quiet and loud moments on mastered songs, reacts faster and keeps each song's shape.
+
 ## [1.0.4] - 2026-12-01
 
 - The Clock page's tool switcher fits the narrow layout and no longer shifts when a tool starts running.

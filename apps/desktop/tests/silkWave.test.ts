@@ -42,13 +42,13 @@ test("silkWaveGeometry produces 42 bars in mini mode with minH >= 2.2", () => {
     }
 });
 
-test("silkWaveGeometry produces 32 bars in ribbon mode (166x26) with minH >= 2.2", () => {
+test("silkWaveGeometry produces 43 bars in ribbon mode (224x34) with minH >= 2.2", () => {
     const peaks = filled(WAVE_BUCKETS, 160);
     const obs = filled(WAVE_BUCKETS, true);
     const g = silkWaveGeometry(peaks, obs, 0.41, { variant: "ribbon" });
-    assert.equal(g.bars.length, 32);
-    assert.equal(g.width, 166);
-    assert.equal(g.height, 26);
+    assert.equal(g.bars.length, 43);
+    assert.equal(g.width, 224);
+    assert.equal(g.height, 34);
     for (const b of g.bars) {
         assert.ok(b.h >= 2.2);
         assert.ok(b.x >= 0 && b.x + b.w <= g.width + 0.1);
@@ -90,4 +90,13 @@ test("resolveEnvelope keeps quiet intro small before drop and surges when loud d
     assert.ok(afterDrop[22] >= 0.9, `loud drop should reach >= 0.9, got ${afterDrop[22].toFixed(3)}`);
     assert.ok(afterDrop[2] <= 0.25, `quiet intro should stay <= 0.25 after drop, got ${afterDrop[2].toFixed(3)}`);
     assert.ok(afterDrop[22] > afterDrop[2] * 3.5);
+});
+
+test("resolveEnvelope recalibrates a heavily mastered track without extreme peaks or troughs", () => {
+    const peaks = Array.from({ length: WAVE_BUCKETS }, (_, i) => 228 + ((i * 7) % 15));
+    const obs = filled(WAVE_BUCKETS, true);
+    const env = resolveEnvelope(peaks, obs, 1, 78);
+    const spread = Math.max(...env) - Math.min(...env);
+    assert.ok(spread >= 0.25, `mastered track should still move, got ${spread.toFixed(3)}`);
+    assert.ok(Math.min(...env) >= 0.12 && Math.max(...env) <= 1);
 });

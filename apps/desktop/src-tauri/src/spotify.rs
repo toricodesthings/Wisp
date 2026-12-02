@@ -808,6 +808,11 @@ pub fn spotify_reopen_browser(state: State<'_, SpotifyState>) -> Result<(), Stri
 }
 
 #[tauri::command]
+pub fn spotify_open_dashboard() -> Result<(), String> {
+    crate::open_url("https://developer.spotify.com/dashboard")
+}
+
+#[tauri::command]
 pub fn spotify_cancel_connect(state: State<'_, SpotifyState>) {
     if let Ok(guard) = state.cancel.lock()
         && let Some(flag) = guard.as_ref()

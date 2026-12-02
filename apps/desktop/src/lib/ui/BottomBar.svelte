@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
     import type { Layout } from "../settings.ts";
+    import CornerLink from "./CornerLink.svelte";
 
     type Props = {
         layout: Layout;
@@ -10,21 +11,26 @@
         left: Snippet;
         center: Snippet;
         right: Snippet;
+        onopen?: () => void;
     };
-    let { layout, wash = null, cols = "playing", popover, left, center, right }: Props = $props();
+    let { layout, wash = null, cols = "playing", popover, left, center, right, onopen }: Props = $props();
 </script>
 
 {#if layout === "horizon"}
     <div class="hm-wrap">
         {@render popover?.()}
-        <div class={["bar horizon", cols, wash && "tinted"]} style:--cover={wash ?? undefined}>
+        <div class={["bar horizon", cols, wash && "tinted", onopen && "linked"]} style:--cover={wash ?? undefined}>
+            {#if onopen}<button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}
+                ></button><CornerLink />{/if}
             <div class="slot-left">{@render left()}</div>
             <div class="slot-center">{@render center()}</div>
             <div class="slot-right">{@render right()}</div>
         </div>
     </div>
 {:else}
-    <div class={["bar vertical", wash && "tinted"]} style:--cover={wash ?? undefined}>
+    <div class={["bar vertical", wash && "tinted", onopen && "linked"]} style:--cover={wash ?? undefined}>
+        {#if onopen}<button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}></button><CornerLink
+            />{/if}
         <div class="slot-left">{@render left()}</div>
         <div class="slot-right">{@render right()}</div>
         <div class="slot-center">{@render center()}</div>
@@ -57,7 +63,7 @@
         grid-template-columns: 200px minmax(0, 1fr) 200px;
         align-items: center;
         gap: 14px;
-        padding: 0 14px 0 12px;
+        padding: 0 14px;
         background:
             radial-gradient(
                 48% 170% at 50% 50%,
@@ -72,7 +78,7 @@
 
     .bar.horizon.idle {
         grid-template-columns: 196px minmax(0, 1fr) 196px;
-        padding: 0 16px 0 12px;
+        padding: 0 16px;
     }
 
     .bar.horizon.tinted {
@@ -85,6 +91,16 @@
             var(--hb-base);
     }
 
+    @media (hover: hover) {
+        .bar.linked:has(.bar-hit:hover) {
+            box-shadow: var(--rim-hover);
+        }
+    }
+
+    .bar.linked:has(.bar-hit:active) {
+        scale: 0.99;
+    }
+
     @media (prefers-color-scheme: light) {
         .bar.horizon {
             --hb-base: color-mix(in oklab, white 48%, transparent);
@@ -94,6 +110,42 @@
                 inset 0 1px 0 color-mix(in oklab, white 90%, transparent),
                 inset 0 0 0 1px var(--row-hover);
         }
+    }
+
+    .bar.linked {
+        transition:
+            box-shadow 140ms var(--ease-fold),
+            scale 100ms var(--ease-fold);
+    }
+
+    .bar-hit {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        border-radius: inherit;
+        cursor: pointer;
+    }
+
+    .bar.linked .slot-left,
+    .bar.linked .slot-center,
+    .bar.linked .slot-right {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .bar.linked :global(:is(button:not(.bar-hit), input, a, [role="slider"], .vol-strip)) {
+        pointer-events: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .bar.linked {
+            transition-duration: 1ms;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .bar.linked {
+        transition-duration: 1ms;
     }
 
     .bar.vertical {
@@ -126,6 +178,10 @@
         justify-content: center;
         gap: 8px;
         min-width: 0;
+    }
+
+    .bar.horizon .slot-center {
+        gap: 5px;
     }
 
     .bar.vertical .slot-center {
