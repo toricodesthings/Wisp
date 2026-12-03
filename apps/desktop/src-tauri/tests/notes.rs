@@ -45,10 +45,11 @@ fn atomic_save_leaves_no_tmp_and_round_trips() {
 fn stray_tmp_files_are_removed_on_load() {
     let dir = temp_dir("stray-tmp");
     let store = Store::at(&dir);
+    let state = NotesState::default();
     let tmp = dir.join(format!("{ID_A}.json.tmp"));
     fs::write(&tmp, b"partial").unwrap();
 
-    let loaded = store.load().unwrap();
+    let loaded = store.load(&state).unwrap();
     assert!(!tmp.exists());
     assert!(loaded.contains("\"notes\":[]"));
 
@@ -81,7 +82,7 @@ fn body_newer_than_index_is_reconciled_on_load() {
     .to_string();
     store.save_index(&state, &stale_index, false).unwrap();
 
-    let loaded: Value = serde_json::from_str(&store.load().unwrap()).unwrap();
+    let loaded: Value = serde_json::from_str(&store.load(&state).unwrap()).unwrap();
     let note = &loaded["notes"][0];
     assert_eq!(note["title"], "Fresh title");
     assert_eq!(note["snippet"], "Updated body line");
@@ -136,7 +137,7 @@ fn corrupt_index_is_renamed_and_rebuilt_from_bodies() {
         .unwrap();
     fs::write(dir.join("index.json"), b"{not valid json").unwrap();
 
-    let loaded: Value = serde_json::from_str(&store.load().unwrap()).unwrap();
+    let loaded: Value = serde_json::from_str(&store.load(&state).unwrap()).unwrap();
     assert_eq!(loaded["notes"].as_array().unwrap().len(), 1);
     assert_eq!(loaded["notes"][0]["id"], ID_A);
     assert_eq!(loaded["notes"][0]["title"], "Alpha");
@@ -176,6 +177,39 @@ fn search_finds_body_match_with_snippet_and_purge_missing_succeeds() {
 
     let doc: Value = serde_json::from_str(&body).unwrap();
     assert!(plain(&doc).contains("Lemon pasta\nZest two lemons"));
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn load_recovers_missing_index_and_unindexed_note_files_and_caps_depth() {
+    let dir = temp_dir("orphan");
+    let store = Store::at(&dir);
+    let state = NotesState::default();
+
+    store
+        .save(
+            &state,
+            ID_A,
+            &sample_doc("Orphaned A", "Saved before index existed"),
+            true,
+        )
+        .unwrap();
+    let rebuilt: Value = serde_json::from_str(&store.load(&state).unwrap()).unwrap();
+    assert_eq!(rebuilt["notes"].as_array().unwrap().len(), 1);
+    assert_eq!(rebuilt["notes"][0]["id"], ID_A);
+
+    store
+        .save(&state, ID_B, &sample_doc("Crash B", "Saved before index flush"), true)
+        .unwrap();
+    let reconciled: Value = serde_json::from_str(&store.load(&state).unwrap()).unwrap();
+    assert_eq!(reconciled["notes"].as_array().unwrap().len(), 2);
+
+    let mut deep = json!({ "type": "text", "text": "leaf" });
+    for _ in 0..80 {
+        deep = json!({ "type": "blockquote", "content": [deep] });
+    }
+    assert_eq!(plain(&deep), "");
 
     let _ = fs::remove_dir_all(&dir);
 }

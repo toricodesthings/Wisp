@@ -20,13 +20,59 @@ pub mod spotify;
 pub mod system;
 pub mod waveform;
 
+pub(crate) fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
+#[cfg(windows)]
+pub(crate) fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+#[cfg(windows)]
+pub(crate) fn find_process(matches: impl Fn(&str) -> bool) -> Option<u32> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+    };
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
+        let mut entry = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        let mut found = None;
+        if Process32FirstW(snap, &mut entry).is_ok() {
+            loop {
+                let len = entry
+                    .szExeFile
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(entry.szExeFile.len());
+                let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
+                if matches(&name) {
+                    found = Some(entry.th32ProcessID);
+                    break;
+                }
+                if Process32NextW(snap, &mut entry).is_err() {
+                    break;
+                }
+            }
+        }
+        let _ = CloseHandle(snap);
+        found
+    }
+}
+
 pub(crate) fn open_url(url: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         use windows::Win32::UI::Shell::ShellExecuteW;
         use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
         use windows::core::{PCWSTR, w};
-        let wide: Vec<u16> = url.encode_utf16().chain(std::iter::once(0)).collect();
+        let wide = wide(url);
         let result = unsafe { ShellExecuteW(None, w!("open"), PCWSTR(wide.as_ptr()), None, None, SW_SHOWNORMAL) };
         if result.0 as usize > 32 {
             Ok(())
@@ -44,6 +90,12 @@ pub(crate) fn open_url(url: &str) -> Result<(), String> {
             tracing::warn!(scope = "runtime", url = %url, err = %e, "xdg-open failed to open url");
             e.to_string()
         })
+}
+
+pub(crate) async fn open_url_async(url: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || open_url(&url))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

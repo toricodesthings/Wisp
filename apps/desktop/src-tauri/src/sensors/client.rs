@@ -65,7 +65,7 @@ pub fn elevate(verb: &str) -> i32 {
         return FILES_MISSING;
     };
     let file: Vec<u16> = exe.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
-    let args: Vec<u16> = verb.encode_utf16().chain(std::iter::once(0)).collect();
+    let args = crate::wide(verb);
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOCLOSEPROCESS,

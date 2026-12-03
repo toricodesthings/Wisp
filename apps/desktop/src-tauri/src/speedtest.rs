@@ -151,11 +151,15 @@ where
 async fn download(client: &reqwest::Client, bytes: u64, cancel: &AtomicBool, moved: impl Fn(u64)) -> Result<f64, Stop> {
     let mut resp = until_cancelled(
         cancel,
-        client
-            .get(format!("{HOST}/__down?bytes={bytes}"))
-            .header(reqwest::header::ACCEPT_ENCODING, "identity")
-            .timeout(REQUEST_TIMEOUT)
-            .send(),
+        async {
+            client
+                .get(format!("{HOST}/__down?bytes={bytes}"))
+                .header(reqwest::header::ACCEPT_ENCODING, "identity")
+                .timeout(REQUEST_TIMEOUT)
+                .send()
+                .await?
+                .error_for_status()
+        },
         || {},
     )
     .await?;
@@ -195,6 +199,7 @@ async fn upload(client: &reqwest::Client, bytes: u64, cancel: &AtomicBool, moved
                 .body(reqwest::Body::wrap_stream(body))
                 .send()
                 .await?
+                .error_for_status()?
                 .bytes()
                 .await
         },
@@ -252,6 +257,9 @@ async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(Speed
         Ok(meta_status),
         meta_start.elapsed().as_millis() as u64,
     );
+    let meta_resp = meta_resp
+        .error_for_status()
+        .map_err(|e| Stop::Failed(short(&e), e.to_string()))?;
     let meta: serde_json::Value = until_cancelled(cancel, meta_resp.json(), || {}).await?;
     let city = meta["city"]
         .as_str()
@@ -266,10 +274,14 @@ async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(Speed
             let t = Instant::now();
             until_cancelled(
                 cancel,
-                client
-                    .get(format!("{HOST}/__down?bytes=0"))
-                    .timeout(REQUEST_TIMEOUT)
-                    .send(),
+                async {
+                    client
+                        .get(format!("{HOST}/__down?bytes=0"))
+                        .timeout(REQUEST_TIMEOUT)
+                        .send()
+                        .await?
+                        .error_for_status()
+                },
                 || {},
             )
             .await?;
@@ -328,17 +340,25 @@ async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(Speed
     Ok(())
 }
 
+struct RunningGuard<'a>(&'a AtomicBool);
+
+impl Drop for RunningGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
 #[tauri::command]
 pub async fn speed_test(on_event: Channel<SpeedEvent>, state: State<'_, SpeedState>) -> Result<(), String> {
     if state.running.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
+    let _guard = RunningGuard(&state.running);
     state.cancel.store(false, Ordering::SeqCst);
     let emit = |e: SpeedEvent| {
         let _ = on_event.send(e);
     };
     let out = run(crate::http::client(), &state.cancel, &emit).await;
-    state.running.store(false, Ordering::SeqCst);
     if let Err(Stop::Failed(reason, detail)) = out {
         tracing::error!(scope = "speedtest", kind = "http", service = "cloudflare", reason = %reason, err = %detail, "speed test failed");
         emit(SpeedEvent::Stopped { reason });

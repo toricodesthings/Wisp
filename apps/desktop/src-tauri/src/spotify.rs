@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
 
 const BAKED_CLIENT_ID: Option<&str> = option_env!("WISP_SPOTIFY_CLIENT_ID");
@@ -27,11 +27,7 @@ pub const SCOPES: [&str; 8] = [
     "user-library-modify",
 ];
 
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as u64)
-}
+use crate::now_ms;
 
 pub fn pkce_challenge(verifier: &str) -> String {
     URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
@@ -449,11 +445,11 @@ pub fn valid_spotify_uri(u: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == ':' || c == '_' || c == '-')
 }
 
-fn open_url(url: &str) -> Result<(), String> {
+async fn open_url(url: &str) -> Result<(), String> {
     if !(valid_spotify_uri(url) || url.starts_with("https://accounts.spotify.com/")) {
         return Err("refused to open that address".into());
     }
-    crate::open_url(url)
+    crate::open_url_async(url.to_string()).await
 }
 
 const EYES_HAPPY: &str = include_str!("../assets/eyes-happy.svg");
@@ -564,7 +560,7 @@ p{{margin:0;max-width:320px;font:400 13px/1.45 Sora,system-ui,sans-serif;color:v
     )
 }
 
-fn wait_for_code(
+pub fn wait_for_code(
     listener: &TcpListener,
     state: &str,
     cancel: &AtomicBool,
@@ -584,11 +580,19 @@ fn wait_for_code(
                 stream.set_read_timeout(Some(Duration::from_secs(5))).ok();
                 let mut buf = [0u8; 4096];
                 let n = stream.read(&mut buf).unwrap_or(0);
+                // Speculative browser preconnect sockets close with 0 bytes before the real redirect arrives.
+                if n == 0 {
+                    continue;
+                }
                 match parse_callback_request(&String::from_utf8_lossy(&buf[..n]), state) {
                     Ok(code) => return Ok((code, stream)),
                     Err(e) if e == "bad path" => {
                         let _ = stream
                             .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                    }
+                    Err(e) if e == "bad request" || e == "state mismatch" => {
+                        let _ = stream
+                            .write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                     }
                     Err(e) => {
                         respond(&mut stream, &callback_page(false, "", ""));
@@ -847,7 +851,7 @@ pub async fn spotify_connect(
     let (verifier, challenge) = pkce_pair(random()?);
     let csrf = URL_SAFE_NO_PAD.encode(random::<16>()?);
     let url = build_authorize_url(&client_id, port, &challenge, &csrf);
-    open_url(&url)?;
+    open_url(&url).await?;
     *state.auth_url.lock().map_err(|e| e.to_string())? = url;
 
     let wait_state = csrf.clone();
@@ -951,17 +955,17 @@ pub async fn spotify_connect(
 }
 
 #[tauri::command]
-pub fn spotify_reopen_browser(state: State<'_, SpotifyState>) -> Result<(), String> {
+pub async fn spotify_reopen_browser(state: State<'_, SpotifyState>) -> Result<(), String> {
     let url = state.auth_url.lock().map_err(|e| e.to_string())?.clone();
     if url.is_empty() {
         return Err("no sign-in in progress".into());
     }
-    open_url(&url)
+    open_url(&url).await
 }
 
 #[tauri::command]
-pub fn spotify_open_dashboard() -> Result<(), String> {
-    crate::open_url("https://developer.spotify.com/dashboard")
+pub async fn spotify_open_dashboard() -> Result<(), String> {
+    crate::open_url_async("https://developer.spotify.com/dashboard".into()).await
 }
 
 #[tauri::command]
@@ -1112,7 +1116,7 @@ pub async fn spotify_transport(state: State<'_, SpotifyState>, cmd: SpotifyCmd) 
     let reason = body_json["error"]["reason"].as_str().unwrap_or("");
     let no_player = status == 404 || (status == 403 && reason == "PREMIUM_REQUIRED");
     match (&cmd, no_player) {
-        (SpotifyCmd::Play { uri } | SpotifyCmd::PlayAt { uri, .. }, true) => open_url(uri),
+        (SpotifyCmd::Play { uri } | SpotifyCmd::PlayAt { uri, .. }, true) => open_url(uri).await,
         _ => Err(format!("spotify {status}")),
     }
 }

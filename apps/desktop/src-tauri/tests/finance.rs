@@ -2,7 +2,8 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use wisp_lib::finance::{
     FinanceState, KrakenFrame, MarketKind, backoff_secs, dedupe_headlines, kraken_timeframe, parse_chart,
     parse_coinbase, parse_coinbase_ack, parse_fng, parse_kraken, parse_kraken_ohlc, parse_paprika, parse_rss,
-    parse_search, parse_spark, parse_yahoo_frame, rest_backoff_secs, timeframe, valid_chart_symbol, yahoo_rss_url,
+    parse_search, parse_spark, parse_yahoo_frame, rest_backoff_secs, timeframe, valid_chart_symbol, valid_currency,
+    yahoo_rss_url,
 };
 
 #[test]
@@ -176,6 +177,10 @@ fn backoff_and_symbol_validation_match_spec() {
         Some("https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5ETNX&region=US&lang=en-US")
     );
     assert_eq!(yahoo_rss_url("AAPL&region=GB"), None);
+    assert!(valid_currency("USD"));
+    assert!(valid_currency("GBP"));
+    assert!(!valid_currency("usd"));
+    assert!(!valid_currency("USD?x=1"));
 }
 
 #[test]
@@ -256,4 +261,23 @@ fn heartbeat_frames_yield_no_ticks_and_ticker_frames_do() {
         parse_kraken(r#"{"channel":"status","data":[{"system":"online"}]}"#),
         KrakenFrame::Ignore
     );
+}
+
+#[test]
+fn rss_handles_multibyte_pins_and_less_than_signs_without_panicking_or_truncating() {
+    let xml = r#"<rss><channel>
+        <item>
+            <title>100€STR volume spikes before €STR fixing</title>
+            <link>https://example.com/estr</link>
+        </item>
+        <item>
+            <title><![CDATA[<b>NVIDIA</b> holds &lt;4.5% spread &amp; &gt;2x demand]]></title>
+            <link>https://example.com/nvda</link>
+        </item>
+    </channel></rss>"#;
+    let pins = ["€STR".to_string(), "NVDA".to_string()];
+    let items = parse_rss(xml, None, &pins, "Feed");
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0].0.symbol, "€STR");
+    assert_eq!(items[1].0.title, "NVIDIA holds <4.5% spread & >2x demand");
 }

@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- Backdrop blur and Mica wallpaper tinting now follow whichever monitor Wisp is on.
+
+### Fixed
+
+- Leaving the Network tab stops background pings, and live market sockets reconnect cleanly after sleep or drops.
+- Spotify sign-in ignores empty browser preconnects, and PDF export works when user folder names contain `#` or `%`.
+- Notes recover any unindexed note files after a crash, and market headlines keep `<` symbols intact.
+
 ## [1.2.0] - 2026-12-03
 
 - Added a Notes page with a shelf, a board, Word-style formatting and autosave.

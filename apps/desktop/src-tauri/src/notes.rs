@@ -1,5 +1,6 @@
 use serde::Serialize;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -8,10 +9,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State};
 
 pub const MAX_BYTES: usize = 4 * 1024 * 1024;
+const MAX_DEPTH: usize = 32;
 const MAX_HITS: usize = 200;
 const EMPTY_INDEX: &str = r#"{"v":1,"inks":{},"notes":[],"recent":[]}"#;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct NotesState {
     busy: Arc<(Mutex<bool>, Condvar)>,
 }
@@ -106,11 +108,14 @@ fn now_unix() -> u64 {
 
 pub fn plain(doc: &Value) -> String {
     let mut out = String::new();
-    collect_plain(doc, &mut out);
+    collect_plain(doc, &mut out, 0);
     out
 }
 
-fn collect_plain(node: &Value, out: &mut String) {
+fn collect_plain(node: &Value, out: &mut String, depth: usize) {
+    if depth >= MAX_DEPTH {
+        return;
+    }
     let Some(obj) = node.as_object() else {
         return;
     };
@@ -134,7 +139,7 @@ fn collect_plain(node: &Value, out: &mut String) {
     }
     if let Some(children) = obj.get("content").and_then(Value::as_array) {
         for child in children {
-            collect_plain(child, out);
+            collect_plain(child, out, depth + 1);
         }
     }
     if is_block && !out.is_empty() && !out.ends_with('\n') {
@@ -249,6 +254,7 @@ impl Store {
             return false;
         };
         let mut changed = false;
+        let mut known = HashSet::new();
         for entry in notes.iter_mut() {
             let Some(obj) = entry.as_object_mut() else {
                 continue;
@@ -259,6 +265,7 @@ impl Store {
             if !is_valid_id(&id) {
                 continue;
             }
+            known.insert(id.clone());
             let path = self.dir.join(format!("{id}.json"));
             let file_ts = mtime_ms(&path);
             let entry_ts = obj.get("updated").and_then(Value::as_u64).unwrap_or(0);
@@ -273,14 +280,56 @@ impl Store {
                 changed = true;
             }
         }
+        if let Ok(entries) = fs::read_dir(&self.dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|e| e.to_str()) != Some("json") {
+                    continue;
+                }
+                let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+                    continue;
+                };
+                if !is_valid_id(stem) || known.contains(stem) {
+                    continue;
+                }
+                let Ok(raw) = fs::read_to_string(&path) else {
+                    continue;
+                };
+                let Ok(doc) = serde_json::from_str::<Value>(&raw) else {
+                    continue;
+                };
+                let (title, snippet) = derive_meta(&doc);
+                let ts = mtime_ms(&path);
+                notes.insert(
+                    0,
+                    json!({
+                        "id": stem,
+                        "ink": "yellow",
+                        "pinned": false,
+                        "created": ts,
+                        "updated": ts,
+                        "title": title,
+                        "snippet": snippet,
+                    }),
+                );
+                changed = true;
+            }
+        }
         changed
     }
 
-    pub fn load(&self) -> Result<String, String> {
+    pub fn load(&self, state: &NotesState) -> Result<String, String> {
+        let _guard = state.lock();
         self.clean_tmps();
         let index_path = self.dir.join("index.json");
         if !index_path.exists() {
-            return Ok(EMPTY_INDEX.into());
+            let rebuilt = self.rebuild_index();
+            if rebuilt["notes"].as_array().is_none_or(Vec::is_empty) {
+                return Ok(EMPTY_INDEX.into());
+            }
+            let text = serde_json::to_string(&rebuilt).map_err(|e| e.to_string())?;
+            let _ = write_atomic(&self.dir, "index.json", text.as_bytes(), true);
+            return Ok(text);
         }
         let raw = fs::read_to_string(&index_path).map_err(|e| format!("could not read notes index: {e}"))?;
         let parsed = serde_json::from_str::<Value>(&raw).ok().filter(|v| {
@@ -397,19 +446,24 @@ fn notes_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-pub fn notes_load(app: AppHandle) -> Result<String, String> {
+pub async fn notes_load(app: AppHandle, state: State<'_, NotesState>) -> Result<String, String> {
     let dir = notes_dir(&app)?;
-    Store::at(dir).load()
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || Store::at(dir).load(&state))
+        .await
+        .map_err(|e| format!("load task failed: {e}"))?
 }
 
 #[tauri::command]
-pub fn note_read(app: AppHandle, id: String) -> Result<String, String> {
+pub async fn note_read(app: AppHandle, id: String) -> Result<String, String> {
     let dir = notes_dir(&app)?;
-    Store::at(dir).read(&id)
+    tauri::async_runtime::spawn_blocking(move || Store::at(dir).read(&id))
+        .await
+        .map_err(|e| format!("read task failed: {e}"))?
 }
 
 #[tauri::command]
-pub fn note_save(
+pub async fn note_save(
     app: AppHandle,
     state: State<'_, NotesState>,
     id: String,
@@ -417,24 +471,33 @@ pub fn note_save(
     durable: bool,
 ) -> Result<(), String> {
     let dir = notes_dir(&app)?;
-    Store::at(dir).save(&state, &id, &body, durable)
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || Store::at(dir).save(&state, &id, &body, durable))
+        .await
+        .map_err(|e| format!("save task failed: {e}"))?
 }
 
 #[tauri::command]
-pub fn notes_index_save(
+pub async fn notes_index_save(
     app: AppHandle,
     state: State<'_, NotesState>,
     index: String,
     durable: bool,
 ) -> Result<(), String> {
     let dir = notes_dir(&app)?;
-    Store::at(dir).save_index(&state, &index, durable)
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || Store::at(dir).save_index(&state, &index, durable))
+        .await
+        .map_err(|e| format!("index save task failed: {e}"))?
 }
 
 #[tauri::command]
-pub fn note_purge(app: AppHandle, state: State<'_, NotesState>, id: String) -> Result<(), String> {
+pub async fn note_purge(app: AppHandle, state: State<'_, NotesState>, id: String) -> Result<(), String> {
     let dir = notes_dir(&app)?;
-    Store::at(dir).purge(&state, &id)
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || Store::at(dir).purge(&state, &id))
+        .await
+        .map_err(|e| format!("purge task failed: {e}"))?
 }
 
 #[tauri::command]

@@ -68,24 +68,36 @@ impl Default for Cache {
 pub struct Sampler {
     #[cfg(windows)]
     cache: Arc<Mutex<Cache>>,
-    pinging: Arc<AtomicBool>,
+    stop: Option<Arc<AtomicBool>>,
     #[cfg(windows)]
     prev: Option<(u32, std::time::Instant, u64, u64)>,
+}
+
+impl Drop for Sampler {
+    fn drop(&mut self) {
+        if let Some(stop) = self.stop.take() {
+            stop.store(true, Ordering::Relaxed);
+        }
+    }
 }
 
 impl Sampler {
     /// Pings and Wi-Fi lookups run only while the Network tab is visible.
     pub fn detail(&mut self, on: bool) {
         if !on {
-            self.pinging.store(false, Ordering::Relaxed);
-        } else if !self.pinging.swap(true, Ordering::Relaxed) {
+            if let Some(stop) = self.stop.take() {
+                stop.store(true, Ordering::Relaxed);
+            }
+        } else if self.stop.is_none() {
+            let stop = Arc::new(AtomicBool::new(false));
+            self.stop = Some(stop.clone());
             #[cfg(windows)]
             {
-                let (cache, active) = (self.cache.clone(), self.pinging.clone());
+                let cache = self.cache.clone();
                 std::thread::spawn(move || {
                     win::init_thread();
                     let mut prev_up: Option<bool> = None;
-                    while active.load(Ordering::Relaxed) {
+                    while !stop.load(Ordering::Relaxed) {
                         let (router, internet) = win::reach();
                         let up = !matches!(internet, Reach::None);
                         if prev_up != Some(up) {
@@ -107,7 +119,7 @@ impl Sampler {
                         }
                         *cache.lock().unwrap() = Cache { router, internet };
                         for _ in 0..5 {
-                            if !active.load(Ordering::Relaxed) {
+                            if stop.load(Ordering::Relaxed) {
                                 return;
                             }
                             std::thread::sleep(std::time::Duration::from_secs(1));
@@ -122,7 +134,7 @@ impl Sampler {
         #[cfg(windows)]
         {
             let mut net = win::interface(&mut self.prev);
-            if self.pinging.load(Ordering::Relaxed) {
+            if self.stop.is_some() {
                 win::profile(&mut net);
                 let cache = self.cache.lock().unwrap();
                 net.router_ms = cache.router;

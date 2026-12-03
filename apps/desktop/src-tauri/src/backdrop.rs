@@ -365,9 +365,7 @@ mod win {
         ScalarKeyFrameAnimation, SpriteVisual, Vector2KeyFrameAnimation,
     };
     use windows::UI::ViewManagement::UISettings;
-    use windows::Win32::Foundation::{
-        CloseHandle, E_INVALIDARG, E_NOTIMPL, GENERIC_READ, HWND, LPARAM, LRESULT, WPARAM,
-    };
+    use windows::Win32::Foundation::{E_INVALIDARG, E_NOTIMPL, GENERIC_READ, HWND, LPARAM, LRESULT, WPARAM};
     use windows::Win32::Graphics::Direct2D::Common::D2D1_BORDER_MODE_HARD;
     use windows::Win32::Graphics::Direct2D::{
         CLSID_D2D1GaussianBlur, CLSID_D2D1Saturation, D2D1_GAUSSIANBLUR_OPTIMIZATION_BALANCED,
@@ -384,9 +382,6 @@ mod win {
         CLSCTX_ALL, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
         CoUninitialize,
     };
-    use windows::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
-    };
     use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
     use windows::Win32::System::WinRT::Graphics::Direct2D::{
         GRAPHICS_EFFECT_PROPERTY_MAPPING, IGraphicsEffectD2D1Interop, IGraphicsEffectD2D1Interop_Impl,
@@ -400,12 +395,12 @@ mod win {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumWindows, FindWindowExW, GetMessageW,
-        HTTRANSPARENT, IsWindowVisible, KillTimer, MA_NOACTIVATE, MSG, RegisterClassW, SPI_GETDESKWALLPAPER,
-        SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
-        SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetTimer, SetWindowPos, SystemParametersInfoW, TranslateMessage,
-        WINDOW_EX_STYLE, WINDOW_STYLE, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ERASEBKGND, WM_MOUSEACTIVATE, WM_NCHITTEST,
-        WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW,
-        WS_EX_TOPMOST, WS_POPUP,
+        HTTRANSPARENT, IsWindowVisible, KillTimer, MA_NOACTIVATE, MSG, PostMessageW, RegisterClassW,
+        SPI_GETDESKWALLPAPER, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SWP_SHOWWINDOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetTimer, SetWindowPos, SystemParametersInfoW,
+        TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ERASEBKGND,
+        WM_MOUSEACTIVATE, WM_NCHITTEST, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW, WS_EX_NOACTIVATE,
+        WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
     };
     use windows_core::{BOOL, GUID, HSTRING, Interface, PCWSTR, h, implement, w};
     use windows_numerics::{Vector2, Vector3};
@@ -415,9 +410,11 @@ mod win {
     const BLUR_SATURATION: f32 = 1.38;
 
     static BACKDROP_HWND: AtomicIsize = AtomicIsize::new(0);
+    static WATCHER_HWND: AtomicIsize = AtomicIsize::new(0);
     static WINDOW_SHOWN: AtomicBool = AtomicBool::new(false);
     static BACKDROP_ACTIVE: AtomicBool = AtomicBool::new(false);
     static FULLSCREEN_HIDDEN: AtomicBool = AtomicBool::new(false);
+    static LAST_MONITOR: Mutex<(i32, i32, u32, u32, u64)> = Mutex::new((0, 0, 0, 0, 0));
 
     #[implement(IGraphicsEffect, IGraphicsEffectSource, IGraphicsEffectD2D1Interop)]
     struct D2DEffect {
@@ -547,7 +544,8 @@ mod win {
     struct LiveBackdrop {
         _dispatcher: Option<DispatcherQueueController>,
         _target: DesktopWindowTarget,
-        _compositor: Compositor,
+        compositor: Compositor,
+        host_backdrop: CompositionBackdropBrush,
         anims: Templates,
         root: ContainerVisual,
         visual: SpriteVisual,
@@ -555,6 +553,7 @@ mod win {
         last_w: f32,
         last_h: f32,
         last_r: f32,
+        last_scale: f64,
         initialized: bool,
     }
 
@@ -755,7 +754,8 @@ mod win {
             Ok(LiveBackdrop {
                 _dispatcher: dispatcher,
                 _target: target,
-                _compositor: compositor,
+                compositor,
+                host_backdrop,
                 anims,
                 root,
                 visual,
@@ -763,6 +763,7 @@ mod win {
                 last_w: init_w,
                 last_h: init_h,
                 last_r: init_r,
+                last_scale: scale,
                 initialized: false,
             })
         })();
@@ -893,7 +894,16 @@ mod win {
         let _ = live.geom.StartAnimation(h!("CornerRadius"), anim);
     }
 
-    pub(super) fn update_live(wisp_hwnd: HWND, w: f32, h: f32, r: f32, unfold: bool, instant: bool, active: bool) {
+    pub(super) fn update_live(
+        wisp_hwnd: HWND,
+        w: f32,
+        h: f32,
+        r: f32,
+        scale: f64,
+        unfold: bool,
+        instant: bool,
+        active: bool,
+    ) {
         BACKDROP_ACTIVE.store(active, Ordering::Relaxed);
         LIVE.with(|cell| {
             let mut guard = cell.borrow_mut();
@@ -902,6 +912,14 @@ mod win {
             if !active {
                 live.initialized = false;
                 return;
+            }
+            if (scale - live.last_scale).abs() > 0.01 {
+                live.last_scale = scale;
+                if let Ok(effect_brush) = create_refraction_brush(&live.compositor, &live.host_backdrop, scale)
+                    && let Ok(brush) = effect_brush.cast::<CompositionBrush>()
+                {
+                    let _ = live.visual.SetBrush(&brush);
+                }
             }
             if instant || !live.initialized {
                 let _ = live.visual.StopAnimation(h!("Size.X"));
@@ -962,33 +980,7 @@ mod win {
     }
 
     fn has_live_wallpaper_process() -> bool {
-        let Ok(snap) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else {
-            return false;
-        };
-        let mut entry = PROCESSENTRY32W {
-            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
-            ..Default::default()
-        };
-        let mut found = false;
-        if unsafe { Process32FirstW(snap, &mut entry) }.is_ok() {
-            loop {
-                let len = entry
-                    .szExeFile
-                    .iter()
-                    .position(|&c| c == 0)
-                    .unwrap_or(entry.szExeFile.len());
-                let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
-                if is_live_wallpaper_exe(&name) {
-                    found = true;
-                    break;
-                }
-                if unsafe { Process32NextW(snap, &mut entry) }.is_err() {
-                    break;
-                }
-            }
-        }
-        let _ = unsafe { CloseHandle(snap) };
-        found
+        crate::find_process(is_live_wallpaper_exe).is_some()
     }
 
     unsafe extern "system" fn enum_workerw_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -1037,7 +1029,7 @@ mod win {
         }
     }
 
-    fn query_wallpaper_info() -> (String, WallpaperFit, [u8; 3]) {
+    fn query_wallpaper_info(target_rect: (i32, i32, i32, i32)) -> (String, WallpaperFit, [u8; 3]) {
         if let Ok(desktop) = unsafe { CoCreateInstance::<_, IDesktopWallpaper>(&DesktopWallpaper, None, CLSCTX_ALL) } {
             let fit = unsafe { desktop.GetPosition() }
                 .map(map_position)
@@ -1051,16 +1043,33 @@ mod win {
                     ]
                 })
                 .unwrap_or([0, 0, 0]);
-            if let Ok(device) = unsafe { desktop.GetMonitorDevicePathAt(0) } {
-                let path = unsafe { desktop.GetWallpaper(PCWSTR(device.0)) }.ok().map(|p| {
-                    let s = unsafe { p.to_string() }.unwrap_or_default();
-                    unsafe { CoTaskMemFree(Some(p.0.cast())) };
-                    s
-                });
+            let count = unsafe { desktop.GetMonitorDevicePathCount() }.unwrap_or(0);
+            let mut fallback: Option<String> = None;
+            for i in 0..count {
+                let Ok(device) = (unsafe { desktop.GetMonitorDevicePathAt(i) }) else {
+                    continue;
+                };
+                let rect_matches = unsafe { desktop.GetMonitorRECT(PCWSTR(device.0)) }
+                    .is_ok_and(|r| (r.left, r.top, r.right, r.bottom) == target_rect);
+                let path = if rect_matches || fallback.is_none() {
+                    unsafe { desktop.GetWallpaper(PCWSTR(device.0)) }.ok().map(|p| {
+                        let s = unsafe { p.to_string() }.unwrap_or_default();
+                        unsafe { CoTaskMemFree(Some(p.0.cast())) };
+                        s
+                    })
+                } else {
+                    None
+                };
                 unsafe { CoTaskMemFree(Some(device.0.cast())) };
-                if let Some(p) = path {
+                if rect_matches && let Some(p) = path {
                     return (p, fit, bg);
                 }
+                if fallback.is_none() {
+                    fallback = path;
+                }
+            }
+            if let Some(p) = fallback {
+                return (p, fit, bg);
             }
             return (String::new(), fit, bg);
         }
@@ -1085,7 +1094,7 @@ mod win {
     }
 
     fn decode_wallpaper_rgb(path: &str, mon_w: u32, mon_h: u32, scale: f64, fit: WallpaperFit) -> Option<Vec<u8>> {
-        let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+        let wide = crate::wide(path);
         let factory: IWICImagingFactory =
             unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }.ok()?;
         let decoder = unsafe {
@@ -1140,7 +1149,38 @@ mod win {
         Some(rgb)
     }
 
+    fn monitor_geometry(window: &WebviewWindow) -> (i32, i32, u32, u32, f64) {
+        window
+            .current_monitor()
+            .ok()
+            .flatten()
+            .or_else(|| window.primary_monitor().ok().flatten())
+            .map(|m| {
+                (
+                    m.position().x,
+                    m.position().y,
+                    m.size().width,
+                    m.size().height,
+                    m.scale_factor(),
+                )
+            })
+            .unwrap_or((0, 0, 1920, 1080, 1.0))
+    }
+
+    fn record_monitor(geom: (i32, i32, u32, u32, f64)) -> bool {
+        let key = (geom.0, geom.1, geom.2, geom.3, geom.4.to_bits());
+        if let Ok(mut guard) = LAST_MONITOR.lock() {
+            let changed = *guard != key;
+            *guard = key;
+            changed
+        } else {
+            false
+        }
+    }
+
     pub(super) fn sample_primary_wallpaper(window: &WebviewWindow, live_wp: bool) -> Option<(String, String)> {
+        let geom = monitor_geometry(window);
+        let _ = record_monitor(geom);
         if live_wp {
             return Some(solid_urls([0, 0, 0], [255, 255, 255]));
         }
@@ -1148,14 +1188,9 @@ mod win {
         let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
         let _com = ComGuard(hr.is_ok());
 
-        let (mon_w, mon_h, scale) = window
-            .primary_monitor()
-            .ok()
-            .flatten()
-            .map(|m| (m.size().width, m.size().height, m.scale_factor()))
-            .unwrap_or((1920, 1080, 1.0));
-
-        let (path, fit, bg_rgb) = query_wallpaper_info();
+        let (mon_x, mon_y, mon_w, mon_h, scale) = geom;
+        let target_rect = (mon_x, mon_y, mon_x + mon_w as i32, mon_y + mon_h as i32);
+        let (path, fit, bg_rgb) = query_wallpaper_info(target_rect);
         if path.is_empty() {
             return Some(solid_urls(bg_rgb, bg_rgb));
         }
@@ -1208,7 +1243,8 @@ mod win {
     ) -> BackdropSnapshot {
         if !live_blur {
             let live_wp = has_live_wallpaper();
-            if live_wp != live_flag.swap(live_wp, Ordering::Relaxed) {
+            let mon_changed = record_monitor(monitor_geometry(window));
+            if live_wp != live_flag.swap(live_wp, Ordering::Relaxed) || mon_changed {
                 let next = build_snapshot(window, false, live_wp);
                 if let Ok(mut guard) = state.lock()
                     && *guard != next
@@ -1227,9 +1263,16 @@ mod win {
         })
     }
 
+    pub(super) fn notify_monitor_check() {
+        let raw = WATCHER_HWND.load(Ordering::Relaxed);
+        if raw != 0 {
+            let _ = unsafe { PostMessageW(Some(HWND(raw as *mut _)), WM_APP, WPARAM(0), LPARAM(0)) };
+        }
+    }
+
     unsafe extern "system" fn watcher_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
         match msg {
-            WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED => {
+            WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_DPICHANGED | WM_APP => {
                 let _ = unsafe { SetTimer(Some(hwnd), DEBOUNCE_TIMER_ID, DEBOUNCE_MS, None) };
                 LRESULT(0)
             }
@@ -1284,7 +1327,7 @@ mod win {
             };
             unsafe { RegisterClassW(&wc) };
             // A hidden top-level window (not HWND_MESSAGE) is required to receive WM_SETTINGCHANGE / WM_DISPLAYCHANGE broadcasts.
-            let Ok(_hwnd) = (unsafe {
+            let Ok(hwnd) = (unsafe {
                 CreateWindowExW(
                     WINDOW_EX_STYLE(0),
                     class_name,
@@ -1302,6 +1345,7 @@ mod win {
             }) else {
                 return;
             };
+            WATCHER_HWND.store(hwnd.0 as isize, Ordering::Relaxed);
             let mut msg = MSG::default();
             while unsafe { GetMessageW(&mut msg, None, 0, 0) }.as_bool() {
                 let _ = unsafe { TranslateMessage(&msg) };
@@ -1334,6 +1378,11 @@ pub fn set_fullscreen_hidden(wisp_hwnd: windows::Win32::Foundation::HWND, hidden
 #[cfg(windows)]
 pub fn destroy() {
     win::destroy();
+}
+
+#[cfg(windows)]
+pub fn notify_monitor_check() {
+    win::notify_monitor_check();
 }
 
 pub fn init(window: WebviewWindow) -> BackdropState {
@@ -1417,7 +1466,7 @@ pub fn backdrop_update(
             let w = (width * scale).round() as f32;
             let h = (height * scale).round() as f32;
             let r = squircle_clip_radius(radius, scale);
-            win::update_live(hwnd, w, h, r, unfold, instant, active);
+            win::update_live(hwnd, w, h, r, scale, unfold, instant, active);
         });
     }
     #[cfg(not(windows))]

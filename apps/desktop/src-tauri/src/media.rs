@@ -83,7 +83,6 @@ mod imp {
     use std::sync::Mutex;
     use std::sync::OnceLock;
     use std::sync::atomic::{AtomicU64, Ordering};
-    use std::time::{SystemTime, UNIX_EPOCH};
     use tauri::{App, AppHandle, Emitter, Manager};
     use windows::Foundation::TypedEventHandler;
     use windows::Media::Control::{
@@ -101,13 +100,6 @@ mod imp {
     }
 
     static WIRED: Mutex<Option<Wired>> = Mutex::new(None);
-
-    fn now_ms() -> u64 {
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0)
-    }
 
     fn read_thumbnail(session: &GlobalSystemMediaTransportControlsSession) -> Option<Vec<u8>> {
         let props = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
@@ -130,16 +122,20 @@ mod imp {
         Some(out)
     }
 
+    fn clear_media(app: &AppHandle) {
+        if let Some(store) = app.try_state::<MediaStore>()
+            && let Ok(mut guard) = store.0.lock()
+        {
+            *guard = None;
+        }
+        LAST_COVER.store(0, Ordering::Relaxed);
+        crate::waveform::notify_media(crate::waveform::MediaHint::default());
+        let _ = app.emit("media", Option::<MediaState>::None);
+    }
+
     fn emit_current(app: &AppHandle, manager: &GlobalSystemMediaTransportControlsSessionManager, with_cover: bool) {
         let Ok(session) = manager.GetCurrentSession() else {
-            if let Some(store) = app.try_state::<MediaStore>()
-                && let Ok(mut guard) = store.0.lock()
-            {
-                *guard = None;
-            }
-            LAST_COVER.store(0, Ordering::Relaxed);
-            crate::waveform::notify_media(crate::waveform::MediaHint::default());
-            let _ = app.emit("media", Option::<MediaState>::None);
+            clear_media(app);
             return;
         };
         let Ok(props) = session.TryGetMediaPropertiesAsync().and_then(|a| a.join()) else {
@@ -147,7 +143,7 @@ mod imp {
         };
         let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
         if title.is_empty() {
-            let _ = app.emit("media", Option::<MediaState>::None);
+            clear_media(app);
             return;
         }
         let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
@@ -191,7 +187,7 @@ mod imp {
         } else {
             LAST_COVER.load(Ordering::Relaxed)
         };
-        let updated_at = now_ms();
+        let updated_at = crate::now_ms();
         let hash = super::track_hash(&title, &artist, duration_ms);
         crate::waveform::notify_media(crate::waveform::MediaHint {
             playing,

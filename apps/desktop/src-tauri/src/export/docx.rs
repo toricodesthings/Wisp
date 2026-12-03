@@ -110,7 +110,12 @@ fn append_inline(
     p
 }
 
+const MAX_LIST_DEPTH: usize = 32;
+
 fn append_list(mut docx: Docx, node: &Value, depth: usize) -> Docx {
+    if depth >= MAX_LIST_DEPTH {
+        return docx;
+    }
     let list_type = node.get("type").and_then(Value::as_str).unwrap_or("");
     let level = depth.min(4);
     let Some(items) = node.get("content").and_then(Value::as_array) else {

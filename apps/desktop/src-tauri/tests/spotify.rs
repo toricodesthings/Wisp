@@ -143,3 +143,36 @@ fn player_extras_follow_the_track_and_expire() {
     assert!(extras.fresh("spotify:track:b", t0).is_none());
     assert!(extras.fresh("spotify:track:a", t0 + Duration::from_secs(46)).is_none());
 }
+
+#[test]
+fn wait_for_code_ignores_preconnect_and_mismatched_state_until_valid_callback() {
+    use std::io::Write;
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::atomic::AtomicBool;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let client = std::thread::spawn(move || {
+        // 1. Empty speculative browser preconnect socket.
+        drop(TcpStream::connect(addr).unwrap());
+        // 2. Favicon request -> 404, keeps listening.
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.write_all(b"GET /favicon.ico HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            .unwrap();
+        drop(s);
+        // 3. Stray local request with wrong state -> 400, keeps listening.
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.write_all(b"GET /callback?code=bad&state=wrong HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            .unwrap();
+        drop(s);
+        // 4. Authentic browser redirect.
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.write_all(b"GET /callback?code=REAL_CODE&state=expected HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            .unwrap();
+    });
+
+    let cancel = AtomicBool::new(false);
+    let (code, _) = wait_for_code(&listener, "expected", &cancel).unwrap();
+    client.join().unwrap();
+    assert_eq!(code, "REAL_CODE");
+}

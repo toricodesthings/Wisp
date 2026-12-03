@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::hash::Hash;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::OnceCell;
 
 /// One lazy connection pool for every stateless call, so cold boot builds no TLS context.
@@ -17,6 +17,41 @@ pub fn client() -> &'static reqwest::Client {
             .build()
             .expect("shared http client")
     })
+}
+
+pub(crate) async fn logged_send(
+    scope: &'static str,
+    service: &'static str,
+    method: &str,
+    url: &str,
+    req: reqwest::RequestBuilder,
+) -> Result<reqwest::Response, reqwest::Error> {
+    let started = Instant::now();
+    match req.send().await {
+        Ok(r) => {
+            crate::logging::http_done(
+                scope,
+                service,
+                method,
+                url,
+                Ok(r.status().as_u16()),
+                started.elapsed().as_millis() as u64,
+            );
+            Ok(r)
+        }
+        Err(e) => {
+            let err_str = e.to_string();
+            crate::logging::http_done(
+                scope,
+                service,
+                method,
+                url,
+                Err(&err_str),
+                started.elapsed().as_millis() as u64,
+            );
+            Err(e)
+        }
+    }
 }
 
 /// Concurrent calls with the same key share one run of the work and all get its result.

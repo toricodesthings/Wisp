@@ -450,19 +450,8 @@ mod imp {
     };
     use std::collections::VecDeque;
     use std::sync::{Arc, Condvar, Mutex};
-    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+    use std::time::{Duration, Instant};
     use wasapi::{AudioClient, DeviceEnumerator, Direction, SampleType, StreamMode, WaveFormat, initialize_mta};
-    use windows::Win32::Foundation::CloseHandle;
-    use windows::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
-    };
-
-    fn now_ms() -> u64 {
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0)
-    }
 
     fn target_exe_for(source_app: &str) -> Option<&'static str> {
         let lower = source_app.to_ascii_lowercase();
@@ -486,33 +475,7 @@ mod imp {
     }
 
     fn find_pid_by_exe(exe_name: &str) -> Option<u32> {
-        unsafe {
-            let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
-            let mut entry = PROCESSENTRY32W {
-                dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
-                ..Default::default()
-            };
-            let mut found = None;
-            if Process32FirstW(snap, &mut entry).is_ok() {
-                loop {
-                    let end = entry
-                        .szExeFile
-                        .iter()
-                        .position(|&c| c == 0)
-                        .unwrap_or(entry.szExeFile.len());
-                    let name = String::from_utf16_lossy(&entry.szExeFile[..end]);
-                    if name.eq_ignore_ascii_case(exe_name) {
-                        found = Some(entry.th32ProcessID);
-                        break;
-                    }
-                    if Process32NextW(snap, &mut entry).is_err() {
-                        break;
-                    }
-                }
-            }
-            let _ = CloseHandle(snap);
-            found
-        }
+        crate::find_process(|name| name.eq_ignore_ascii_case(exe_name))
     }
 
     enum CaptureKind {
@@ -604,6 +567,7 @@ mod imp {
                 let mut mono = VecDeque::<f32>::new();
                 let mut raw = VecDeque::<u8>::new();
                 let mut last_emit = Instant::now();
+                let mut had_audio = false;
                 let mut running = true;
 
                 loop {
@@ -640,6 +604,7 @@ mod imp {
                             running = false;
                             mono.clear();
                             momentary_sq = None;
+                            had_audio = false;
                         }
                         if let Ok(guard) = lock.lock() {
                             drop(cvar.wait_timeout(guard, Duration::from_millis(250)));
@@ -655,6 +620,7 @@ mod imp {
                     }
 
                     let read_any = ev.wait_for_event(20).is_ok() && capture_available(&cap, &mut raw, &mut mono);
+                    had_audio |= read_any;
 
                     let cadence = if has_subs {
                         Duration::from_millis(20)
@@ -665,8 +631,9 @@ mod imp {
                         continue;
                     }
                     last_emit = Instant::now();
+                    let active_audio = std::mem::take(&mut had_audio);
 
-                    let frame = if read_any {
+                    let frame = if active_audio {
                         let ordered = latest_window(&mono);
                         let (bands5, bars16, mut rms) = compute_spectrum_frame(&ordered, &mut smooth);
                         if matches!(kind, CaptureKind::Endpoint) {
@@ -683,7 +650,7 @@ mod imp {
                             momentary_sq = Some(mom_sq);
                             last_frame = Instant::now();
                             let momentary_rms = mom_sq.max(0.0).sqrt();
-                            let elapsed = now_ms().saturating_sub(cur_hint.updated_at_ms);
+                            let elapsed = crate::now_ms().saturating_sub(cur_hint.updated_at_ms);
                             let pos_ms = cur_hint.position_ms.saturating_add(elapsed).min(cur_hint.duration_ms);
                             if let Ok(mut guard) = lock.lock() {
                                 let rec = guard.get_or_insert(cur_hint.track_hash);

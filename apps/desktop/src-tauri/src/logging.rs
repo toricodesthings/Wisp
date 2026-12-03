@@ -368,7 +368,6 @@ mod dev {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::{Arc, Mutex, OnceLock};
-    use std::time::{SystemTime, UNIX_EPOCH};
     use tauri::Emitter;
     use tracing::field::{Field, Visit};
     use tracing::{Event, Level, Subscriber};
@@ -553,10 +552,7 @@ mod dev {
                 _ => None,
             };
 
-            let ts = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_millis() as u64)
-                .unwrap_or(0);
+            let ts = crate::now_ms();
 
             let entry = LogEntry {
                 id: self.sink.next_id(),
@@ -619,14 +615,8 @@ pub use dev::{DevSink, WispLayer, attach_app, default_filter, init};
 
 #[cfg(not(debug_assertions))]
 pub fn init() {
-    use tracing_subscriber::EnvFilter;
-    use tracing_subscriber::layer::SubscriberExt;
-    use tracing_subscriber::util::SubscriberInitExt;
-
-    let _ = tracing_subscriber::registry()
-        .with(EnvFilter::new("warn"))
-        .with(tracing_subscriber::fmt::layer().compact().with_writer(std::io::stderr))
-        .try_init();
+    // Release GUI builds run under windows_subsystem = "windows" with no console, and a raw fmt
+    // layer would bypass WispLayer's secret redaction if stderr were redirected.
     install_panic_hook();
 }
 

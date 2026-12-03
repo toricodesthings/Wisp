@@ -195,10 +195,12 @@ pub fn focus(window: WebviewWindow, on: bool, previous: State<'_, PreviousFocus>
             SetForegroundWindow, SetWindowPos,
         };
         if on {
-            let fg = unsafe { GetForegroundWindow() };
-            let saved = (!fg.0.is_null()).then_some(fg.0 as isize);
-            if let Ok(mut guard) = previous.0.lock() {
-                *guard = Some(saved);
+            if !is_own_foreground() {
+                let fg = unsafe { GetForegroundWindow() };
+                let saved = (!fg.0.is_null()).then_some(fg.0 as isize);
+                if let Ok(mut guard) = previous.0.lock() {
+                    *guard = Some(saved);
+                }
             }
             window.set_focusable(true)?;
             window.set_focus()?;
@@ -250,6 +252,9 @@ pub fn watch_outside(window: WebviewWindow, on: bool, watch: State<'_, OutsideWa
         let Ok(mut thread_id) = watch.0.lock() else {
             return;
         };
+        if on == thread_id.is_some() {
+            return;
+        }
         if let Some(id) = thread_id.take() {
             let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
         }
@@ -643,7 +648,16 @@ unsafe extern "system" fn stage_subclass_proc(
                 return LRESULT(0);
             }
         }
-        WM_MOVE | WM_DPICHANGED => STAGE.refresh(hwnd),
+        WM_MOVE => {
+            STAGE.refresh(hwnd);
+            crate::backdrop::notify_monitor_check();
+        }
+        WM_DPICHANGED => {
+            resize_stage(hwnd);
+            centre_stage(hwnd);
+            STAGE.refresh(hwnd);
+            crate::backdrop::notify_monitor_check();
+        }
         WM_DISPLAYCHANGE => request_reassert(),
         WM_WINDOWPOSCHANGED => {
             let topmost = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOPMOST.0 != 0;
@@ -673,21 +687,26 @@ unsafe extern "system" fn stage_subclass_proc(
 }
 
 #[cfg(windows)]
+fn resize_stage(hwnd: windows::Win32::Foundation::HWND) {
+    use windows::Win32::UI::HiDpi::GetDpiForWindow;
+    use windows::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
+    if let Some(container) = STAGE.container(hwnd) {
+        let scale = f64::from(unsafe { GetDpiForWindow(hwnd) }.max(96)) / 96.0;
+        let sw = (STAGE_W * scale).round() as i32;
+        let sh = (STAGE_H * scale).round() as i32;
+        let _ = unsafe { SetWindowPos(container, None, 0, 0, sw, sh, SWP_NOACTIVATE | SWP_NOZORDER) };
+    }
+}
+
+#[cfg(windows)]
 fn install_fixed_stage(window: &WebviewWindow) {
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::Power::RegisterPowerSettingNotification;
     use windows::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
     use windows::Win32::UI::Shell::SetWindowSubclass;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        DEVICE_NOTIFY_WINDOW_HANDLE, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos,
-    };
+    use windows::Win32::UI::WindowsAndMessaging::DEVICE_NOTIFY_WINDOW_HANDLE;
     let Ok(hwnd) = window.hwnd() else { return };
-    if let Some(container) = STAGE.container(hwnd) {
-        let scale = window.scale_factor().unwrap_or(1.0);
-        let sw = (STAGE_W * scale).round() as i32;
-        let sh = (STAGE_H * scale).round() as i32;
-        let _ = unsafe { SetWindowPos(container, None, 0, 0, sw, sh, SWP_NOACTIVATE | SWP_NOZORDER) };
-    }
+    resize_stage(hwnd);
     STAGE.refresh(hwnd);
     let _ = STAGE_WINDOW.set(window.clone());
     let _ = unsafe { SetWindowSubclass(hwnd, Some(stage_subclass_proc), STAGE_SUBCLASS_ID, 0) };

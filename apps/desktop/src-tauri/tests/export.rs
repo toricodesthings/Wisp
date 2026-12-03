@@ -105,4 +105,14 @@ fn sanitize_filename_matches_ts_rules_and_pdf_template_has_csp() {
     let html = pdf::render_html(r#"<p>Hello</p><input type="checkbox" checked>"#);
     assert!(html.contains("default-src 'none'"));
     assert!(html.contains("☑"));
+
+    let mut nested = json!({ "type": "paragraph", "content": [{ "type": "text", "text": "deep" }] });
+    for _ in 0..80 {
+        nested = json!({
+            "type": "bulletList",
+            "content": [{ "type": "listItem", "content": [nested] }]
+        });
+    }
+    let deep_doc = json!({ "type": "doc", "content": [nested] });
+    assert!(docx::build(&deep_doc).is_ok());
 }

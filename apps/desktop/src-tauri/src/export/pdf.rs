@@ -105,8 +105,7 @@ pub async fn print(app: &AppHandle, body_html: &str, paper: &str) -> Result<Path
         win: None,
     };
 
-    let file_url = format!("file:///{}", html_path.to_string_lossy().replace('\\', "/"));
-    let parsed_url = tauri::Url::parse(&file_url).map_err(|_| "invalid export file URL".to_string())?;
+    let parsed_url = tauri::Url::from_file_path(&html_path).map_err(|()| "invalid export file URL".to_string())?;
 
     let (load_tx, load_rx) = oneshot::channel::<()>();
     let load_tx = Arc::new(Mutex::new(Some(load_tx)));

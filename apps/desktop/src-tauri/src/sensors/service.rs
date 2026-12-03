@@ -8,31 +8,59 @@ use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_PIPE_CONNECTED, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE, HLOCAL, LocalFree,
+    CloseHandle, ERROR_IO_PENDING, ERROR_PIPE_CONNECTED, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE, HLOCAL,
+    LocalFree, WAIT_OBJECT_0,
 };
 use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    FlushFileBuffers, OPEN_EXISTING, PIPE_ACCESS_DUPLEX, ReadFile, WriteFile,
+    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, FlushFileBuffers, OPEN_EXISTING, PIPE_ACCESS_DUPLEX, ReadFile, WriteFile,
 };
-use windows::Win32::System::IO::DeviceIoControl;
+use windows::Win32::System::IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED};
 use windows::Win32::System::Pipes::{
-    CallNamedPipeW, ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PIPE_READMODE_MESSAGE,
-    PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_MESSAGE, PIPE_WAIT,
+    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PIPE_READMODE_MESSAGE, PIPE_REJECT_REMOTE_CLIENTS,
+    PIPE_TYPE_MESSAGE, PIPE_WAIT,
 };
 use windows::Win32::System::Registry::{
     HKEY_LOCAL_MACHINE, REG_DWORD, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6464KEY, RegDeleteKeyValueW,
     RegGetValueW, RegSetKeyValueW,
 };
 use windows::Win32::System::Services::*;
-use windows::Win32::System::Threading::{CreateMutexW, ReleaseMutex, WaitForSingleObject};
+use windows::Win32::System::Threading::{
+    CreateEventW, CreateMutexW, INFINITE, ReleaseMutex, ResetEvent, SetEvent, WaitForMultipleObjects,
+    WaitForSingleObject,
+};
 use windows::core::{PCWSTR, PWSTR, w};
 
 const PAWNIO_KEY: PCWSTR = w!("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PawnIO");
 const WISP_KEY: PCWSTR = w!("SOFTWARE\\Wisp\\Sensors");
 const BY_WISP: PCWSTR = w!("PawnIOByWisp");
 const MODULES: [&str; 2] = ["AMDFamily17.bin", "IntelMSR.bin"];
+
+struct SecDesc(PSECURITY_DESCRIPTOR);
+
+impl SecDesc {
+    fn from_sddl(sddl: PCWSTR) -> Option<Self> {
+        let mut sd = PSECURITY_DESCRIPTOR::default();
+        unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &mut sd, None) }.ok()?;
+        Some(Self(sd))
+    }
+
+    fn attrs(&self) -> SECURITY_ATTRIBUTES {
+        SECURITY_ATTRIBUTES {
+            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: self.0.0,
+            bInheritHandle: false.into(),
+        }
+    }
+}
+
+impl Drop for SecDesc {
+    fn drop(&mut self) {
+        let _ = unsafe { LocalFree(Some(HLOCAL(self.0.0))) };
+    }
+}
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
@@ -323,9 +351,14 @@ impl Sensor {
     fn smn(&mut self, address: u64) -> Option<u64> {
         let pci = match self.pci {
             Some(h) => h,
-            None => *self
-                .pci
-                .insert(unsafe { CreateMutexW(None, false, w!("Global\\Access_PCI")) }.ok()?),
+            None => {
+                // Grant SYNCHRONIZE | MUTANT_QUERY_STATE to Everyone so non-elevated monitoring tools can also wait on it.
+                let sd = SecDesc::from_sddl(w!("D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x00100001;;;WD)"));
+                let attrs = sd.as_ref().map(SecDesc::attrs);
+                let h = unsafe { CreateMutexW(attrs.as_ref().map(|a| a as *const _), false, w!("Global\\Access_PCI")) }
+                    .ok()?;
+                *self.pci.insert(h)
+            }
         };
         let wait = unsafe { WaitForSingleObject(pci, 10) }.0;
         if wait != 0 && wait != 0x80 {
@@ -382,6 +415,7 @@ impl Sensor {
 
 static STATUS: AtomicUsize = AtomicUsize::new(0);
 static STOP: AtomicBool = AtomicBool::new(false);
+static STOP_EVENT: AtomicUsize = AtomicUsize::new(0);
 
 fn report(state: SERVICE_STATUS_CURRENT_STATE) {
     let status = SERVICE_STATUS {
@@ -403,50 +437,53 @@ unsafe extern "system" fn control(code: u32, _: u32, _: *mut c_void, _: *mut c_v
     if code == SERVICE_CONTROL_STOP || code == SERVICE_CONTROL_SHUTDOWN {
         STOP.store(true, Ordering::SeqCst);
         report(SERVICE_STOP_PENDING);
-        // Wake the pipe server out of ConnectNamedPipe so it sees STOP.
-        let (mut out, mut read) = ([0u8; 1], 0u32);
-        let _ = unsafe {
-            CallNamedPipeW(
-                w!("\\\\.\\pipe\\wisp-sensors"),
-                Some(b"x".as_ptr() as *const c_void),
-                1,
-                Some(out.as_mut_ptr() as *mut c_void),
-                1,
-                &mut read,
-                500,
-            )
-        };
+        let ev = STOP_EVENT.load(Ordering::SeqCst);
+        if ev != 0 {
+            let _ = unsafe { SetEvent(HANDLE(ev as *mut c_void)) };
+        }
     }
     0
 }
 
-fn serve() {
-    let mut sd = PSECURITY_DESCRIPTOR::default();
+fn wait_overlapped(
+    pipe: HANDLE,
+    io_event: HANDLE,
+    stop_event: HANDLE,
+    timeout_ms: u32,
+    ov: &mut OVERLAPPED,
+) -> Option<u32> {
+    let handles = [io_event, stop_event];
+    let res = unsafe { WaitForMultipleObjects(&handles, false, timeout_ms) };
+    let mut transferred = 0u32;
+    if res == WAIT_OBJECT_0 {
+        unsafe { GetOverlappedResult(pipe, ov, &mut transferred, false) }
+            .ok()
+            .map(|()| transferred)
+    } else {
+        let _ = unsafe { CancelIoEx(pipe, Some(ov)) };
+        let _ = unsafe { GetOverlappedResult(pipe, ov, &mut transferred, true) };
+        None
+    }
+}
+
+fn serve(stop_event: HANDLE) {
     // Interactive users may read and write the pipe; SYSTEM owns it. Nobody else, and never over the network.
-    if unsafe {
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            w!("D:(A;;GRGW;;;IU)(A;;GA;;;SY)"),
-            SDDL_REVISION_1,
-            &mut sd,
-            None,
-        )
-    }
-    .is_err()
-    {
+    let Some(sd) = SecDesc::from_sddl(w!("D:(A;;GRGW;;;IU)(A;;GA;;;SY)")) else {
         return;
-    }
-    let attrs = SECURITY_ATTRIBUTES {
-        nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
-        lpSecurityDescriptor: sd.0,
-        bInheritHandle: false.into(),
     };
+    let Ok(io_event) = (unsafe { CreateEventW(None, true, false, None) }) else {
+        return;
+    };
+    let attrs = sd.attrs();
     let name = wide(PIPE);
     let mut sensor = Sensor::new();
+    const IO_TIMEOUT_MS: u32 = 200;
+
     while !STOP.load(Ordering::SeqCst) {
         let pipe = unsafe {
             CreateNamedPipeW(
                 PCWSTR(name.as_ptr()),
-                PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_OVERLAPPED,
                 PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
                 1,
                 512,
@@ -459,24 +496,58 @@ fn serve() {
             std::thread::sleep(Duration::from_secs(1));
             continue;
         }
-        let connected =
-            unsafe { ConnectNamedPipe(pipe, None) }.is_ok() || unsafe { GetLastError() } == ERROR_PIPE_CONNECTED;
-        let (mut req, mut n) = ([0u8; 1], 0u32);
-        if connected
-            && unsafe { ReadFile(pipe, Some(&mut req), Some(&mut n), None) }.is_ok()
-            && n == 1
-            && req[0] == ASK
-            && !STOP.load(Ordering::SeqCst)
-        {
-            let reply = serde_json::to_vec(&sensor.read()).unwrap_or_default();
-            let mut written = 0u32;
-            let _ = unsafe { WriteFile(pipe, Some(&reply), Some(&mut written), None) };
-            let _ = unsafe { FlushFileBuffers(pipe) };
+        let _ = unsafe { ResetEvent(io_event) };
+        let mut ov = OVERLAPPED {
+            hEvent: io_event,
+            ..Default::default()
+        };
+        let connected = match unsafe { ConnectNamedPipe(pipe, Some(&mut ov)) } {
+            Ok(()) => true,
+            Err(_) => match unsafe { GetLastError() } {
+                ERROR_PIPE_CONNECTED => true,
+                ERROR_IO_PENDING => wait_overlapped(pipe, io_event, stop_event, INFINITE, &mut ov).is_some(),
+                _ => false,
+            },
+        };
+        if connected && !STOP.load(Ordering::SeqCst) {
+            let _ = unsafe { ResetEvent(io_event) };
+            let mut ov = OVERLAPPED {
+                hEvent: io_event,
+                ..Default::default()
+            };
+            let mut req = [0u8; 1];
+            let mut n = 0u32;
+            let got = match unsafe { ReadFile(pipe, Some(&mut req), Some(&mut n), Some(&mut ov)) } {
+                Ok(()) => Some(n),
+                Err(_) if unsafe { GetLastError() } == ERROR_IO_PENDING => {
+                    wait_overlapped(pipe, io_event, stop_event, IO_TIMEOUT_MS, &mut ov)
+                }
+                Err(_) => None,
+            };
+            if got == Some(1) && req[0] == ASK && !STOP.load(Ordering::SeqCst) {
+                let reply = serde_json::to_vec(&sensor.read()).unwrap_or_default();
+                let _ = unsafe { ResetEvent(io_event) };
+                let mut ov = OVERLAPPED {
+                    hEvent: io_event,
+                    ..Default::default()
+                };
+                let mut written = 0u32;
+                let wrote = match unsafe { WriteFile(pipe, Some(&reply), Some(&mut written), Some(&mut ov)) } {
+                    Ok(()) => true,
+                    Err(_) if unsafe { GetLastError() } == ERROR_IO_PENDING => {
+                        wait_overlapped(pipe, io_event, stop_event, IO_TIMEOUT_MS, &mut ov).is_some()
+                    }
+                    Err(_) => false,
+                };
+                if wrote {
+                    let _ = unsafe { FlushFileBuffers(pipe) };
+                }
+            }
         }
         let _ = unsafe { DisconnectNamedPipe(pipe) };
         let _ = unsafe { CloseHandle(pipe) };
     }
-    let _ = unsafe { LocalFree(Some(HLOCAL(sd.0))) };
+    let _ = unsafe { CloseHandle(io_event) };
 }
 
 unsafe extern "system" fn service_main(_: u32, _: *mut PWSTR) {
@@ -485,8 +556,15 @@ unsafe extern "system" fn service_main(_: u32, _: *mut PWSTR) {
         return;
     };
     STATUS.store(handle.0 as usize, Ordering::SeqCst);
+    let Ok(stop_event) = (unsafe { CreateEventW(None, true, false, None) }) else {
+        report(SERVICE_STOPPED);
+        return;
+    };
+    STOP_EVENT.store(stop_event.0 as usize, Ordering::SeqCst);
     report(SERVICE_RUNNING);
-    serve();
+    serve(stop_event);
+    STOP_EVENT.store(0, Ordering::SeqCst);
+    let _ = unsafe { CloseHandle(stop_event) };
     report(SERVICE_STOPPED);
 }
 

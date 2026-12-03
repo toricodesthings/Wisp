@@ -292,17 +292,21 @@ pub struct SensorStatus {
 }
 
 #[tauri::command]
-pub fn sensors_status() -> SensorStatus {
+pub async fn sensors_status() -> SensorStatus {
     #[cfg(windows)]
     {
-        use crate::sensors::{BUILD, client, service};
-        let service = service::service_installed();
-        SensorStatus {
-            service,
-            pawnio: service::pawnio_installed(),
-            pawnio_by_wisp: service::pawnio_by_wisp(),
-            outdated: service && client::query().is_some_and(|r| r.build != BUILD),
-        }
+        tauri::async_runtime::spawn_blocking(|| {
+            use crate::sensors::{BUILD, client, service};
+            let service = service::service_installed();
+            SensorStatus {
+                service,
+                pawnio: service::pawnio_installed(),
+                pawnio_by_wisp: service::pawnio_by_wisp(),
+                outdated: service && client::query().is_some_and(|r| r.build != BUILD),
+            }
+        })
+        .await
+        .unwrap_or_default()
     }
     #[cfg(not(windows))]
     SensorStatus::default()
@@ -339,21 +343,26 @@ pub fn unwatch_system(id: u64, state: State<'_, SystemState>) {
 }
 
 #[tauri::command]
-pub fn power_mode() -> Option<&'static str> {
+pub async fn power_mode() -> Option<&'static str> {
     #[cfg(windows)]
     {
-        win::power_mode()
+        tauri::async_runtime::spawn_blocking(win::power_mode)
+            .await
+            .ok()
+            .flatten()
     }
     #[cfg(not(windows))]
     None
 }
 
 #[tauri::command]
-pub fn set_power_mode(id: String) -> Result<(), String> {
+pub async fn set_power_mode(id: String) -> Result<(), String> {
     let guid = guid_for(&id).ok_or("unknown power mode")?;
     #[cfg(windows)]
     {
-        win::set_power_mode(guid)
+        tauri::async_runtime::spawn_blocking(move || win::set_power_mode(guid))
+            .await
+            .map_err(|e| e.to_string())?
     }
     #[cfg(not(windows))]
     {
@@ -363,31 +372,31 @@ pub fn set_power_mode(id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn open_task_manager() -> Result<(), String> {
+pub async fn open_task_manager() -> Result<(), String> {
     #[cfg(windows)]
     {
-        crate::open_url("taskmgr.exe")
+        crate::open_url_async("taskmgr.exe".into()).await
     }
     #[cfg(not(windows))]
     Err("Task Manager needs Windows".into())
 }
 
 #[tauri::command]
-pub fn open_network_settings() -> Result<(), String> {
+pub async fn open_network_settings() -> Result<(), String> {
     #[cfg(windows)]
     {
-        crate::open_url("ms-settings:network-status")
+        crate::open_url_async("ms-settings:network-status".into()).await
     }
     #[cfg(not(windows))]
     Err("network settings need Windows".into())
 }
 
 #[tauri::command]
-pub fn open_drive(letter: String) -> Result<(), String> {
+pub async fn open_drive(letter: String) -> Result<(), String> {
     let letter = valid_drive_letter(&letter).ok_or("not a drive letter")?;
     #[cfg(windows)]
     {
-        crate::open_url(&format!("{letter}:\\"))
+        crate::open_url_async(format!("{letter}:\\")).await
     }
     #[cfg(not(windows))]
     {

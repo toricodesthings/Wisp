@@ -94,6 +94,7 @@ mod imp {
         Refresh,
     }
 
+    #[derive(Clone)]
     pub struct AudioHandle(Sender<Cmd>);
 
     #[implement(IMMNotificationClient)]
@@ -217,7 +218,7 @@ mod imp {
     }
 
     fn switch_output(id: &str) -> Result<(), String> {
-        let wide: Vec<u16> = id.encode_utf16().chain(std::iter::once(0)).collect();
+        let wide = crate::wide(id);
         unsafe {
             let policy: IPolicyConfig =
                 CoCreateInstance(&CLSID_POLICY_CONFIG, None, CLSCTX_ALL).map_err(|e| e.to_string())?;
@@ -331,6 +332,7 @@ mod imp {
     use super::SoundState;
     use tauri::App;
 
+    #[derive(Clone)]
     pub struct AudioHandle;
 
     pub fn init(_app: &App) -> AudioHandle {
@@ -361,21 +363,33 @@ pub fn init(app: &App) -> AudioHandle {
 }
 
 #[tauri::command]
-pub fn sound_state(handle: State<'_, AudioHandle>) -> SoundState {
-    imp::state(&handle)
+pub async fn sound_state(handle: State<'_, AudioHandle>) -> Result<SoundState, String> {
+    let handle = handle.inner().clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || imp::state(&handle))
+        .await
+        .unwrap_or_default())
 }
 
 #[tauri::command]
-pub fn set_output(id: String, handle: State<'_, AudioHandle>) -> Result<(), String> {
-    imp::set_output(&handle, id)
+pub async fn set_output(id: String, handle: State<'_, AudioHandle>) -> Result<(), String> {
+    let handle = handle.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || imp::set_output(&handle, id))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-pub fn set_volume(v: f32, handle: State<'_, AudioHandle>) -> Result<(), String> {
-    imp::set_volume(&handle, v)
+pub async fn set_volume(v: f32, handle: State<'_, AudioHandle>) -> Result<(), String> {
+    let handle = handle.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || imp::set_volume(&handle, v))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-pub fn set_mute(on: bool, handle: State<'_, AudioHandle>) -> Result<(), String> {
-    imp::set_mute(&handle, on)
+pub async fn set_mute(on: bool, handle: State<'_, AudioHandle>) -> Result<(), String> {
+    let handle = handle.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || imp::set_mute(&handle, on))
+        .await
+        .map_err(|e| e.to_string())?
 }

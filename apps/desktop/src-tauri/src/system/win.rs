@@ -33,9 +33,7 @@ type Sym = unsafe extern "system" fn() -> isize;
 const GB: f64 = 1_073_741_824.0;
 const NVIDIA: u32 = 0x10DE;
 
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
-}
+use crate::wide;
 
 fn from_wide(buf: &[u16]) -> String {
     String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(buf.len())])
@@ -67,7 +65,7 @@ impl Query {
         if status != PDH_MORE_DATA || size == 0 {
             return Vec::new();
         }
-        let mut buf = vec![0u8; size as usize + 16];
+        let mut buf = vec![0u64; (size as usize + 16).div_ceil(8)];
         let items = buf.as_mut_ptr() as *mut PDH_FMT_COUNTERVALUE_ITEM_W;
         let status =
             unsafe { PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &mut size, &mut count, Some(items)) };
@@ -239,16 +237,21 @@ fn registry_string(sub: &str, value: &str) -> Option<String> {
 fn physical_cores() -> u32 {
     let mut len = 0u32;
     let _ = unsafe { GetLogicalProcessorInformationEx(RelationProcessorCore, None, &mut len) };
-    let mut buf = vec![0u8; len as usize];
+    let mut buf = vec![0u64; (len as usize).div_ceil(8)];
     let first = buf.as_mut_ptr() as *mut SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX;
     if len == 0 || unsafe { GetLogicalProcessorInformationEx(RelationProcessorCore, Some(first), &mut len) }.is_err() {
         return 0;
     }
+    let bytes = buf.as_ptr() as *const u8;
     let (mut at, mut cores) = (0usize, 0);
-    while at < len as usize {
-        let rec = unsafe { &*(buf.as_ptr().add(at) as *const SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX) };
+    while at + size_of::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>() <= len as usize {
+        let rec = unsafe { &*(bytes.add(at) as *const SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX) };
+        let step = rec.Size as usize;
+        if step == 0 || at + step > len as usize {
+            break;
+        }
         cores += 1;
-        at += rec.Size as usize;
+        at += step;
     }
     cores
 }
