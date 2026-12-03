@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-03
+
 ### Changed
 
 - Backdrop blur and Mica wallpaper tinting now follow whichever monitor Wisp is on.
