@@ -6,13 +6,14 @@
     import type { EmotionName } from "../mascot/rig.ts";
     import { finance } from "../modules/finance.svelte.ts";
     import {
-        FIXTURE_QUOTES,
+        ASSET_META,
         FOCUS_TIMEFRAMES,
         formatAge,
         formatAssetPrice,
         formatScrubTime,
         hasPrice,
         FULL_TIMEFRAMES,
+        type AssetMeta,
         type AssetQuote,
         type ChartMode,
         type FinanceView,
@@ -164,14 +165,14 @@
 
     const trayCards = $derived.by<SearchHit[]>(() => {
         if (searchQuery.trim()) return finance.searchResults.filter((h) => isOfKind(h.market, trayKind)).slice(0, 5);
-        const fresh = (q: AssetQuote) => isOfKind(q.market, trayKind) && !finance.isPinned(q.symbol);
+        const fresh = (q: AssetMeta) => isOfKind(q.market, trayKind) && !finance.isPinned(q.symbol);
         const recent = recentQuotes.filter(fresh).map((q) => hitOf(q));
         const seen = new Set(recent.map((h) => h.symbol));
-        const suggested = FIXTURE_QUOTES.filter((q) => fresh(q) && !seen.has(q.symbol)).map((q) => hitOf(q, false));
+        const suggested = ASSET_META.filter((q) => fresh(q) && !seen.has(q.symbol)).map((q) => hitOf(q, false));
         return [...recent, ...suggested].slice(0, 5);
     });
 
-    function hitOf(q: AssetQuote, withPrice = true): SearchHit {
+    function hitOf(q: AssetMeta & { price?: number }, withPrice = true): SearchHit {
         return {
             symbol: q.symbol,
             yahooSymbol: q.yahooSymbol,
@@ -194,7 +195,7 @@
         editing = on;
         detail = false;
         clearSearch();
-        finance.extraWatch = on ? FIXTURE_QUOTES.map((q) => q.symbol) : [];
+        finance.extraWatch = on ? ASSET_META.map((q) => q.symbol) : [];
     }
 
     function changeView(next: FinanceView) {

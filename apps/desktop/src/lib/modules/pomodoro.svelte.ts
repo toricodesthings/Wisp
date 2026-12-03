@@ -25,7 +25,8 @@ function loadPomodoro(): PomodoroState {
     }
 }
 
-let state = $state<PomodoroState>(loadPomodoro());
+const initial = loadPomodoro();
+let state = $state.raw<PomodoroState>(initial);
 const listeners = new Set<(event: PomodoroEvent) => void>();
 
 export function onPomodoroDone(fn: (event: PomodoroEvent) => void): () => void {
@@ -71,7 +72,7 @@ function save(next: PomodoroState) {
     scheduleUndoExpiry(state.undo?.expiresAt);
 }
 
-save(state);
+save(initial);
 
 export const pomodoro = {
     get state() {

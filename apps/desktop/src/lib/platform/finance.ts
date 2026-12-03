@@ -2,12 +2,8 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { createLogger } from "../log.ts";
 import {
-    buildFixtureCandles,
     displaySymbolFor,
-    FIXTURE_DOMINANCE,
-    FIXTURE_HEADLINES,
-    FIXTURE_QUOTES,
-    matchAssets,
+    metaFor,
     type AssetQuote,
     type FinanceDataSource,
     type FinanceStatus,
@@ -69,11 +65,9 @@ type RustHeadline = {
     title: string;
 };
 
-const FIXTURE_BY_SYMBOL = new Map<string, AssetQuote>(FIXTURE_QUOTES.map((q) => [q.symbol, q]));
-
 function mapRustQuote(raw: RustQuote): AssetQuote {
     const display = displaySymbolFor(raw.symbol);
-    const meta = FIXTURE_BY_SYMBOL.get(display);
+    const meta = metaFor(display);
     return {
         symbol: display,
         yahooSymbol: raw.symbol,
@@ -91,95 +85,6 @@ function mapRustQuote(raw: RustQuote): AssetQuote {
         dayHigh: raw.dayHigh ?? undefined,
         dayLow: raw.dayLow ?? undefined,
         volume: raw.volume ?? undefined,
-    };
-}
-
-function createFixtureSource(): FinanceDataSource {
-    const quotesMap = new Map<string, AssetQuote>(FIXTURE_QUOTES.map((q) => [q.symbol, { ...q, spark: [...q.spark] }]));
-    const quoteHandlers = new Set<(quotes: Record<string, AssetQuote>, fx: Record<string, number>) => void>();
-    const statusHandlers = new Set<(status: FinanceStatus) => void>();
-    let timer = 0;
-
-    const FX_PREVIEW: Record<string, number> = {
-        "USDCAD=X": 1.4255,
-        "USDEUR=X": 0.945,
-        "USDGBP=X": 0.788,
-        "USDJPY=X": 154.2,
-        "USDAUD=X": 1.54,
-        "USDCHF=X": 0.884,
-    };
-
-    const emitSnapshot = () => {
-        const out: Record<string, AssetQuote> = {};
-        for (const [k, v] of quotesMap) out[k] = { ...v };
-        for (const h of quoteHandlers) h(out, FX_PREVIEW);
-        for (const h of statusHandlers) h({ live: true, fetchedAt: Date.now(), error: null });
-    };
-
-    const pulseTick = () => {
-        const candidates = ["NVDA", "BTC", "ETH", "SOL"];
-        const sym = candidates[Math.floor(Math.random() * candidates.length)];
-        const q = quotesMap.get(sym);
-        if (!q) return;
-        const step = sym === "BTC" ? 14 : sym === "ETH" ? 2.4 : 0.08;
-        const delta = (Math.random() > 0.45 ? 1 : -1) * step;
-        const nextPrice = Math.max(0.01, Number((q.price + delta).toFixed(sym === "BTC" ? 0 : 2)));
-        const updated: AssetQuote = { ...q, price: nextPrice, spark: [...q.spark.slice(1), nextPrice] };
-        quotesMap.set(sym, updated);
-        for (const h of quoteHandlers) h({ [sym]: updated }, FX_PREVIEW);
-        for (const h of statusHandlers) h({ live: true, fetchedAt: Date.now(), error: null });
-    };
-
-    return {
-        async watch(symbols) {
-            clearInterval(timer);
-            if (symbols.length === 0) return;
-            emitSnapshot();
-            if (typeof window !== "undefined") {
-                timer = window.setInterval(pulseTick, 15_000);
-            }
-        },
-        async retry() {
-            emitSnapshot();
-        },
-        async chart(symbol, tf) {
-            const q = quotesMap.get(symbol) ?? FIXTURE_QUOTES[0];
-            return { candles: buildFixtureCandles(q.spark, q.prevClose, tf), open: q.open };
-        },
-        async search(query) {
-            return matchAssets([...quotesMap.values()], query).map((q) => ({
-                symbol: q.symbol,
-                yahooSymbol: q.yahooSymbol,
-                name: q.name,
-                market: q.market,
-                exchange: q.exchange,
-                instrumentType: q.instrumentType,
-                price: q.price,
-                currency: q.currency,
-            }));
-        },
-        async btcDominance() {
-            return FIXTURE_DOMINANCE.percent;
-        },
-        async sentiment() {
-            return null;
-        },
-        async news() {
-            return [...FIXTURE_HEADLINES];
-        },
-        async openHeadline() {},
-        onQuotes(handler) {
-            quoteHandlers.add(handler);
-            return () => {
-                quoteHandlers.delete(handler);
-            };
-        },
-        onStatus(handler) {
-            statusHandlers.add(handler);
-            return () => {
-                statusHandlers.delete(handler);
-            };
-        },
     };
 }
 
@@ -270,6 +175,14 @@ function createTauriSource(): FinanceDataSource {
             });
             return () => void off.then((unlisten) => unlisten());
         },
+        onTicks(handler) {
+            const off = listen<Record<string, number>>("finance:ticks", (event) => {
+                const prices: Record<string, number> = {};
+                for (const [sym, price] of Object.entries(event.payload ?? {})) prices[displaySymbolFor(sym)] = price;
+                handler(prices);
+            });
+            return () => void off.then((unlisten) => unlisten());
+        },
         onStatus(handler) {
             const off = listen<FinanceStatus>("finance:status", (event) => {
                 if (event.payload) handler(event.payload);
@@ -279,8 +192,8 @@ function createTauriSource(): FinanceDataSource {
     };
 }
 
-export const isFinancePreview = () => !isTauri();
+// Fixtures exist only for the browser preview; the define lets a Tauri build drop them with the import.
+export const previewFixtures = __WISP_PREVIEW__ && !isTauri() ? await import("../modules/financeFixtures.ts") : null;
 
-export function createFinanceSource(): FinanceDataSource {
-    return isTauri() ? createTauriSource() : createFixtureSource();
-}
+export const createFinanceSource = (): FinanceDataSource =>
+    previewFixtures ? previewFixtures.createFixtureSource() : createTauriSource();

@@ -101,3 +101,30 @@ fn cache_expires_misses_sooner_and_evicts_oldest() {
     assert_eq!(e.len(), 500);
     assert!(cache_get(&e, "h", 1).is_none());
 }
+
+#[tokio::test]
+async fn concurrent_lookups_for_one_track_run_the_loader_once() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let cache = LyricsCache::new();
+    let runs = AtomicUsize::new(0);
+    let load = || async {
+        runs.fetch_add(1, Ordering::SeqCst);
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        Ok(LyricsPayload {
+            kind: Kind::Plain,
+            text: "la".into(),
+        })
+    };
+    let got = tokio::join!(
+        cache.get_or_fetch("k".into(), load()),
+        cache.get_or_fetch("k".into(), load()),
+        cache.get_or_fetch("k".into(), load()),
+        cache.get_or_fetch("k".into(), load()),
+    );
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+    for r in [&got.0, &got.1, &got.2, &got.3] {
+        assert_eq!(r.as_ref().unwrap().text, "la");
+    }
+    cache.get_or_fetch("k".into(), load()).await.unwrap();
+    assert_eq!(runs.load(Ordering::SeqCst), 1, "later calls hit the cache");
+}

@@ -154,3 +154,37 @@ fn wisp_layer_noise_gate_location_and_redaction() {
     assert_eq!(entries[2].kind, Some(LogKind::Http));
     assert_eq!(entries[2].scope, "speedtest");
 }
+
+#[test]
+fn http_done_keeps_its_levels_for_every_outcome() {
+    let sink = Arc::new(DevSink::new());
+    let subscriber = tracing_subscriber::registry()
+        .with(default_filter())
+        .with(WispLayer::with_sink(sink.clone()));
+
+    tracing::subscriber::with_default(subscriber, || {
+        for code in [200, 404, 429, 500] {
+            wisp_lib::logging::http_done("lyrics", "lrclib", "GET", "https://lrclib.net/api/get?q=1", Ok(code), 7);
+        }
+        wisp_lib::logging::http_done(
+            "lyrics",
+            "lrclib",
+            "GET",
+            "https://lrclib.net/api/get",
+            Err("timed out"),
+            7,
+        );
+    });
+
+    let levels: Vec<_> = sink.snapshot().iter().map(|e| e.level).collect();
+    assert_eq!(
+        levels,
+        [
+            LogLevel::Ext,
+            LogLevel::Ext,
+            LogLevel::Warn,
+            LogLevel::Warn,
+            LogLevel::Error
+        ]
+    );
+}

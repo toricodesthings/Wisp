@@ -240,3 +240,20 @@ fn kraken_ohlc_parses_rows_keeps_tail_and_rejects_errors() {
     assert!(parse_kraken_ohlc(r#"{"error":["EGeneral:Invalid arguments"]}"#, None).is_none());
     assert_eq!(kraken_timeframe("All"), (10080, None));
 }
+
+#[test]
+fn heartbeat_frames_yield_no_ticks_and_ticker_frames_do() {
+    assert!(
+        parse_coinbase(r#"{"channel":"heartbeats","events":[{"current_time":"x","heartbeat_counter":1}]}"#).is_empty()
+    );
+    let ticker = r#"{"channel":"ticker","events":[{"type":"update","tickers":[{"product_id":"BTC-USD","price":"64000.5"},{"product_id":"ETH-USD"}]}]}"#;
+    let ticks = parse_coinbase(ticker);
+    assert_eq!(
+        (ticks.len(), ticks[0].symbol.as_str(), ticks[0].price),
+        (1, "BTC-USD", 64000.5)
+    );
+    assert_eq!(
+        parse_kraken(r#"{"channel":"status","data":[{"system":"online"}]}"#),
+        KrakenFrame::Ignore
+    );
+}

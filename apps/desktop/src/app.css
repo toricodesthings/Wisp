@@ -290,7 +290,7 @@ kbd {
     background-size:
         100% 100%,
         100% 100%,
-        720px 480px;
+        768px 480px;
     background-repeat: no-repeat;
 }
 
@@ -368,19 +368,33 @@ kbd {
     }
 }
 
-@keyframes feed {
+@keyframes feed-a {
     from {
         transform: translateX(var(--step));
     }
 }
 
-/* A live trace slides left one sample per second at constant speed, so the newest point arrives instead of snapping in. */
-@utility feed {
-    animation: feed 1s linear;
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
+@keyframes feed-b {
+    from {
+        transform: translateX(var(--step));
     }
-    :root[data-calm="true"] & {
+}
+
+/* A live trace slides left one sample per second at constant speed, so the newest point arrives instead of snapping in.
+   The two identical keyframes alternate with `data-tick` so each sample restarts the slide on the same DOM nodes. */
+@utility feed {
+    &[data-tick="0"] {
+        animation: feed-a 1s linear;
+    }
+    &[data-tick="1"] {
+        animation: feed-b 1s linear;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        &[data-tick] {
+            animation: none;
+        }
+    }
+    :root[data-calm="true"] &[data-tick] {
         animation: none;
     }
 }

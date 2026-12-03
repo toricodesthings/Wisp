@@ -6,6 +6,7 @@ use tauri::State;
 use tauri::ipc::Channel;
 
 const HOST: &str = "https://speed.cloudflare.com";
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(90);
 const PING_COUNT: usize = 10;
 const MIN_RATED: u64 = 10_000_000;
 const STEP: Duration = Duration::from_millis(100);
@@ -148,7 +149,16 @@ where
 }
 
 async fn download(client: &reqwest::Client, bytes: u64, cancel: &AtomicBool, moved: impl Fn(u64)) -> Result<f64, Stop> {
-    let mut resp = until_cancelled(cancel, client.get(format!("{HOST}/__down?bytes={bytes}")).send(), || {}).await?;
+    let mut resp = until_cancelled(
+        cancel,
+        client
+            .get(format!("{HOST}/__down?bytes={bytes}"))
+            .header(reqwest::header::ACCEPT_ENCODING, "identity")
+            .timeout(REQUEST_TIMEOUT)
+            .send(),
+        || {},
+    )
+    .await?;
     let start = Instant::now();
     let mut got = 0u64;
     while let Some(chunk) = until_cancelled(cancel, resp.chunk(), || {}).await? {
@@ -180,6 +190,7 @@ async fn upload(client: &reqwest::Client, bytes: u64, cancel: &AtomicBool, moved
         async {
             client
                 .post(format!("{HOST}/__up"))
+                .timeout(REQUEST_TIMEOUT)
                 .header(reqwest::header::CONTENT_LENGTH, bytes)
                 .body(reqwest::Body::wrap_stream(body))
                 .send()
@@ -217,7 +228,7 @@ async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(Speed
     let total_start = Instant::now();
     let meta_url = format!("{HOST}/meta");
     let meta_start = Instant::now();
-    let meta_resp = match until_cancelled(cancel, client.get(&meta_url).send(), || {}).await {
+    let meta_resp = match until_cancelled(cancel, client.get(&meta_url).timeout(REQUEST_TIMEOUT).send(), || {}).await {
         Ok(r) => r,
         Err(Stop::Failed(reason, detail)) => {
             crate::logging::http_done(
@@ -253,7 +264,15 @@ async fn run(client: &reqwest::Client, cancel: &AtomicBool, emit: &impl Fn(Speed
     for _ in 0..PING_COUNT {
         let ms = twice("ping", || async {
             let t = Instant::now();
-            until_cancelled(cancel, client.get(format!("{HOST}/__down?bytes=0")).send(), || {}).await?;
+            until_cancelled(
+                cancel,
+                client
+                    .get(format!("{HOST}/__down?bytes=0"))
+                    .timeout(REQUEST_TIMEOUT)
+                    .send(),
+                || {},
+            )
+            .await?;
             Ok(t.elapsed().as_secs_f64() * 1000.0)
         })
         .await?;
@@ -315,15 +334,10 @@ pub async fn speed_test(on_event: Channel<SpeedEvent>, state: State<'_, SpeedSta
         return Ok(());
     }
     state.cancel.store(false, Ordering::SeqCst);
-    let client = reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(8))
-        .timeout(Duration::from_secs(90))
-        .build()
-        .map_err(|e| e.to_string())?;
     let emit = |e: SpeedEvent| {
         let _ = on_event.send(e);
     };
-    let out = run(&client, &state.cancel, &emit).await;
+    let out = run(crate::http::client(), &state.cancel, &emit).await;
     state.running.store(false, Ordering::SeqCst);
     if let Err(Stop::Failed(reason, detail)) = out {
         tracing::error!(scope = "speedtest", kind = "http", service = "cloudflare", reason = %reason, err = %detail, "speed test failed");

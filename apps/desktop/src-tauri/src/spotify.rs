@@ -6,11 +6,12 @@ use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, State};
 
 const BAKED_CLIENT_ID: Option<&str> = option_env!("WISP_SPOTIFY_CLIENT_ID");
 const API: &str = "https://api.spotify.com/v1";
+const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
 const TOKEN_URL: &str = "https://accounts.spotify.com/api/token";
 /// Spotify's dashboard only accepts a loopback redirect with an explicit port.
 pub const REDIRECT_PORT: u16 = 8888;
@@ -136,6 +137,7 @@ pub struct SpotifyCard {
     pub duration_ms: u64,
     pub album: String,
     pub tracks: u64,
+    pub snapshot_id: String,
 }
 
 fn image(v: &Value) -> String {
@@ -167,6 +169,7 @@ pub fn track_card(v: &Value) -> Option<SpotifyCard> {
         duration_ms: v["duration_ms"].as_u64().unwrap_or(0),
         album: v["album"]["name"].as_str().unwrap_or("").into(),
         tracks: 0,
+        snapshot_id: String::new(),
     })
 }
 
@@ -182,13 +185,53 @@ pub fn page_tracks(page: &Value) -> Vec<SpotifyCard> {
         .unwrap_or_default()
 }
 
+/// Only what a track card shows; the default payload carries markets and album extras for every row.
+pub const PLAYLIST_ITEMS_FIELDS: &str =
+    "next,items(item(type,id,uri,name,duration_ms,artists(name),album(name,images)))";
+
+const PLAYER_EXTRAS_TTL: Duration = Duration::from_secs(45);
+
+/// Liked state and queue of the playing track, reused while the track stays the same.
+#[derive(Default)]
+pub struct PlayerExtras {
+    track_uri: String,
+    liked: bool,
+    queue: Vec<SpotifyCard>,
+    at: Option<Instant>,
+}
+
+impl PlayerExtras {
+    pub fn fresh(&self, track_uri: &str, now: Instant) -> Option<(bool, Vec<SpotifyCard>)> {
+        let at = self.at?;
+        (self.track_uri == track_uri && now.duration_since(at) < PLAYER_EXTRAS_TTL)
+            .then(|| (self.liked, self.queue.clone()))
+    }
+
+    pub fn store(&mut self, track_uri: &str, liked: bool, queue: Vec<SpotifyCard>, now: Instant) {
+        *self = Self {
+            track_uri: track_uri.into(),
+            liked,
+            queue,
+            at: Some(now),
+        };
+    }
+
+    pub fn set_liked(&mut self, track_uri: &str, liked: bool) {
+        if self.track_uri == track_uri {
+            self.liked = liked;
+        }
+    }
+}
+
 /// The API path for one page of a playlist's tracks; Liked Songs pages cap at 50.
 pub fn tracks_page_path(uri: &str, offset: usize) -> Option<String> {
     if uri == "spotify:collection:tracks" {
         return Some(format!("/me/tracks?limit=50&offset={offset}"));
     }
     let id = uri.strip_prefix("spotify:playlist:")?;
-    Some(format!("/playlists/{id}/items?limit=100&offset={offset}"))
+    Some(format!(
+        "/playlists/{id}/items?limit=100&offset={offset}&additional_types=track&fields={PLAYLIST_ITEMS_FIELDS}"
+    ))
 }
 
 /// Playlist counts live in `items.total`; the field is absent for playlists the user neither owns nor collaborates on.
@@ -206,6 +249,7 @@ pub fn playlist_card(v: &Value) -> Option<SpotifyCard> {
         subline,
         image_url: image(v),
         tracks: tracks.unwrap_or(0),
+        snapshot_id: v["snapshot_id"].as_str().unwrap_or("").into(),
         ..Default::default()
     })
 }
@@ -290,7 +334,7 @@ struct Session {
 
 pub struct SpotifyState {
     session: tauri::async_runtime::Mutex<Session>,
-    http: reqwest::Client,
+    player_extras: std::sync::Mutex<PlayerExtras>,
     cancel: std::sync::Mutex<Option<std::sync::Arc<AtomicBool>>>,
     blocked_until: AtomicU64,
     needs_custom: AtomicBool,
@@ -299,13 +343,9 @@ pub struct SpotifyState {
 
 impl Default for SpotifyState {
     fn default() -> Self {
-        let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(10))
-            .build()
-            .expect("spotify http client");
         Self {
             session: tauri::async_runtime::Mutex::new(Session::default()),
-            http,
+            player_extras: Default::default(),
             cancel: std::sync::Mutex::new(None),
             blocked_until: AtomicU64::new(0),
             needs_custom: AtomicBool::new(false),
@@ -592,7 +632,13 @@ impl SpotifyState {
 
     async fn token_request(&self, form: &[(&str, &str)], previous: &str) -> Result<Tokens, (u16, String)> {
         let started = std::time::Instant::now();
-        let r = match self.http.post(TOKEN_URL).form(form).send().await {
+        let r = match crate::http::client()
+            .post(TOKEN_URL)
+            .form(form)
+            .timeout(HTTP_TIMEOUT)
+            .send()
+            .await
+        {
             Ok(r) => r,
             Err(e) => {
                 let err_str = e.to_string();
@@ -675,7 +721,10 @@ impl SpotifyState {
                 return Err("rate limited".into());
             }
             let token = self.access(attempt == 1).await?;
-            let mut req = self.http.request(method.clone(), url).bearer_auth(token);
+            let mut req = crate::http::client()
+                .request(method.clone(), url)
+                .bearer_auth(token)
+                .timeout(HTTP_TIMEOUT);
             req = match &body {
                 Some(b) => req.json(b),
                 None if method != Method::GET => req.header("Content-Length", "0"),
@@ -833,7 +882,13 @@ pub async fn spotify_connect(
     };
     let me_url = format!("{API}/me");
     let me_started = std::time::Instant::now();
-    let me = match state.http.get(&me_url).bearer_auth(&tokens.access).send().await {
+    let me = match crate::http::client()
+        .get(&me_url)
+        .bearer_auth(&tokens.access)
+        .timeout(HTTP_TIMEOUT)
+        .send()
+        .await
+    {
         Ok(r) => r,
         Err(e) => {
             let err_str = e.to_string();
@@ -937,25 +992,44 @@ pub async fn spotify_sync_player(state: State<'_, SpotifyState>) -> Result<Optio
     }
     let item = &p["item"];
     let uri = item["uri"].as_str().unwrap_or("").to_string();
-    let liked = match track_id(&uri) {
-        Some(_) => state
-            .get(&format!("/me/library/contains?uris={}", uri.replace(':', "%3A")))
-            .await
-            .ok()
-            .and_then(|(_, v)| v[0].as_bool())
-            .unwrap_or(false),
-        None => false,
-    };
-    let queue = state
-        .get("/me/player/queue")
-        .await
+    let reused = state
+        .player_extras
+        .lock()
         .ok()
-        .and_then(|(_, v)| {
-            v["queue"]
-                .as_array()
-                .map(|q| q.iter().filter_map(track_card).take(12).collect())
-        })
-        .unwrap_or_default();
+        .and_then(|e| e.fresh(&uri, Instant::now()));
+    let (liked, queue) = match reused {
+        Some(hit) => hit,
+        None => {
+            let saved = async {
+                match track_id(&uri) {
+                    Some(_) => state
+                        .get(&format!("/me/library/contains?uris={}", uri.replace(':', "%3A")))
+                        .await
+                        .ok()
+                        .and_then(|(_, v)| v[0].as_bool())
+                        .unwrap_or(false),
+                    None => false,
+                }
+            };
+            let upcoming = async {
+                state
+                    .get("/me/player/queue")
+                    .await
+                    .ok()
+                    .and_then(|(_, v)| {
+                        v["queue"]
+                            .as_array()
+                            .map(|q| q.iter().filter_map(track_card).take(12).collect::<Vec<_>>())
+                    })
+                    .unwrap_or_default()
+            };
+            let (liked, queue) = tokio::join!(saved, upcoming);
+            if let Ok(mut extras) = state.player_extras.lock() {
+                extras.store(&uri, liked, queue.clone(), Instant::now());
+            }
+            (liked, queue)
+        }
+    };
     Ok(Some(SpotifyPlayerSnapshot {
         track_uri: uri,
         context_uri: p["context"]["uri"].as_str().unwrap_or("").into(),
@@ -982,7 +1056,11 @@ pub async fn spotify_toggle_saved(
 ) -> Result<bool, String> {
     let method = if save { Method::PUT } else { Method::DELETE };
     let (status, _) = state.call(method, &library_url(&[&track_uri]), None).await?;
-    Ok((200..300).contains(&status))
+    let ok = (200..300).contains(&status);
+    if ok && let Ok(mut extras) = state.player_extras.lock() {
+        extras.set_liked(&track_uri, save);
+    }
+    Ok(ok)
 }
 
 #[tauri::command]
@@ -994,6 +1072,10 @@ pub async fn spotify_transport(state: State<'_, SpotifyState>, cmd: SpotifyCmd) 
     };
     if !valid {
         return Err("bad uri".into());
+    }
+    // Anything Wisp plays or shuffles can reorder the queue without changing the track.
+    if let Ok(mut extras) = state.player_extras.lock() {
+        *extras = PlayerExtras::default();
     }
     let (method, path, body) = match &cmd {
         SpotifyCmd::Play { uri } => {
@@ -1046,12 +1128,13 @@ pub async fn spotify_browse(state: State<'_, SpotifyState>, kind: BrowseKind) ->
                 .unwrap_or_default()
         }
         BrowseKind::Playlists => {
-            let (_, v) = state.get("/me/playlists?limit=50").await?;
+            let (lists, liked) = tokio::join!(state.get("/me/playlists?limit=50"), state.get("/me/tracks?limit=1"));
+            let (_, v) = lists?;
             let mut cards: Vec<SpotifyCard> = v["items"]
                 .as_array()
                 .map(|a| a.iter().filter_map(playlist_card).collect())
                 .unwrap_or_default();
-            if let Ok((200, liked)) = state.get("/me/tracks?limit=1").await
+            if let Ok((200, liked)) = liked
                 && let Some(n) = liked["total"].as_u64()
             {
                 cards.insert(

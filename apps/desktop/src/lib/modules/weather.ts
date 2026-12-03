@@ -1,4 +1,4 @@
-import { duration, hourCycle, parts, type ClockFormat } from "../time.ts";
+import { duration, formatter, hourCycle, parts, type ClockFormat } from "../time.ts";
 import type { IconName } from "../ui/icons.ts";
 
 export type TempUnit = "celsius" | "fahrenheit";
@@ -128,7 +128,7 @@ export function lean(kmh: number, deg: number): number {
 
 export function hourLabel(iso: string, locale?: string, format?: ClockFormat): string {
     const d = new Date(iso);
-    const f = new Intl.DateTimeFormat(locale, { hour: "numeric", hourCycle: hourCycle(format) }).formatToParts(d);
+    const f = formatter(locale, { hour: "numeric", hourCycle: hourCycle(format) }).formatToParts(d);
     const h = f.find((p) => p.type === "hour")?.value ?? "";
     const dp =
         f

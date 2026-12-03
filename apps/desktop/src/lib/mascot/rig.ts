@@ -295,7 +295,7 @@ export const STYLE = '.wisp{position:relative;aspect-ratio:120/62}'
   + '.wisp-dot{opacity:.25;animation:wisp-dot 1.8s ease-in-out infinite}'
   + '@keyframes wisp-dot{0%,100%{opacity:.25}30%{opacity:1}}'
   + `@media (prefers-reduced-motion:reduce){.wisp-z{animation:none;${zPose}}.wisp-dot{animation:none;opacity:.75}}`
-  + `:root:is([data-motion=reduced],[data-calm=true]) .wisp-z{animation:none;${zPose}}:root:is([data-motion=reduced],[data-calm=true]) .wisp-dot{animation:none;opacity:.75}`;
+  + `:root:is([data-motion=reduced],[data-calm=true]) .wisp-z,.wisp[data-dozed=true] .wisp-z{animation:none;${zPose}}:root:is([data-motion=reduced],[data-calm=true]) .wisp-dot{animation:none;opacity:.75}`;
 
 export function render(params: Partial<Params>, opts?: RenderOptions) {
   const p: Params = Object.assign({}, NEUTRAL, params);

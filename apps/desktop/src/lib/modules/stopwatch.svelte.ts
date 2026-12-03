@@ -17,7 +17,8 @@ function load(): StopwatchState {
     }
 }
 
-let state = $state<StopwatchState>(load());
+const initial = load();
+let state = $state.raw<StopwatchState>(initial);
 
 const expireUndo = undoTimer(() => commit(reduceStopwatch(state, { type: "expireUndo", now: Date.now() })));
 
@@ -36,7 +37,7 @@ function commit(next: StopwatchState) {
     expireUndo(state.undo?.expiresAt);
 }
 
-commit(state);
+commit(initial);
 
 export const stopwatch = {
     get state() {

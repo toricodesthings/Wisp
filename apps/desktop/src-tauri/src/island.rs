@@ -1,14 +1,20 @@
 use std::sync::{
-    Arc, Mutex,
+    Arc, Condvar, Mutex,
     atomic::{AtomicBool, Ordering},
 };
 use std::{thread, time::Duration};
-use tauri::{App, Emitter, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::ipc::Channel;
+use tauri::{
+    App, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+};
 
-const REASSERT_EVERY: Duration = Duration::from_secs(2);
-const CURSOR_EVERY: Duration = Duration::from_millis(33);
-#[cfg(windows)]
-const STAGE_W: f64 = 720.0;
+// Fullscreen state has no event, so it is polled; the placement check behind it runs far less often.
+const POLL_EVERY: Duration = Duration::from_secs(2);
+const REASSERT_EVERY: Duration = Duration::from_secs(15);
+const CURSOR_FAST_MS: u64 = 33;
+const CURSOR_IDLE_MS: u64 = 200;
+const CURSOR_STILL_TICKS: u32 = 300;
+pub const STAGE_W: f64 = 768.0;
 #[cfg(windows)]
 const STAGE_H: f64 = 680.0;
 #[cfg(windows)]
@@ -18,7 +24,7 @@ pub struct PreviousFocus(pub Mutex<Option<Option<isize>>>);
 pub struct HideFullscreen(pub Arc<AtomicBool>);
 pub struct OutsideWatch(pub Mutex<Option<u32>>);
 pub struct TypingWatch(pub Mutex<Option<u32>>);
-pub struct FollowCursor(pub Arc<AtomicBool>);
+pub struct CursorSink(pub Mutex<Option<Channel<[f32; 2]>>>);
 
 type Point = (i32, i32);
 type CursorSample = (Point, Point, f64);
@@ -34,6 +40,15 @@ pub fn top_center(screen_x: i32, screen_y: i32, screen_width: u32, width: u32) -
 
 pub fn stage_offset_x(hwnd_w: i32, stage_w: i32) -> i32 {
     (hwnd_w - stage_w) / 2
+}
+
+// Roughly ten seconds of an unmoved cursor, then the sampler slows down until it moves again.
+pub fn cursor_poll_ms(stationary_ticks: u32) -> u64 {
+    if stationary_ticks >= CURSOR_STILL_TICKS {
+        CURSOR_IDLE_MS
+    } else {
+        CURSOR_FAST_MS
+    }
 }
 
 pub fn is_outside(rect: (i32, i32, i32, i32), x: i32, y: i32) -> bool {
@@ -118,6 +133,29 @@ fn set_bounds(
 
 static FIRST_SHOW: std::sync::Once = std::sync::Once::new();
 static HIDDEN: AtomicBool = AtomicBool::new(false);
+static DISPLAY_ON: AtomicBool = AtomicBool::new(true);
+static FOLLOW: AtomicBool = AtomicBool::new(true);
+static CURSOR_WAKE: (Mutex<()>, Condvar) = (Mutex::new(()), Condvar::new());
+static TOPMOST_WAKE: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
+
+fn cursor_wanted() -> bool {
+    FOLLOW.load(Ordering::Relaxed) && !HIDDEN.load(Ordering::Relaxed) && DISPLAY_ON.load(Ordering::Relaxed)
+}
+
+// Taking the lock before notifying means a sampler that just checked the gate can't miss the wake.
+fn wake_cursor() {
+    if let Ok(_guard) = CURSOR_WAKE.0.lock() {
+        CURSOR_WAKE.1.notify_all();
+    }
+}
+
+#[cfg(windows)]
+fn request_reassert() {
+    if let Ok(mut pending) = TOPMOST_WAKE.0.lock() {
+        *pending = true;
+        TOPMOST_WAKE.1.notify_all();
+    }
+}
 
 #[tauri::command]
 pub fn fit(window: WebviewWindow, width: f64, height: f64) -> tauri::Result<()> {
@@ -384,23 +422,79 @@ unsafe extern "system" fn on_key(
 }
 
 #[tauri::command]
-pub fn follow_cursor(on: bool, state: State<'_, FollowCursor>) {
-    state.0.store(on, Ordering::Relaxed);
+pub fn follow_cursor(on: bool) {
+    FOLLOW.store(on, Ordering::Relaxed);
+    wake_cursor();
+}
+
+#[tauri::command]
+pub fn subscribe_cursor(channel: Channel<[f32; 2]>, sink: State<'_, CursorSink>) {
+    if let Ok(mut guard) = sink.0.lock() {
+        *guard = Some(channel);
+    }
+}
+
+// Origin, scale and the WRY_WEBVIEW handle are kept current by stage_subclass_proc, so sampling is one GetCursorPos.
+#[cfg(windows)]
+struct StageMetrics {
+    child: std::sync::atomic::AtomicIsize,
+    x: std::sync::atomic::AtomicI32,
+    y: std::sync::atomic::AtomicI32,
+    dpi: std::sync::atomic::AtomicU64,
+}
+
+#[cfg(windows)]
+static STAGE: StageMetrics = StageMetrics {
+    child: std::sync::atomic::AtomicIsize::new(0),
+    x: std::sync::atomic::AtomicI32::new(0),
+    y: std::sync::atomic::AtomicI32::new(0),
+    dpi: std::sync::atomic::AtomicU64::new(0),
+};
+
+#[cfg(windows)]
+impl StageMetrics {
+    fn container(&self, hwnd: windows::Win32::Foundation::HWND) -> Option<windows::Win32::Foundation::HWND> {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::FindWindowExW;
+        use windows_core::w;
+        let cached = self.child.load(Ordering::Relaxed);
+        if cached != 0 {
+            return Some(HWND(cached as *mut _));
+        }
+        let found = unsafe { FindWindowExW(Some(hwnd), None, w!("WRY_WEBVIEW"), None) }.ok()?;
+        self.child.store(found.0 as isize, Ordering::Relaxed);
+        Some(found)
+    }
+
+    fn refresh(&self, hwnd: windows::Win32::Foundation::HWND) {
+        use windows::Win32::Foundation::RECT;
+        use windows::Win32::UI::HiDpi::GetDpiForWindow;
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+        let origin = self.container(hwnd).unwrap_or(hwnd);
+        let mut rect = RECT::default();
+        if unsafe { GetWindowRect(origin, &mut rect) }.is_ok() {
+            self.x.store(rect.left, Ordering::Relaxed);
+            self.y.store(rect.top, Ordering::Relaxed);
+        }
+        let scale = f64::from(unsafe { GetDpiForWindow(hwnd) }.max(96)) / 96.0;
+        self.dpi.store(scale.to_bits(), Ordering::Relaxed);
+    }
 }
 
 #[cfg(windows)]
 fn cursor_and_origin(window: &WebviewWindow) -> Option<CursorSample> {
-    use windows::Win32::Foundation::{POINT, RECT};
-    use windows::Win32::UI::HiDpi::GetDpiForWindow;
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetCursorPos, GetWindowRect};
-    use windows_core::w;
-    let hwnd = window.hwnd().ok()?;
-    let origin_hwnd = unsafe { FindWindowExW(Some(hwnd), None, w!("WRY_WEBVIEW"), None) }.unwrap_or(hwnd);
-    let (mut pt, mut rect) = (POINT::default(), RECT::default());
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let mut pt = POINT::default();
     unsafe { GetCursorPos(&mut pt) }.ok()?;
-    unsafe { GetWindowRect(origin_hwnd, &mut rect) }.ok()?;
-    let dpi = unsafe { GetDpiForWindow(hwnd) };
-    Some(((pt.x, pt.y), (rect.left, rect.top), f64::from(dpi.max(96)) / 96.0))
+    if STAGE.dpi.load(Ordering::Relaxed) == 0 {
+        STAGE.refresh(window.hwnd().ok()?);
+    }
+    Some((
+        (pt.x, pt.y),
+        (STAGE.x.load(Ordering::Relaxed), STAGE.y.load(Ordering::Relaxed)),
+        f64::from_bits(STAGE.dpi.load(Ordering::Relaxed)),
+    ))
 }
 
 #[cfg(not(windows))]
@@ -415,23 +509,35 @@ fn cursor_and_origin(window: &WebviewWindow) -> Option<CursorSample> {
 }
 
 // The webview only sees the pointer over the island, so the eyes get the desktop cursor from here, and only when it moves.
-pub fn feed_cursor(window: WebviewWindow, on: Arc<AtomicBool>) {
+pub fn feed_cursor(window: WebviewWindow) {
     thread::spawn(move || {
-        let mut last = None;
+        let (mut last, mut still) = (None, 0u32);
         loop {
-            thread::sleep(CURSOR_EVERY);
-            if !on.load(Ordering::Relaxed) || HIDDEN.load(Ordering::Relaxed) {
+            if !cursor_wanted() {
+                if let Ok(guard) = CURSOR_WAKE.0.lock() {
+                    drop(CURSOR_WAKE.1.wait_while(guard, |()| !cursor_wanted()));
+                }
                 last = None;
+                still = 0;
                 continue;
             }
+            thread::sleep(Duration::from_millis(cursor_poll_ms(still)));
             let Some((cursor, origin, scale)) = cursor_and_origin(&window) else {
                 continue;
             };
             if last == Some((cursor, origin)) {
+                still = still.saturating_add(1);
                 continue;
             }
             last = Some((cursor, origin));
-            let _ = window.emit("cursor", to_local(cursor, origin, scale));
+            still = 0;
+            let (x, y) = to_local(cursor, origin, scale);
+            let sink = window.state::<CursorSink>();
+            if let Ok(guard) = sink.0.lock()
+                && let Some(channel) = guard.as_ref()
+            {
+                let _ = channel.send([x as f32, y as f32]);
+            }
         }
     });
 }
@@ -469,6 +575,46 @@ fn notification_state() -> i32 {
     5
 }
 
+#[cfg(windows)]
+static STAGE_WINDOW: std::sync::OnceLock<WebviewWindow> = std::sync::OnceLock::new();
+
+// Moves WRY_WEBVIEW to the stage's centred offset; returns whether the parent fits inside the fixed stage.
+#[cfg(windows)]
+fn centre_stage(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetClientRect, GetWindowRect, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
+    };
+    let Some(container) = STAGE.container(hwnd) else {
+        return false;
+    };
+    let (mut client, mut crect) = (RECT::default(), RECT::default());
+    if unsafe { GetClientRect(hwnd, &mut client) }.is_err() || unsafe { GetWindowRect(container, &mut crect) }.is_err()
+    {
+        return false;
+    }
+    let hwnd_w = client.right - client.left;
+    let hwnd_h = client.bottom - client.top;
+    let cw = crect.right - crect.left;
+    let ch = crect.bottom - crect.top;
+    if hwnd_w <= 0 || hwnd_h <= 0 || hwnd_w > cw || hwnd_h > ch {
+        return false;
+    }
+    let offset_x = stage_offset_x(hwnd_w, cw);
+    let _ = unsafe {
+        SetWindowPos(
+            container,
+            None,
+            offset_x,
+            0,
+            0,
+            0,
+            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+    };
+    true
+}
+
 // Keeps WRY_WEBVIEW at a fixed centered stage size while the parent HWND shrinks/grows for native click-through,
 // preventing WebView2 swapchain reallocation flashes and horizontal jumps on resize.
 #[cfg(windows)]
@@ -480,40 +626,40 @@ unsafe extern "system" fn stage_subclass_proc(
     uid: usize,
     _ref_data: usize,
 ) -> windows::Win32::Foundation::LRESULT {
-    use windows::Win32::Foundation::{LRESULT, RECT};
+    use windows::Win32::Foundation::LRESULT;
+    use windows::Win32::System::Power::POWERBROADCAST_SETTING;
+    use windows::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
     use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass};
     use windows::Win32::UI::WindowsAndMessaging::{
-        FindWindowExW, GetClientRect, GetWindowRect, SIZE_MINIMIZED, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
-        SetWindowPos, WM_DESTROY, WM_SIZE,
+        GWL_EXSTYLE, GetWindowLongW, IsWindowVisible, PBT_POWERSETTINGCHANGE, SIZE_MINIMIZED, WM_DESTROY,
+        WM_DISPLAYCHANGE, WM_DPICHANGED, WM_MOVE, WM_POWERBROADCAST, WM_SIZE, WM_WINDOWPOSCHANGED, WS_EX_TOPMOST,
     };
-    use windows_core::w;
 
     match msg {
         WM_SIZE if wparam.0 != SIZE_MINIMIZED as usize => {
-            if let Ok(container) = unsafe { FindWindowExW(Some(hwnd), None, w!("WRY_WEBVIEW"), None) } {
-                let (mut client, mut crect) = (RECT::default(), RECT::default());
-                if unsafe { GetClientRect(hwnd, &mut client) }.is_ok()
-                    && unsafe { GetWindowRect(container, &mut crect) }.is_ok()
-                {
-                    let hwnd_w = client.right - client.left;
-                    let hwnd_h = client.bottom - client.top;
-                    let cw = crect.right - crect.left;
-                    let ch = crect.bottom - crect.top;
-                    if hwnd_w > 0 && hwnd_h > 0 && hwnd_w <= cw && hwnd_h <= ch {
-                        let offset_x = stage_offset_x(hwnd_w, cw);
-                        let _ = unsafe {
-                            SetWindowPos(
-                                container,
-                                None,
-                                offset_x,
-                                0,
-                                0,
-                                0,
-                                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
-                            )
-                        };
-                        return LRESULT(0);
-                    }
+            let handled = centre_stage(hwnd);
+            STAGE.refresh(hwnd);
+            if handled {
+                return LRESULT(0);
+            }
+        }
+        WM_MOVE | WM_DPICHANGED => STAGE.refresh(hwnd),
+        WM_DISPLAYCHANGE => request_reassert(),
+        WM_WINDOWPOSCHANGED => {
+            let topmost = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOPMOST.0 != 0;
+            if !topmost && unsafe { IsWindowVisible(hwnd) }.as_bool() {
+                request_reassert();
+            }
+        }
+        WM_POWERBROADCAST if wparam.0 as u32 == PBT_POWERSETTINGCHANGE => {
+            let setting = unsafe { &*(lparam.0 as *const POWERBROADCAST_SETTING) };
+            if setting.PowerSetting == GUID_CONSOLE_DISPLAY_STATE && setting.DataLength >= 4 {
+                // 0 off, 1 on, 2 dimmed.
+                let on = unsafe { std::ptr::read_unaligned(setting.Data.as_ptr().cast::<u32>()) } != 0;
+                DISPLAY_ON.store(on, Ordering::Relaxed);
+                wake_cursor();
+                if let Some(window) = STAGE_WINDOW.get() {
+                    let _ = window.emit("display-power", on);
                 }
             }
         }
@@ -528,17 +674,26 @@ unsafe extern "system" fn stage_subclass_proc(
 
 #[cfg(windows)]
 fn install_fixed_stage(window: &WebviewWindow) {
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::Power::RegisterPowerSettingNotification;
+    use windows::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
     use windows::Win32::UI::Shell::SetWindowSubclass;
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
-    use windows_core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        DEVICE_NOTIFY_WINDOW_HANDLE, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos,
+    };
     let Ok(hwnd) = window.hwnd() else { return };
-    if let Ok(container) = unsafe { FindWindowExW(Some(hwnd), None, w!("WRY_WEBVIEW"), None) } {
+    if let Some(container) = STAGE.container(hwnd) {
         let scale = window.scale_factor().unwrap_or(1.0);
         let sw = (STAGE_W * scale).round() as i32;
         let sh = (STAGE_H * scale).round() as i32;
         let _ = unsafe { SetWindowPos(container, None, 0, 0, sw, sh, SWP_NOACTIVATE | SWP_NOZORDER) };
     }
+    STAGE.refresh(hwnd);
+    let _ = STAGE_WINDOW.set(window.clone());
     let _ = unsafe { SetWindowSubclass(hwnd, Some(stage_subclass_proc), STAGE_SUBCLASS_ID, 0) };
+    let _ = unsafe {
+        RegisterPowerSettingNotification(HANDLE(hwnd.0), &GUID_CONSOLE_DISPLAY_STATE, DEVICE_NOTIFY_WINDOW_HANDLE)
+    };
 }
 
 pub fn create(app: &App) -> tauri::Result<WebviewWindow> {
@@ -563,15 +718,46 @@ pub fn create(app: &App) -> tauri::Result<WebviewWindow> {
     Ok(window)
 }
 
+// True when something moved or buried the window since the last placement; cheap enough to ask every poll.
+#[cfg(windows)]
+fn needs_reassert(window: &WebviewWindow, width: u32) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GWL_EXSTYLE, GetWindow, GetWindowLongW, WS_EX_TOPMOST};
+    let (Ok(hwnd), Ok(Some(monitor)), Ok(at)) = (window.hwnd(), window.primary_monitor(), window.outer_position())
+    else {
+        return true;
+    };
+    let (origin, screen) = (monitor.position(), monitor.size());
+    let topmost = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOPMOST.0 != 0;
+    let on_top = unsafe { GetWindow(hwnd, GW_HWNDPREV) }.is_err();
+    at != top_center(origin.x, origin.y, screen.width, width) || !topmost || !on_top
+}
+
+#[cfg(not(windows))]
+fn needs_reassert(_window: &WebviewWindow, _width: u32) -> bool {
+    true
+}
+
 pub fn keep_on_top(window: WebviewWindow, hide_fullscreen: Arc<AtomicBool>) {
     thread::spawn(move || {
         let mut hidden = false;
+        let mut last_check = std::time::Instant::now();
         loop {
-            thread::sleep(REASSERT_EVERY);
+            let forced = match TOPMOST_WAKE.0.lock() {
+                Ok(guard) => TOPMOST_WAKE
+                    .1
+                    .wait_timeout_while(guard, POLL_EVERY, |pending| !*pending)
+                    .map(|(mut pending, _)| std::mem::take(&mut *pending))
+                    .unwrap_or(false),
+                Err(_) => {
+                    thread::sleep(POLL_EVERY);
+                    false
+                }
+            };
             let want_hide = should_hide(notification_state(), hide_fullscreen.load(Ordering::Relaxed));
             if want_hide != hidden {
                 hidden = want_hide;
                 HIDDEN.store(hidden, Ordering::Relaxed);
+                wake_cursor();
                 let _ = if hidden { window.hide() } else { window.show() };
                 #[cfg(windows)]
                 {
@@ -584,8 +770,13 @@ pub fn keep_on_top(window: WebviewWindow, hide_fullscreen: Arc<AtomicBool>) {
                 }
                 let _ = window.emit("fullscreen", hidden);
             }
-            if !hidden && let Ok(size) = window.outer_size() {
-                let _ = place(&window, size.width, None);
+            if !hidden && (forced || last_check.elapsed() >= REASSERT_EVERY) {
+                last_check = std::time::Instant::now();
+                if let Ok(size) = window.outer_size()
+                    && needs_reassert(&window, size.width)
+                {
+                    let _ = place(&window, size.width, None);
+                }
             }
         }
     });

@@ -1,4 +1,4 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { createLogger } from "../log.ts";
 
@@ -67,7 +67,18 @@ export function followCursor(on: boolean) {
 
 export function onCursor(handler: (x: number, y: number) => void) {
     if (!isTauri()) return;
-    const off = listen<[number, number]>("cursor", (event) => handler(event.payload[0], event.payload[1]));
+    const channel = new Channel<[number, number]>(([x, y]) => handler(x, y));
+    void invoke("subscribe_cursor", { channel }).catch((err) =>
+        log.error("IPC subscribe_cursor failed", err, { kind: "ipc", cmd: "subscribe_cursor" }),
+    );
+    return () => {
+        channel.onmessage = () => {};
+    };
+}
+
+export function onDisplayPower(handler: (on: boolean) => void) {
+    if (!isTauri()) return;
+    const off = listen<boolean>("display-power", (event) => handler(Boolean(event.payload)));
     return () => void off.then((unlisten) => unlisten());
 }
 

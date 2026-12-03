@@ -20,6 +20,14 @@ export function next(state: Island, event: IslandEvent): Island {
     }
 }
 
+// Only a live seconds readout (or the weather loading look) needs a one-second clock; everything else reads minutes.
+export const needsSecond = (a: {
+    timerRunning: boolean;
+    pomodoroRunning: boolean;
+    stopwatchRunning: boolean;
+    weatherLoading: boolean;
+}) => a.timerRunning || a.pomodoroRunning || a.stopwatchRunning || a.weatherLoading;
+
 export type TabId = "home" | ModuleId;
 export type Page = TabId | "settings";
 

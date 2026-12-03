@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::{Notify, mpsc, watch};
 use tokio_tungstenite::tungstenite::{Message, client::IntoClientRequest};
 
@@ -27,6 +27,7 @@ const CNBC_RSS: &str = "https://www.cnbc.com/id/10000664/device/rss/rss.html";
 const COINDESK_RSS: &str = "https://www.coindesk.com/arc/outboundfeeds/rss";
 const COINTELEGRAPH_RSS: &str = "https://cointelegraph.com/rss";
 
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 const GRACE_STOP_SECS: u64 = 5;
 const LIVE_TICK_WINDOW_MS: u64 = 60_000;
 const CHART_CACHE_CAP: usize = 64;
@@ -525,42 +526,50 @@ pub fn parse_yahoo_frame(text: &str) -> Option<Tick> {
     })
 }
 
+#[derive(Deserialize)]
+struct CoinbaseEnvelope<'a> {
+    channel: Option<&'a str>,
+    #[serde(default, borrow)]
+    events: Vec<CoinbaseEvent<'a>>,
+}
+
+#[derive(Deserialize)]
+struct CoinbaseEvent<'a> {
+    #[serde(default, borrow)]
+    tickers: Vec<CoinbaseTicker<'a>>,
+}
+
+#[derive(Deserialize)]
+struct CoinbaseTicker<'a> {
+    product_id: Option<&'a str>,
+    price: Option<&'a str>,
+}
+
 pub fn parse_coinbase(text: &str) -> Vec<Tick> {
-    let Ok(v) = serde_json::from_str::<Value>(text) else {
-        return Vec::new();
-    };
-    if v.get("channel").and_then(Value::as_str) != Some("ticker") {
+    // Heartbeats and subscription acks are most of the traffic; they never carry a ticker.
+    if !text.contains("\"ticker\"") {
         return Vec::new();
     }
-    let Some(events) = v.get("events").and_then(Value::as_array) else {
+    let Ok(env) = serde_json::from_str::<CoinbaseEnvelope>(text) else {
         return Vec::new();
     };
-    let mut out = Vec::new();
-    for ev in events {
-        let Some(tickers) = ev.get("tickers").and_then(Value::as_array) else {
-            continue;
-        };
-        for t in tickers {
-            let Some(sym) = t.get("product_id").and_then(Value::as_str) else {
-                continue;
-            };
-            let Some(price) = t
-                .get("price")
-                .and_then(Value::as_str)
-                .and_then(|s| s.parse::<f64>().ok())
-            else {
-                continue;
-            };
-            out.push(Tick {
-                symbol: sym.to_string(),
-                price,
-                time_ms: now_ms() as i64,
+    if env.channel != Some("ticker") {
+        return Vec::new();
+    }
+    let now = now_ms() as i64;
+    env.events
+        .iter()
+        .flat_map(|ev| &ev.tickers)
+        .filter_map(|t| {
+            Some(Tick {
+                symbol: t.product_id?.to_string(),
+                price: t.price?.parse::<f64>().ok()?,
+                time_ms: now,
                 currency: Some("USD".to_string()),
                 regular: true,
-            });
-        }
-    }
-    out
+            })
+        })
+        .collect()
 }
 
 pub fn parse_coinbase_ack(text: &str) -> Option<Vec<String>> {
@@ -572,38 +581,51 @@ pub fn parse_coinbase_ack(text: &str) -> Option<Vec<String>> {
     Some(list.iter().filter_map(Value::as_str).map(ToOwned::to_owned).collect())
 }
 
+#[derive(Deserialize)]
+struct KrakenEnvelope<'a> {
+    success: Option<bool>,
+    symbol: Option<&'a str>,
+    channel: Option<&'a str>,
+    #[serde(default, borrow)]
+    data: Vec<KrakenItem<'a>>,
+}
+
+#[derive(Deserialize)]
+struct KrakenItem<'a> {
+    symbol: Option<&'a str>,
+    last: Option<f64>,
+}
+
 pub fn parse_kraken(text: &str) -> KrakenFrame {
-    let Ok(v) = serde_json::from_str::<Value>(text) else {
+    // Heartbeats and status frames carry neither a ticker nor a subscribe result.
+    if !text.contains("\"ticker\"") && !text.contains("\"success\"") {
+        return KrakenFrame::Ignore;
+    }
+    let Ok(env) = serde_json::from_str::<KrakenEnvelope>(text) else {
         return KrakenFrame::Ignore;
     };
-    if v.get("success").and_then(Value::as_bool) == Some(false) {
-        if let Some(sym) = v.get("symbol").and_then(Value::as_str) {
-            return KrakenFrame::Rejected(sym.replace('/', "-"));
-        }
+    if env.success == Some(false) {
+        return env
+            .symbol
+            .map_or(KrakenFrame::Ignore, |sym| KrakenFrame::Rejected(sym.replace('/', "-")));
+    }
+    if env.channel != Some("ticker") {
         return KrakenFrame::Ignore;
     }
-    if v.get("channel").and_then(Value::as_str) != Some("ticker") {
-        return KrakenFrame::Ignore;
-    }
-    let Some(data) = v.get("data").and_then(Value::as_array) else {
-        return KrakenFrame::Ignore;
-    };
-    let mut ticks = Vec::new();
-    for item in data {
-        let Some(sym) = item.get("symbol").and_then(Value::as_str) else {
-            continue;
-        };
-        let Some(price) = item.get("last").and_then(Value::as_f64) else {
-            continue;
-        };
-        ticks.push(Tick {
-            symbol: sym.replace('/', "-"),
-            price,
-            time_ms: now_ms() as i64,
-            currency: Some("USD".to_string()),
-            regular: true,
-        });
-    }
+    let now = now_ms() as i64;
+    let ticks: Vec<Tick> = env
+        .data
+        .iter()
+        .filter_map(|item| {
+            Some(Tick {
+                symbol: item.symbol?.replace('/', "-"),
+                price: item.last?,
+                time_ms: now,
+                currency: Some("USD".to_string()),
+                regular: true,
+            })
+        })
+        .collect();
     if ticks.is_empty() {
         KrakenFrame::Ignore
     } else {
@@ -916,11 +938,21 @@ struct WatchHandle {
     retry: Arc<Notify>,
 }
 
+/// A feed's parsed items with the validators the server gave for them, valid for the pins they were parsed with.
+struct RssCacheEntry {
+    etag: Option<String>,
+    last_modified: Option<String>,
+    pins: Vec<String>,
+    items: Vec<(Headline, String)>,
+}
+
 type ChartCache = HashMap<String, (Instant, Duration, ChartPayload)>;
 
 pub struct FinanceState {
-    http: reqwest::Client,
+    http: OnceLock<reqwest::Client>,
     charts: Mutex<ChartCache>,
+    chart_flight: crate::http::Singleflight<String, Result<ChartPayload, String>>,
+    rss: Mutex<HashMap<String, RssCacheEntry>>,
     dominance: Mutex<Option<(Instant, f64)>>,
     sentiment: Mutex<Option<(Instant, SentimentPayload)>>,
     news: Mutex<Option<(Instant, String, Vec<Headline>)>>,
@@ -930,14 +962,11 @@ pub struct FinanceState {
 
 impl Default for FinanceState {
     fn default() -> Self {
-        let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(5))
-            .user_agent(USER_AGENT)
-            .build()
-            .expect("finance http client");
         Self {
-            http,
+            http: OnceLock::new(),
             charts: Mutex::new(HashMap::new()),
+            chart_flight: Default::default(),
+            rss: Mutex::new(HashMap::new()),
             dominance: Mutex::new(None),
             sentiment: Mutex::new(None),
             news: Mutex::new(None),
@@ -948,6 +977,17 @@ impl Default for FinanceState {
 }
 
 impl FinanceState {
+    /// Yahoo's own pool, built on first use so boot opens no TLS context.
+    fn yahoo_http(&self) -> &reqwest::Client {
+        self.http.get_or_init(|| {
+            reqwest::Client::builder()
+                .timeout(REQUEST_TIMEOUT)
+                .user_agent(USER_AGENT)
+                .build()
+                .expect("finance http client")
+        })
+    }
+
     pub fn insert_headline_url(&self, id: String, url: String) {
         if let Ok(mut map) = self.headline_urls.lock() {
             if map.len() >= HEADLINE_URL_CAP && !map.contains_key(&id) {
@@ -966,6 +1006,13 @@ impl FinanceState {
             None
         }
     }
+}
+
+fn stateless_get(url: &str) -> reqwest::RequestBuilder {
+    crate::http::client()
+        .get(url)
+        .header(reqwest::header::USER_AGENT, USER_AGENT)
+        .timeout(REQUEST_TIMEOUT)
 }
 
 fn classify_reqwest_err(err: &reqwest::Error) -> &'static str {
@@ -1293,6 +1340,8 @@ async fn watch_loop(
     let mut failures = 0u32;
     let mut last_error: Option<String> = None;
     let mut dirty_quotes: HashMap<String, Quote> = HashMap::new();
+    // A trade only moves the price; the rest of the quote changes on REST refreshes.
+    let mut dirty_ticks: HashMap<String, f64> = HashMap::new();
 
     let (tick_tx, mut tick_rx) = mpsc::unbounded_channel::<Tick>();
     let (cb_rej_tx, mut cb_rej_rx) = mpsc::unbounded_channel::<Vec<String>>();
@@ -1370,6 +1419,7 @@ async fn watch_loop(
                         quotes.retain(|sym, _| keep.contains(sym.as_str()));
                         tick_at.retain(|sym, _| keep.contains(sym.as_str()));
                         dirty_quotes.retain(|sym, _| keep.contains(sym.as_str()));
+                        dirty_ticks.retain(|sym, _| keep.contains(sym.as_str()));
                         spawn_streams(&current.symbols, &mut stream_stop, &tick_tx, &cb_rej_tx);
                     }
                     if symbols_changed || currency_changed || fetched_at.is_none() {
@@ -1422,7 +1472,7 @@ async fn watch_loop(
                 last_error = None;
                 if let Some(q) = quotes.get_mut(&tick.symbol) {
                     q.price = tick.price;
-                    dirty_quotes.insert(tick.symbol.clone(), q.clone());
+                    dirty_ticks.insert(tick.symbol, tick.price);
                 }
             }
             _ = &mut poll_sleep => {
@@ -1489,12 +1539,17 @@ async fn watch_loop(
                 );
             }
             _ = emit_interval.tick() => {
-                if !dirty_quotes.is_empty() {
-                    let payload = QuotesPayload {
-                        quotes: std::mem::take(&mut dirty_quotes),
-                        fx: fx.clone(),
-                    };
-                    let _ = app.emit("finance:quotes", payload);
+                if !dirty_quotes.is_empty() || !dirty_ticks.is_empty() {
+                    if !dirty_quotes.is_empty() {
+                        let payload = QuotesPayload {
+                            quotes: std::mem::take(&mut dirty_quotes),
+                            fx: fx.clone(),
+                        };
+                        let _ = app.emit("finance:quotes", payload);
+                    }
+                    if !dirty_ticks.is_empty() {
+                        let _ = app.emit("finance:ticks", std::mem::take(&mut dirty_ticks));
+                    }
                     let live = last_tick_at.is_some_and(|t| now_ms().saturating_sub(t) <= LIVE_TICK_WINDOW_MS);
                     let _ = app.emit(
                         "finance:status",
@@ -1527,7 +1582,7 @@ pub fn finance_watch(
     } else if !cfg.symbols.is_empty() {
         let (tx, rx) = watch::channel(cfg);
         let retry = Arc::new(Notify::new());
-        let http = state.http.clone();
+        let http = state.yahoo_http().clone();
         tauri::async_runtime::spawn(watch_loop(app, http, rx, retry.clone()));
         *guard = Some(WatchHandle { tx, retry });
     }
@@ -1557,6 +1612,13 @@ pub async fn finance_chart(state: State<'_, FinanceState>, symbol: String, tf: S
         return Err("invalid symbol".into());
     }
     let key = format!("{symbol}:{tf}");
+    state
+        .chart_flight
+        .run(key.clone(), load_chart(&state, key, symbol, tf))
+        .await
+}
+
+async fn load_chart(state: &FinanceState, key: String, symbol: String, tf: String) -> Result<ChartPayload, String> {
     if let Ok(cache) = state.charts.lock()
         && let Some((at, ttl, payload)) = cache.get(&key)
         && at.elapsed() < *ttl
@@ -1566,9 +1628,7 @@ pub async fn finance_chart(state: State<'_, FinanceState>, symbol: String, tf: S
     if symbol.ends_with("-USD") {
         let (minutes, keep) = kraken_timeframe(&tf);
         let started = Instant::now();
-        let resp = state
-            .http
-            .get(KRAKEN_OHLC)
+        let resp = stateless_get(KRAKEN_OHLC)
             .query(&[("pair", symbol.replace('-', "/")), ("interval", minutes.to_string())])
             .send()
             .await;
@@ -1595,7 +1655,7 @@ pub async fn finance_chart(state: State<'_, FinanceState>, symbol: String, tf: S
     let url = format!("{YAHOO_CHART}/{}", symbol.replace('^', "%5E"));
     let started = Instant::now();
     let resp = match state
-        .http
+        .yahoo_http()
         .get(&url)
         .query(&[("range", range), ("interval", interval)])
         .send()
@@ -1652,7 +1712,7 @@ pub async fn finance_search(state: State<'_, FinanceState>, q: String) -> Result
     }
     let started = Instant::now();
     let resp = match state
-        .http
+        .yahoo_http()
         .get(YAHOO_SEARCH)
         .query(&[("q", trimmed), ("quotesCount", "8"), ("newsCount", "0")])
         .send()
@@ -1697,7 +1757,7 @@ pub async fn finance_btc_dominance(state: State<'_, FinanceState>) -> Result<Opt
         return Ok(Some(val));
     }
     let started = Instant::now();
-    let resp = match state.http.get(COINPAPRIKA_GLOBAL).send().await {
+    let resp = match stateless_get(COINPAPRIKA_GLOBAL).send().await {
         Ok(r) => r,
         Err(e) => {
             let err_str = e.to_string();
@@ -1747,7 +1807,7 @@ pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<
     {
         return Ok(Some(payload.clone()));
     }
-    let http = state.http.clone();
+    let http = state.yahoo_http().clone();
     let spy_fut = async {
         let url = format!("{YAHOO_CHART}/SPY");
         let started = Instant::now();
@@ -1806,7 +1866,7 @@ pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<
         let started = Instant::now();
         let r = match http
             .get(&url)
-            .query(&[("range", "1y"), ("interval", "1d")])
+            .query(&[("range", "3mo"), ("interval", "1d")])
             .send()
             .await
         {
@@ -1856,7 +1916,7 @@ pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<
     };
     let fng_fut = async {
         let started = Instant::now();
-        let r = match http.get(ALTERNATIVE_FNG).send().await {
+        let r = match stateless_get(ALTERNATIVE_FNG).send().await {
             Ok(r) => r,
             Err(e) => {
                 let err_str = e.to_string();
@@ -1921,6 +1981,7 @@ pub fn yahoo_rss_url(symbol: &str) -> Option<String> {
 
 #[tauri::command]
 pub async fn finance_news(
+    app: AppHandle,
     state: State<'_, FinanceState>,
     stocks: Vec<String>,
     pins: Vec<String>,
@@ -1936,20 +1997,48 @@ pub async fn finance_news(
     let started = Instant::now();
     let pins = Arc::new(pins);
     let fetch_feed = |url: String, feed_symbol: Option<String>, src: &'static str| {
-        let client = state.http.clone();
         let pins = pins.clone();
+        let validators = state.rss.lock().ok().and_then(|m| {
+            m.get(&url)
+                .filter(|e| e.pins == *pins)
+                .map(|e| (e.etag.clone(), e.last_modified.clone()))
+        });
+        let app = app.clone();
         tauri::async_runtime::spawn(async move {
-            let resp = match client.get(&url).send().await {
+            let mut req = stateless_get(&url);
+            if let Some((etag, modified)) = validators {
+                if let Some(etag) = etag {
+                    req = req.header(reqwest::header::IF_NONE_MATCH, etag);
+                }
+                if let Some(modified) = modified {
+                    req = req.header(reqwest::header::IF_MODIFIED_SINCE, modified);
+                }
+            }
+            let resp = match req.send().await {
                 Ok(r) => r,
                 Err(e) => {
                     tracing::warn!(scope = "finance", service = "rss", source = src, url = %url, err = %e, "rss feed request failed");
                     return (false, Vec::new());
                 }
             };
+            let finance = app.state::<FinanceState>();
+            if resp.status() == reqwest::StatusCode::NOT_MODIFIED {
+                let kept = finance
+                    .rss
+                    .lock()
+                    .ok()
+                    .and_then(|m| m.get(&url).filter(|e| e.pins == *pins).map(|e| e.items.clone()));
+                if let Some(items) = kept {
+                    return (true, items);
+                }
+            }
             if !resp.status().is_success() {
                 tracing::warn!(scope = "finance", service = "rss", source = src, url = %url, status = resp.status().as_u16(), "rss feed non-2xx");
                 return (false, Vec::new());
             }
+            let header = |name| resp.headers().get(name).and_then(|v| v.to_str().ok()).map(String::from);
+            let etag = header(reqwest::header::ETAG);
+            let last_modified = header(reqwest::header::LAST_MODIFIED);
             let xml = match resp.text().await {
                 Ok(x) => x,
                 Err(e) => {
@@ -1957,7 +2046,21 @@ pub async fn finance_news(
                     return (false, Vec::new());
                 }
             };
-            (true, parse_rss(&xml, feed_symbol.as_deref(), &pins, src))
+            let items = parse_rss(&xml, feed_symbol.as_deref(), &pins, src);
+            if (etag.is_some() || last_modified.is_some())
+                && let Ok(mut cache) = finance.rss.lock()
+            {
+                cache.insert(
+                    url,
+                    RssCacheEntry {
+                        etag,
+                        last_modified,
+                        pins: pins.to_vec(),
+                        items: items.clone(),
+                    },
+                );
+            }
+            (true, items)
         })
     };
     // One Yahoo feed per stock: a combined feed doesn't say which ticker each story is about.

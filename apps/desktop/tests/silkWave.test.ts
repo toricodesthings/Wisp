@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WAVE_BUCKETS, resolveEnvelope, silkWaveGeometry } from "../src/lib/modules/silkWave.ts";
+import {
+    WAVE_BUCKETS,
+    playheadFor,
+    resolveEnvelope,
+    silkWaveFromEnvelope,
+    silkWaveGeometry,
+} from "../src/lib/modules/silkWave.ts";
 
 const filled = <T>(length: number, value: T): T[] => Array.from({ length }, () => value);
 
@@ -99,4 +105,14 @@ test("resolveEnvelope recalibrates a heavily mastered track without extreme peak
     const spread = Math.max(...env) - Math.min(...env);
     assert.ok(spread >= 0.25, `mastered track should still move, got ${spread.toFixed(3)}`);
     assert.ok(Math.min(...env) >= 0.12 && Math.max(...env) <= 1);
+});
+
+test("the playhead never rebuilds the envelope geometry", () => {
+    const env = resolveEnvelope(filled(WAVE_BUCKETS, 160), filled(WAVE_BUCKETS, true), 0.4, 78);
+    const still = silkWaveFromEnvelope(env, 0, { width: 240 });
+    const moved = silkWaveFromEnvelope(env, 0.73, { width: 240 });
+    assert.deepEqual({ ...moved, playheadX: 0 }, { ...still, playheadX: 0 });
+    assert.equal(moved.playheadX, playheadFor(0.73, 240));
+    assert.equal(playheadFor(2, 240), 240);
+    assert.equal(playheadFor(Number.NaN, 240), 0);
 });

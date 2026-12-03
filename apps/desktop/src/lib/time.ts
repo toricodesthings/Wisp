@@ -1,6 +1,19 @@
 export type HourFormat = "12h" | "24h";
 export type ClockFormat = "auto" | HourFormat;
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** One formatter per locale and options; building one costs far more than formatting with it. */
+export function formatter(locale: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+    const key = `${locale ?? ""}|${JSON.stringify(options)}`;
+    let f = formatters.get(key);
+    if (!f) {
+        f = new Intl.DateTimeFormat(locale, options);
+        formatters.set(key, f);
+    }
+    return f;
+}
+
 export function hourCycle(format?: ClockFormat): "h12" | "h23" | undefined {
     if (format === "12h") return "h12";
     if (format === "24h") return "h23";
@@ -9,7 +22,7 @@ export function hourCycle(format?: ClockFormat): "h12" | "h23" | undefined {
 
 export function resolveHourFormat(format: ClockFormat, locale?: string): HourFormat {
     if (format === "12h" || format === "24h") return format;
-    return new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hour12 ? "12h" : "24h";
+    return formatter(locale, { hour: "numeric" }).resolvedOptions().hour12 ? "12h" : "24h";
 }
 
 export function parts(
@@ -17,7 +30,7 @@ export function parts(
     locale?: string,
     format?: ClockFormat,
 ): { main: string; suffix: string; seconds: string } {
-    const formatted = new Intl.DateTimeFormat(locale, {
+    const formatted = formatter(locale, {
         hour: "numeric",
         minute: "2-digit",
         hourCycle: hourCycle(format),
@@ -37,19 +50,19 @@ export function parts(
 }
 
 export function dateLine(date: Date, locale?: string): string {
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
-    const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(date);
+    const weekday = formatter(locale, { weekday: "long" }).format(date);
+    const month = formatter(locale, { month: "long" }).format(date);
     return `${weekday} · ${date.getDate()} ${month}`;
 }
 
 export function clockDate(date: Date, locale?: string): string {
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
-    const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(date);
+    const weekday = formatter(locale, { weekday: "long" }).format(date);
+    const month = formatter(locale, { month: "long" }).format(date);
     return `${weekday}, ${date.getDate()} ${month}`;
 }
 
 export function shortDate(date: Date, locale?: string): string {
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(date);
+    const weekday = formatter(locale, { weekday: "short" }).format(date);
     return `${weekday} ${date.getDate()}`;
 }
 
@@ -57,7 +70,7 @@ export function zoneLabel(tz?: string, locale?: string): string {
     const zone = tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     const city = (zone.split("/").pop() ?? zone).replaceAll("_", " ");
     const name =
-        new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "longGeneric" })
+        formatter(locale, { timeZone: zone, timeZoneName: "longGeneric" })
             .formatToParts(new Date())
             .find((p) => p.type === "timeZoneName")?.value ?? zone;
     return `${city} · ${name}`;

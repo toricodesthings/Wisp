@@ -2,6 +2,8 @@
     import { MediaQuery } from "svelte/reactivity";
     import {
         computeScrubIndex,
+        downsampleCandles,
+        downsamplePoints,
         formatAxisTime,
         formatScrubTime,
         type ChartMode,
@@ -53,7 +55,11 @@
 
     const safePrev = $derived(Number.isFinite(prevClose) ? prevClose : 0);
     const pts = $derived(
-        candles.length > 0 ? candles : [{ t: Date.now(), o: safePrev, h: safePrev, l: safePrev, c: safePrev }],
+        candles.length > 0
+            ? mode === "candle"
+                ? downsampleCandles(candles)
+                : downsamplePoints(candles)
+            : [{ t: Date.now(), o: safePrev, h: safePrev, l: safePrev, c: safePrev }],
     );
     const lastClose = $derived(pts[pts.length - 1]?.c ?? safePrev);
     const diff = $derived(lastClose - safePrev);

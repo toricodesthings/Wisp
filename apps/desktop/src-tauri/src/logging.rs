@@ -216,7 +216,7 @@ impl RingBuffer {
     }
 }
 
-pub(crate) fn http_done(
+pub fn http_done(
     scope: &'static str,
     service: &'static str,
     method: &str,
@@ -224,6 +224,10 @@ pub(crate) fn http_done(
     status: Result<u16, &str>,
     ms: u64,
 ) {
+    // Release builds drop info events; skip the URL sanitising for them.
+    if status.is_ok_and(|code| (200..300).contains(&code) || code == 404) && !tracing::enabled!(tracing::Level::INFO) {
+        return;
+    }
     let clean_url = sanitize_url(url);
     match status {
         Ok(code) if (200..300).contains(&code) || code == 404 => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Snippet } from "svelte";
+    import { getContext, type Snippet } from "svelte";
     import type { Layout } from "../settings.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { alignShelf } from "./align.ts";
@@ -8,6 +8,7 @@
     import { MODULE_TABS } from "./modules.ts";
     import { NAV_SLOTS } from "./notch.ts";
     import { shownModules, splitNav, type Page as StatePage } from "./state.ts";
+    import { warmKey, type Warm } from "./warm.ts";
     import Tabs from "../ui/Tabs.svelte";
     import type { IconName } from "../ui/icons.ts";
 
@@ -50,6 +51,8 @@
         bottom,
     }: Props = $props();
 
+    const onwarm = getContext<Warm | undefined>(warmKey);
+
     const nav = $derived(
         splitNav(shownModules(settings.pageOrder, settings.pagesOff, weather.hasLocation, layout), NAV_SLOTS[layout]),
     );
@@ -89,6 +92,7 @@
                 {size}
                 onselect={onnavigate}
                 {onlook}
+                {onwarm}
             />
         {/if}
     </div>
@@ -97,7 +101,7 @@
         {#if headerRight}
             {@render headerRight()}
         {:else}
-            <Tabs items={SETTINGS} {size} onselect={onnavigate} {onlook} />
+            <Tabs items={SETTINGS} {size} onselect={onnavigate} {onlook} {onwarm} />
         {/if}
     </div>
 

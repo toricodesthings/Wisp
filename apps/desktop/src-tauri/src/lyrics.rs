@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
+use std::future::Future;
+use std::path::PathBuf;
 use std::sync::{
-    Mutex,
+    Arc, Mutex, OnceLock,
     atomic::{AtomicU64, Ordering},
 };
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -39,7 +41,7 @@ impl LyricsPayload {
 }
 
 /// Lyrics outcome of a provider; `Err(())` means the lookup was inconclusive and must not be cached.
-type Lookup = Result<LyricsPayload, ()>;
+pub type Lookup = Result<LyricsPayload, ()>;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct CacheEntry {
@@ -48,33 +50,94 @@ pub struct CacheEntry {
     at: u64,
 }
 
+const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
+
+#[derive(Default)]
 pub struct LyricsCache {
-    entries: Mutex<Option<Vec<CacheEntry>>>,
-    http: reqwest::Client,
+    entries: Arc<Mutex<Option<Vec<CacheEntry>>>>,
+    path: OnceLock<PathBuf>,
+    flight: crate::http::Singleflight<String, Lookup>,
+    save_gen: Arc<AtomicU64>,
 }
 
 impl LyricsCache {
     pub fn new() -> Self {
-        let http = reqwest::Client::builder()
-            .user_agent(concat!(
-                "Wisp/",
-                env!("CARGO_PKG_VERSION"),
-                " (https://github.com/toricodesthings/Wisp)"
-            ))
-            .timeout(Duration::from_secs(5))
-            .build()
-            .expect("lyrics http client");
-        Self {
-            entries: Mutex::new(None),
-            http,
-        }
+        Self::default()
+    }
+
+    #[allow(clippy::result_unit_err)]
+    /// Cache hit, else one shared run of `load` for every concurrent caller of the same key.
+    pub async fn get_or_fetch(&self, key: String, load: impl Future<Output = Lookup>) -> Lookup {
+        let work = async {
+            if let Some(hit) = self.cached(&key) {
+                return Ok(hit);
+            }
+            let payload = load.await?;
+            if let Ok(mut guard) = self.entries.lock() {
+                cache_put(
+                    guard.get_or_insert_with(Vec::new),
+                    key.clone(),
+                    payload.clone(),
+                    now_ms(),
+                );
+            }
+            self.schedule_save();
+            Ok(payload)
+        };
+        self.flight.run(key.clone(), work).await
+    }
+
+    fn cached(&self, key: &str) -> Option<LyricsPayload> {
+        let mut guard = self.entries.lock().ok()?;
+        let entries = guard.get_or_insert_with(|| {
+            self.path
+                .get()
+                .and_then(|p| std::fs::read(p).ok())
+                .and_then(|b| serde_json::from_slice(&b).ok())
+                .unwrap_or_default()
+        });
+        cache_get(entries, key, now_ms())
+    }
+
+    // Rapid skips bump the generation, so only the last one writes the file.
+    fn schedule_save(&self) {
+        let Some(path) = self.path.get().cloned() else {
+            return;
+        };
+        let generation = self.save_gen.fetch_add(1, Ordering::Relaxed) + 1;
+        let (gen_now, entries) = (self.save_gen.clone(), self.entries.clone());
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(SAVE_DEBOUNCE).await;
+            if gen_now.load(Ordering::Relaxed) != generation {
+                return;
+            }
+            let _ = tauri::async_runtime::spawn_blocking(move || {
+                let bytes = entries
+                    .lock()
+                    .ok()
+                    .and_then(|g| g.as_ref().and_then(|e| serde_json::to_vec(e).ok()));
+                if let Some(bytes) = bytes {
+                    if let Some(dir) = path.parent() {
+                        let _ = std::fs::create_dir_all(dir);
+                    }
+                    let _ = std::fs::write(&path, bytes);
+                }
+            })
+            .await;
+        });
     }
 }
 
-impl Default for LyricsCache {
-    fn default() -> Self {
-        Self::new()
-    }
+fn timed(req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+    req.header(
+        reqwest::header::USER_AGENT,
+        concat!(
+            "Wisp/",
+            env!("CARGO_PKG_VERSION"),
+            " (https://github.com/toricodesthings/Wisp)"
+        ),
+    )
+    .timeout(Duration::from_secs(5))
 }
 
 static LRCLIB_BLOCKED_UNTIL: AtomicU64 = AtomicU64::new(0);
@@ -346,7 +409,7 @@ async fn lrclib(c: &reqwest::Client, title: &str, artist: &str, album: &str, dur
     };
     let get_url = "https://lrclib.net/api/get";
     let started = std::time::Instant::now();
-    let r = match c.get(get_url).query(&exact).send().await {
+    let r = match timed(c.get(get_url).query(&exact)).send().await {
         Ok(r) => r,
         Err(e) => {
             let err_str = e.to_string();
@@ -385,11 +448,12 @@ async fn lrclib(c: &reqwest::Client, title: &str, artist: &str, album: &str, dur
     }
     let search_url = "https://lrclib.net/api/search";
     let started = std::time::Instant::now();
-    let r = match c
-        .get(search_url)
-        .query(&[("track_name", title), ("artist_name", artist)])
-        .send()
-        .await
+    let r = match timed(
+        c.get(search_url)
+            .query(&[("track_name", title), ("artist_name", artist)]),
+    )
+    .send()
+    .await
     {
         Ok(r) => r,
         Err(e) => {
@@ -457,16 +521,14 @@ struct NeteaseLrc {
 async fn netease(c: &reqwest::Client, title: &str, artist: &str, duration_ms: Option<u64>) -> Lookup {
     let search_url = "https://music.163.com/api/search/get";
     let started = std::time::Instant::now();
-    let r = match c
-        .post(search_url)
-        .form(&[
-            ("s", format!("{title} {artist}")),
-            ("type", "1".into()),
-            ("offset", "0".into()),
-            ("limit", "5".into()),
-        ])
-        .send()
-        .await
+    let r = match timed(c.post(search_url).form(&[
+        ("s", format!("{title} {artist}")),
+        ("type", "1".into()),
+        ("offset", "0".into()),
+        ("limit", "5".into()),
+    ]))
+    .send()
+    .await
     {
         Ok(r) => r,
         Err(e) => {
@@ -505,11 +567,12 @@ async fn netease(c: &reqwest::Client, title: &str, artist: &str, duration_ms: Op
     };
     let lyric_url = "https://music.163.com/api/song/lyric";
     let started = std::time::Instant::now();
-    let r = match c
-        .get(lyric_url)
-        .query(&[("id", id.to_string()), ("lv", "1".into()), ("tv", "-1".into())])
-        .send()
-        .await
+    let r = match timed(
+        c.get(lyric_url)
+            .query(&[("id", id.to_string()), ("lv", "1".into()), ("tv", "-1".into())]),
+    )
+    .send()
+    .await
     {
         Ok(r) => r,
         Err(e) => {
@@ -583,41 +646,21 @@ pub async fn fetch_lyrics(
     duration_ms: Option<u64>,
 ) -> Result<LyricsPayload, String> {
     let key = cache_key(&title, &artist, duration_ms);
-    let path = app
-        .path()
-        .app_cache_dir()
-        .map_err(|e| e.to_string())?
-        .join("lyrics_cache.json");
     let cache = app.state::<LyricsCache>();
-    {
-        let mut guard = cache.entries.lock().map_err(|e| e.to_string())?;
-        let entries = guard.get_or_insert_with(|| {
-            std::fs::read(&path)
-                .ok()
-                .and_then(|b| serde_json::from_slice(&b).ok())
-                .unwrap_or_default()
-        });
-        if let Some(hit) = cache_get(entries, &key, now_ms()) {
-            return Ok(hit);
-        }
+    if cache.path.get().is_none() {
+        let path = app
+            .path()
+            .app_cache_dir()
+            .map_err(|e| e.to_string())?
+            .join("lyrics_cache.json");
+        let _ = cache.path.set(path);
     }
-    let payload = waterfall(
-        &cache.http,
+    let load = waterfall(
+        crate::http::client(),
         &title,
         &artist,
         album.as_deref().unwrap_or(""),
         duration_ms,
-    )
-    .await
-    .map_err(|()| "offline".to_string())?;
-    let mut guard = cache.entries.lock().map_err(|e| e.to_string())?;
-    let entries = guard.get_or_insert_with(Vec::new);
-    cache_put(entries, key, payload.clone(), now_ms());
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    if let Ok(bytes) = serde_json::to_vec(entries) {
-        let _ = std::fs::write(&path, bytes);
-    }
-    Ok(payload)
+    );
+    cache.get_or_fetch(key, load).await.map_err(|()| "offline".to_string())
 }

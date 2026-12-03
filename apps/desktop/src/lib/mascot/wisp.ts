@@ -4,7 +4,30 @@ import type { EmotionName, Lod, Mode, Param, Params, TintName } from "./rig.ts";
 
 export type Spring = { k: number; c: number };
 export type SpringState = { x: number; v: number; t: number };
-export type WispOptions = { mode?: Mode; tint?: TintName; lod?: Lod; follow?: boolean; calm?: boolean; base?: Face };
+export type WispOptions = {
+    mode?: Mode;
+    tint?: TintName;
+    lod?: Lod;
+    follow?: boolean;
+    calm?: boolean;
+    base?: Face;
+    dozed?: boolean;
+    paused?: boolean;
+};
+
+// Cursor feeds and island morphs move the wisp for ~520 ms; a rect older than that is measured again.
+const RECT_TTL_MS = 520;
+// Below this lid opening the eyes are shut, so there is nothing to blink.
+const SHUT = 0.12;
+
+// Copies b's attributes onto the live tree a; false when the shapes differ and a must be replaced.
+export function syncNode(a: Element, b: Element): boolean {
+    if (a.tagName !== b.tagName || a.childElementCount !== b.childElementCount) return false;
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    for (const { name } of Array.from(a.attributes)) if (!b.hasAttribute(name)) a.removeAttribute(name);
+    for (let i = 0; i < a.children.length; i++) if (!syncNode(a.children[i], b.children[i])) return false;
+    return true;
+}
 
 export const lodFor = (height: number): Lod => ((height * 24) / 62 <= 16 ? "rest" : "full");
 // The frame keeps headroom above the brows for raised expressions; at rest the brow-to-lid box centres on y = -4.8.
@@ -52,6 +75,8 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         follow: true,
         calm: undefined as boolean | undefined,
         base: {} as Face,
+        dozed: false,
+        paused: false,
         ...options,
     };
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -80,7 +105,11 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         last = 0,
         dirty = true,
         ambKey = "",
-        baseKey = JSON.stringify(opts.base);
+        baseKey = JSON.stringify(opts.base),
+        rect: DOMRect | null = null,
+        rectAt = 0,
+        mounted: Element | null = null,
+        mountedKey = "";
 
     if (!document.getElementById("wisp-style")) {
         const s = document.createElement("style");
@@ -89,9 +118,27 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         document.head.append(s);
     }
     el.classList.add("wisp");
+    const syncDozed = () => {
+        if (opts.dozed) el.dataset.dozed = "true";
+        else delete el.dataset.dozed;
+    };
+    syncDozed();
     el.innerHTML = '<div class="wisp-svg"></div><div class="wisp-ambient"></div>';
     const svgHost = el.firstElementChild as HTMLElement,
         ambHost = el.lastElementChild as HTMLElement;
+    const parsed = document.createElement("template");
+    const bounds = () => {
+        const t = performance.now();
+        if (!rect || t - rectAt > RECT_TTL_MS) {
+            rect = el.getBoundingClientRect();
+            rectAt = t;
+        }
+        return rect;
+    };
+    const resize = new ResizeObserver(() => (rect = null));
+    resize.observe(el);
+    const onResize = () => (rect = null);
+    addEventListener("resize", onResize);
 
     const later = (fn: () => void, ms: number) => {
         const id = window.setTimeout(() => {
@@ -129,6 +176,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         timers.forEach(clearTimeout);
         timers.clear();
         goal = name;
+        syncBlink();
         const from = current,
             stops = via ? route(current, name) : [name];
         let at = 0;
@@ -140,6 +188,8 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
                     later(blink, 160);
                     later(blink, 420);
                 }
+                syncIdle();
+                syncBlink();
             }, at);
             at += EMOTIONS[stop].hold ?? 0;
         }
@@ -151,7 +201,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     function retarget() {
         let look: [number, number] = [state.gazeX.t, state.gazeY.t];
         if (opts.follow && pointer && !isCalm()) {
-            const r = el.getBoundingClientRect();
+            const r = bounds();
             const [lx, ly] = gazeFor(pointer[0] - (r.left + r.width / 2), pointer[1] - (r.top + r.height * 0.61));
             const tr = state.track.t * (relaxed ? ATTENTION.held : 1);
             look = [look[0] + (lx - look[0]) * tr, look[1] + (ly - look[1]) * tr];
@@ -182,33 +232,52 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         blinkStart = -1;
         return 0;
     }
+    const blinks = () => !opts.paused && pose(opts.base, EMOTIONS[goal].params).open > SHUT;
     function scheduleBlink() {
         blinkTimer = window.setTimeout(
             () => {
+                blinkTimer = 0;
                 if (canBlink()) {
                     blink();
                     if (!isCalm() && Math.random() < 0.15) later(blink, 260);
                 }
-                scheduleBlink();
+                syncBlink();
             },
             ((isCalm() ? 7000 : 2600) + Math.random() * 3400) * (current === "focused" ? 1.6 : 1),
         );
+    }
+    // Shut eyes (asleep, happy) and a paused wisp have nothing to blink, so no timer runs for them.
+    function syncBlink() {
+        if (blinks() && !blinkTimer) scheduleBlink();
+        else if (!blinks() && blinkTimer) {
+            clearTimeout(blinkTimer);
+            blinkTimer = 0;
+        }
     }
 
     // An emotion with idle poses (Thinking) drifts between them while it holds, so the brows keep pondering.
     function scheduleIdle() {
         idleTimer = window.setTimeout(
             () => {
+                idleTimer = 0;
                 const poses = EMOTIONS[current].idle;
                 if (poses && current === goal && !isCalm() && !document.hidden) {
                     idleAt = (idleAt + 1) % poses.length;
                     for (const [k, v] of Object.entries(poses[idleAt]) as [Param, number][]) state[k].t = v;
                     retarget();
                 }
-                scheduleIdle();
+                syncIdle();
             },
             1800 + Math.random() * 1400,
         );
+    }
+    function syncIdle() {
+        const want = Boolean(EMOTIONS[current].idle?.length) && !isCalm() && !opts.paused;
+        if (want && !idleTimer) scheduleIdle();
+        else if (!want && idleTimer) {
+            clearTimeout(idleTimer);
+            idleTimer = 0;
+        }
     }
 
     // "The light comes on" when the pointer enters the island: a choice the user made, so it never fires on its own.
@@ -236,9 +305,22 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         return p;
     }
 
+    // Blinks and glides only change numbers, so the tree is kept and its attributes patched; the blur filters stay alive.
+    function patchSvg(markup: string, key: string) {
+        parsed.innerHTML = markup;
+        const next = parsed.content.firstElementChild!;
+        if (mounted && key === mountedKey && syncNode(mounted, next)) return;
+        svgHost.replaceChildren(next);
+        mounted = next;
+        mountedKey = key;
+    }
+
     function draw(b: number) {
         const p = params(b);
-        svgHost.innerHTML = render(p, { mode: opts.mode, tint: opts.tint, lod: opts.lod, id, ambient: "none" });
+        patchSvg(
+            render(p, { mode: opts.mode, tint: opts.tint, lod: opts.lod, id, ambient: "none" }),
+            [opts.mode, opts.tint, opts.lod, p.blush > 0.01, p.swirl > 0.01, p.swirl < 0.5].join(),
+        );
         const a = ambient(p, opts);
         if (a.html !== ambKey) {
             ambHost.innerHTML = a.html;
@@ -301,9 +383,13 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     }
     addEventListener("pointermove", onMove);
     document.documentElement.addEventListener("pointerleave", onLeave);
-    reduce.addEventListener("change", retarget);
-    scheduleBlink();
-    scheduleIdle();
+    const onReduce = () => {
+        retarget();
+        syncIdle();
+    };
+    reduce.addEventListener("change", onReduce);
+    syncBlink();
+    syncIdle();
     kick();
 
     return {
@@ -313,6 +399,10 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         look,
         set(next: WispOptions) {
             Object.assign(opts, next);
+            rect = null;
+            syncDozed();
+            syncBlink();
+            syncIdle();
             const key = JSON.stringify(opts.base);
             if (key !== baseKey) {
                 baseKey = key;
@@ -331,7 +421,9 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             cancelAnimationFrame(raf);
             removeEventListener("pointermove", onMove);
             document.documentElement.removeEventListener("pointerleave", onLeave);
-            reduce.removeEventListener("change", retarget);
+            reduce.removeEventListener("change", onReduce);
+            removeEventListener("resize", onResize);
+            resize.disconnect();
             el.replaceChildren();
         },
     };

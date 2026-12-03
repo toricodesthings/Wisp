@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 use tauri::{State, WebviewWindow};
 
-pub const MICA_SRC_W: u32 = 720;
+pub const MICA_SRC_W: u32 = 768;
 pub const MICA_SRC_H: u32 = 480;
 pub const MICA_TEX_W: usize = 96;
 pub const MICA_TEX_H: usize = 64;
@@ -361,7 +361,8 @@ mod win {
     use windows::UI::Composition::Desktop::DesktopWindowTarget;
     use windows::UI::Composition::{
         CompositionBackdropBrush, CompositionBrush, CompositionEffectBrush, CompositionEffectSourceParameter,
-        CompositionRoundedRectangleGeometry, Compositor, ContainerVisual, LinearEasingFunction, SpriteVisual,
+        CompositionRoundedRectangleGeometry, Compositor, ContainerVisual, LinearEasingFunction,
+        ScalarKeyFrameAnimation, SpriteVisual, Vector2KeyFrameAnimation,
     };
     use windows::UI::ViewManagement::UISettings;
     use windows::Win32::Foundation::{
@@ -479,11 +480,75 @@ mod win {
         }
     }
 
+    // Built once: StartAnimation snapshots a template, so each unfold only sets its `t` parameter.
+    struct Templates {
+        x_unfold: ScalarKeyFrameAnimation,
+        x_fold: ScalarKeyFrameAnimation,
+        y_unfold: ScalarKeyFrameAnimation,
+        y_fold: ScalarKeyFrameAnimation,
+        r_unfold: Vector2KeyFrameAnimation,
+        r_fold: Vector2KeyFrameAnimation,
+    }
+
+    const EASE_EXPR: &str = "this.StartingValue + (t - this.StartingValue) * ";
+
+    fn scalar_template(
+        c: &Compositor,
+        linear: &LinearEasingFunction,
+        ms: i64,
+        curve: &[f32],
+    ) -> windows_core::Result<ScalarKeyFrameAnimation> {
+        let anim = c.CreateScalarKeyFrameAnimation()?;
+        anim.SetDuration(TimeSpan { Duration: ms * 10_000 })?;
+        anim.SetScalarParameter(h!("t"), 0.0)?;
+        let last = (curve.len() - 1) as f32;
+        for (i, &s) in curve.iter().enumerate() {
+            let expr = HSTRING::from(format!("{EASE_EXPR}{s}"));
+            anim.InsertExpressionKeyFrameWithEasingFunction(i as f32 / last, &expr, linear)?;
+        }
+        Ok(anim)
+    }
+
+    fn vector_template(
+        c: &Compositor,
+        linear: &LinearEasingFunction,
+        ms: i64,
+        curve: &[f32],
+    ) -> windows_core::Result<Vector2KeyFrameAnimation> {
+        let anim = c.CreateVector2KeyFrameAnimation()?;
+        anim.SetDuration(TimeSpan { Duration: ms * 10_000 })?;
+        anim.SetVector2Parameter(h!("t"), Vector2::new(0.0, 0.0))?;
+        let last = (curve.len() - 1) as f32;
+        for (i, &s) in curve.iter().enumerate() {
+            let expr = HSTRING::from(format!("{EASE_EXPR}{s}"));
+            anim.InsertExpressionKeyFrameWithEasingFunction(i as f32 / last, &expr, linear)?;
+        }
+        Ok(anim)
+    }
+
+    impl Templates {
+        fn new(c: &Compositor, linear: &LinearEasingFunction) -> windows_core::Result<Self> {
+            Ok(Self {
+                x_unfold: scalar_template(c, linear, UNFOLD_W_MS, &UNFOLD_CURVE)?,
+                x_fold: scalar_template(c, linear, FOLD_W_MS, &FOLD_CURVE)?,
+                y_unfold: scalar_template(c, linear, UNFOLD_H_MS, &UNFOLD_CURVE)?,
+                y_fold: scalar_template(c, linear, FOLD_H_MS, &FOLD_CURVE)?,
+                r_unfold: vector_template(c, linear, UNFOLD_H_MS, &UNFOLD_CURVE)?,
+                r_fold: vector_template(c, linear, FOLD_H_MS, &FOLD_CURVE)?,
+            })
+        }
+    }
+
+    const UNFOLD_W_MS: i64 = 480;
+    const UNFOLD_H_MS: i64 = 580;
+    const FOLD_W_MS: i64 = 400;
+    const FOLD_H_MS: i64 = 320;
+
     struct LiveBackdrop {
         _dispatcher: Option<DispatcherQueueController>,
         _target: DesktopWindowTarget,
-        compositor: Compositor,
-        linear: LinearEasingFunction,
+        _compositor: Compositor,
+        anims: Templates,
         root: ContainerVisual,
         visual: SpriteVisual,
         geom: CompositionRoundedRectangleGeometry,
@@ -686,11 +751,12 @@ mod win {
             target.SetRoot(&root)?;
 
             let linear = compositor.CreateLinearEasingFunction()?;
+            let anims = Templates::new(&compositor, &linear)?;
             Ok(LiveBackdrop {
                 _dispatcher: dispatcher,
                 _target: target,
-                compositor,
-                linear,
+                _compositor: compositor,
+                anims,
                 root,
                 visual,
                 geom,
@@ -817,38 +883,14 @@ mod win {
         }
     }
 
-    fn animate_scalar(live: &LiveBackdrop, prop: &HSTRING, target_val: f32, duration_ms: i64, curve: &[f32]) {
-        let Ok(anim) = live.compositor.CreateScalarKeyFrameAnimation() else {
-            return;
-        };
-        let _ = anim.SetDuration(TimeSpan {
-            Duration: duration_ms * 10_000,
-        });
-        let _ = anim.SetScalarParameter(h!("t"), target_val);
-        let last = (curve.len() - 1) as f32;
-        for (i, &s) in curve.iter().enumerate() {
-            let p = i as f32 / last;
-            let expr = HSTRING::from(format!("this.StartingValue + (t - this.StartingValue) * {s}"));
-            let _ = anim.InsertExpressionKeyFrameWithEasingFunction(p, &expr, &live.linear);
-        }
-        let _ = live.visual.StartAnimation(prop, &anim);
+    fn animate_scalar(live: &LiveBackdrop, prop: &HSTRING, anim: &ScalarKeyFrameAnimation, target: f32) {
+        let _ = anim.SetScalarParameter(h!("t"), target);
+        let _ = live.visual.StartAnimation(prop, anim);
     }
 
-    fn animate_radius(live: &LiveBackdrop, target_r: f32, duration_ms: i64, curve: &[f32]) {
-        let Ok(anim) = live.compositor.CreateVector2KeyFrameAnimation() else {
-            return;
-        };
-        let _ = anim.SetDuration(TimeSpan {
-            Duration: duration_ms * 10_000,
-        });
-        let _ = anim.SetVector2Parameter(h!("t"), Vector2::new(target_r, target_r));
-        let last = (curve.len() - 1) as f32;
-        for (i, &s) in curve.iter().enumerate() {
-            let p = i as f32 / last;
-            let expr = HSTRING::from(format!("this.StartingValue + (t - this.StartingValue) * {s}"));
-            let _ = anim.InsertExpressionKeyFrameWithEasingFunction(p, &expr, &live.linear);
-        }
-        let _ = live.geom.StartAnimation(h!("CornerRadius"), &anim);
+    fn animate_radius(live: &LiveBackdrop, anim: &Vector2KeyFrameAnimation, target: f32) {
+        let _ = anim.SetVector2Parameter(h!("t"), Vector2::new(target, target));
+        let _ = live.geom.StartAnimation(h!("CornerRadius"), anim);
     }
 
     pub(super) fn update_live(wisp_hwnd: HWND, w: f32, h: f32, r: f32, unfold: bool, instant: bool, active: bool) {
@@ -873,18 +915,22 @@ mod win {
                 live.initialized = true;
                 return;
             }
-            let curve: &[f32] = if unfold { &UNFOLD_CURVE } else { &FOLD_CURVE };
-            let (dur_w, dur_h) = if unfold { (480, 580) } else { (400, 320) };
+            let t = &live.anims;
+            let (ax, ay, ar) = if unfold {
+                (&t.x_unfold, &t.y_unfold, &t.r_unfold)
+            } else {
+                (&t.x_fold, &t.y_fold, &t.r_fold)
+            };
             if (w - live.last_w).abs() > 0.25 {
-                animate_scalar(live, h!("Size.X"), w, dur_w, curve);
+                animate_scalar(live, h!("Size.X"), ax, w);
                 live.last_w = w;
             }
             if (h - live.last_h).abs() > 0.25 {
-                animate_scalar(live, h!("Size.Y"), h, dur_h, curve);
+                animate_scalar(live, h!("Size.Y"), ay, h);
                 live.last_h = h;
             }
             if (r - live.last_r).abs() > 0.25 {
-                animate_radius(live, r, dur_h, curve);
+                animate_radius(live, ar, r);
                 live.last_r = r;
             }
         });

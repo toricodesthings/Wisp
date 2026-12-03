@@ -22,6 +22,7 @@
     const resume = $derived(spotify.quickResume.slice(0, 2));
 
     function loadShelf() {
+        spotify.ensureStatus();
         if (layout === "horizon" && spotify.connected) void spotify.loadShelf();
     }
 </script>

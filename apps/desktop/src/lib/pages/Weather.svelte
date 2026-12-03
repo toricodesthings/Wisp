@@ -8,7 +8,7 @@
     import { compass, lean, wmo } from "../modules/weather.ts";
     import { settings } from "../settings.svelte.ts";
     import { now } from "../tick.svelte.ts";
-    import { parts } from "../time.ts";
+    import { formatter, parts } from "../time.ts";
     import Anchor from "../ui/Anchor.svelte";
     import Atmos from "../ui/Atmos.svelte";
     import Halo from "../ui/Halo.svelte";
@@ -55,8 +55,7 @@
     let lastDay: number | null = null;
     let lastCueAt: number | null = null;
 
-    const dayName = (iso: string, weekday: "short" | "long") =>
-        new Intl.DateTimeFormat(undefined, { weekday }).format(new Date(iso));
+    const dayName = (iso: string, weekday: "short" | "long") => formatter(undefined, { weekday }).format(new Date(iso));
     const word = (phase: "rain" | "snow" | null) => (phase === "snow" ? "Snow" : "Rain");
 
     function choose(i: number) {

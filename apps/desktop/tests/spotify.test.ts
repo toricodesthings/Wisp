@@ -54,6 +54,7 @@ const card = (n: number, name = `c${n}`): SpotifyCard => ({
     durationMs: 0,
     album: "",
     tracks: 0,
+    snapshotId: `snap${n}`,
 });
 
 test("SMTC keeps the clock and Spotify adds liked, shuffle and repeat", () => {
@@ -134,4 +135,12 @@ test("playlist search matches title, artist or album, ignoring case and accents"
     assert.equal(filterTracks(tracks, "  ").length, 3);
     assert.ok(opensList("spotify:playlist:1") && opensList("spotify:collection:tracks"));
     assert.ok(!opensList("spotify:album:1") && !opensList("spotify:track:1"));
+});
+
+test("playlist cards keep their snapshot id through sorting and quick resume", () => {
+    const cards = [card(2, "B"), card(1, "A")];
+    assert.deepEqual(
+        sortPlaylists(cards, "name").map((c) => c.snapshotId),
+        ["snap1", "snap2"],
+    );
 });

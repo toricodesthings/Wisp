@@ -53,6 +53,8 @@ export type SilkWaveGeometry = {
 
 const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
 
+export const playheadFor = (frac: number, width: number) => +(clamp01(frac) * width).toFixed(2);
+
 function smoothstep(edge0: number, edge1: number, x: number): number {
     const t = clamp01((x - edge0) / (edge1 - edge0));
     return t * t * (3 - 2 * t);
@@ -149,11 +151,7 @@ function smoothPath(pts: [number, number][], move: boolean): string {
     return `${d} T${last[0].toFixed(1)},${last[1].toFixed(1)}`;
 }
 
-export function silkWaveFromEnvelope(
-    env: readonly number[],
-    frac: number,
-    opts: SilkWaveOptions = {},
-): SilkWaveGeometry {
+export function silkWaveFromEnvelope(env: readonly number[], frac = 0, opts: SilkWaveOptions = {}): SilkWaveGeometry {
     const preset = presetFor(opts);
     const width = opts.width ?? preset.width;
     const height = opts.height ?? preset.height;
@@ -164,14 +162,13 @@ export function silkWaveFromEnvelope(
     const barW = preset.barW;
     const minH = preset.minH;
 
-    const clampedFrac = clamp01(frac);
     const ptsTop: [number, number][] = env.map((v, i) => [(i / (samples - 1)) * width, mid - v * amp]);
     const ptsBot: [number, number][] = env.map((v, i) => [(i / (samples - 1)) * width, mid + v * amp]);
 
     const topPath = smoothPath(ptsTop, true);
     const botPath = smoothPath(ptsBot, true);
     const areaPath = `${topPath} ${smoothPath([...ptsBot].reverse(), false)} Z`;
-    const playheadX = +(clampedFrac * width).toFixed(2);
+    const playheadX = playheadFor(frac, width);
 
     const step = width / barCount;
     const bars: SilkWaveBar[] = Array.from({ length: barCount }, (_, i) => {

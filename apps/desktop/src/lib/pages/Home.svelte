@@ -1,8 +1,7 @@
 <script lang="ts">
     import { MediaQuery } from "svelte/reactivity";
     import Shelf, { type Page } from "../island/Shelf.svelte";
-    import type { ClockTool } from "./Clock.svelte";
-    import { solarSummary } from "../modules/clock.ts";
+    import { solarSummary, type ClockTool } from "../modules/clock.ts";
     import { weatherWash } from "../modules/home.ts";
     import { media } from "../modules/media.svelte.ts";
     import { stopwatch } from "../modules/stopwatch.svelte.ts";

@@ -44,9 +44,9 @@ function writeShelf() {
 const cached = readShelf();
 let status = $state<SpotifyStatus | null>(null);
 let player = $state<SpotifyPlayer | null>(null);
-let playlists = $state<SpotifyCard[]>(cached.playlists);
-let recent = $state<SpotifyCard[]>(cached.recent);
-let results = $state<SpotifyCard[] | null>(null);
+let playlists = $state.raw<SpotifyCard[]>(cached.playlists);
+let recent = $state.raw<SpotifyCard[]>(cached.recent);
+let results = $state.raw<SpotifyCard[] | null>(null);
 let busy = $state(false);
 let synced = $state(false);
 let shelfLoading = $state(false);
@@ -54,8 +54,8 @@ let searching = $state(false);
 let error = $state("");
 let limitedUntil = $state(0);
 let sort = $state<PlaylistSort>(readSort());
-let list = $state<{ uri: string; tracks: SpotifyCard[]; loading: boolean; failed: boolean } | null>(null);
-const listCache = new Map<string, { at: number; tracks: SpotifyCard[] }>();
+let list = $state.raw<{ uri: string; tracks: SpotifyCard[]; loading: boolean; failed: boolean } | null>(null);
+const listCache = new Map<string, { at: number; snapshotId: string; tracks: SpotifyCard[] }>();
 let lastSync = 0;
 let playlistsAt = 0;
 let recentAt = 0;
@@ -77,19 +77,25 @@ function fail(e: unknown) {
     return message;
 }
 
-void api
-    .status()
-    .then((s) => {
-        status = s;
-        limitedUntil = s?.rateLimitedUntil ?? 0;
-    })
-    .catch((err) => log.error("Spotify status failed", err, { kind: "ipc", cmd: "spotify_status" }));
+let statusLoaded = false;
 
 api.onSpotifyAuth(({ displayName, avatarUrl }) => {
     if (status) status = { ...status, connected: true, accountName: displayName, avatarUrl };
 });
 
 export const spotify = {
+    /** Asks the backend for the sign-in state once, the first time a page that shows it mounts. */
+    ensureStatus() {
+        if (statusLoaded) return;
+        statusLoaded = true;
+        void api
+            .status()
+            .then((s) => {
+                status = s;
+                limitedUntil = s?.rateLimitedUntil ?? 0;
+            })
+            .catch((err) => log.error("Spotify status failed", err, { kind: "ipc", cmd: "spotify_status" }));
+    },
     get status() {
         return status;
     },
@@ -143,16 +149,17 @@ export const spotify = {
     get list() {
         return list;
     },
-    async openList(uri: string) {
+    /** A changed `snapshotId` means the playlist was edited since its tracks were cached. */
+    async openList(uri: string, snapshotId = "") {
         const hit = listCache.get(uri);
-        if (hit && Date.now() - hit.at < TRACKS_TTL) {
+        if (hit && hit.snapshotId === snapshotId && Date.now() - hit.at < TRACKS_TTL) {
             list = { uri, tracks: hit.tracks, loading: false, failed: false };
             return;
         }
         list = { uri, tracks: [], loading: true, failed: false };
         try {
             const tracks = await api.playlist(uri);
-            listCache.set(uri, { at: Date.now(), tracks });
+            listCache.set(uri, { at: Date.now(), snapshotId, tracks });
             if (list?.uri === uri) list = { uri, tracks, loading: false, failed: false };
         } catch (e) {
             if (!String(e).includes("not shared")) error = fail(e);

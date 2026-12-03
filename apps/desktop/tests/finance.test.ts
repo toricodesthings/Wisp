@@ -5,9 +5,11 @@ import {
     convertCandles,
     convertible,
     convertQuotePrice,
+    applyQuoteTicks,
     diffFlipDigits,
+    downsampleCandles,
+    downsamplePoints,
     hasPrice,
-    FIXTURE_QUOTES,
     formatAge,
     formatAssetPrice,
     fxPair,
@@ -23,6 +25,7 @@ import {
     withLivePrice,
     withSessionOpen,
 } from "../src/lib/modules/finance.ts";
+import { FIXTURE_QUOTES } from "../src/lib/modules/financeFixtures.ts";
 import { logoFor } from "../src/lib/modules/financeLogos.ts";
 
 test("diffFlipDigits anchors unchanged leading characters and rolls changed digits", () => {
@@ -214,4 +217,41 @@ test("hasPrice is true for any finite price, zero included", () => {
     assert.equal(hasPrice({ price: 12.5 }), true);
     assert.equal(hasPrice({ price: Number.NaN }), false);
     assert.equal(hasPrice({ price: Infinity }), false);
+});
+
+test("streamed prices move only the price of known quotes", () => {
+    const base = { ...FIXTURE_QUOTES[0], spark: [1, 2, 3], dayHigh: 10, dayLow: 5 };
+    const quotes = { [base.symbol]: base };
+    const next = applyQuoteTicks(quotes, { [base.symbol]: 7.5, UNKNOWN: 1 });
+    assert.deepEqual(next[base.symbol], { ...base, price: 7.5 });
+    assert.equal(Object.keys(next).length, 1);
+    assert.equal(applyQuoteTicks(quotes, {}), quotes);
+    assert.equal(applyQuoteTicks(quotes, { [base.symbol]: base.price }), quotes);
+});
+
+const walk = (n: number) =>
+    Array.from({ length: n }, (_, i) => {
+        const c = 100 + Math.sin(i / 37) * 20 + (i % 7);
+        return { t: i * 60_000, o: c - 1, h: c + 2 + (i % 5), l: c - 2 - (i % 3), c };
+    });
+
+test("downsampleCandles keeps the overall open, close, high and low", () => {
+    const raw = walk(1440);
+    const out = downsampleCandles(raw, 120);
+    assert.equal(out.length, 120);
+    assert.equal(out[0].o, raw[0].o);
+    assert.equal(out.at(-1)!.c, raw.at(-1)!.c);
+    assert.equal(Math.max(...out.map((c) => c.h)), Math.max(...raw.map((c) => c.h)));
+    assert.equal(Math.min(...out.map((c) => c.l)), Math.min(...raw.map((c) => c.l)));
+    assert.equal(downsampleCandles(raw.slice(0, 50), 120).length, 50);
+});
+
+test("downsamplePoints keeps the endpoints and the closing extremes", () => {
+    const raw = walk(1440);
+    const out = downsamplePoints(raw, 240);
+    assert.ok(out.length >= 240 && out.length <= 242);
+    assert.deepEqual([out[0], out.at(-1)], [raw[0], raw.at(-1)]);
+    assert.equal(Math.max(...out.map((c) => c.c)), Math.max(...raw.map((c) => c.c)));
+    assert.equal(Math.min(...out.map((c) => c.c)), Math.min(...raw.map((c) => c.c)));
+    assert.ok(out.every((c, i) => i === 0 || c.t > out[i - 1].t));
 });

@@ -1,6 +1,7 @@
+use std::collections::VecDeque;
 use wisp_lib::waveform::{
     BUCKETS, CACHE_LIMIT, EnvelopeRecord, FFT_SIZE, SAMPLE_RATE, SmoothState, compute_spectrum_frame, decode_cache,
-    encode_cache, record_bucket,
+    encode_cache, latest_window, push_stereo_f32, record_bucket,
 };
 
 fn sine_wave(freq_hz: f32, amp: f32) -> [f32; FFT_SIZE] {
@@ -166,4 +167,65 @@ fn sealed_buckets_and_silence_never_overwrite_a_recorded_envelope() {
         rec.peaks[1], heard,
         "an observed bucket from an earlier visit is sealed"
     );
+}
+
+#[test]
+fn lookup_tables_leave_the_spectrum_frames_unchanged() {
+    // Recorded from the per-frame powf/powi implementation the lookup tables replaced.
+    type Golden = ([f32; FFT_SIZE], [u8; 5], [u8; 16], f32);
+    let cases: [Golden; 3] = [
+        (
+            sine_wave(90.0, 0.5),
+            [214, 214, 0, 0, 0],
+            [235, 235, 235, 235, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            0.156_889_51,
+        ),
+        (
+            sine_wave(1_000.0, 0.5),
+            [0, 0, 214, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 235, 101, 0, 0, 0, 0, 0, 0],
+            0.354_037_55,
+        ),
+        (
+            sine_wave(8_000.0, 0.5),
+            [0, 0, 0, 0, 214],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 235, 0],
+            0.298_815_3,
+        ),
+    ];
+    for (samples, b5, b16, rms) in cases {
+        let (got5, got16, got_rms) = compute_spectrum_frame(&samples, &mut SmoothState::default());
+        assert_eq!((got5, got16), (b5, b16));
+        assert!((got_rms - rms).abs() < 1e-5, "{got_rms} vs {rms}");
+    }
+}
+
+#[test]
+fn a_track_is_sealed_only_when_all_78_buckets_were_observed() {
+    let mut rec = EnvelopeRecord::new(7);
+    assert!(!rec.is_sealed());
+    rec.observed = (1u128 << BUCKETS) - 1;
+    assert!(rec.is_sealed());
+    rec.observed &= !(1u128 << 40);
+    assert!(!rec.is_sealed());
+    rec.observed = u128::MAX;
+    assert!(!rec.is_sealed(), "bits beyond the 78 buckets are not a seal");
+}
+
+#[test]
+fn stereo_packets_become_a_capped_mono_ring() {
+    let mut mono = VecDeque::new();
+    let packet: Vec<u8> = [(0.5f32, 0.1f32), (-0.2, 0.4)]
+        .iter()
+        .flat_map(|(l, r)| l.to_le_bytes().into_iter().chain(r.to_le_bytes()))
+        .collect();
+    push_stereo_f32(&packet, &mut mono);
+    assert_eq!(mono.iter().copied().collect::<Vec<_>>(), vec![0.3, 0.1]);
+    let window = latest_window(&mono);
+    assert_eq!(&window[FFT_SIZE - 2..], &[0.3, 0.1]);
+    assert!(window[..FFT_SIZE - 2].iter().all(|&s| s == 0.0));
+
+    let burst = vec![0u8; (FFT_SIZE + 10) * 8];
+    push_stereo_f32(&burst, &mut mono);
+    assert_eq!(mono.len(), FFT_SIZE);
 }

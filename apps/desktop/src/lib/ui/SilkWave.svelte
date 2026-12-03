@@ -1,7 +1,7 @@
 <script lang="ts">
     import { untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
-    import { resolveEnvelope, silkWaveFromEnvelope, type SilkWaveVariant } from "../modules/silkWave.ts";
+    import { playheadFor, resolveEnvelope, silkWaveFromEnvelope, type SilkWaveVariant } from "../modules/silkWave.ts";
     import { clockText } from "../time.ts";
 
     type Props = {
@@ -44,7 +44,7 @@
     const envFrac = $derived(Math.round(activeFrac * 156) / 156);
     const targetEnv = $derived(resolveEnvelope(peaks, observed, envFrac, samples));
 
-    let smoothEnv = $state<number[] | null>(null);
+    let smoothEnv = $state.raw<number[] | null>(null);
     let latestGoal: readonly number[] = [];
     let animRaf = 0;
     let lastTick = 0;
@@ -104,7 +104,8 @@
         };
     }
 
-    const geom = $derived(silkWaveFromEnvelope(smoothEnv ?? targetEnv, activeFrac, { variant: mode }));
+    const geom = $derived(silkWaveFromEnvelope(smoothEnv ?? targetEnv, 0, { variant: mode }));
+    const playheadX = $derived(playheadFor(activeFrac, geom.width));
 
     const isDay = $derived(light.current);
     const topSw = $derived(mode === "ribbon" ? 1.5 : mode === "mini" ? 1.55 : 1.9);
@@ -197,16 +198,16 @@
                 <feGaussianBlur stdDeviation={blurSd} />
             </filter>
             <clipPath id="cp-{uid}">
-                <rect x="0" y="0" width={geom.playheadX} height={geom.height} />
+                <rect x="0" y="0" width={playheadX} height={geom.height} />
             </clipPath>
             <clipPath id="cr-{uid}">
-                <rect x={geom.playheadX} y="0" width={geom.width - geom.playheadX} height={geom.height} />
+                <rect x={playheadX} y="0" width={Math.max(0, geom.width - playheadX)} height={geom.height} />
             </clipPath>
             <linearGradient id="sf-{uid}" x1="0" x2="1">
                 <stop offset="0" stop-color={wash} stop-opacity={isDay ? 0.16 : 0.19} />
                 <stop offset="1" stop-color="var(--accent)" stop-opacity={isDay ? 0.24 : 0.28} />
             </linearGradient>
-            <linearGradient id="ss-{uid}" gradientUnits="userSpaceOnUse" x1="0" x2={Math.max(1, geom.playheadX)}>
+            <linearGradient id="ss-{uid}" gradientUnits="userSpaceOnUse" x1="0" x2={Math.max(1, playheadX)}>
                 <stop offset="0" stop-color={wash} stop-opacity=".78" />
                 <stop offset="1" stop-color="var(--accent)" />
             </linearGradient>
@@ -268,8 +269,8 @@
         </g>
 
         <line
-            x1={geom.playheadX}
-            x2={geom.playheadX}
+            x1={playheadX}
+            x2={playheadX}
             y1={padY}
             y2={geom.height - padY}
             stroke="var(--accent)"
@@ -278,15 +279,15 @@
             stroke-linecap="round"
         />
         <circle
-            cx={geom.playheadX}
+            cx={playheadX}
             cy={geom.mid}
             r={(dotR * 2.5).toFixed(1)}
             fill="var(--accent)"
             opacity=".34"
             filter="url(#sb-{uid})"
         />
-        <circle cx={geom.playheadX} cy={geom.mid} r={dotR} fill="var(--accent)" />
-        <circle cx={geom.playheadX} cy={geom.mid} r={(dotR * 0.44).toFixed(1)} fill="var(--glass-fill)" />
+        <circle cx={playheadX} cy={geom.mid} r={dotR} fill="var(--accent)" />
+        <circle cx={playheadX} cy={geom.mid} r={(dotR * 0.44).toFixed(1)} fill="var(--glass-fill)" />
     </svg>
     <span
         class={["tip", "float", tipFrac !== null && "on"]}

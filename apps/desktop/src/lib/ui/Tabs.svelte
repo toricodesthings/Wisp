@@ -12,8 +12,9 @@
         size: "sm" | "md";
         onselect: (id: T) => void;
         onlook?: (x: number | null, y?: number) => void;
+        onwarm?: (id: T) => void;
     };
-    let { items, more = [], active, size, onselect, onlook }: Props = $props();
+    let { items, more = [], active, size, onselect, onlook, onwarm }: Props = $props();
 
     const OPEN_DELAY = 150;
     const CLOSE_DELAY = 200;
@@ -52,6 +53,7 @@
 
     function enter(id: T | "more", el: HTMLElement) {
         hovered = id;
+        if (id !== "more") onwarm?.(id);
         const r = el.getBoundingClientRect();
         onlook?.(r.left + r.width / 2, r.top + r.height / 2);
     }

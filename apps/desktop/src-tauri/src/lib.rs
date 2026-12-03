@@ -5,6 +5,7 @@ pub mod audio;
 pub mod backdrop;
 pub mod controls;
 pub mod finance;
+pub mod http;
 pub mod island;
 pub mod location;
 pub mod logging;
@@ -48,8 +49,6 @@ pub fn run() {
     logging::init();
     let hide_fullscreen = Arc::new(AtomicBool::new(true));
     let hide_for_loop = hide_fullscreen.clone();
-    let follow = Arc::new(AtomicBool::new(true));
-    let follow_for_feed = follow.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -61,7 +60,7 @@ pub fn run() {
         .manage(island::HideFullscreen(hide_fullscreen))
         .manage(island::OutsideWatch(Mutex::new(None)))
         .manage(island::TypingWatch(Mutex::new(None)))
-        .manage(island::FollowCursor(follow))
+        .manage(island::CursorSink(Mutex::new(None)))
         .manage(media::MediaStore(Mutex::new(None)))
         .manage(lyrics::LyricsCache::new())
         .manage(spotify::SpotifyState::default())
@@ -76,6 +75,7 @@ pub fn run() {
             island::watch_outside,
             island::watch_typing,
             island::follow_cursor,
+            island::subscribe_cursor,
             controls::autostart,
             controls::quit,
             media::media_cover,
@@ -132,7 +132,7 @@ pub fn run() {
         .setup(move |app| {
             logging::attach_app(app.handle().clone());
             let window = island::create(app)?;
-            island::feed_cursor(window.clone(), follow_for_feed);
+            island::feed_cursor(window.clone());
             let backdrop_state = backdrop::init(window.clone());
             app.manage(backdrop_state);
             island::keep_on_top(window, hide_for_loop);

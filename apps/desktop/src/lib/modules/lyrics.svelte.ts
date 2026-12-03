@@ -6,7 +6,7 @@ export type LyricsTrack = { title: string; artist: string; album: string; durati
 let key = "";
 let loading = $state(false);
 let kind = $state<"synced" | "plain" | "instrumental" | "none" | "offline">("none");
-let lines = $state<LyricLine[]>([]);
+let lines = $state.raw<LyricLine[]>([]);
 let plain = $state<string[]>([]);
 
 export const lyrics = {

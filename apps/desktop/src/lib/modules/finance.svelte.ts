@@ -1,22 +1,21 @@
 import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { settings } from "../settings.svelte.ts";
+import { now } from "../tick.svelte.ts";
 import { move } from "./order.ts";
-import { createFinanceSource, isFinancePreview } from "../platform/finance.ts";
+import { createFinanceSource, previewFixtures } from "../platform/finance.ts";
 import {
     convertCandles,
     convertQuotePrice,
     DEFAULT_PINS,
-    FIXTURE_DOMINANCE,
-    FIXTURE_HEADLINES,
-    FIXTURE_QUOTES,
-    FIXTURE_SENTIMENT,
     formatAssetPrice,
     formatSignedDelta,
     formatSignedPct,
     isStale,
+    metaFor,
     parseCache,
     recordRecent,
+    applyQuoteTicks,
     type AssetQuote,
     type ChartSeries,
     type FinanceDataSource,
@@ -34,6 +33,7 @@ import { combineSentiment, computeEquitiesSentiment } from "./financeSentiment.t
 const PINS_KEY = "wisp.finance.pins.v1";
 const RECENT_KEY = "wisp.finance.recent.v1";
 const CACHE_KEY = "wisp.finance.cache.v1";
+const PERSIST_DELAY_MS = 30_000;
 
 function loadStringList(key: string, fallback: readonly string[]): string[] {
     if (typeof localStorage === "undefined") return [...fallback];
@@ -58,7 +58,6 @@ function saveJson(key: string, value: unknown) {
     }
 }
 
-const FIXTURE_MAP: Record<string, AssetQuote> = Object.fromEntries(FIXTURE_QUOTES.map((q) => [q.symbol, q]));
 const EMPTY_SENTIMENT: SentimentSnapshot = {
     score: 50,
     partial: true,
@@ -71,7 +70,7 @@ const EMPTY_SENTIMENT: SentimentSnapshot = {
 };
 
 function placeholderQuote(symbol: string): AssetQuote {
-    const meta = FIXTURE_MAP[symbol];
+    const meta = metaFor(symbol);
     return {
         symbol,
         yahooSymbol: meta?.yahooSymbol ?? yahooSymbolFor(symbol),
@@ -92,39 +91,47 @@ function placeholderQuote(symbol: string): AssetQuote {
 class FinanceStore {
     private source: FinanceDataSource = createFinanceSource();
     private unsubQuotes?: () => void;
+    private unsubTicks?: () => void;
     private unsubStatus?: () => void;
+    private persistTimer = 0;
     private activeCount = 0;
-    private preview = isFinancePreview();
+    private preview = previewFixtures !== null;
 
     pins = $state<string[]>(loadStringList(PINS_KEY, DEFAULT_PINS));
     extraWatch = $state<string[]>([]);
     recent = $state<string[]>(loadStringList(RECENT_KEY, []));
     selected = $state<string>(this.pins[0] ?? "NVDA");
-    quotes = $state<Record<string, AssetQuote>>(this.preview ? { ...FIXTURE_MAP } : {});
-    fx = $state<Record<string, number>>({});
-    charts = $state<Record<string, ChartSeries>>({});
+    quotes = $state.raw<Record<string, AssetQuote>>(previewFixtures ? { ...previewFixtures.FIXTURE_MAP } : {});
+    fx = $state.raw<Record<string, number>>({});
+    charts = $state.raw<Record<string, ChartSeries>>({});
     live = $state(false);
     fetchedAt = $state<number | null>(null);
     error = $state<FinanceError>(null);
-    dominance = $state<number | null>(this.preview ? FIXTURE_DOMINANCE.percent : null);
-    sentiment = $state<SentimentSnapshot>(this.preview ? { ...FIXTURE_SENTIMENT } : { ...EMPTY_SENTIMENT });
-    headlines = $state<HeadlineItem[]>(this.preview ? [...FIXTURE_HEADLINES] : []);
-    searchResults = $state<SearchHit[]>([]);
+    dominance = $state<number | null>(previewFixtures ? previewFixtures.FIXTURE_DOMINANCE.percent : null);
+    sentiment = $state.raw<SentimentSnapshot>(
+        previewFixtures ? { ...previewFixtures.FIXTURE_SENTIMENT } : { ...EMPTY_SENTIMENT },
+    );
+    headlines = $state.raw<HeadlineItem[]>(previewFixtures ? [...previewFixtures.FIXTURE_HEADLINES] : []);
+    searchResults = $state.raw<SearchHit[]>([]);
     searching = $state(false);
-    nowMs = $state(Date.now());
     private loadingCharts = new SvelteSet<string>();
     private sentimentLoading = $state(false);
     private newsLoading = $state(false);
-    private ageTimer = 0;
 
     constructor() {
         if (typeof localStorage !== "undefined") {
             const cached = parseCache(localStorage.getItem(CACHE_KEY));
             if (cached) {
-                this.quotes = this.preview ? { ...FIXTURE_MAP, ...cached.quotes } : { ...cached.quotes };
+                this.quotes = previewFixtures
+                    ? { ...previewFixtures.FIXTURE_MAP, ...cached.quotes }
+                    : { ...cached.quotes };
                 this.fetchedAt = cached.fetchedAt;
             }
         }
+    }
+
+    get nowMs(): number {
+        return now("second").getTime();
     }
 
     stale = $derived(isStale(this.fetchedAt, this.nowMs, this.error ? 3 : 0));
@@ -142,7 +149,7 @@ class FinanceStore {
     activeQuote = $derived<AssetQuote>(
         this.quotes[this.selected] ??
             this.pinnedQuotes[0] ??
-            (this.preview ? FIXTURE_QUOTES[0] : placeholderQuote(this.selected)),
+            (previewFixtures ? previewFixtures.FIXTURE_QUOTES[0] : placeholderQuote(this.selected)),
     );
 
     watchSymbols = $derived.by(() => {
@@ -186,7 +193,8 @@ class FinanceStore {
 
     chartFor(symbol: string, tf: Timeframe): ChartSeries {
         const key = this.chartKey(symbol, tf);
-        const q = this.quotes[symbol] ?? (this.preview ? FIXTURE_QUOTES[0] : placeholderQuote(symbol));
+        const q =
+            this.quotes[symbol] ?? (previewFixtures ? previewFixtures.FIXTURE_QUOTES[0] : placeholderQuote(symbol));
         const cached = this.charts[key];
         if (!cached) return { candles: [], open: q.open };
         const candles = withLivePrice(cached.candles, q.price);
@@ -206,7 +214,13 @@ class FinanceStore {
                 untrack(() => {
                     this.quotes = { ...this.quotes, ...incoming };
                     if (Object.keys(fx).length > 0) this.fx = { ...this.fx, ...fx };
-                    saveJson(CACHE_KEY, { quotes: this.quotes, fetchedAt: Date.now() });
+                    this.flushPersist();
+                }),
+            );
+            this.unsubTicks = this.source.onTicks((ticks) =>
+                untrack(() => {
+                    this.quotes = applyQuoteTicks(this.quotes, ticks);
+                    this.schedulePersist();
                 }),
             );
             this.unsubStatus = this.source.onStatus((status) =>
@@ -217,9 +231,8 @@ class FinanceStore {
                 }),
             );
             if (typeof window !== "undefined") {
-                this.ageTimer = window.setInterval(() => {
-                    this.nowMs = Date.now();
-                }, 1000);
+                window.addEventListener("pagehide", this.onLeave);
+                document.addEventListener("visibilitychange", this.onLeave);
             }
         }
         this.syncWatch(hidden);
@@ -229,11 +242,32 @@ class FinanceStore {
         this.activeCount = Math.max(0, this.activeCount - 1);
         if (this.activeCount === 0) {
             this.unsubQuotes?.();
+            this.unsubTicks?.();
             this.unsubStatus?.();
-            clearInterval(this.ageTimer);
+            if (typeof window !== "undefined") {
+                window.removeEventListener("pagehide", this.onLeave);
+                document.removeEventListener("visibilitychange", this.onLeave);
+            }
+            this.flushPersist();
             void this.source.watch([], settings.currency);
         }
     }
+
+    // Streamed ticks arrive every second; the cache they feed only matters across restarts.
+    private schedulePersist() {
+        if (this.persistTimer) return;
+        this.persistTimer = window.setTimeout(() => this.flushPersist(), PERSIST_DELAY_MS);
+    }
+
+    private flushPersist() {
+        clearTimeout(this.persistTimer);
+        this.persistTimer = 0;
+        saveJson(CACHE_KEY, { quotes: this.quotes, fetchedAt: Date.now() });
+    }
+
+    private onLeave = (event: Event) => {
+        if (event.type === "pagehide" || document.visibilityState === "hidden") this.flushPersist();
+    };
 
     syncWatch(hidden: boolean) {
         const list = hidden ? [] : this.watchSymbols;
@@ -373,6 +407,7 @@ class FinanceStore {
         this.selected = hit.symbol;
         this.recent = recordRecent(this.recent, hit.symbol);
         saveJson(RECENT_KEY, this.recent);
+        this.flushPersist();
         this.syncWatch(false);
     }
 
@@ -385,6 +420,7 @@ class FinanceStore {
         if (this.pins.includes(symbol)) return;
         this.pins = [...this.pins, symbol];
         saveJson(PINS_KEY, this.pins);
+        this.flushPersist();
         this.syncWatch(false);
     }
 

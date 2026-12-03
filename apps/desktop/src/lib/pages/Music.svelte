@@ -187,6 +187,7 @@
     const local = $derived(session !== null);
     const remotePlaying = $derived(spotify.player?.playing ?? false);
     function syncSpotify() {
+        spotify.ensureStatus();
         if (!linked) return;
         const hash = trackHash;
         const playing = remotePlaying;
@@ -249,7 +250,7 @@
         morphUri = card.uri;
         listQuery = "";
         rowHover.leave();
-        void spotify.openList(card.uri);
+        void spotify.openList(card.uri, card.snapshotId);
         morph(() => (opened = card));
     }
 

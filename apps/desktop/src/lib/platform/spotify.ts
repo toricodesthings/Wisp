@@ -19,6 +19,7 @@ export type SpotifyCard = {
     durationMs: number;
     album: string;
     tracks: number;
+    snapshotId: string;
 };
 
 export type SpotifyPlayer = {

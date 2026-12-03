@@ -42,7 +42,7 @@ function loadCache(): CachedWeather | null {
 }
 
 const initial = loadCache();
-let data = $state<WeatherData | null>(initial?.data ?? null);
+let data = $state.raw<WeatherData | null>(initial?.data ?? null);
 let fetchedAt = $state<number>(initial?.fetchedAt ?? 0);
 let dataKey = $state<string>(initial?.key ?? placeKey(settings.place));
 let locationDenied = $state(false);

@@ -13,10 +13,10 @@ import {
     pushSample,
     reachState,
     ring,
-    SCENES,
     sweep,
     ratedMax,
 } from "../src/lib/modules/system.ts";
+import { SCENES } from "../src/lib/modules/systemFixtures.ts";
 import { systemMood } from "../src/lib/mascot/mood.ts";
 
 test("heat bands follow the maker's rated max", () => {

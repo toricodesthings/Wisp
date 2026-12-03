@@ -24,7 +24,8 @@ function load(): TimerState {
     }
 }
 
-let state = $state<TimerState>(load());
+const initial = load();
+let state = $state.raw<TimerState>(initial);
 const doneListeners = new Set<(minutes: number) => void>();
 
 export function onTimerDone(fn: (minutes: number) => void): () => void {
@@ -64,7 +65,7 @@ function commit(next: TimerState) {
     expireUndo(state.undo?.expiresAt);
 }
 
-commit(state);
+commit(initial);
 
 export const timer = {
     get state() {

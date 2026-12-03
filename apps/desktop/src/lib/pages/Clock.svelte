@@ -1,6 +1,6 @@
 <script lang="ts">
     import { MediaQuery } from "svelte/reactivity";
-    import { solarSummary, type RibbonSegment } from "../modules/clock.ts";
+    import { solarSummary, type ClockTool, type RibbonSegment } from "../modules/clock.ts";
     import {
         POMODORO_PRESETS,
         cycleTotalMs,
@@ -36,8 +36,6 @@
     import SplitRibbon from "../ui/SplitRibbon.svelte";
     import WeatherGlyph from "../ui/WeatherGlyph.svelte";
     import Widget from "../ui/Widget.svelte";
-
-    export type ClockTool = "clock" | "timer" | "pomodoro" | "stopwatch";
 
     type Props = {
         tool: ClockTool;

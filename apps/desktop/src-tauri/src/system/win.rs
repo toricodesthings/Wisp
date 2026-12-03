@@ -101,8 +101,8 @@ struct Gpuinfo {
 
 struct Nvml {
     power: unsafe extern "C" fn(*mut c_void, *mut u32) -> i32,
-    threshold: unsafe extern "C" fn(*mut c_void, u32, *mut u32) -> i32,
     device: *mut c_void,
+    tmax: Option<f64>,
 }
 
 // NVML is read from the Wisp process only, on the sampler thread.
@@ -124,10 +124,14 @@ impl Nvml {
             )?);
             let mut device = std::ptr::null_mut();
             // shortcut: reads NVIDIA device 0, not matched by PCI bus, upgrade when a hybrid laptop reports the wrong card
-            (init() == 0 && by_index(0, &mut device) == 0).then_some(Self {
+            (init() == 0 && by_index(0, &mut device) == 0).then(|| Self {
                 power,
-                threshold,
                 device,
+                // The slowdown threshold is fixed for a card, so it is read once.
+                tmax: {
+                    let mut t = 0u32;
+                    (threshold(device, 3, &mut t) == 0 && t > 0).then_some(t as f64)
+                },
             })
         }
     }
@@ -135,11 +139,6 @@ impl Nvml {
     fn watts(&self) -> Option<f64> {
         let mut mw = 0u32;
         (unsafe { (self.power)(self.device, &mut mw) } == 0).then(|| mw as f64 / 1000.0)
-    }
-
-    fn tmax(&self) -> Option<f64> {
-        let mut t = 0u32;
-        (unsafe { (self.threshold)(self.device, 3, &mut t) } == 0 && t > 0).then_some(t as f64)
     }
 }
 
@@ -169,17 +168,19 @@ fn pick_gpu() -> Option<Gpuinfo> {
     best
 }
 
-fn kmt_perf(luid: LUID) -> (Option<f64>, Option<f64>, f64) {
+fn kmt_open(luid: LUID) -> Option<u32> {
     let mut open = D3DKMT_OPENADAPTERFROMLUID {
         AdapterLuid: luid,
         ..Default::default()
     };
-    if unsafe { D3DKMTOpenAdapterFromLuid(&mut open) }.0 != 0 {
-        return (None, None, 0.0);
-    }
+    (unsafe { D3DKMTOpenAdapterFromLuid(&mut open) }.0 == 0).then_some(open.hAdapter)
+}
+
+/// `None` means the handle no longer answers and should be reopened.
+fn kmt_perf(adapter: u32) -> Option<(Option<f64>, Option<f64>, f64)> {
     let mut perf = D3DKMT_ADAPTER_PERFDATA::default();
     let mut query = D3DKMT_QUERYADAPTERINFO {
-        hAdapter: open.hAdapter,
+        hAdapter: adapter,
         Type: KMTQAITYPE_ADAPTERPERFDATA,
         pPrivateDriverData: &mut perf as *mut _ as *mut c_void,
         PrivateDriverDataSize: size_of::<D3DKMT_ADAPTER_PERFDATA>() as u32,
@@ -192,21 +193,29 @@ fn kmt_perf(luid: LUID) -> (Option<f64>, Option<f64>, f64) {
     };
     let mut node = D3DKMT_NODE_PERFDATA::default();
     let mut query = D3DKMT_QUERYADAPTERINFO {
-        hAdapter: open.hAdapter,
+        hAdapter: adapter,
         Type: KMTQAITYPE_NODEPERFDATA,
         pPrivateDriverData: &mut node as *mut _ as *mut c_void,
         PrivateDriverDataSize: size_of::<D3DKMT_NODE_PERFDATA>() as u32,
     };
-    let ghz = if unsafe { D3DKMTQueryAdapterInfo(&mut query) }.0 == 0 {
-        node.Frequency as f64 / 1e9
-    } else {
-        0.0
+    let node_ok = unsafe { D3DKMTQueryAdapterInfo(&mut query) }.0 == 0;
+    if !ok && !node_ok {
+        return None;
+    }
+    let ghz = if node_ok { node.Frequency as f64 / 1e9 } else { 0.0 };
+    Some((temp, power, ghz))
+}
+
+fn kmt_sample(handle: &mut Option<u32>, luid: LUID) -> (Option<f64>, Option<f64>, f64) {
+    let Some(adapter) = handle.or_else(|| kmt_open(luid)) else {
+        return (None, None, 0.0);
     };
-    let close = D3DKMT_CLOSEADAPTER {
-        hAdapter: open.hAdapter,
-    };
-    let _ = unsafe { D3DKMTCloseAdapter(&close) };
-    (temp, power, ghz)
+    *handle = Some(adapter);
+    kmt_perf(adapter).unwrap_or_else(|| {
+        let _ = unsafe { D3DKMTCloseAdapter(&D3DKMT_CLOSEADAPTER { hAdapter: adapter }) };
+        *handle = None;
+        (None, None, 0.0)
+    })
 }
 
 fn registry_string(sub: &str, value: &str) -> Option<String> {
@@ -301,12 +310,21 @@ pub struct Collector {
     mem: Memory,
     gpu: Option<Gpuinfo>,
     nvml: Option<Nvml>,
+    kmt: Option<u32>,
     cpu_q: Option<(Query, PDH_HCOUNTER, PDH_HCOUNTER, PDH_HCOUNTER)>,
     gpu_q: Option<(Query, PDH_HCOUNTER, PDH_HCOUNTER)>,
     gpu_age: u32,
     last_gpu_load: f64,
     last_vram_used: f64,
     kinds: std::collections::HashMap<char, Option<&'static str>>,
+}
+
+impl Drop for Collector {
+    fn drop(&mut self) {
+        if let Some(adapter) = self.kmt.take() {
+            let _ = unsafe { D3DKMTCloseAdapter(&D3DKMT_CLOSEADAPTER { hAdapter: adapter }) };
+        }
+    }
 }
 
 impl Collector {
@@ -340,6 +358,7 @@ impl Collector {
             },
             gpu,
             nvml,
+            kmt: None,
             cpu_q,
             gpu_q: None,
             gpu_age: 0,
@@ -410,12 +429,12 @@ impl Collector {
 
         let (gpu_load, vram_used) = self.gpu_load();
         let gpu = self.gpu.as_ref().map(|info| {
-            let (temp, limit_pct, ghz) = kmt_perf(info.luid);
+            let (temp, limit_pct, ghz) = kmt_sample(&mut self.kmt, info.luid);
             Gpu {
                 name: info.name.clone(),
                 load: gpu_load.round(),
                 temp,
-                tmax: self.nvml.as_ref().and_then(Nvml::tmax),
+                tmax: self.nvml.as_ref().and_then(|n| n.tmax),
                 ghz,
                 vram: [
                     (vram_used * 10.0).round() / 10.0,
@@ -484,22 +503,33 @@ impl Collector {
 type PowerGet = unsafe extern "system" fn(*mut GUID) -> u32;
 type PowerSet = unsafe extern "system" fn(GUID) -> u32;
 
-fn powrprof(name: &[u8]) -> Option<unsafe extern "system" fn() -> isize> {
-    let lib: HMODULE = unsafe { LoadLibraryW(w!("powrprof.dll")) }.ok()?;
-    unsafe { GetProcAddress(lib, windows::core::PCSTR(name.as_ptr())) }
+struct PowrProf {
+    get: PowerGet,
+    set: PowerSet,
+}
+
+fn powrprof() -> Option<&'static PowrProf> {
+    static LIB: std::sync::OnceLock<Option<PowrProf>> = std::sync::OnceLock::new();
+    LIB.get_or_init(|| unsafe {
+        let lib: HMODULE = LoadLibraryW(w!("powrprof.dll")).ok()?;
+        let sym = |name: &[u8]| GetProcAddress(lib, windows::core::PCSTR(name.as_ptr()));
+        Some(PowrProf {
+            get: std::mem::transmute::<Sym, PowerGet>(sym(b"PowerGetEffectiveOverlayScheme\0")?),
+            set: std::mem::transmute::<Sym, PowerSet>(sym(b"PowerSetActiveOverlayScheme\0")?),
+        })
+    })
+    .as_ref()
 }
 
 pub fn power_mode() -> Option<&'static str> {
-    let get: PowerGet = unsafe { std::mem::transmute(powrprof(b"PowerGetEffectiveOverlayScheme\0")?) };
+    let get = powrprof()?.get;
     let mut guid = GUID::zeroed();
     (unsafe { get(&mut guid) } == 0).then_some(())?;
     id_for(&format!("{guid:?}"))
 }
 
 pub fn set_power_mode(guid: &str) -> Result<(), String> {
-    let set: PowerSet = unsafe {
-        std::mem::transmute(powrprof(b"PowerSetActiveOverlayScheme\0").ok_or("power settings are unavailable")?)
-    };
+    let set = powrprof().ok_or("power settings are unavailable")?.set;
     let parsed = GUID::try_from(guid).map_err(|e| e.to_string())?;
     match unsafe { set(parsed) } {
         0 => Ok(()),

@@ -56,6 +56,10 @@ impl EnvelopeRecord {
         }
     }
 
+    pub fn is_sealed(&self) -> bool {
+        self.observed == (1u128 << BUCKETS) - 1
+    }
+
     pub fn to_snapshot(&self) -> WaveformSnapshot {
         let mut observed = Vec::with_capacity(BUCKETS);
         for i in 0..BUCKETS {
@@ -88,6 +92,67 @@ fn hann_window() -> &'static [f32; FFT_SIZE] {
         }
         w
     })
+}
+
+// Per-bin weights and the 16 bar ranges depend only on the sample rate, so they are built once.
+struct SpectrumLut {
+    tilt: [f32; FFT_SIZE / 2],
+    k_weight: [f32; FFT_SIZE / 2],
+    bars16: [(usize, usize); 16],
+}
+
+fn spectrum_lut() -> &'static SpectrumLut {
+    static LUT: OnceLock<SpectrumLut> = OnceLock::new();
+    LUT.get_or_init(|| {
+        let bin_hz = SAMPLE_RATE / FFT_SIZE as f32;
+        let mut lut = SpectrumLut {
+            tilt: [0.0; FFT_SIZE / 2],
+            k_weight: [0.0; FFT_SIZE / 2],
+            bars16: [(0, 0); 16],
+        };
+        for k in 1..FFT_SIZE / 2 {
+            let freq = k as f32 * bin_hz;
+            lut.tilt[k] = (freq / 220.0).max(0.3).sqrt();
+            // K-weighting curve (ITU-R BS.1770 approximation, 1.0 at 1 kHz) for human perceived loudness.
+            let hp = freq / (freq + 95.0);
+            let pres = 1.0 + 0.55 * (freq / (freq + 1_200.0));
+            let lp = 1.0 / (1.0 + (freq / 11_000.0).powi(2));
+            lut.k_weight[k] = (hp * pres * lp) / 1.13;
+        }
+        let min_hz = 45.0f32;
+        let ratio = (14_000.0f32 / min_hz).powf(1.0 / 16.0);
+        for (i, slot) in lut.bars16.iter_mut().enumerate() {
+            let f0 = min_hz * ratio.powi(i as i32);
+            let f1 = f0 * ratio;
+            *slot = ((f0 / bin_hz).floor() as usize, (f1 / bin_hz).ceil() as usize);
+        }
+        lut
+    })
+}
+
+/// Mono samples from interleaved little-endian f32 stereo, keeping the newest `FFT_SIZE`.
+pub fn push_stereo_f32(raw: &[u8], mono: &mut VecDeque<f32>) {
+    for frame in raw.as_chunks::<8>().0 {
+        let l = f32::from_le_bytes([frame[0], frame[1], frame[2], frame[3]]);
+        let r = f32::from_le_bytes([frame[4], frame[5], frame[6], frame[7]]);
+        if mono.len() >= FFT_SIZE {
+            mono.pop_front();
+        }
+        mono.push_back((l + r) * 0.5);
+    }
+}
+
+/// The newest `FFT_SIZE` samples, zero-padded at the front until that many have arrived.
+pub fn latest_window(mono: &VecDeque<f32>) -> [f32; FFT_SIZE] {
+    let mut out = [0.0f32; FFT_SIZE];
+    let take = mono.len().min(FFT_SIZE);
+    for (slot, s) in out[FFT_SIZE - take..]
+        .iter_mut()
+        .zip(mono.iter().skip(mono.len() - take))
+    {
+        *slot = *s;
+    }
+    out
 }
 
 fn band_level(mags: &[f32; FFT_SIZE / 2], start: usize, end: usize, peak_weight: f32, gain: f32) -> f32 {
@@ -137,22 +202,14 @@ pub fn compute_spectrum_frame(samples: &[f32; FFT_SIZE], prev: &mut SmoothState)
     }
 
     let spectrum = microfft::real::rfft_1024(&mut buf);
+    let lut = spectrum_lut();
     let mut mags = [0.0f32; FFT_SIZE / 2];
-    let bin_hz = SAMPLE_RATE / FFT_SIZE as f32;
     let norm = 1.0 / (FFT_SIZE as f32 * 0.25);
     let mut k_weighted_sq = 0.0f32;
     for (k, c) in spectrum.iter().enumerate().skip(1) {
         let mag = (c.re * c.re + c.im * c.im).sqrt() * norm;
-        let freq = k as f32 * bin_hz;
-        let tilt = (freq / 220.0).max(0.3).sqrt();
-        mags[k] = mag * tilt;
-
-        // K-weighting curve (ITU-R BS.1770 approximation, 1.0 at 1 kHz) for human perceived loudness.
-        let hp = freq / (freq + 95.0);
-        let pres = 1.0 + 0.55 * (freq / (freq + 1_200.0));
-        let lp = 1.0 / (1.0 + (freq / 11_000.0).powi(2));
-        let kw = (hp * pres * lp) / 1.13;
-        let wm = mag * kw;
+        mags[k] = mag * lut.tilt[k];
+        let wm = mag * lut.k_weight[k];
         k_weighted_sq += wm * wm;
     }
     let perceived_rms = (k_weighted_sq / 3.0).sqrt();
@@ -191,13 +248,7 @@ pub fn compute_spectrum_frame(samples: &[f32; FFT_SIZE], prev: &mut SmoothState)
         1.75, 1.55, 1.35, 1.20, 1.15, 1.25, 1.40, 1.55, 1.70, 1.85, 1.95, 2.05, 2.15, 2.30, 2.45, 2.60,
     ];
     let mut bars16 = [0u8; 16];
-    let min_hz = 45.0f32;
-    let ratio = (14_000.0f32 / min_hz).powf(1.0 / 16.0);
-    for i in 0..16 {
-        let f0 = min_hz * ratio.powi(i as i32);
-        let f1 = f0 * ratio;
-        let lo = (f0 / bin_hz).floor() as usize;
-        let hi = (f1 / bin_hz).ceil() as usize;
+    for (i, &(lo, hi)) in lut.bars16.iter().enumerate() {
         let lvl = band_level(&mags, lo, hi, 0.76, GAIN16[i]);
         let avg = prev.avg16[i];
         let punch = (lvl - avg).max(0.0);
@@ -338,6 +389,11 @@ impl Shared {
         self.records.back_mut().expect("record inserted")
     }
 
+    #[cfg(windows)]
+    fn is_track_sealed(&self, hash: u64) -> bool {
+        self.records.iter().rev().any(|r| r.hash == hash && r.is_sealed())
+    }
+
     fn snapshot(&self, hash: u64) -> WaveformSnapshot {
         self.records
             .iter()
@@ -389,7 +445,8 @@ pub fn notify_media(hint: MediaHint) {
 #[cfg(windows)]
 mod imp {
     use super::{
-        FFT_SIZE, MediaHint, SAMPLE_RATE, Shared, SmoothState, compute_spectrum_frame, decay_frame, record_bucket,
+        MediaHint, SAMPLE_RATE, Shared, SmoothState, VisualizerFrame, compute_spectrum_frame, decay_frame,
+        latest_window, push_stereo_f32, record_bucket,
     };
     use std::collections::VecDeque;
     use std::sync::{Arc, Condvar, Mutex};
@@ -497,6 +554,16 @@ mod imp {
         Some((client, cap, ev, CaptureKind::Endpoint))
     }
 
+    // Moves whatever the packet holds into the mono ring; true when any audio arrived.
+    fn capture_available(cap: &wasapi::AudioCaptureClient, raw: &mut VecDeque<u8>, mono: &mut VecDeque<f32>) -> bool {
+        raw.clear();
+        if cap.read_from_device_to_deque(raw).is_err() || raw.len() < 8 {
+            return false;
+        }
+        push_stereo_f32(raw.make_contiguous(), mono);
+        true
+    }
+
     pub fn spawn_worker(shared: Arc<(Mutex<Shared>, Condvar)>) {
         std::thread::spawn(move || {
             let _ = initialize_mta();
@@ -505,7 +572,6 @@ mod imp {
             let mut momentary_sq: Option<f32> = None;
             let mut last_track_hash = 0u64;
             let mut last_frame = Instant::now();
-            let mut open_bucket: Option<usize> = None;
 
             loop {
                 let hint: MediaHint = {
@@ -533,19 +599,24 @@ mod imp {
                     continue;
                 };
 
-                open_bucket = None;
+                let mut open_bucket: Option<usize> = None;
                 let start_gen = crate::audio::device_generation();
-                let mut ring = [0.0f32; FFT_SIZE];
-                let mut ring_pos = 0usize;
-                let mut raw = VecDeque::<u8>::with_capacity(FFT_SIZE * 8);
+                let mut mono = VecDeque::<f32>::new();
+                let mut raw = VecDeque::<u8>::new();
                 let mut last_emit = Instant::now();
+                let mut running = true;
 
                 loop {
-                    let (playing, cur_hint, has_subs) = {
+                    let (playing, cur_hint, has_subs, sealed) = {
                         let Ok(guard) = lock.lock() else {
                             break;
                         };
-                        (guard.hint.playing, guard.hint.clone(), !guard.subscribers.is_empty())
+                        (
+                            guard.hint.playing,
+                            guard.hint.clone(),
+                            !guard.subscribers.is_empty(),
+                            guard.is_track_sealed(guard.hint.track_hash),
+                        )
                     };
                     if !playing {
                         break;
@@ -562,30 +633,28 @@ mod imp {
                         last_track_hash = cur_hint.track_hash;
                     }
 
-                    let got_event = ev.wait_for_event(20).is_ok();
-                    let mut read_any = false;
-                    if got_event {
-                        raw.clear();
-                        if cap.read_from_device_to_deque(&mut raw).is_ok() && raw.len() >= 8 {
-                            read_any = true;
-                            while raw.len() >= 8 {
-                                let l = f32::from_le_bytes([
-                                    raw.pop_front().unwrap_or(0),
-                                    raw.pop_front().unwrap_or(0),
-                                    raw.pop_front().unwrap_or(0),
-                                    raw.pop_front().unwrap_or(0),
-                                ]);
-                                let r = f32::from_le_bytes([
-                                    raw.pop_front().unwrap_or(0),
-                                    raw.pop_front().unwrap_or(0),
-                                    raw.pop_front().unwrap_or(0),
-                                    raw.pop_front().unwrap_or(0),
-                                ]);
-                                ring[ring_pos] = (l + r) * 0.5;
-                                ring_pos = (ring_pos + 1) % FFT_SIZE;
-                            }
+                    // A fully recorded track with nothing drawing bars needs no capture at all; wait for a change.
+                    if sealed && !has_subs {
+                        if running {
+                            let _ = client.stop_stream();
+                            running = false;
+                            mono.clear();
+                            momentary_sq = None;
                         }
+                        if let Ok(guard) = lock.lock() {
+                            drop(cvar.wait_timeout(guard, Duration::from_millis(250)));
+                        }
+                        continue;
                     }
+                    if !running {
+                        if client.start_stream().is_err() {
+                            break;
+                        }
+                        running = true;
+                        last_frame = Instant::now();
+                    }
+
+                    let read_any = ev.wait_for_event(20).is_ok() && capture_available(&cap, &mut raw, &mut mono);
 
                     let cadence = if has_subs {
                         Duration::from_millis(20)
@@ -598,11 +667,7 @@ mod imp {
                     last_emit = Instant::now();
 
                     let frame = if read_any {
-                        let mut ordered = [0.0f32; FFT_SIZE];
-                        let tail = FFT_SIZE - ring_pos;
-                        ordered[..tail].copy_from_slice(&ring[ring_pos..]);
-                        ordered[tail..].copy_from_slice(&ring[..ring_pos]);
-
+                        let ordered = latest_window(&mono);
                         let (bands5, bars16, mut rms) = compute_spectrum_frame(&ordered, &mut smooth);
                         if matches!(kind, CaptureKind::Endpoint) {
                             rms /= crate::audio::master_volume().max(0.06);
@@ -626,7 +691,7 @@ mod imp {
                                 guard.dirty = true;
                             }
                         }
-                        super::VisualizerFrame { bands5, bars16, rms }
+                        VisualizerFrame { bands5, bars16, rms }
                     } else {
                         decay_frame(&mut smooth)
                     };
@@ -699,9 +764,10 @@ pub fn track_waveform(track_hash: u64, state: State<'_, WaveformState>) -> Wavef
 #[tauri::command]
 pub fn watch_audio_levels(on_frame: Channel<VisualizerFrame>, state: State<'_, WaveformState>) -> Result<u64, String> {
     let id = state.next_sub_id.fetch_add(1, Ordering::Relaxed);
-    let (lock, _) = &*state.shared;
+    let (lock, cvar) = &*state.shared;
     let mut guard = lock.lock().map_err(|e| e.to_string())?;
     guard.subscribers.insert(id, on_frame);
+    cvar.notify_all();
     Ok(id)
 }
 

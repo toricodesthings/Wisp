@@ -12,7 +12,7 @@
     import PrefRow from "../ui/PrefRow.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import Slider from "../ui/primitives/Slider.svelte";
-    import type { PreviewKind } from "./Settings.svelte";
+    import type { PreviewKind } from "../settings.ts";
 
     type Props = { ondone: () => void; onpreview: (kind: PreviewKind) => void };
     let { ondone, onpreview }: Props = $props();

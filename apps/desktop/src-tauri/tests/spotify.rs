@@ -103,11 +103,43 @@ fn playlist_pages_read_renamed_items_and_liked_songs() {
     assert_eq!(cards[0].album, "Al");
     assert_eq!(
         tracks_page_path("spotify:playlist:xyz", 100).unwrap(),
-        "/playlists/xyz/items?limit=100&offset=100"
+        format!("/playlists/xyz/items?limit=100&offset=100&additional_types=track&fields={PLAYLIST_ITEMS_FIELDS}")
     );
     assert_eq!(
         tracks_page_path("spotify:collection:tracks", 0).unwrap(),
         "/me/tracks?limit=50&offset=0"
     );
     assert!(tracks_page_path("spotify:album:1", 0).is_none());
+}
+
+#[test]
+fn field_filtered_playlist_page_still_reads_into_cards() {
+    let page = serde_json::json!({"next":null,"items":[
+        {"item":{"type":"track","id":"a","uri":"spotify:track:a","name":"A","duration_ms":1000,
+                 "artists":[{"name":"X"}],"album":{"name":"Al","images":[{"url":"u"}]}}}
+    ]});
+    let cards = page_tracks(&page);
+    assert_eq!((cards[0].name.as_str(), cards[0].image_url.as_str()), ("A", "u"));
+    assert!(PLAYLIST_ITEMS_FIELDS.contains("item(") && !PLAYLIST_ITEMS_FIELDS.contains("available_markets"));
+}
+
+#[test]
+fn playlist_card_keeps_snapshot_id() {
+    let v = serde_json::json!({"uri":"spotify:playlist:p","name":"P","snapshot_id":"snap1"});
+    assert_eq!(playlist_card(&v).unwrap().snapshot_id, "snap1");
+}
+
+#[test]
+fn player_extras_follow_the_track_and_expire() {
+    use std::time::{Duration, Instant};
+    let t0 = Instant::now();
+    let mut extras = PlayerExtras::default();
+    assert!(extras.fresh("spotify:track:a", t0).is_none());
+    extras.store("spotify:track:a", false, vec![SpotifyCard::default()], t0);
+    extras.set_liked("spotify:track:a", true);
+    extras.set_liked("spotify:track:other", false);
+    let (liked, queue) = extras.fresh("spotify:track:a", t0).unwrap();
+    assert!(liked && queue.len() == 1);
+    assert!(extras.fresh("spotify:track:b", t0).is_none());
+    assert!(extras.fresh("spotify:track:a", t0 + Duration::from_secs(46)).is_none());
 }

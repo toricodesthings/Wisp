@@ -10,7 +10,11 @@ const release = readReleaseInfo(new URL("../../", import.meta.url));
 
 export default defineConfig(() => ({
     plugins: [tailwindcss(), svelte()],
-    define: { __WISP_VERSION__: JSON.stringify(release.version) },
+    define: {
+        __WISP_VERSION__: JSON.stringify(release.version),
+        // Tauri's CLI sets TAURI_ENV_PLATFORM for `tauri dev` and `tauri build`; only the browser preview keeps fixtures.
+        __WISP_PREVIEW__: JSON.stringify(!process.env.TAURI_ENV_PLATFORM),
+    },
     clearScreen: false,
     server: {
         port: 1420,

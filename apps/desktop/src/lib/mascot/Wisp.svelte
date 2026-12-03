@@ -11,6 +11,8 @@
         lod?: Lod;
         follow?: boolean;
         calm?: boolean;
+        dozed?: boolean;
+        paused?: boolean;
         base?: Face;
         class?: string;
     };
@@ -21,6 +23,8 @@
         lod = "full",
         follow = true,
         calm = undefined,
+        dozed = false,
+        paused = false,
         base = {},
         class: className = "",
     }: Props = $props();
@@ -42,13 +46,13 @@
     function mount(el: HTMLDivElement) {
         const w = createWisp(
             el,
-            untrack(() => ({ mode, tint, lod, follow, calm, base: $state.snapshot(base) })),
+            untrack(() => ({ mode, tint, lod, follow, calm, dozed, paused, base: $state.snapshot(base) })),
         );
         wisp = w;
         return () => w.destroy();
     }
     function update() {
-        wisp?.set({ mode, tint, lod, follow, calm, base: $state.snapshot(base) });
+        wisp?.set({ mode, tint, lod, follow, calm, dozed, paused, base: $state.snapshot(base) });
     }
     function express() {
         wisp?.setEmotion(emotion);

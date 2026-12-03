@@ -1,6 +1,8 @@
 import { duration, parts, type ClockFormat } from "../time.ts";
 import type { WeatherDaily } from "./weather.ts";
 
+export type ClockTool = "clock" | "timer" | "pomodoro" | "stopwatch";
+
 export const W = 688;
 export const STAGE_H = 236;
 export const HZ = 166;

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { tick, untrack } from "svelte";
+    import { setContext, tick, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
     import { accentFor } from "../accent.ts";
     import Wisp from "../mascot/Wisp.svelte";
@@ -12,8 +12,10 @@
         sleepAt,
         type Reaction,
     } from "../mascot/mood.ts";
-    import { TINTS, type EmotionName } from "../mascot/rig.ts";
+    import { EMOTIONS, NEUTRAL, TINTS, type EmotionName } from "../mascot/rig.ts";
     import { restLift } from "../mascot/wisp.ts";
+    import { createLogger } from "../log.ts";
+    import type { ClockTool } from "../modules/clock.ts";
     import { media } from "../modules/media.svelte.ts";
     import { onPomodoroDone, pomodoro } from "../modules/pomodoro.svelte.ts";
     import { isBreakPhase, type PomodoroEvent } from "../modules/pomodoro.ts";
@@ -22,14 +24,6 @@
     import { doneIsFresh } from "../modules/timer.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { wmo } from "../modules/weather.ts";
-    import Clock, { type ClockTool } from "../pages/Clock.svelte";
-    import Finance from "../pages/Finance.svelte";
-    import Home from "../pages/Home.svelte";
-    import Music from "../pages/Music.svelte";
-    import System from "../pages/System.svelte";
-    import Customize from "../pages/Customize.svelte";
-    import Settings, { type PreviewKind, type SettingsSection } from "../pages/Settings.svelte";
-    import Weather from "../pages/Weather.svelte";
     import { backdropState, onBackdrop, updateBackdrop, type BackdropSnapshot } from "../platform/backdrop.ts";
     import {
         fitWindow,
@@ -38,6 +32,7 @@
         followCursor,
         onCursor,
         onDesktopTyping,
+        onDisplayPower,
         onFullscreen,
         onOutside,
         onToggle,
@@ -46,18 +41,94 @@
         watchTyping,
     } from "../platform/window.ts";
     import { settings } from "../settings.svelte.ts";
+    import type { PreviewKind, SettingsSection } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
     import { GLANCE, LIVE, NOTCH, OPEN_WIDTH, PEEK, RADIUS, WISP_OPEN } from "./notch.ts";
     import Live from "./Live.svelte";
     import { live, peekRight, type PeekInput } from "./peek.ts";
     import Peek from "./Peek.svelte";
     import type { Page } from "./Shelf.svelte";
-    import { keyPages, next, shownModules, wispAction, type Island, type IslandEvent, type TabId } from "./state.ts";
+    import { warmKey } from "./warm.ts";
+    import {
+        keyPages,
+        needsSecond,
+        next,
+        shownModules,
+        wispAction,
+        type Island,
+        type IslandEvent,
+        type TabId,
+    } from "./state.ts";
+
+    const log = createLogger("island");
+
+    // Pages load on demand so a cold start only evaluates the Rest shell.
+    const LOADERS = {
+        home: () => import("../pages/Home.svelte"),
+        clock: () => import("../pages/Clock.svelte"),
+        weather: () => import("../pages/Weather.svelte"),
+        music: () => import("../pages/Music.svelte"),
+        finance: () => import("../pages/Finance.svelte"),
+        system: () => import("../pages/System.svelte"),
+        settings: () => import("../pages/Settings.svelte"),
+        customize: () => import("../pages/Customize.svelte"),
+    } as const;
+    type PageKey = keyof typeof LOADERS;
+    type Loaded = { [K in PageKey]: Awaited<ReturnType<(typeof LOADERS)[K]>>["default"] };
+    let pages = $state.raw<Partial<Loaded>>({});
+    const loading = new Map<PageKey, Promise<void>>();
+
+    // Undefined when the page is already in memory, so callers can switch pages in the same frame.
+    function preloadPage(id: PageKey): Promise<void> | undefined {
+        if (id === "settings") void preloadPage("customize");
+        if (pages[id]) return;
+        let pending = loading.get(id);
+        if (!pending) {
+            pending = LOADERS[id]()
+                .then((m) => {
+                    pages = { ...pages, [id]: m.default } as Partial<Loaded>;
+                })
+                .catch((err) => {
+                    loading.delete(id);
+                    log.error("page chunk failed to load", err);
+                });
+            loading.set(id, pending);
+        }
+        return pending;
+    }
+
+    setContext(warmKey, (id: Page) => void preloadPage(id));
+
+    // Home and the display font are warm right after the Rest pill paints, so the first Open unfolds without a swap.
+    function warmFirstOpen() {
+        const id = requestIdleCallback(
+            () => {
+                void preloadPage("home");
+                void document.fonts?.load('600 16px "Outfit Variable"');
+            },
+            { timeout: 150 },
+        );
+        return () => cancelIdleCallback(id);
+    }
+
+    function startCustomizing() {
+        void preloadPage("customize");
+        customizing = true;
+    }
+
+    let showSeq = 0;
+    function show(next: Page) {
+        const seq = ++showSeq;
+        const ready = preloadPage(next);
+        if (ready) void ready.then(() => seq === showSeq && (page = next));
+        else page = next;
+    }
 
     const HOVER_DELAY_MS = 120;
     const OUTSIDE_GRACE_MS = 400;
     const GLANCE_HOLD_MS = 4000;
     const MOOD_DWELL_MS = 600;
+    const DOZE_AFTER_S = 60;
     const HELD_DWELL_MS = 250;
     const NON_TEXT_INPUTS = new Set([
         "range",
@@ -83,6 +154,7 @@
     let customizing = $state(false);
     let openLocationSearch = $state(false);
     let fullscreenHidden = $state(false);
+    let displayOn = $state(true);
     let backdrop = $state<BackdropSnapshot>({
         liveBlur: false,
         darkUrl: null,
@@ -151,7 +223,7 @@
     }
 
     function syncFollow() {
-        followCursor(settings.follow);
+        followCursor(wantsCursor);
     }
 
     function syncWatchTyping() {
@@ -227,6 +299,9 @@
     );
 
     // Tauri event subscription; nothing reactive to derive it from.
+    $effect(() => onDisplayPower((on) => (displayOn = on)));
+
+    // Tauri event subscription; nothing reactive to derive it from.
     $effect(() =>
         onCursor((x, y) => {
             wispRef?.look(x, y);
@@ -295,7 +370,7 @@
 
     function leaveSettings() {
         customizing = false;
-        page = keyPages(shown).includes(returnPage) ? returnPage : "home";
+        show(keyPages(shown).includes(returnPage) ? returnPage : "home");
     }
 
     function playGlance(note: GlanceNote) {
@@ -349,7 +424,15 @@
         };
     });
 
-    const moodNow = $derived(now("second"));
+    const secondClock = $derived(
+        needsSecond({
+            timerRunning: timer.status() === "running",
+            pomodoroRunning: pomodoro.status() === "running",
+            stopwatchRunning: stopwatch.running,
+            weatherLoading: weather.loadingSince !== null,
+        }),
+    );
+    const moodNow = $derived(secondClock ? now("second") : now("minute"));
 
     const activity = $derived.by<PeekInput>(() => {
         const ms = moodNow.getTime();
@@ -497,6 +580,17 @@
         return reaction ?? (settings.expressions ? heldEmotion : null) ?? shownMood;
     });
 
+    // The cursor also wakes a sleepy Wisp, so it keeps streaming once idle; the shell slows its sampling when the pointer rests.
+    const wantsCursor = $derived(
+        settings.follow &&
+            !(calmOverride ?? reducedMotion.current) &&
+            !fullscreenHidden &&
+            displayOn &&
+            ((EMOTIONS[emotion].params.track ?? NEUTRAL.track) > 0 || idleS >= sleepTimes.drowsy),
+    );
+
+    // After a minute of the sleep animation the Zs settle still, so an unattended screen stops redrawing.
+    const dozed = $derived(emotion === "asleep" && (idleS >= sleepTimes.asleep + DOZE_AFTER_S || !displayOn));
     const peekData = $derived(islandState === "peek" ? peekRight(activity) : null);
 
     function dispatch(event: IslandEvent) {
@@ -513,6 +607,7 @@
             if (page === "settings") leaveSettings();
         }
         if (nextState === "open") {
+            void preloadPage(page);
             weather.refreshIfNeeded();
             void backdropState().then(applyBackdrop);
             cue(REACTIONS.open(closedAt === null ? null : Date.now() - closedAt));
@@ -606,7 +701,7 @@
             if (r) weatherOpenedAt = Date.now();
             cue(r);
         }
-        page = nextPage;
+        show(nextPage);
     }
 
     function openClock(tool: ClockTool) {
@@ -619,7 +714,7 @@
         settingsSection = "privacy";
         customizing = false;
         openLocationSearch = true;
-        page = "settings";
+        show("settings");
     }
 
     function playPreview(kind: PreviewKind) {
@@ -672,7 +767,7 @@
 
 <svelte:window onkeydown={onKeyDown} />
 
-<div
+<main
     class="flex shrink-0 justify-center"
     style:width="{stage.width}px"
     style:height="{stage.height}px"
@@ -687,6 +782,7 @@
     {@attach pollIdle}
     {@attach settleMood}
     {@attach cueMusicStart}
+    {@attach warmFirstOpen}
 >
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <div
@@ -726,6 +822,8 @@
                 base={settings.face}
                 follow={settings.follow}
                 calm={calmOverride}
+                {dozed}
+                paused={fullscreenHidden || !displayOn}
                 class="h-16"
             />
             {#if goesHome}<span class="wisp-label">Home</span>{/if}
@@ -741,15 +839,15 @@
             </div>
         {:else if islandState === "open"}
             <div class="open-shell" bind:clientHeight={openContentHeight}>
-                {#if page === "home"}
-                    <Home
+                {#if page === "home" && pages.home}
+                    <pages.home
                         onnavigate={navigate}
                         onopenclock={openClock}
                         onopenlocation={openLocationInSettings}
                         onlook={(x, y) => wispRef?.look(x, y)}
                     />
-                {:else if page === "clock"}
-                    <Clock
+                {:else if page === "clock" && pages.clock}
+                    <pages.clock
                         tool={clockTool}
                         ontool={(t) => (clockTool = t)}
                         onnavigate={navigate}
@@ -757,20 +855,25 @@
                         onlook={(x, y) => wispRef?.look(x, y)}
                         onblink={() => wispRef?.blink()}
                     />
-                {:else if page === "weather"}
-                    <Weather onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} oncue={cue} />
-                {:else if page === "music"}
-                    <Music onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} />
-                {:else if page === "finance"}
-                    <Finance
+                {:else if page === "weather" && pages.weather}
+                    <pages.weather
+                        onnavigate={navigate}
+                        onlook={(x, y) => wispRef?.look(x, y)}
+                        onfeel={feel}
+                        oncue={cue}
+                    />
+                {:else if page === "music" && pages.music}
+                    <pages.music onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} />
+                {:else if page === "finance" && pages.finance}
+                    <pages.finance
                         onnavigate={navigate}
                         onlook={(x, y) => wispRef?.look(x, y)}
                         onfeel={feel}
                         oncue={cue}
                         hidden={fullscreenHidden}
                     />
-                {:else if page === "system"}
-                    <System
+                {:else if page === "system" && pages.system}
+                    <pages.system
                         onnavigate={navigate}
                         onclose={() => dispatch("close")}
                         onlook={(x, y) => wispRef?.look(x, y)}
@@ -778,11 +881,11 @@
                         oncue={cue}
                         hidden={fullscreenHidden}
                     />
-                {:else if customizing}
-                    <Customize ondone={() => (customizing = false)} onpreview={playPreview} />
-                {:else}
-                    <Settings
-                        oncustomize={() => (customizing = true)}
+                {:else if page === "settings" && customizing && pages.customize}
+                    <pages.customize ondone={() => (customizing = false)} onpreview={playPreview} />
+                {:else if page === "settings" && !customizing && pages.settings}
+                    <pages.settings
+                        oncustomize={startCustomizing}
                         section={settingsSection}
                         onsection={(s) => (settingsSection = s)}
                         ondone={leaveSettings}
@@ -793,7 +896,7 @@
             </div>
         {/if}
     </div>
-</div>
+</main>
 
 <style>
     /* Width leads and height follows on the way out; height leads on the way back, so the glass pours open and drains shut. */

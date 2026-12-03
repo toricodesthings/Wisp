@@ -81,6 +81,7 @@ pub fn media_cover(store: State<'_, MediaStore>) -> Response {
 mod imp {
     use super::{MediaState, MediaStore};
     use std::sync::Mutex;
+    use std::sync::OnceLock;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
     use tauri::{App, AppHandle, Emitter, Manager};
@@ -271,6 +272,7 @@ mod imp {
                 let _ = handle.emit("media", Option::<MediaState>::None);
                 return;
             };
+            let _ = MANAGER.set(manager.clone());
             wire_session(handle.clone(), manager.clone());
             let (h, m) = (handle.clone(), manager.clone());
             let _ = manager.CurrentSessionChanged(&TypedEventHandler::new(move |_, _| {
@@ -283,11 +285,20 @@ mod imp {
         });
     }
 
-    pub fn control(action: &str) -> Result<(), String> {
-        let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
+    static MANAGER: OnceLock<GlobalSystemMediaTransportControlsSessionManager> = OnceLock::new();
+
+    fn manager() -> Result<GlobalSystemMediaTransportControlsSessionManager, String> {
+        if let Some(m) = MANAGER.get() {
+            return Ok(m.clone());
+        }
+        let m = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
             .and_then(|a| a.join())
             .map_err(|e| e.to_string())?;
-        let session = manager.GetCurrentSession().map_err(|e| e.to_string())?;
+        Ok(MANAGER.get_or_init(|| m).clone())
+    }
+
+    pub fn control(action: &str) -> Result<(), String> {
+        let session = manager()?.GetCurrentSession().map_err(|e| e.to_string())?;
         match action {
             "previous" => {
                 let _ = session.TrySkipPreviousAsync().and_then(|a| a.join());
@@ -304,10 +315,7 @@ mod imp {
     }
 
     pub fn seek(position_ms: u64) -> Result<bool, String> {
-        let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
-            .and_then(|a| a.join())
-            .map_err(|e| e.to_string())?;
-        let session = manager.GetCurrentSession().map_err(|e| e.to_string())?;
+        let session = manager()?.GetCurrentSession().map_err(|e| e.to_string())?;
         let ticks = i64::try_from(position_ms).unwrap_or(i64::MAX).saturating_mul(10_000);
         session
             .TryChangePlaybackPositionAsync(ticks)

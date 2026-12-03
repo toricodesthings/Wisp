@@ -47,22 +47,20 @@
         </linearGradient>
     </defs>
     <line x1="0" x2={W} y1={mid} y2={mid} stroke="var(--track)" />
-    {#key system.now}
-        <g class="feed" style:--step="{(W - 4) / (down.length - 1)}px">
-            <path d="{dl} L{d.at(-1)![0]} {mid} L{d[0][0]} {mid}Z" fill="url(#{id}-d)" />
-            <path d={dl} fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" />
-            <path d="{ul} L{u.at(-1)![0]} {mid} L{u[0][0]} {mid}Z" fill="url(#{id}-u)" />
-            <path d={ul} fill="none" stroke="var(--sys-room)" stroke-width="1.6" stroke-linecap="round" />
-            <circle
-                cx={d.at(-1)![0]}
-                cy={d.at(-1)![1]}
-                r="3.2"
-                fill="var(--accent)"
-                stroke="var(--glass-fallback)"
-                stroke-width="1.6"
-            />
-        </g>
-    {/key}
+    <g class="feed" data-tick={system.ticks & 1} style:--step="{(W - 4) / (down.length - 1)}px">
+        <path d="{dl} L{d.at(-1)![0]} {mid} L{d[0][0]} {mid}Z" fill="url(#{id}-d)" />
+        <path d={dl} fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" />
+        <path d="{ul} L{u.at(-1)![0]} {mid} L{u[0][0]} {mid}Z" fill="url(#{id}-u)" />
+        <path d={ul} fill="none" stroke="var(--sys-room)" stroke-width="1.6" stroke-linecap="round" />
+        <circle
+            cx={d.at(-1)![0]}
+            cy={d.at(-1)![1]}
+            r="3.2"
+            fill="var(--accent)"
+            stroke="var(--glass-fallback)"
+            stroke-width="1.6"
+        />
+    </g>
     <text x="2" y="10" class="tl">↓ Download · peak {rate(Math.max(...down))}</text>
     <text x="2" y={H - 2} class="tl">↑ Upload · peak {rate(Math.max(...up))}</text>
     {#if at !== null}

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { NOTCH, OPEN_WIDTH } from "../src/lib/island/notch.ts";
 import { NEUTRAL, eyeShape, render } from "../src/lib/mascot/rig.ts";
@@ -38,4 +39,12 @@ test("the resting brows and eyes sit centred in the notch", () => {
 
 test("the horizon Home stage fills the island inside its 16px padding", () => {
     assert.equal(736 + 2 * 16, OPEN_WIDTH.horizon);
+});
+
+test("the fixed stage and Mica strip match the widest island", () => {
+    const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    const width = OPEN_WIDTH.horizon;
+    assert.match(read("src-tauri/src/island.rs"), new RegExp(`const STAGE_W: f64 = ${width}\\.0;`));
+    assert.match(read("src-tauri/src/backdrop.rs"), new RegExp(`const MICA_SRC_W: u32 = ${width};`));
+    assert.ok(read("src/app.css").includes(`${width}px 480px;`));
 });

@@ -9,17 +9,11 @@ import {
     type SensorStatus,
 } from "../platform/system.ts";
 import { settings } from "../settings.svelte.ts";
-import {
-    SCENES,
-    minute,
-    peak,
-    pushSample,
-    ratedMax,
-    speedResult,
-    type SceneName,
-    type SystemFrame,
-    type Wire,
-} from "./system.ts";
+import { minute, peak, pushSample, ratedMax, speedResult, type SystemFrame, type Wire } from "./system.ts";
+import type { SceneName } from "./systemFixtures.ts";
+
+// Browser-preview scenes; a Tauri build drops them with the import.
+const fixtures = __WISP_PREVIEW__ && !hasSampler() ? await import("./systemFixtures.ts") : null;
 
 export type SpeedMode = "ready" | "testing" | "result" | "stopped";
 export const PHASES = ["Ping", "Download", "Upload"] as const;
@@ -105,8 +99,8 @@ export const sensors = new Sensors();
 const BLANK = () => Array.from({ length: 60 }, () => 0);
 
 class System {
-    live = $state<Wire | null>(null);
-    history = $state<Record<Series, number[]>>({
+    live = $state.raw<Wire | null>(null);
+    history = $state.raw<Record<Series, number[]>>({
         cpu: BLANK(),
         gpu: BLANK(),
         mem: BLANK(),
@@ -114,13 +108,14 @@ class System {
         up: BLANK(),
     });
     now = $state(Date.now());
+    ticks = $state(0);
 
     // The browser preview has no sampler, so `?scene=` picks a fixture there; in the app the page waits for the first frame.
     private fixture: SystemFrame | null = (() => {
-        if (hasSampler()) return null;
+        if (!fixtures) return null;
         const asked = new URLSearchParams(location.search).get("scene");
         if (asked === "pending") return null;
-        return SCENES[(asked && asked in SCENES ? asked : "calm") as SceneName];
+        return fixtures.SCENES[(asked && asked in fixtures.SCENES ? asked : "calm") as SceneName];
     })();
 
     frame = $derived.by((): SystemFrame | null => {
@@ -154,6 +149,7 @@ class System {
         return watchSystem((w) => {
             this.live = w;
             this.now = Date.now();
+            this.ticks++;
             sensors.reading(w.cpu.temp);
             const h = this.history;
             this.history = {

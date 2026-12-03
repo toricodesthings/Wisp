@@ -48,20 +48,11 @@
                 <text x="0" y={y(g) + 3.5} class="tick">{g}%</text>
             {/if}
         {/each}
-        {#key system.now}
-            <g class="feed" style:--step="{step}px">
-                <path d="{line} L{end[0]} {H} L{pts[0][0]} {H}Z" fill="url(#{id}-fill)" />
-                <path d={line} fill="none" stroke={color} stroke-width="1.8" stroke-linecap="round" />
-                <circle
-                    cx={end[0]}
-                    cy={end[1]}
-                    r="3.2"
-                    fill={color}
-                    stroke="var(--glass-fallback)"
-                    stroke-width="1.6"
-                />
-            </g>
-        {/key}
+        <g class="feed" data-tick={system.ticks & 1} style:--step="{step}px">
+            <path d="{line} L{end[0]} {H} L{pts[0][0]} {H}Z" fill="url(#{id}-fill)" />
+            <path d={line} fill="none" stroke={color} stroke-width="1.8" stroke-linecap="round" />
+            <circle cx={end[0]} cy={end[1]} r="3.2" fill={color} stroke="var(--glass-fallback)" stroke-width="1.6" />
+        </g>
         {#if at !== null}
             {@const [x, py] = pts[at]}
             <line

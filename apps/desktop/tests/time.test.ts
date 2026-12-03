@@ -71,3 +71,11 @@ test("clockText formats minutes, seconds and optional centiseconds", () => {
     assert.deepEqual(clockText((3 * 60 + 41) * 1000 + 274, { centis: true }), { main: "3:41", centis: ".27" });
     assert.deepEqual(clockText(3661_000), { main: "1:01:01", centis: "" });
 });
+
+test("formatter returns one shared instance per locale and options", async () => {
+    const { formatter } = await import("../src/lib/time.ts");
+    const a = formatter("en-US", { hour: "numeric", hourCycle: "h12" });
+    assert.equal(a, formatter("en-US", { hour: "numeric", hourCycle: "h12" }));
+    assert.notEqual(a, formatter("en-US", { hour: "numeric", hourCycle: "h23" }));
+    assert.notEqual(a, formatter("fr-FR", { hour: "numeric", hourCycle: "h12" }));
+});

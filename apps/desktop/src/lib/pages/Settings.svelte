@@ -22,6 +22,8 @@
         type LyricsMode,
         type ModuleId,
         type Place,
+        type PreviewKind,
+        type SettingsSection,
     } from "../settings.ts";
     import { reset as resetSettings, settings } from "../settings.svelte.ts";
     import { resolveHourFormat, type HourFormat } from "../time.ts";
@@ -34,9 +36,6 @@
     import Segmented from "../ui/primitives/Segmented.svelte";
     import Skeleton from "../ui/primitives/Skeleton.svelte";
     import Search from "../ui/Search.svelte";
-
-    export type SettingsSection = "general" | "wisp" | "appearance" | "privacy" | "about" | "dev";
-    export type PreviewKind = "follow" | "expressions" | "sleep" | "calm" | "tint";
 
     type Props = {
         section: SettingsSection;
@@ -622,7 +621,7 @@
                         : "Used only for local weather and sunrise times. Nothing is shared or tracked.",
                 )}
                 {#snippet spotifyGroup()}
-                    <div class="row pref-row">
+                    <div class="row pref-row" {@attach () => spotify.ensureStatus()}>
                         {#if spotify.connected && spotify.status?.avatarUrl}
                             <img class="avatar" src={spotify.status.avatarUrl} alt="" />
                         {:else}
