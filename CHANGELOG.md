@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
 - Added a Notes page with a shelf, a board, Word-style formatting and autosave.
 - Notes can be copied or saved as Markdown, text, Word or PDF.
 
