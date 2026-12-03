@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 use tauri::{State, WebviewWindow};
 
-pub const MICA_SRC_W: u32 = 768;
-pub const MICA_SRC_H: u32 = 480;
+pub const MICA_SRC_W: u32 = 880;
+pub const MICA_SRC_H: u32 = 560;
 pub const MICA_TEX_W: usize = 96;
 pub const MICA_TEX_H: usize = 64;
 pub const MICA_BLUR_RADIUS: usize = 10;

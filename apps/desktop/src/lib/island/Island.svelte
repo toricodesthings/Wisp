@@ -43,7 +43,7 @@
     import { settings } from "../settings.svelte.ts";
     import type { PreviewKind, SettingsSection } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
-    import { GLANCE, LIVE, NOTCH, OPEN_WIDTH, PEEK, RADIUS, WISP_OPEN } from "./notch.ts";
+    import { GLANCE, LIVE, NOTCH, PEEK, RADIUS, WISP_OPEN, openWidth } from "./notch.ts";
     import Live from "./Live.svelte";
     import { live, peekRight, type PeekInput } from "./peek.ts";
     import Peek from "./Peek.svelte";
@@ -70,6 +70,7 @@
         music: () => import("../pages/Music.svelte"),
         finance: () => import("../pages/Finance.svelte"),
         system: () => import("../pages/System.svelte"),
+        notes: () => import("../pages/Notes.svelte"),
         settings: () => import("../pages/Settings.svelte"),
         customize: () => import("../pages/Customize.svelte"),
     } as const;
@@ -466,7 +467,10 @@
             case "glance":
                 return GLANCE;
             case "open":
-                return { width: OPEN_WIDTH[settings.layout], height: Math.max(NOTCH.height, openContentHeight) };
+                return {
+                    width: openWidth(settings.layout, page),
+                    height: Math.max(NOTCH.height, openContentHeight),
+                };
         }
     });
 
@@ -881,6 +885,8 @@
                         oncue={cue}
                         hidden={fullscreenHidden}
                     />
+                {:else if page === "notes" && pages.notes}
+                    <pages.notes onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} />
                 {:else if page === "settings" && customizing && pages.customize}
                     <pages.customize ondone={() => (customizing = false)} onpreview={playPreview} />
                 {:else if page === "settings" && !customizing && pages.settings}

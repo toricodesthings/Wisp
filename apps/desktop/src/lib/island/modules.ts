@@ -7,4 +7,5 @@ export const MODULE_TABS: Record<ModuleId, { id: ModuleId; label: string; icon: 
     music: { id: "music", label: "Music", icon: "music" },
     finance: { id: "finance", label: "Finance", icon: "finance" },
     system: { id: "system", label: "System", icon: "chip" },
+    notes: { id: "notes", label: "Notes", icon: "notes" },
 };

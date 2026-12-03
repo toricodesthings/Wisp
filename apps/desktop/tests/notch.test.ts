@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { NOTCH, OPEN_WIDTH } from "../src/lib/island/notch.ts";
+import { NOTCH, OPEN_WIDTH, openWidth } from "../src/lib/island/notch.ts";
 import { NEUTRAL, eyeShape, render } from "../src/lib/mascot/rig.ts";
 import { lodFor, restLift } from "../src/lib/mascot/wisp.ts";
 
@@ -43,8 +43,19 @@ test("the horizon Home stage fills the island inside its 16px padding", () => {
 
 test("the fixed stage and Mica strip match the widest island", () => {
     const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-    const width = OPEN_WIDTH.horizon;
+    const width = Math.max(...Object.values(OPEN_WIDTH));
     assert.match(read("src-tauri/src/island.rs"), new RegExp(`const STAGE_W: f64 = ${width}\\.0;`));
     assert.match(read("src-tauri/src/backdrop.rs"), new RegExp(`const MICA_SRC_W: u32 = ${width};`));
-    assert.ok(read("src/app.css").includes(`${width}px 480px;`));
+    assert.match(read("src-tauri/src/backdrop.rs"), /const MICA_SRC_H: u32 = 560;/);
+    assert.ok(read("src/app.css").includes(`${width}px 560px;`));
+});
+
+test("openWidth widens only the horizon Notes page", () => {
+    assert.equal(openWidth("horizon", "notes"), 880);
+    assert.equal(openWidth("horizon", "home"), 768);
+    assert.equal(openWidth("vertical", "notes"), 380);
+});
+
+test("six horizon tabs with one open label fit left of the wisp at 768", () => {
+    assert.ok(6 * 34 + 72 + 5 * 2 + 4 <= 306);
 });

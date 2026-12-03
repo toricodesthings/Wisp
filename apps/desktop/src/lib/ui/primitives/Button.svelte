@@ -7,15 +7,33 @@
         /** A number makes a round button of that diameter. */
         size?: "chip" | "sm" | "md" | "lg" | number;
         selected?: boolean;
+        pressed?: boolean;
         children: Snippet;
     };
-    let { variant = "control", size, selected = false, class: cls, style, children, ...rest }: Props = $props();
+    let {
+        variant = "control",
+        size,
+        selected = false,
+        pressed,
+        class: cls,
+        style,
+        children,
+        ...rest
+    }: Props = $props();
 </script>
 
 <button
     type="button"
     {...rest}
-    class={["btn", variant, typeof size === "number" ? "round" : size, selected && "selected", cls]}
+    aria-pressed={pressed !== undefined ? pressed : rest["aria-pressed"]}
+    class={[
+        "btn",
+        variant,
+        typeof size === "number" ? "round" : size,
+        selected && "selected",
+        pressed && "pressed",
+        cls,
+    ]}
     style={typeof size === "number" ? `width:${size}px;height:${size}px;${style ?? ""}` : style}
 >
     {@render children()}
@@ -80,13 +98,19 @@
             scale 160ms var(--ease-fold);
     }
 
-    .ghost[aria-pressed="true"] {
+    .ghost[aria-pressed="true"]:not(.pressed) {
         color: var(--accent);
     }
 
-    .ghost[aria-pressed="true"]::after {
+    .ghost[aria-pressed="true"]:not(.pressed)::after {
         opacity: 1;
         scale: 1;
+    }
+
+    .btn.pressed {
+        color: var(--ink);
+        background-color: color-mix(in oklab, var(--ink) 12%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
     }
 
     @media (hover: hover) {

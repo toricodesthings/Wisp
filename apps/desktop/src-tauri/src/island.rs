@@ -14,7 +14,7 @@ const REASSERT_EVERY: Duration = Duration::from_secs(15);
 const CURSOR_FAST_MS: u64 = 33;
 const CURSOR_IDLE_MS: u64 = 200;
 const CURSOR_STILL_TICKS: u32 = 300;
-pub const STAGE_W: f64 = 768.0;
+pub const STAGE_W: f64 = 880.0;
 #[cfg(windows)]
 const STAGE_H: f64 = 680.0;
 #[cfg(windows)]

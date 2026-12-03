@@ -88,6 +88,7 @@ test("pageOrder drops unknown and duplicate ids and appends missing ones; pagesO
         "weather",
         "music",
         "system",
+        "notes",
     ]);
     assert.deepEqual(parse(JSON.stringify({ pageOrder: "nope" })).pageOrder, DEFAULTS.pageOrder);
     assert.deepEqual(parse(JSON.stringify({ pagesOff: ["clock", "weather", "music", "music", "?"] })).pagesOff, [
@@ -107,6 +108,12 @@ test("cpuTemperature defaults on and keeps only a boolean", () => {
     assert.equal(parse(null).cpuTemperature, true);
     assert.equal(parse(JSON.stringify({ cpuTemperature: false })).cpuTemperature, false);
     assert.equal(parse(JSON.stringify({ cpuTemperature: "no" })).cpuTemperature, true);
+});
+
+test("notesShelf defaults on and keeps only a boolean", () => {
+    assert.equal(parse(null).notesShelf, true);
+    assert.equal(parse(JSON.stringify({ notesShelf: false })).notesShelf, false);
+    assert.equal(parse(JSON.stringify({ notesShelf: "no" })).notesShelf, true);
 });
 
 test("face keeps known params clamped to their range and drops the rest", () => {

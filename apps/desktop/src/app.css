@@ -5,6 +5,7 @@
 @theme {
     --font-sans: "Sora Variable", system-ui, sans-serif;
     --font-display: "Outfit Variable", system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", monospace;
     --ease-unfold: linear(
         0,
         0.1392,
@@ -155,6 +156,14 @@
     --sys-mild: #9dd6c6;
     --sys-warm: #f2c86b;
     --sys-hot: #f39a5b;
+    --note-yellow: #e9cf7a;
+    --note-orange: #eaa679;
+    --note-pink: #e3a2b8;
+    --note-green: #9fcb9c;
+    --note-blue: #93b7e3;
+    --note-mark: color-mix(in oklab, #f2d36b 30%, transparent);
+    --note-sel: color-mix(in oklab, var(--accent) 30%, transparent);
+    --paper: color-mix(in oklab, var(--ink) 3%, transparent);
     --preview-ground:
         radial-gradient(90% 60% at 80% 0%, #2a2a2a, transparent), linear-gradient(175deg, #1c1c1c, #0e0e0e);
 }
@@ -224,6 +233,13 @@
         --sys-mild: #2a7d6e;
         --sys-warm: #9a6508;
         --sys-hot: #b4501a;
+        --note-yellow: #b38a12;
+        --note-orange: #b9612a;
+        --note-pink: #b44f74;
+        --note-green: #3f8a4a;
+        --note-blue: #2f6fb4;
+        --note-mark: color-mix(in oklab, #f2cf4a 42%, transparent);
+        --paper: color-mix(in oklab, white 46%, transparent);
         --preview-ground:
             radial-gradient(90% 60% at 80% 0%, #ffffff, transparent), linear-gradient(175deg, #ececec, #dcdcdc);
     }
@@ -290,7 +306,7 @@ kbd {
     background-size:
         100% 100%,
         100% 100%,
-        768px 480px;
+        880px 560px;
     background-repeat: no-repeat;
 }
 
@@ -365,6 +381,26 @@ kbd {
     }
     :root[data-calm="true"] & {
         transition-duration: 1ms;
+    }
+}
+
+@keyframes settle {
+    from {
+        opacity: 0;
+        translate: var(--settle-x, 0px) var(--settle-y, 14px);
+        scale: var(--settle-s, 0.97);
+    }
+}
+
+/* Things arrive the way the island does: on the unfold spring, one after another by --i. */
+@utility settle {
+    animation: settle 460ms var(--ease-unfold) backwards;
+    animation-delay: calc(min(var(--i, 0), 8) * 30ms);
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+    :root[data-calm="true"] & {
+        animation: none;
     }
 }
 

@@ -5,7 +5,19 @@
     import { fitMenu } from "./menuFit.ts";
     import type { IconName } from "./icons.ts";
 
-    export type MenuItem = { id: string; label: string; detail?: string; icon?: IconName; divider?: boolean };
+    export type MenuItem = {
+        id: string;
+        label: string;
+        detail?: string;
+        icon?: IconName;
+        trailingIcon?: IconName;
+        kbd?: string;
+        ext?: string;
+        section?: string;
+        divider?: boolean;
+        danger?: boolean;
+        keepOpen?: boolean;
+    };
     type Props = {
         items: MenuItem[];
         current: string;
@@ -14,7 +26,9 @@
         align?: "start" | "center" | "end";
         readonly?: boolean;
         note?: string;
+        width?: number;
         header?: Snippet;
+        item?: Snippet<[MenuItem, boolean]>;
         trigger?: HTMLElement | null;
         below?: boolean;
     };
@@ -26,7 +40,9 @@
         align = "start",
         readonly = false,
         note = "",
+        width,
         header,
+        item: itemSnippet,
         trigger = null,
         below = false,
     }: Props = $props();
@@ -106,6 +122,7 @@
 
 <div
     class={["menu float", align]}
+    style={width ? `width:${width}px` : undefined}
     data-side={below ? "below" : "above"}
     role="menu"
     {@attach dismiss}
@@ -126,29 +143,45 @@
             {#if item.divider}
                 <hr class="menu-rule" />
             {/if}
+            {#if item.section}
+                <div class="menu-cap">{item.section}</div>
+            {/if}
             <button
                 type="button"
-                class={["row menu-item", active && "on"]}
+                class={["row menu-item", active && "on", item.danger && "danger"]}
                 role="menuitemradio"
                 aria-checked={active}
                 disabled={readonly}
                 onclick={() => {
                     if (readonly) return;
                     onpick(item.id);
-                    onclose();
+                    if (!item.keepOpen) onclose();
                 }}
             >
-                {#if item.icon}
-                    <Icon name={item.icon} size={16} />
-                {/if}
-                <div class="min-w-0 flex-1">
-                    <div class="truncate">{item.label}</div>
-                    {#if item.detail}
-                        <div class="detail truncate">{item.detail}</div>
+                {#if itemSnippet}
+                    {@render itemSnippet(item, active)}
+                {:else}
+                    {#if item.icon}
+                        <Icon name={item.icon} size={16} />
                     {/if}
-                </div>
-                {#if active}
-                    <span class="check"><Icon name="check" size={16} /></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate">{item.label}</div>
+                        {#if item.detail}
+                            <div class="detail truncate">{item.detail}</div>
+                        {/if}
+                    </div>
+                    {#if item.kbd}
+                        <kbd class="menu-kbd">{item.kbd}</kbd>
+                    {/if}
+                    {#if item.ext}
+                        <span class="menu-ext">{item.ext}</span>
+                    {/if}
+                    {#if item.trailingIcon}
+                        <span class="menu-trail"><Icon name={item.trailingIcon} size={14} /></span>
+                    {/if}
+                    {#if active}
+                        <span class="check"><Icon name="check" size={16} /></span>
+                    {/if}
                 {/if}
             </button>
         {/each}
@@ -276,6 +309,33 @@
         .menu-item:not(:disabled):hover {
             background: var(--row-hover);
         }
+    }
+
+    .menu-item.danger {
+        color: var(--fin-down);
+    }
+
+    .menu-cap {
+        padding: 8px 10px 4px;
+        font: 500 11.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+
+    .menu-kbd {
+        font-size: 10.5px;
+        padding: 2px 6px;
+    }
+
+    .menu-ext {
+        margin-left: auto;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .menu-trail {
+        margin-left: auto;
+        display: inline-flex;
+        color: var(--ink-muted);
     }
 
     .detail {

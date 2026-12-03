@@ -35,12 +35,25 @@ test("close always returns to rest", () => {
     assert.equal(next("rest", "close"), "rest");
 });
 
-const ORDER = ["clock", "weather", "music", "finance", "system"] as const;
+const ORDER = ["clock", "weather", "music", "finance", "system", "notes"] as const;
 
 test("shownModules drops off pages, weather without a location, and non-vertical pages in vertical", () => {
-    assert.deepEqual(shownModules(ORDER, [], true, "horizon"), ["clock", "weather", "music", "finance", "system"]);
-    assert.deepEqual(shownModules(ORDER, [], false, "horizon"), ["clock", "music", "finance", "system"]);
-    assert.deepEqual(shownModules(ORDER, ["music"], true, "horizon"), ["clock", "weather", "finance", "system"]);
+    assert.deepEqual(shownModules(ORDER, [], true, "horizon"), [
+        "clock",
+        "weather",
+        "music",
+        "finance",
+        "system",
+        "notes",
+    ]);
+    assert.deepEqual(shownModules(ORDER, [], false, "horizon"), ["clock", "music", "finance", "system", "notes"]);
+    assert.deepEqual(shownModules(ORDER, ["music"], true, "horizon"), [
+        "clock",
+        "weather",
+        "finance",
+        "system",
+        "notes",
+    ]);
     assert.deepEqual(shownModules(ORDER, [], true, "vertical"), ["clock"]);
     assert.deepEqual(shownModules(["finance", "clock", "music", "weather"], [], true, "horizon"), [
         "finance",
@@ -60,10 +73,15 @@ test("splitNav keeps everything on the bar until it overflows, then More takes t
         bar: ["clock", "weather", "music", "finance"],
         more: ["clock", "weather"],
     });
+    assert.deepEqual(splitNav(ORDER, 6), {
+        bar: [...ORDER],
+        more: [],
+    });
 });
 
 test("keyPages puts Home first and wispAction goes Home only from another open page", () => {
     assert.deepEqual(keyPages(["finance", "clock"]), ["home", "finance", "clock"]);
+    assert.equal(keyPages(ORDER)[6], "notes");
     assert.equal(wispAction("open", "home"), "toggle");
     assert.equal(wispAction("open", "clock"), "home");
     assert.equal(wispAction("open", "settings"), "home");

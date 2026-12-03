@@ -45,7 +45,7 @@ fn fixed_stage_stays_screen_locked_across_all_island_widths() {
     for &(screen_w, scale) in &[(1920u32, 1.0_f64), (2560, 1.25), (3840, 1.5)] {
         let stage_w = (STAGE_W * scale).round() as u32;
         let expected_stage_x = top_center(0, 0, screen_w, stage_w).x;
-        for &logical_w in &[104.0_f64, 200.0, 232.0, 344.0, 380.0, 720.0, 768.0] {
+        for &logical_w in &[104.0_f64, 200.0, 232.0, 344.0, 380.0, 720.0, 768.0, 880.0] {
             let hwnd_w = (logical_w * scale).round() as u32;
             let hwnd_x = top_center(0, 0, screen_w, hwnd_w).x;
             let stage_screen_x = hwnd_x + stage_offset_x(hwnd_w as i32, stage_w as i32);

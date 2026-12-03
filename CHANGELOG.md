@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+- Added a Notes page with a shelf, a board, Word-style formatting and autosave.
+- Notes can be copied or saved as Markdown, text, Word or PDF.
+
 ## [1.1.1] - 2026-12-02
 
 - Wisp now rests near zero CPU and GPU when idle or asleep, opens faster, and uses far less memory and data.

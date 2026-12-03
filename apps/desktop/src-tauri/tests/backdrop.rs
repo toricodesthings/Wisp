@@ -18,20 +18,20 @@ fn wcag_luminance(rgb: &[u8]) -> f64 {
 
 #[test]
 fn crop_rect_maps_top_center_across_fits_and_dpi() {
-    // 1920x1080 wallpaper on 1920x1080 monitor at 1.0 DPI -> centered 768x480 at top.
+    // 1920x1080 wallpaper on 1920x1080 monitor at 1.0 DPI -> centered 880x560 at top.
     assert_eq!(
         crop_rect(1920, 1080, 1920, 1080, 1.0, WallpaperFit::Fill),
-        (576, 0, 768, 480)
+        (520, 0, 880, 560)
     );
-    // 1.25 DPI -> 960x600 physical strip centered on 1920 -> x=480..1440, y=0..600.
+    // 1.25 DPI -> 1100x700 physical strip centered on 1920 -> x=410..1510, y=0..700.
     assert_eq!(
         crop_rect(1920, 1080, 1920, 1080, 1.25, WallpaperFit::Fill),
-        (480, 0, 960, 600)
+        (410, 0, 1100, 700)
     );
-    // 1.5 DPI on 3840x2160 monitor with 3840x2160 image -> 1152x720 physical strip.
+    // 1.5 DPI on 3840x2160 monitor with 3840x2160 image -> 1320x840 physical strip.
     assert_eq!(
         crop_rect(3840, 2160, 3840, 2160, 1.5, WallpaperFit::Fill),
-        (1344, 0, 1152, 720)
+        (1260, 0, 1320, 840)
     );
 
     // Never exceeds image bounds across every fit mode and small/odd dimensions.
@@ -56,12 +56,12 @@ fn crop_rect_maps_top_center_across_fits_and_dpi() {
     // Stretch maps non-uniformly from monitor to image aspect ratio.
     assert_eq!(
         crop_rect(960, 1080, 1920, 1080, 1.0, WallpaperFit::Stretch),
-        (288, 0, 384, 480)
+        (260, 0, 440, 560)
     );
     // Center maps 1:1 image pixels centered on monitor.
     assert_eq!(
         crop_rect(1920, 1080, 1920, 1080, 1.0, WallpaperFit::Center),
-        (576, 0, 768, 480)
+        (520, 0, 880, 560)
     );
 }
 

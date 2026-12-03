@@ -42,6 +42,9 @@ pub fn autostart(app: AppHandle, enabled: Option<bool>) -> bool {
 
 #[tauri::command]
 pub fn quit(app: AppHandle) {
+    if let Some(notes) = app.try_state::<crate::notes::NotesState>() {
+        notes.wait_idle(std::time::Duration::from_secs(1));
+    }
     app.exit(0);
 }
 
@@ -88,7 +91,12 @@ pub fn tray(app: &App) -> tauri::Result<()> {
                 let current = app.autolaunch().is_enabled().unwrap_or(false);
                 set_autostart(app, !current);
             }
-            "quit" => app.exit(0),
+            "quit" => {
+                if let Some(notes) = app.try_state::<crate::notes::NotesState>() {
+                    notes.wait_idle(std::time::Duration::from_secs(1));
+                }
+                app.exit(0);
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

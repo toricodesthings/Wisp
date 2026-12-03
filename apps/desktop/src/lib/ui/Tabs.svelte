@@ -166,7 +166,7 @@
 
     .md .tab {
         height: 36px;
-        padding: 0 8.5px;
+        padding: 0 7.5px;
     }
 
     .tab.on,

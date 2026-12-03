@@ -6,7 +6,15 @@
     import Mark from "./Mark.svelte";
 
     type Props = {
-        items: readonly { id: T; label: string; icon?: IconName; running?: boolean; hot?: boolean }[];
+        items: readonly {
+            id: T;
+            label: string;
+            icon?: IconName;
+            swatch?: string;
+            dot?: string;
+            running?: boolean;
+            hot?: boolean;
+        }[];
         value: T;
         label: string;
         size?: "xs" | "sm";
@@ -38,17 +46,24 @@
         <button
             type="button"
             role="radio"
-            class="item"
+            class={["item", item.swatch && "swatch-item"]}
             data-id={item.id}
+            aria-label={item.swatch ? item.label : undefined}
             aria-checked={value === item.id}
             tabindex={value === item.id ? 0 : -1}
             {@attach glide.track(item.id)}
             onclick={() => onchange(item.id)}
         >
-            {#if item.icon}
-                <Icon name={item.icon} size={15} />
+            {#if item.swatch}
+                <span class="swatch" style="--c:{item.swatch}" aria-hidden="true"></span>
+            {:else}
+                {#if item.dot}
+                    <span class="dot" style="--c:{item.dot}" aria-hidden="true"></span>
+                {:else if item.icon}
+                    <Icon name={item.icon} size={15} />
+                {/if}
+                <span class="lbl">{item.label}</span>
             {/if}
-            <span>{item.label}</span>
             <i
                 class={["run", item.hot && "hot"]}
                 data-on={on}
@@ -88,6 +103,32 @@
         transition:
             color 140ms var(--ease-fold),
             background-color 140ms var(--ease-fold);
+    }
+
+    .swatch-item {
+        padding: 0 9px;
+    }
+
+    .swatch,
+    .dot {
+        display: inline-block;
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--c);
+    }
+
+    .swatch {
+        width: 9px;
+        height: 9px;
+    }
+
+    .lbl {
+        max-width: 132px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .xs .item {

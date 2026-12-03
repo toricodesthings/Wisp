@@ -4,6 +4,7 @@ use tauri::Manager;
 pub mod audio;
 pub mod backdrop;
 pub mod controls;
+pub mod export;
 pub mod finance;
 pub mod http;
 pub mod island;
@@ -12,6 +13,7 @@ pub mod logging;
 pub mod lyrics;
 pub mod media;
 pub mod network;
+pub mod notes;
 pub mod sensors;
 pub mod speedtest;
 pub mod spotify;
@@ -51,6 +53,7 @@ pub fn run() {
     let hide_for_loop = hide_fullscreen.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -67,6 +70,8 @@ pub fn run() {
         .manage(finance::FinanceState::default())
         .manage(system::SystemState::default())
         .manage(speedtest::SpeedState::default())
+        .manage(notes::NotesState::default())
+        .manage(export::ExportState::default())
         .invoke_handler(tauri::generate_handler![
             island::fit,
             island::focus,
@@ -128,6 +133,13 @@ pub fn run() {
             speedtest::cancel_speed_test,
             logging::log_history,
             logging::log_clear,
+            notes::notes_load,
+            notes::note_read,
+            notes::note_save,
+            notes::notes_index_save,
+            notes::note_purge,
+            notes::notes_search,
+            export::export_note,
         ])
         .setup(move |app| {
             logging::attach_app(app.handle().clone());

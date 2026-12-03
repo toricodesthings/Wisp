@@ -13,7 +13,7 @@ export type LyricsMode = "ask" | "on" | "off";
 export type TempUnitSetting = "auto" | "celsius" | "fahrenheit";
 export const CURRENCIES = ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "CHF"] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
-export const MODULES = ["clock", "weather", "music", "finance", "system"] as const;
+export const MODULES = ["clock", "weather", "music", "finance", "system", "notes"] as const;
 export type ModuleId = (typeof MODULES)[number];
 export type SettingsSection = "general" | "wisp" | "appearance" | "privacy" | "about" | "dev";
 export type PreviewKind = "follow" | "expressions" | "sleep" | "calm" | "tint";
@@ -43,6 +43,7 @@ export type Settings = {
     pagesOff: ModuleId[];
     lastSpeedTest: StoredSpeed | null;
     cpuTemperature: boolean;
+    notesShelf: boolean;
 };
 
 export const SETTINGS_KEY = "wisp.settings";
@@ -71,6 +72,7 @@ export const DEFAULTS: Settings = {
     pagesOff: [],
     lastSpeedTest: null,
     cpuTemperature: true,
+    notesShelf: true,
 };
 
 function parsePlace(value: unknown): Place | null {
@@ -148,6 +150,7 @@ export function parse(raw: string | null): Settings {
         pagesOff: parseModules(r.pagesOff).filter((id) => id !== "clock" && id !== "weather"),
         lastSpeedTest: parseSpeed(r.lastSpeedTest),
         cpuTemperature: typeof r.cpuTemperature === "boolean" ? r.cpuTemperature : DEFAULTS.cpuTemperature,
+        notesShelf: typeof r.notesShelf === "boolean" ? r.notesShelf : DEFAULTS.notesShelf,
         face: parseFace(r.face),
         tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
     };
