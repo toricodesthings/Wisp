@@ -23,7 +23,9 @@
 
     function loadShelf() {
         spotify.ensureStatus();
-        if (layout === "horizon" && spotify.connected) void spotify.loadShelf();
+        if (layout !== "horizon" || !spotify.connected) return;
+        const id = window.setTimeout(() => void spotify.loadShelf(), 600);
+        return () => clearTimeout(id);
     }
 </script>
 

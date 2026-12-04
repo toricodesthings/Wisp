@@ -22,8 +22,8 @@ const STAGE_SUBCLASS_ID: usize = 0x5753_5031;
 
 pub struct PreviousFocus(pub Mutex<Option<Option<isize>>>);
 pub struct HideFullscreen(pub Arc<AtomicBool>);
-pub struct OutsideWatch(pub Mutex<Option<u32>>);
-pub struct TypingWatch(pub Mutex<Option<u32>>);
+pub struct OutsideWatch(pub Arc<Mutex<Option<u32>>>);
+pub struct TypingWatch(pub Arc<Mutex<Option<u32>>>);
 pub struct CursorSink(pub Mutex<Option<Channel<[f32; 2]>>>);
 
 type Point = (i32, i32);
@@ -244,48 +244,53 @@ pub fn set_hide_fullscreen(on: bool, state: State<'_, HideFullscreen>) {
 }
 
 #[tauri::command]
-pub fn watch_outside(window: WebviewWindow, on: bool, watch: State<'_, OutsideWatch>) {
+pub async fn watch_outside(window: WebviewWindow, on: bool, watch: State<'_, OutsideWatch>) -> Result<(), String> {
     #[cfg(windows)]
     {
-        use windows::Win32::Foundation::{LPARAM, RECT, WPARAM};
-        use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, PostThreadMessageW, WM_QUIT};
-        let Ok(mut thread_id) = watch.0.lock() else {
-            return;
-        };
-        if on == thread_id.is_some() {
-            return;
-        }
-        if let Some(id) = thread_id.take() {
-            let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
-        }
-        if let Ok(mut tx) = OUTSIDE_TX.lock() {
-            *tx = None;
-        }
-        if on {
-            let (tx, rx) = std::sync::mpsc::sync_channel::<(i32, i32)>(1);
-            if let Ok(mut guard) = OUTSIDE_TX.lock() {
-                *guard = Some(tx);
+        let watch = watch.0.clone();
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            use windows::Win32::Foundation::{LPARAM, RECT, WPARAM};
+            use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, PostThreadMessageW, WM_QUIT};
+            let Ok(mut thread_id) = watch.lock() else {
+                return;
+            };
+            if on == thread_id.is_some() {
+                return;
             }
-            let win = window.clone();
-            thread::spawn(move || {
-                while let Ok((x, y)) = rx.recv() {
-                    if let Ok(hwnd) = win.hwnd() {
-                        let mut rect = RECT::default();
-                        if unsafe { GetWindowRect(hwnd, &mut rect) }.is_ok()
-                            && is_outside((rect.left, rect.top, rect.right, rect.bottom), x, y)
-                        {
-                            let _ = win.emit("outside", ());
+            if let Some(id) = thread_id.take() {
+                let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
+            }
+            if let Ok(mut tx) = OUTSIDE_TX.lock() {
+                *tx = None;
+            }
+            if on {
+                let (tx, rx) = std::sync::mpsc::sync_channel::<(i32, i32)>(1);
+                if let Ok(mut guard) = OUTSIDE_TX.lock() {
+                    *guard = Some(tx);
+                }
+                let win = window.clone();
+                thread::spawn(move || {
+                    while let Ok((x, y)) = rx.recv() {
+                        if let Ok(hwnd) = win.hwnd() {
+                            let mut rect = RECT::default();
+                            if unsafe { GetWindowRect(hwnd, &mut rect) }.is_ok()
+                                && is_outside((rect.left, rect.top, rect.right, rect.bottom), x, y)
+                            {
+                                let _ = win.emit("outside", ());
+                            }
                         }
                     }
-                }
-            });
-            let (started, ready) = std::sync::mpsc::channel();
-            thread::spawn(move || watch_clicks(started));
-            *thread_id = ready.recv().ok();
-        }
+                });
+                let (started, ready) = std::sync::mpsc::channel();
+                thread::spawn(move || watch_clicks(started));
+                *thread_id = ready.recv().ok();
+            }
+        })
+        .await;
     }
     #[cfg(not(windows))]
     let _ = (window, on, watch);
+    Ok(())
 }
 
 // A low-level hook sees clicks on other apps without Wisp taking focus; it only exists while Open.
@@ -327,47 +332,52 @@ unsafe extern "system" fn on_mouse(
 }
 
 #[tauri::command]
-pub fn watch_typing(window: WebviewWindow, on: bool, watch: State<'_, TypingWatch>) {
+pub async fn watch_typing(window: WebviewWindow, on: bool, watch: State<'_, TypingWatch>) -> Result<(), String> {
     #[cfg(windows)]
     {
-        use windows::Win32::Foundation::{LPARAM, WPARAM};
-        use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_QUIT};
-        let Ok(mut thread_id) = watch.0.lock() else {
-            return;
-        };
-        if on == thread_id.is_some() {
-            return;
-        }
-        if let Some(id) = thread_id.take() {
-            let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
-        }
-        if let Ok(mut tx) = TYPING_TX.lock() {
-            *tx = None;
-        }
-        if on {
-            let (tx, rx) = std::sync::mpsc::sync_channel::<()>(1);
-            if let Ok(mut guard) = TYPING_TX.lock() {
-                *guard = Some(tx);
+        let watch = watch.0.clone();
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            use windows::Win32::Foundation::{LPARAM, WPARAM};
+            use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_QUIT};
+            let Ok(mut thread_id) = watch.lock() else {
+                return;
+            };
+            if on == thread_id.is_some() {
+                return;
             }
-            let win = window.clone();
-            thread::spawn(move || {
-                const THROTTLE: Duration = Duration::from_millis(400);
-                let mut last: Option<std::time::Instant> = None;
-                while rx.recv().is_ok() {
-                    if last.is_some_and(|t| t.elapsed() < THROTTLE) || is_own_foreground() {
-                        continue;
-                    }
-                    last = Some(std::time::Instant::now());
-                    let _ = win.emit("desktop-typing", ());
+            if let Some(id) = thread_id.take() {
+                let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
+            }
+            if let Ok(mut tx) = TYPING_TX.lock() {
+                *tx = None;
+            }
+            if on {
+                let (tx, rx) = std::sync::mpsc::sync_channel::<()>(1);
+                if let Ok(mut guard) = TYPING_TX.lock() {
+                    *guard = Some(tx);
                 }
-            });
-            let (started, ready) = std::sync::mpsc::channel();
-            thread::spawn(move || watch_keys(started));
-            *thread_id = ready.recv().ok();
-        }
+                let win = window.clone();
+                thread::spawn(move || {
+                    const THROTTLE: Duration = Duration::from_millis(400);
+                    let mut last: Option<std::time::Instant> = None;
+                    while rx.recv().is_ok() {
+                        if last.is_some_and(|t| t.elapsed() < THROTTLE) || is_own_foreground() {
+                            continue;
+                        }
+                        last = Some(std::time::Instant::now());
+                        let _ = win.emit("desktop-typing", ());
+                    }
+                });
+                let (started, ready) = std::sync::mpsc::channel();
+                thread::spawn(move || watch_keys(started));
+                *thread_id = ready.recv().ok();
+            }
+        })
+        .await;
     }
     #[cfg(not(windows))]
     let _ = (window, on, watch);
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -650,13 +660,13 @@ unsafe extern "system" fn stage_subclass_proc(
         }
         WM_MOVE => {
             STAGE.refresh(hwnd);
-            crate::backdrop::notify_monitor_check();
+            crate::backdrop::notify_monitor_check(hwnd);
         }
         WM_DPICHANGED => {
             resize_stage(hwnd);
             centre_stage(hwnd);
             STAGE.refresh(hwnd);
-            crate::backdrop::notify_monitor_check();
+            crate::backdrop::notify_monitor_check(hwnd);
         }
         WM_DISPLAYCHANGE => request_reassert(),
         WM_WINDOWPOSCHANGED => {

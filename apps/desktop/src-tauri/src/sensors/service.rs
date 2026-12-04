@@ -355,8 +355,9 @@ impl Sensor {
                 // Grant SYNCHRONIZE | MUTANT_QUERY_STATE to Everyone so non-elevated monitoring tools can also wait on it.
                 let sd = SecDesc::from_sddl(w!("D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x00100001;;;WD)"));
                 let attrs = sd.as_ref().map(SecDesc::attrs);
-                let h = unsafe { CreateMutexW(attrs.as_ref().map(|a| a as *const _), false, w!("Global\\Access_PCI")) }
-                    .ok()?;
+                let h =
+                    unsafe { CreateMutexW(attrs.as_ref().map(std::ptr::from_ref), false, w!("Global\\Access_PCI")) }
+                        .ok()?;
                 *self.pci.insert(h)
             }
         };
@@ -460,7 +461,7 @@ fn wait_overlapped(
             .ok()
             .map(|()| transferred)
     } else {
-        let _ = unsafe { CancelIoEx(pipe, Some(ov)) };
+        let _ = unsafe { CancelIoEx(pipe, Some(std::ptr::from_ref(ov))) };
         let _ = unsafe { GetOverlappedResult(pipe, ov, &mut transferred, true) };
         None
     }
@@ -471,7 +472,7 @@ fn serve(stop_event: HANDLE) {
     let Some(sd) = SecDesc::from_sddl(w!("D:(A;;GRGW;;;IU)(A;;GA;;;SY)")) else {
         return;
     };
-    let Ok(io_event) = (unsafe { CreateEventW(None, true, false, None) }) else {
+    let Ok(io_event) = (unsafe { CreateEventW(None, true, false, PCWSTR::null()) }) else {
         return;
     };
     let attrs = sd.attrs();
@@ -516,9 +517,13 @@ fn serve(stop_event: HANDLE) {
                 ..Default::default()
             };
             let mut req = [0u8; 1];
-            let mut n = 0u32;
-            let got = match unsafe { ReadFile(pipe, Some(&mut req), Some(&mut n), Some(&mut ov)) } {
-                Ok(()) => Some(n),
+            let got = match unsafe { ReadFile(pipe, Some(&mut req), None, Some(&mut ov)) } {
+                Ok(()) => {
+                    let mut n = 0u32;
+                    unsafe { GetOverlappedResult(pipe, &ov, &mut n, false) }
+                        .ok()
+                        .map(|()| n)
+                }
                 Err(_) if unsafe { GetLastError() } == ERROR_IO_PENDING => {
                     wait_overlapped(pipe, io_event, stop_event, IO_TIMEOUT_MS, &mut ov)
                 }
@@ -531,8 +536,7 @@ fn serve(stop_event: HANDLE) {
                     hEvent: io_event,
                     ..Default::default()
                 };
-                let mut written = 0u32;
-                let wrote = match unsafe { WriteFile(pipe, Some(&reply), Some(&mut written), Some(&mut ov)) } {
+                let wrote = match unsafe { WriteFile(pipe, Some(&reply), None, Some(&mut ov)) } {
                     Ok(()) => true,
                     Err(_) if unsafe { GetLastError() } == ERROR_IO_PENDING => {
                         wait_overlapped(pipe, io_event, stop_event, IO_TIMEOUT_MS, &mut ov).is_some()
@@ -556,7 +560,7 @@ unsafe extern "system" fn service_main(_: u32, _: *mut PWSTR) {
         return;
     };
     STATUS.store(handle.0 as usize, Ordering::SeqCst);
-    let Ok(stop_event) = (unsafe { CreateEventW(None, true, false, None) }) else {
+    let Ok(stop_event) = (unsafe { CreateEventW(None, true, false, PCWSTR::null()) }) else {
         report(SERVICE_STOPPED);
         return;
     };

@@ -128,6 +128,7 @@
     const HOVER_DELAY_MS = 120;
     const OUTSIDE_GRACE_MS = 400;
     const GLANCE_HOLD_MS = 4000;
+    const OPEN_REFRESH_DELAY_MS = 600;
     const MOOD_DWELL_MS = 600;
     const DOZE_AFTER_S = 60;
     const HELD_DWELL_MS = 250;
@@ -164,11 +165,13 @@
     });
 
     let openContentHeight = $state(260);
+    let openMeasured = $state(false);
     let held = $state({ width: NOTCH.width, height: NOTCH.height });
     let wispRef = $state<ReturnType<typeof Wisp>>();
     let islandEl = $state<HTMLDivElement>();
 
     let hoverTimer = 0;
+    let openRefreshTimer = 0;
     let closedOutsideAt = 0;
     let glanceTimer = 0;
     type GlanceNote = { title: string; detail: string };
@@ -271,6 +274,8 @@
         const nextMica = liveActive ? "live" : staticActive ? "on" : "off";
         if (root.dataset.mica !== nextMica) root.dataset.mica = nextMica;
         if (backdrop.liveBlur) {
+            // Wait for measureOpen to report the mounted page's height in this flush so DWM starts one height animation.
+            if (islandState === "open" && !openMeasured && pages[page]) return;
             const instant =
                 !backdropSyncedOnce || settings.calm === "on" || (settings.calm === "system" && reducedMotion.current);
             backdropSyncedOnce = true;
@@ -604,6 +609,8 @@
         islandState = nextState;
         if (prev === "open" && nextState !== "open") {
             closedAt = Date.now();
+            clearTimeout(openRefreshTimer);
+            openMeasured = false;
             holdFocus(false);
             openLocationSearch = false;
             clearTyping();
@@ -611,9 +618,14 @@
             if (page === "settings") leaveSettings();
         }
         if (nextState === "open") {
+            openMeasured = false;
             void preloadPage(page);
-            weather.refreshIfNeeded();
-            void backdropState().then(applyBackdrop);
+            clearTimeout(openRefreshTimer);
+            openRefreshTimer = window.setTimeout(() => {
+                if (islandState !== "open") return;
+                weather.refreshIfNeeded();
+                void backdropState().then(applyBackdrop);
+            }, OPEN_REFRESH_DELAY_MS);
             cue(REACTIONS.open(closedAt === null ? null : Date.now() - closedAt));
         }
         playQueuedGlance();
@@ -681,6 +693,20 @@
     function onLeaveIsland() {
         clearTimeout(hoverTimer);
         if (islandState === "peek") dispatch("leave");
+    }
+
+    function measureOpen(el: HTMLDivElement) {
+        const update = () => {
+            const h = el.offsetHeight;
+            if (h > 0) {
+                openContentHeight = h;
+                openMeasured = true;
+            }
+        };
+        update();
+        const ro = new ResizeObserver(update);
+        ro.observe(el);
+        return () => ro.disconnect();
     }
 
     function settle(event: TransitionEvent & { currentTarget: HTMLElement }) {
@@ -842,7 +868,7 @@
                 {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
             </div>
         {:else if islandState === "open"}
-            <div class="open-shell" bind:clientHeight={openContentHeight}>
+            <div class="open-shell" style:width="{target.width}px" {@attach measureOpen}>
                 {#if page === "home" && pages.home}
                     <pages.home
                         onnavigate={navigate}
@@ -971,7 +997,7 @@
     }
 
     .open-shell {
-        width: 100%;
+        flex: none;
     }
 
     @media (prefers-reduced-motion: reduce) {

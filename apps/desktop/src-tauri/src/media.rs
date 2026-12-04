@@ -32,6 +32,8 @@ pub fn friendly_source(app_id: &str) -> &'static str {
     let lower = app_id.to_ascii_lowercase();
     if lower.contains("spotify") {
         "Spotify"
+    } else if lower.contains("brave") {
+        "Brave"
     } else if lower.contains("msedge") {
         "Edge"
     } else if lower.contains("chrome") {

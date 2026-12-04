@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- Privacy → Location now offers Windows location, Manual (saved city without location permission), and Off.
+
+### Fixed
+
+- Opening Wisp after being idle no longer stutters as the island unfolds over the Home music bar.
+
 ## [1.2.1] - 2026-12-03
 
 ### Changed

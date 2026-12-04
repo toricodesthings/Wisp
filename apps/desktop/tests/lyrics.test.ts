@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeLineIndex, parseLrc } from "../src/lib/modules/lyrics.ts";
+import { activeLineIndex, canFetchLyrics, parseLrc } from "../src/lib/modules/lyrics.ts";
 
 test("parseLrc reads 2 and 3 digit fractions and multi-timestamp lines", () => {
     const lines = parseLrc("[00:01.50]a\n[00:02.500]b\n[01:10.00][02:20.00]Chorus");
@@ -40,4 +40,25 @@ test("activeLineIndex finds the line being sung", () => {
     assert.equal(activeLineIndex(lines, 2999), 1);
     assert.equal(activeLineIndex(lines, 99_999), 2);
     assert.equal(activeLineIndex([], 5), -1);
+});
+
+test("canFetchLyrics skips browser/video sessions without an album, long videos, and missing metadata", () => {
+    const base = { title: "Blinding Lights", artist: "The Weeknd", album: "After Hours", durationMs: 200_000 };
+    assert.equal(canFetchLyrics({ ...base, sourceApp: "Spotify.exe" }), true);
+    assert.equal(canFetchLyrics({ ...base, album: "", sourceApp: "Spotify.exe" }), true);
+    assert.equal(canFetchLyrics({ ...base, sourceApp: "Brave.Q2QWMSZVYIYG73" }), true);
+    assert.equal(
+        canFetchLyrics({
+            title: "I Built a Desk in 24 Hours",
+            artist: "Maker Channel",
+            album: "",
+            durationMs: 600_000,
+            sourceApp: "Brave.Q2QWMSZVYIYG73",
+        }),
+        false,
+    );
+    assert.equal(canFetchLyrics({ ...base, album: "", sourceApp: "vlc.exe" }), false);
+    assert.equal(canFetchLyrics({ ...base, durationMs: 45 * 60_000, sourceApp: "Spotify.exe" }), false);
+    assert.equal(canFetchLyrics({ ...base, artist: "" }), false);
+    assert.equal(canFetchLyrics({ ...base, title: "   " }), false);
 });

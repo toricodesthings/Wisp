@@ -45,7 +45,7 @@
         let clock = 0;
         if (playing) {
             clockMs = Date.now();
-            clock = window.setInterval(() => (clockMs = Date.now()), 66);
+            clock = window.setInterval(() => (clockMs = Date.now()), 200);
         }
         return () => {
             if (clock) clearInterval(clock);
@@ -118,6 +118,7 @@
                         variant="ribbon"
                         peaks={waveform.peaks}
                         observed={waveform.observed}
+                        trackKey={waveform.loadedHash}
                         frac={timing.frac}
                         {durationMs}
                         canSeek={session.canSeek}

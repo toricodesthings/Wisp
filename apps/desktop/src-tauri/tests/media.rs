@@ -15,6 +15,7 @@ fn maps_known_source_apps_and_falls_back() {
         "Spotify"
     );
     assert_eq!(friendly_source("Spotify.exe"), "Spotify");
+    assert_eq!(friendly_source("Brave.Q2QWMSZVYIYG73"), "Brave");
     assert_eq!(friendly_source("MSEdge"), "Edge");
     assert_eq!(friendly_source("Chrome.exe"), "Chrome");
     assert_eq!(friendly_source("Firefox"), "Firefox");

@@ -1,7 +1,7 @@
 import { fetchLyrics } from "../platform/lyrics.ts";
-import { parseLrc, type LyricLine } from "./lyrics.ts";
+import { canFetchLyrics, parseLrc, type LyricLine } from "./lyrics.ts";
 
-export type LyricsTrack = { title: string; artist: string; album: string; durationMs: number };
+export type LyricsTrack = { title: string; artist: string; album: string; durationMs: number; sourceApp?: string };
 
 let key = "";
 let loading = $state(false);
@@ -23,6 +23,14 @@ export const lyrics = {
         return plain;
     },
     async load(track: LyricsTrack) {
+        if (!canFetchLyrics(track)) {
+            key = "";
+            loading = false;
+            kind = "none";
+            lines = [];
+            plain = [];
+            return;
+        }
         const next = `${track.title}|${track.artist}|${Math.round(track.durationMs / 1000)}`;
         if (next === key) return;
         key = next;

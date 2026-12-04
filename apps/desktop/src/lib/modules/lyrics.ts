@@ -51,3 +51,40 @@ export function activeLineIndex(lines: readonly LyricLine[], posMs: number): num
     }
     return found;
 }
+
+const NON_MUSIC_SOURCES = [
+    "brave",
+    "chrome",
+    "chromium",
+    "msedge",
+    "firefox",
+    "opera",
+    "vivaldi",
+    "arc",
+    "zen",
+    "waterfox",
+    "floorp",
+    "librewolf",
+    "vlc",
+    "mpv",
+    "mpc-hc",
+    "mpc-be",
+    "potplayer",
+];
+
+const MAX_SONG_MS = 20 * 60_000;
+
+/** Browsers and video players only qualify when metadata carries an album (e.g. YouTube Music / Spotify Web). */
+export function canFetchLyrics(track: {
+    title: string;
+    artist: string;
+    album: string;
+    durationMs: number;
+    sourceApp?: string;
+}): boolean {
+    if (!track.title.trim() || !track.artist.trim()) return false;
+    if (track.durationMs > MAX_SONG_MS) return false;
+    const app = (track.sourceApp ?? "").toLowerCase();
+    if (app && NON_MUSIC_SOURCES.some((s) => app.includes(s)) && !track.album.trim()) return false;
+    return true;
+}

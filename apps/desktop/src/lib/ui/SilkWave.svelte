@@ -13,6 +13,7 @@
         wash?: string;
         mini?: boolean;
         variant?: SilkWaveVariant;
+        trackKey?: number;
         onseek?: (positionMs: number) => void;
     };
 
@@ -25,6 +26,7 @@
         wash = "var(--cover-wash)",
         mini = false,
         variant,
+        trackKey,
         onseek,
     }: Props = $props();
 
@@ -46,6 +48,7 @@
 
     let smoothEnv = $state.raw<number[] | null>(null);
     let latestGoal: readonly number[] = [];
+    let lastTrackKey: number | undefined;
     let animRaf = 0;
     let lastTick = 0;
 
@@ -70,6 +73,7 @@
     // Glides newly observed loudness buckets into place at 60fps without snapping, sleeping at 0% CPU once settled.
     function syncSmoothEnv() {
         const goal = targetEnv;
+        const key = trackKey;
         const calm = reducedMotion.current || document.documentElement.dataset.calm === "true";
         latestGoal = goal;
         if (calm) {
@@ -77,13 +81,20 @@
                 cancelAnimationFrame(animRaf);
                 animRaf = 0;
             }
+            lastTrackKey = key;
             untrack(() => {
                 if (smoothEnv !== null) smoothEnv = null;
             });
             return;
         }
+        const switchedTrack = key !== undefined && key !== lastTrackKey;
+        lastTrackKey = key;
         const initial = untrack(() => smoothEnv === null || smoothEnv.length !== goal.length);
-        if (initial) {
+        if (initial || switchedTrack) {
+            if (animRaf) {
+                cancelAnimationFrame(animRaf);
+                animRaf = 0;
+            }
             untrack(() => {
                 smoothEnv = [...goal];
             });

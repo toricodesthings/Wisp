@@ -213,7 +213,16 @@
     function syncLyrics() {
         const p = playback;
         if (!p || settings.lyrics !== "on") return;
-        untrack(() => void lyrics.load({ title: p.title, artist: p.artist, album: p.album, durationMs: p.durationMs }));
+        untrack(
+            () =>
+                void lyrics.load({
+                    title: p.title,
+                    artist: p.artist,
+                    album: p.album,
+                    durationMs: p.durationMs,
+                    sourceApp: p.sourceApp,
+                }),
+        );
     }
 
     function control(action: "previous" | "toggle" | "next") {
@@ -488,6 +497,7 @@
                     <SilkWave
                         peaks={waveform.peaks}
                         observed={waveform.observed}
+                        trackKey={waveform.loadedHash}
                         frac={timing.frac}
                         {durationMs}
                         canSeek={playback.canSeek}
@@ -593,6 +603,7 @@
                             mini
                             peaks={waveform.peaks}
                             observed={waveform.observed}
+                            trackKey={waveform.loadedHash}
                             frac={timing.frac}
                             {durationMs}
                             canSeek={playback.canSeek}

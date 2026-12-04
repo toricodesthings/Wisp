@@ -1,18 +1,9 @@
 import type { MediaPayload } from "../platform/media.ts";
 import type { SpotifyCard, SpotifyPlayer } from "../platform/spotify.ts";
 
-export type Playback = {
+export type Playback = Omit<MediaPayload, "coverId" | "trackHash"> & {
     origin: "smtc" | "spotify";
     isSpotify: boolean;
-    title: string;
-    artist: string;
-    album: string;
-    sourceLabel: string;
-    playing: boolean;
-    canSeek: boolean;
-    positionMs: number;
-    durationMs: number;
-    updatedAt: number;
     coverUrl: string;
     trackUri: string;
     liked: boolean;
@@ -34,6 +25,7 @@ export function mergePlaybackSource(smtc: MediaPayload | null, remote: SpotifyPl
             title: smtc.title,
             artist: smtc.artist,
             album: smtc.album,
+            sourceApp: smtc.sourceApp,
             sourceLabel: smtc.sourceLabel,
             playing: smtc.playing,
             canSeek: smtc.canSeek,
@@ -55,6 +47,7 @@ export function mergePlaybackSource(smtc: MediaPayload | null, remote: SpotifyPl
         title: remote.title,
         artist: remote.artist,
         album: remote.album,
+        sourceApp: "",
         sourceLabel: "Spotify",
         playing: remote.playing,
         canSeek: true,

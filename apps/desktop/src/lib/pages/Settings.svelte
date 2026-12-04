@@ -71,6 +71,12 @@
         });
     }
 
+    type LocationMode = "auto" | "manual" | "off";
+    const LOCATION_MODES: { id: LocationMode; label: string }[] = [
+        { id: "auto", label: "Windows location" },
+        { id: "manual", label: "Manual" },
+        { id: "off", label: "Off" },
+    ];
     const LYRICS: { id: LyricsMode; label: string }[] = [
         { id: "ask", label: "Ask" },
         { id: "on", label: "On" },
@@ -108,6 +114,18 @@
     let query = $state("");
     let results = $state<Place[]>([]);
     let placeSearching = $state(false);
+
+    const locationMode = $derived<LocationMode>(
+        searchingPlace
+            ? "manual"
+            : settings.weather === "off"
+              ? "off"
+              : settings.place !== null
+                ? "manual"
+                : settings.weather === "on"
+                  ? "auto"
+                  : "off",
+    );
 
     void autostart().then((v) => (startWithWindows = v));
 
@@ -187,7 +205,7 @@
         undoReset = null;
     }
 
-    function pickPlace(place: Place | null) {
+    function pickPlace(place: Place) {
         settings.place = place;
         settings.weather = "on";
         searchingPlace = false;
@@ -195,9 +213,24 @@
         results = [];
     }
 
-    function toggleWeatherOnOff() {
-        settings.weather = settings.weather === "off" ? "on" : "off";
-        searchingPlace = false;
+    function setLocationMode(mode: LocationMode) {
+        query = "";
+        results = [];
+        if (mode === "auto") {
+            searchingPlace = false;
+            settings.place = null;
+            settings.weather = "on";
+        } else if (mode === "manual") {
+            if (settings.place) {
+                searchingPlace = false;
+                settings.weather = "on";
+            } else {
+                searchingPlace = true;
+            }
+        } else {
+            searchingPlace = false;
+            settings.weather = "off";
+        }
     }
 
     const nav = $derived(
@@ -215,7 +248,7 @@
     }
 
     function togglePage(id: ModuleId) {
-        if (id === "weather") toggleWeatherOnOff();
+        if (id === "weather") setLocationMode(settings.weather === "on" ? "off" : settings.place ? "manual" : "auto");
         else {
             settings.pagesOff = settings.pagesOff.includes(id)
                 ? settings.pagesOff.filter((x) => x !== id)
@@ -561,64 +594,72 @@
                     {/if}
                 </div>
                 {#snippet locationGroup()}
-                    {#if searchingPlace}
-                        <div class="search-row">
-                            <Search
-                                bind:value={query}
-                                placeholder="Search city or region"
-                                label="Search city or region"
-                                onpointerdown={() => holdFocus(true)}
-                                onkeydown={(e) => {
-                                    if (e.key === "Escape") {
-                                        e.stopPropagation();
-                                        searchingPlace = false;
-                                    }
-                                }}
-                                {@attach focusOnMount}
-                                {@attach searchPlaces}
-                            />
-                            <Button size="chip" onclick={() => (searchingPlace = false)}>Back</Button>
+                    <div class="row pref-row location-row">
+                        <div class="min-w-0">
+                            <div class="t">Weather location</div>
+                            <div class="s">
+                                {locationMode === "off"
+                                    ? "Off"
+                                    : locationMode === "auto"
+                                      ? "Uses Windows location"
+                                      : (settings.place?.name ?? "Enter a city below")}
+                            </div>
                         </div>
-                        <button type="button" class="row pref-row clickable" onclick={() => pickPlace(null)}>
-                            <div class="t">Use Windows location</div>
-                        </button>
-                        {#if placeSearching && results.length === 0}
-                            <div role="status" aria-label="Loading places">
-                                {#each ["60%", "45%", "70%"] as w (w)}
-                                    <div class="row pref-row"><div class="t"><Skeleton {w} /></div></div>
-                                {/each}
+                        <Segmented
+                            items={LOCATION_MODES}
+                            value={locationMode}
+                            label="Weather location"
+                            onchange={setLocationMode}
+                        />
+                    </div>
+                    {#if locationMode === "manual"}
+                        {#if searchingPlace || !settings.place}
+                            <div class="search-row">
+                                <Search
+                                    bind:value={query}
+                                    placeholder="Search city or region"
+                                    label="Search city or region"
+                                    onpointerdown={() => holdFocus(true)}
+                                    onkeydown={(e) => {
+                                        if (e.key === "Escape") {
+                                            e.stopPropagation();
+                                            searchingPlace = false;
+                                        }
+                                    }}
+                                    {@attach focusOnMount}
+                                    {@attach searchPlaces}
+                                />
+                                {#if settings.place}
+                                    <Button size="chip" onclick={() => (searchingPlace = false)}>Cancel</Button>
+                                {/if}
+                            </div>
+                            {#if placeSearching && results.length === 0}
+                                <div role="status" aria-label="Loading places">
+                                    {#each ["60%", "45%", "70%"] as w (w)}
+                                        <div class="row pref-row"><div class="t"><Skeleton {w} /></div></div>
+                                    {/each}
+                                </div>
+                            {/if}
+                            {#each results as place (place.name + place.lat)}
+                                <button type="button" class="row pref-row clickable" onclick={() => pickPlace(place)}>
+                                    <div class="min-w-0"><div class="t truncate">{place.name}</div></div>
+                                </button>
+                            {/each}
+                        {:else}
+                            <div class="row pref-row">
+                                <div class="min-w-0">
+                                    <div class="t truncate">{settings.place.name}</div>
+                                    <div class="s">Saved city · no location permission needed</div>
+                                </div>
+                                <Button size="chip" onclick={() => (searchingPlace = true)}>Change</Button>
                             </div>
                         {/if}
-                        {#each results as place (place.name + place.lat)}
-                            <button type="button" class="row pref-row clickable" onclick={() => pickPlace(place)}>
-                                <div class="min-w-0"><div class="t truncate">{place.name}</div></div>
-                            </button>
-                        {/each}
-                        <button type="button" class="row pref-row clickable" onclick={toggleWeatherOnOff}>
-                            <div>
-                                <div class="t">
-                                    {settings.weather === "off" ? "Turn weather on" : "Turn weather off"}
-                                </div>
-                            </div>
-                        </button>
-                    {:else}
-                        <button type="button" class="row pref-row clickable" onclick={() => (searchingPlace = true)}>
-                            <div class="min-w-0">
-                                <div class="t">Weather location</div>
-                                <div class="s truncate">
-                                    {settings.weather === "off" ? "Off" : (settings.place?.name ?? "Windows location")}
-                                </div>
-                            </div>
-                            <Icon name="chevron" size={16} />
-                        </button>
                     {/if}
                 {/snippet}
                 {@render group(
                     "Location",
                     locationGroup,
-                    searchingPlace
-                        ? undefined
-                        : "Used only for local weather and sunrise times. Nothing is shared or tracked.",
+                    "Used only for local weather and sunrise times. Manual lets you enter a city without Windows location permission.",
                 )}
                 {#snippet spotifyGroup()}
                     <div class="row pref-row" {@attach () => spotify.ensureStatus()}>
@@ -744,10 +785,15 @@
         font-variant-numeric: tabular-nums;
     }
 
+    .location-row {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
     .search-row {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-bottom: 4px;
+        margin: 4px 0;
     }
 </style>

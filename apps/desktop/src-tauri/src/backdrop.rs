@@ -374,6 +374,7 @@ mod win {
         DWM_WINDOW_CORNER_PREFERENCE, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_TRANSITIONS_FORCEDISABLED,
         DWMWA_USE_HOSTBACKDROPBRUSH, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DwmSetWindowAttribute,
     };
+    use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
     use windows::Win32::Graphics::Imaging::{
         CLSID_WICImagingFactory, GUID_WICPixelFormat24bppRGB, IWICImagingFactory, WICBitmapDitherTypeNone,
         WICBitmapInterpolationModeFant, WICBitmapPaletteTypeCustom, WICDecodeMetadataCacheOnDemand, WICRect,
@@ -411,6 +412,7 @@ mod win {
 
     static BACKDROP_HWND: AtomicIsize = AtomicIsize::new(0);
     static WATCHER_HWND: AtomicIsize = AtomicIsize::new(0);
+    static CURRENT_HMONITOR: AtomicIsize = AtomicIsize::new(0);
     static WINDOW_SHOWN: AtomicBool = AtomicBool::new(false);
     static BACKDROP_ACTIVE: AtomicBool = AtomicBool::new(false);
     static FULLSCREEN_HIDDEN: AtomicBool = AtomicBool::new(false);
@@ -1263,7 +1265,11 @@ mod win {
         })
     }
 
-    pub(super) fn notify_monitor_check() {
+    pub(super) fn notify_monitor_check(wisp_hwnd: HWND) {
+        let mon = unsafe { MonitorFromWindow(wisp_hwnd, MONITOR_DEFAULTTONEAREST) }.0 as isize;
+        if mon == 0 || CURRENT_HMONITOR.swap(mon, Ordering::Relaxed) == mon {
+            return;
+        }
         let raw = WATCHER_HWND.load(Ordering::Relaxed);
         if raw != 0 {
             let _ = unsafe { PostMessageW(Some(HWND(raw as *mut _)), WM_APP, WPARAM(0), LPARAM(0)) };
@@ -1381,8 +1387,8 @@ pub fn destroy() {
 }
 
 #[cfg(windows)]
-pub fn notify_monitor_check() {
-    win::notify_monitor_check();
+pub fn notify_monitor_check(wisp_hwnd: windows::Win32::Foundation::HWND) {
+    win::notify_monitor_check(wisp_hwnd);
 }
 
 pub fn init(window: WebviewWindow) -> BackdropState {
