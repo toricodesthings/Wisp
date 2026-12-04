@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-03
+
 ### Changed
 
 - Privacy → Location now offers Windows location, Manual (saved city without location permission), and Off.
