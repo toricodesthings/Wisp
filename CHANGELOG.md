@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
 ### Changed
 
 - Sharper alignment, concentric corners, consistent buttons, and a tighter type scale across every page.
