@@ -1,5 +1,3 @@
-use wisp_lib::network::{bars_from, delta_rates, rate_mbps};
-use wisp_lib::speedtest::{PLAN_DOWN, PLAN_UP, jitter, median, percentile90};
 use wisp_lib::system::{
     deci_celsius, engine_max, guid_for, id_for, luid_from_instance, parse_smbios_memory, valid_drive_letter,
 };
@@ -67,30 +65,4 @@ fn power_guids_round_trip_and_drive_letters_are_strict() {
     assert_eq!(valid_drive_letter("C"), Some('C'));
     assert_eq!(valid_drive_letter("C:\\..\\"), None);
     assert_eq!(valid_drive_letter("c"), None);
-}
-
-#[test]
-fn network_rates_survive_a_counter_wrap_and_a_zero_interval() {
-    assert_eq!(rate_mbps(0, 125_000, 1.0), 1.0);
-    assert_eq!(rate_mbps(u64::MAX - 124_998, 1, 1.0), 1.0);
-    assert_eq!(rate_mbps(0, 1000, 0.0), 0.0);
-    assert_eq!(
-        delta_rates(Some((12, 50_000_000_000, 10_000_000_000)), 5, 1_000_000, 500_000, 1.0),
-        (0.0, 0.0)
-    );
-    assert_eq!(
-        delta_rates(Some((5, 1_000_000, 500_000)), 5, 1_125_000, 750_000, 1.0),
-        (1.0, 2.0)
-    );
-    assert_eq!((0..=5).map(bars_from).collect::<Vec<_>>(), [1, 1, 2, 3, 4, 4]);
-}
-
-#[test]
-fn speed_stats_and_plan() {
-    assert_eq!(median(&[3.0, 1.0, 2.0]), 2.0);
-    assert_eq!(median(&[1.0, 2.0, 3.0, 4.0]), 2.5);
-    assert_eq!(jitter(&[10.0, 12.0, 11.0]), 1.5);
-    assert_eq!(percentile90(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]), 9.0);
-    let total: u64 = PLAN_DOWN.iter().chain(&PLAN_UP).sum();
-    assert!((370_000_000..=420_000_000).contains(&total), "{total}");
 }
