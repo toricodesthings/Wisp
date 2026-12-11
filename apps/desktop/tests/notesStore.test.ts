@@ -15,16 +15,23 @@ function docOf(title: string, body = ""): ProseDoc {
 function makeDouble() {
     let index: NotesIndex = emptyIndex();
     const bodies = new Map<string, ProseDoc>();
+    const unreadable = new Set<string>();
+    const saved: Array<{ id: string; body: ProseDoc }> = [];
     const purged: string[] = [];
     let failSave = false;
     let searchImpl: (q: string) => Promise<SearchHit[]> = async () => [];
 
     const backend: NotesBackend = {
         loadNotes: async () => structuredClone(index),
-        readNote: async (id) => structuredClone(bodies.get(id) ?? emptyDoc()),
+        readNote: async (id) => {
+            if (unreadable.has(id)) throw new Error("corrupt note");
+            return structuredClone(bodies.get(id) ?? emptyDoc());
+        },
         saveNote: async (id, body) => {
             if (failSave) throw new Error("disk error");
-            bodies.set(id, structuredClone(body));
+            const copy = structuredClone(body);
+            saved.push({ id, body: copy });
+            bodies.set(id, copy);
         },
         saveIndex: async (next) => {
             index = structuredClone(next);
@@ -39,8 +46,13 @@ function makeDouble() {
     return {
         backend,
         bodies,
+        unreadable,
+        saved,
         purged,
         getIndex: () => index,
+        setIndex: (next: NotesIndex) => {
+            index = structuredClone(next);
+        },
         setFailSave: (v: boolean) => {
             failSave = v;
         },
@@ -186,6 +198,105 @@ test("failed save keeps text in memory and retries; stale search answers are dro
     resolveFirst([{ id: "id-1", snippet: "stale hit" }]);
     await Promise.resolve();
     assert.deepEqual(snap.hits, [{ id: "id-1", snippet: "second hit" }]);
+
+    await engine.unmount();
+});
+
+test("unreadable note stays closed on open, falls back to draft on first load, and aborts duplicate", async () => {
+    const db = makeDouble();
+    const metaA = {
+        id: "id-a",
+        ink: "yellow" as const,
+        pinned: false,
+        created: 1,
+        updated: 2,
+        title: "Note A",
+        snippet: "Safe",
+    };
+    const metaBad = {
+        id: "id-bad",
+        ink: "blue" as const,
+        pinned: false,
+        created: 1,
+        updated: 3,
+        title: "Corrupt",
+        snippet: "Real data",
+    };
+    db.bodies.set("id-a", docOf("Note A", "Safe"));
+    db.unreadable.add("id-bad");
+    db.setIndex({ v: 1, inks: {}, notes: [metaA, metaBad], recent: ["id-a"] });
+
+    let snap!: NotesSnapshot;
+    const engine = new NotesEngine(db.backend, (s) => (snap = s), { newId: () => "draft-1" });
+    await engine.load();
+    assert.equal(snap.openId, "id-a");
+    const docBefore = structuredClone(snap.doc);
+
+    await engine.open("id-bad");
+    assert.equal(snap.openId, "id-a");
+    assert.deepEqual(snap.doc, docBefore);
+    assert.equal(snap.toast?.kind, "message");
+    if (snap.toast?.kind === "message") assert.equal(snap.toast.text, "Couldn't open this note");
+
+    engine.change(() => docOf("Note A", "Edited safely"));
+    await engine.flush();
+    assert.equal(
+        db.saved.some((s) => s.id === "id-bad"),
+        false,
+    );
+
+    const savedBeforeDup = db.saved.length;
+    const dupId = await engine.duplicate("id-bad");
+    assert.equal(dupId, null);
+    assert.equal(db.saved.length, savedBeforeDup);
+    assert.equal(snap.toast?.kind, "message");
+    if (snap.toast?.kind === "message") assert.equal(snap.toast.text, "Couldn't duplicate this note");
+
+    await engine.unmount();
+
+    // First load where the most recent note is unreadable opens a fresh draft
+    const db2 = makeDouble();
+    db2.unreadable.add("id-bad");
+    db2.setIndex({ v: 1, inks: {}, notes: [metaBad], recent: ["id-bad"] });
+    let snap2!: NotesSnapshot;
+    const engine2 = new NotesEngine(db2.backend, (s) => (snap2 = s), { newId: () => "draft-fresh" });
+    await engine2.load();
+    assert.equal(snap2.draft?.id, "draft-fresh");
+    assert.equal(snap2.openId, "draft-fresh");
+    assert.equal(snap2.toast?.kind, "message");
+    if (snap2.toast?.kind === "message") assert.equal(snap2.toast.text, "Couldn't open this note");
+    assert.equal(
+        db2.saved.some((s) => s.id === "id-bad"),
+        false,
+    );
+
+    await engine2.unmount();
+});
+
+test("deleting the open note flushes unsaved edits and preserves them on undo", async () => {
+    const db = makeDouble();
+    let snap!: NotesSnapshot;
+    let seq = 0;
+    const engine = new NotesEngine(db.backend, (s) => (snap = s), {
+        newId: () => `id-${++seq}`,
+    });
+
+    await engine.load();
+    engine.change(() => docOf("Initial", "First draft"));
+    await engine.flush();
+    const id = snap.openId;
+
+    const edited = docOf("Initial", "Last words before delete");
+    engine.change(() => edited);
+    await engine.remove(id);
+
+    assert.equal(
+        db.saved.some((s) => s.id === id && JSON.stringify(s.body) === JSON.stringify(edited)),
+        true,
+    );
+
+    engine.undo();
+    assert.deepEqual(engine.cachedBody(id), edited);
 
     await engine.unmount();
 });

@@ -40,7 +40,8 @@
                 "wisp/search-field": "error",
                 "wisp/keycap": "error",
                 "wisp/switcher": "error",
-                "wisp/no-arbitrary": "error"
+                "wisp/no-arbitrary": "error",
+                "wisp/no-loading-copy": "error"
             }
         },
         {

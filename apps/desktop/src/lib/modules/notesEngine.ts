@@ -270,6 +270,16 @@ export class NotesEngine {
         this.bindSaver(meta.id);
     }
 
+    private async readCached(id: string): Promise<ProseDoc | null> {
+        const cached = this.bodies.get(id);
+        if (cached) return cached;
+        try {
+            return await this.backend.readNote(id);
+        } catch {
+            return null;
+        }
+    }
+
     async open(id: string, commitUndo = true): Promise<void> {
         if (commitUndo) this.commitPendingDelete();
         if (this.openId && this.openId !== id) {
@@ -277,9 +287,13 @@ export class NotesEngine {
         }
         const meta = this.index.notes.find((n) => n.id === id);
         if (!meta) return;
+        const body = await this.readCached(id);
+        if (!body) {
+            if (!this.openId) this.startDraft();
+            this.showToast("Couldn't open this note", "Try again", () => void this.open(id));
+            return;
+        }
         this.draft = null;
-        const cached = this.bodies.get(id);
-        const body = cached ?? (await this.backend.readNote(id));
         this.bodies.set(id, body);
         this.openId = id;
         this.doc = body;
@@ -373,7 +387,11 @@ export class NotesEngine {
         if (idx === -1) return null;
         if (id === this.openId) await this.flush();
         const orig = this.index.notes[idx];
-        const body = this.bodies.get(id) ?? (await this.backend.readNote(id));
+        const body = await this.readCached(id);
+        if (!body) {
+            this.showToast("Couldn't duplicate this note");
+            return null;
+        }
         const copyId = this.newId();
         const now = this.now();
         const copyMeta: NoteMeta = {
@@ -402,13 +420,18 @@ export class NotesEngine {
         }
         const at = this.index.notes.findIndex((n) => n.id === id);
         if (at === -1) return;
-        if (id === this.openId) {
+        const isOpen = id === this.openId;
+        let live: ProseDoc | null = null;
+        if (isOpen) {
+            live = this.currentReader ? this.currentReader() : this.doc;
+            await this.flush();
             this.saver?.destroy();
             this.saver = null;
+            this.openId = "";
         }
         const meta = this.index.notes[at];
         const wasRecent = this.index.recent.includes(id);
-        this.pendingDelete = { meta, at, wasRecent, body: this.bodies.get(id) ?? null };
+        this.pendingDelete = { meta, at, wasRecent, body: isOpen ? live : (this.bodies.get(id) ?? null) };
 
         const notes = this.index.notes.filter((n) => n.id !== id);
         const recent = this.index.recent.filter((x) => x !== id);
@@ -425,7 +448,7 @@ export class NotesEngine {
             this.emit();
         }, 15_000);
 
-        if (id === this.openId) {
+        if (isOpen) {
             if (notes.length > 0) {
                 const nextId = recent[0] ?? ordered(notes)[0].id;
                 await this.open(nextId, false);
@@ -509,13 +532,6 @@ export class NotesEngine {
             },
             actionLabel ? 6000 : 3500,
         );
-    }
-
-    dismissToast(): void {
-        if (this.toast?.kind === "undo") this.commitPendingDelete();
-        this.clearTimer("messageTimer");
-        this.toast = null;
-        this.emit();
     }
 
     async unmount(): Promise<void> {

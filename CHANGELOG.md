@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Your notes stay safe when one can't be opened, and undoing a delete keeps your last words.
+
+### Fixed
+
+- A note that can't be opened now says so instead of opening blank, so its text is never saved over.
+- Undoing a note delete keeps everything you typed just before deleting it.
+
 ## [1.2.3] - 2026-12-10
 
 ### Fixed

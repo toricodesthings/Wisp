@@ -101,7 +101,6 @@ class NotesStore {
     cachedBody = (id: string) => this.engine.cachedBody(id);
     showToast = (text: string, actionLabel?: string, onAction?: () => void) =>
         this.engine.showToast(text, actionLabel, onAction);
-    dismissToast = () => this.engine.dismissToast();
     unmount = () => this.engine.unmount();
 }
 

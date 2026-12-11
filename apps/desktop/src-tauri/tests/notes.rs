@@ -120,6 +120,10 @@ fn invalid_ids_and_oversize_bodies_are_rejected() {
         assert!(store.purge(&state, bad).is_err());
     }
 
+    assert_eq!(store.read(ID_A).unwrap(), "");
+    fs::create_dir(dir.join(format!("{ID_B}.json"))).unwrap();
+    assert!(store.read(ID_B).is_err());
+
     let huge = format!("\"{}\"", "a".repeat(MAX_BYTES + 1));
     assert!(store.save(&state, ID_A, &huge, false).is_err());
 

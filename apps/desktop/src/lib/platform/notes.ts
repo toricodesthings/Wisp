@@ -65,20 +65,17 @@ export async function readNote(id: string): Promise<ProseDoc> {
     if (isTauri()) {
         try {
             const raw = await invoke<string>("note_read", { id });
+            if (!raw) return emptyDoc();
             return JSON.parse(raw) as ProseDoc;
         } catch (err) {
-            log.warn("note_read failed", { err: String(err) });
-            return emptyDoc();
+            log.error("note_read failed", err);
+            throw err;
         }
     }
     if (typeof localStorage === "undefined") return emptyDoc();
     const raw = localStorage.getItem(bodyKey(id));
     if (!raw) return emptyDoc();
-    try {
-        return JSON.parse(raw) as ProseDoc;
-    } catch {
-        return emptyDoc();
-    }
+    return JSON.parse(raw) as ProseDoc;
 }
 
 export async function saveNote(id: string, body: ProseDoc, durable = false): Promise<void> {

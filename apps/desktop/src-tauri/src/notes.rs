@@ -362,7 +362,11 @@ impl Store {
             return Err("invalid note id".into());
         }
         let path = self.dir.join(format!("{id}.json"));
-        fs::read_to_string(&path).map_err(|e| format!("could not read note: {e}"))
+        match fs::read_to_string(&path) {
+            Ok(raw) => Ok(raw),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+            Err(e) => Err(format!("could not read note: {e}")),
+        }
     }
 
     pub fn save(&self, state: &NotesState, id: &str, body: &str, durable: bool) -> Result<(), String> {

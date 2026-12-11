@@ -183,7 +183,7 @@
         return () => untrack(() => onfeel?.(null));
     }
 
-    // Spotify is asked on track boundaries, when SMTC omits timeline bounds, or every 5/15 s when remote-only; zero calls once folded.
+    // Spotify is asked on track boundaries, when SMTC omits timeline bounds, or every 8/20 s when remote-only; zero calls once folded.
     let lastHash = 0;
     const trackHash = $derived(session?.trackHash ?? 0);
     const local = $derived(session !== null);
