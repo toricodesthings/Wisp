@@ -46,7 +46,7 @@
     .bar {
         position: relative;
         width: 100%;
-        border-radius: 20px;
+        border-radius: 18px;
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--item) 70%, transparent);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
@@ -57,13 +57,13 @@
         --hb-idle-op: 7%;
         --hb-wash-op: 16%;
         height: 64px;
-        border-radius: 22px;
+        border-radius: 18px;
         overflow: hidden;
         display: grid;
         grid-template-columns: 200px minmax(0, 1fr) 200px;
         align-items: center;
-        gap: 14px;
-        padding: 0 14px;
+        gap: 12px;
+        padding: 0 12px;
         background:
             radial-gradient(
                 48% 170% at 50% 50%,
@@ -78,7 +78,7 @@
 
     .bar.horizon.idle {
         grid-template-columns: 196px minmax(0, 1fr) 196px;
-        padding: 0 16px;
+        padding: 0 12px;
     }
 
     .bar.horizon.tinted {
@@ -149,7 +149,7 @@
     }
 
     .bar.vertical {
-        padding: 16px 16px 14px;
+        padding: 16px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -181,20 +181,20 @@
     }
 
     .bar.horizon .slot-center {
-        gap: 5px;
+        gap: 8px;
     }
 
     .bar.vertical .slot-center {
         margin-top: 12px;
-        gap: 14px;
+        gap: 12px;
     }
 
     .slot-right {
         display: flex;
         align-items: center;
         justify-content: flex-end;
-        gap: 10px;
-        font-size: 11.5px;
+        gap: 8px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
@@ -203,6 +203,6 @@
         width: 100%;
         display: grid;
         grid-template-columns: 36px 1fr 36px;
-        margin-top: 14px;
+        margin-top: 12px;
     }
 </style>

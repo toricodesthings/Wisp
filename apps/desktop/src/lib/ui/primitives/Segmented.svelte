@@ -77,27 +77,32 @@
 
 <style>
     .seg {
-        --mark-inset: 3px;
+        --mark-inset: 4px;
         position: relative;
         display: inline-flex;
-        padding: 3px;
+        padding: 4px;
         gap: 2px;
         border-radius: 999px;
         background: var(--item);
     }
 
     .sm {
-        height: 30px;
+        height: 36px;
+    }
+
+    .xs {
+        height: 28px;
     }
 
     .item {
         position: relative;
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
         padding: 0 12px;
         border-radius: 999px;
-        font-size: 12.5px;
+        font-family: var(--font-sans);
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         cursor: pointer;
         transition:
@@ -132,8 +137,7 @@
     }
 
     .xs .item {
-        padding: 5px 8px;
-        font-size: 12px;
+        padding: 0 8px;
     }
 
     .item[aria-checked="true"] {
@@ -162,7 +166,7 @@
         height: 6px;
         border-radius: 999px;
         background: var(--accent);
-        box-shadow: 0 0 6px var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 28%, transparent);
         opacity: 0;
         scale: 0.5;
         transition:
@@ -177,7 +181,7 @@
 
     .run.hot {
         background: var(--sys-hot);
-        box-shadow: 0 0 6px var(--sys-hot);
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--sys-hot) 28%, transparent);
     }
 
     @media (prefers-reduced-motion: reduce) {

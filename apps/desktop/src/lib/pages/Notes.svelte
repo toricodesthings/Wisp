@@ -241,7 +241,7 @@
         </span>
         <Button
             variant="ghost"
-            size={32}
+            size={36}
             pressed={menuNoteId === notes.openId && menuMode === "ink"}
             aria-label="Ink"
             aria-haspopup="menu"
@@ -253,25 +253,25 @@
         </Button>
         <Button
             variant="ghost"
-            size={32}
+            size={36}
             pressed={exportNoteId === notes.openId && !menuNoteId}
             aria-label="Export"
             aria-haspopup="menu"
             aria-expanded={exportNoteId === notes.openId && !menuNoteId}
             onclick={(e) => openExportMenu(notes.openId, e.currentTarget as HTMLElement)}
         >
-            <Icon name="export" size={17} />
+            <Icon name="export" size={18} />
         </Button>
         <Button
             variant="ghost"
-            size={32}
+            size={36}
             pressed={menuNoteId === notes.openId && menuMode === "full"}
             aria-label="Note options"
             aria-haspopup="menu"
             aria-expanded={menuNoteId === notes.openId && menuMode === "full"}
             onclick={(e) => openNoteMenu(notes.openId, e.currentTarget as HTMLElement)}
         >
-            <Icon name="kebab" size={17} />
+            <Icon name="kebab" size={18} />
         </Button>
     </span>
 {/snippet}
@@ -367,13 +367,13 @@
                             <div class="strip-left">
                                 <Button
                                     variant="control"
-                                    size={34}
+                                    size={36}
                                     aria-label="Show notes (Ctrl \)"
                                     aria-expanded="false"
                                     disabled={notes.index.notes.length === 0}
                                     onclick={() => notes.toggleShelf()}
                                 >
-                                    <Icon name="panel" size={17} />
+                                    <Icon name="panel" size={18} />
                                 </Button>
                             </div>
                             <div class="strip-mid">
@@ -489,7 +489,7 @@
     .row34 {
         display: flex;
         align-items: center;
-        height: 34px;
+        height: 36px;
         flex: none;
     }
 
@@ -497,14 +497,14 @@
         display: grid;
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
-        height: 34px;
+        height: 36px;
         flex: none;
         transition: opacity 220ms var(--ease-fold);
     }
 
     .strip-left {
         display: flex;
-        gap: 6px;
+        gap: 8px;
     }
 
     .strip-mid {
@@ -516,22 +516,22 @@
         margin-left: auto;
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 8px;
     }
 
     .saved {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        margin-right: 4px;
-        font: 500 12px/1 var(--font-display);
+        gap: 4px;
+        margin-right: 8px;
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         white-space: nowrap;
     }
 
     .ink-dot {
-        width: 14px;
-        height: 14px;
+        width: 16px;
+        height: 16px;
         border-radius: 999px;
         background: var(--c);
     }
@@ -564,7 +564,7 @@
         flex: 1;
         min-height: 0;
         width: 100%;
-        margin: 6px auto 0;
+        margin: 8px auto 0;
         overflow-y: auto;
         scrollbar-width: none;
         mask-image: linear-gradient(180deg, black 88%, transparent);

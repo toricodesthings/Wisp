@@ -148,15 +148,18 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 <div class="fmt" role="toolbar" aria-label="Formatting" tabindex="-1" onkeydown={onToolbarKeydown}>
     <span class="anchor">
-        <button
-            type="button"
-            class={["style-btn", styleOpen && "open"]}
+        <Button
+            variant="control"
+            size="sm"
+            shape="squircle"
+            pressed={styleOpen}
+            class="style-btn"
             aria-haspopup="menu"
             aria-expanded={styleOpen}
             tabindex={tabIdx(0)}
-            bind:this={styleBtnEl}
             onfocus={() => (activeTool = 0)}
-            onclick={() => {
+            onclick={(e) => {
+                styleBtnEl = e.currentTarget as HTMLButtonElement;
                 moreOpen = false;
                 onlinkchange?.(false);
                 styleOpen = !styleOpen;
@@ -164,7 +167,7 @@
         >
             <span>{STYLE_LABELS[format.style]}</span>
             <Icon name="down" size={14} />
-        </button>
+        </Button>
         {#if styleOpen}
             <Menu
                 items={STYLE_ITEMS}
@@ -195,6 +198,8 @@
         {/if}
         <Button
             variant="ghost"
+            size={32}
+            shape="squircle"
             class="tool"
             pressed={format[t.key]}
             aria-label={t.label}
@@ -211,6 +216,8 @@
     <span class="anchor">
         <Button
             variant="ghost"
+            size={32}
+            shape="squircle"
             class="tool"
             pressed={format.link || linkOpen}
             aria-label="Link (Ctrl+K)"
@@ -244,6 +251,8 @@
     <span class="anchor">
         <Button
             variant="ghost"
+            size={32}
+            shape="squircle"
             class="tool"
             pressed={moreOpen}
             aria-label="More formatting"
@@ -277,6 +286,8 @@
 
     <Button
         variant="ghost"
+        size={32}
+        shape="squircle"
         class="tool"
         aria-label="Undo (Ctrl+Z)"
         tabindex={tabIdx(11)}
@@ -287,6 +298,8 @@
     </Button>
     <Button
         variant="ghost"
+        size={32}
+        shape="squircle"
         class="tool"
         aria-label="Redo (Ctrl+Y)"
         tabindex={tabIdx(12)}
@@ -315,46 +328,19 @@
         display: inline-flex;
     }
 
-    .fmt :global(.tool) {
-        width: 32px;
-        height: 32px;
-        padding: 0;
-        border-radius: 10px;
-        corner-shape: superellipse(1.3);
-    }
-
     .tsep {
         width: 1px;
         height: 18px;
-        margin: 0 5px;
+        margin: 0 4px;
         background: color-mix(in oklab, var(--ink) 12%, transparent);
     }
 
-    .style-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
+    .fmt :global(.style-btn) {
         width: 104px;
         height: 32px;
+        --py: calc((32px - 1lh) / 2);
+        justify-content: space-between;
         padding: 0 8px 0 12px;
-        border-radius: 10px;
-        corner-shape: superellipse(1.3);
-        background: var(--item);
-        font: 500 13px/1 var(--font-display);
-        color: var(--ink);
-        cursor: pointer;
-        transition: background-color 140ms var(--ease-fold);
-    }
-
-    .style-btn.open {
-        background: color-mix(in oklab, var(--ink) 12%, transparent);
-    }
-
-    @media (hover: hover) {
-        .style-btn:hover {
-            background: color-mix(in oklab, var(--ink) 10%, transparent);
-        }
     }
 
     .style-preview {
@@ -367,27 +353,27 @@
     }
 
     .s-heading {
-        font: 550 15.5px/1 var(--font-display);
+        font: 550 var(--t-md)/1 var(--font-display);
     }
 
     .s-body {
-        font: 400 13.5px/1 var(--font-sans);
+        font: 400 var(--t-sm)/1 var(--font-sans);
     }
 
     .s-quote {
-        padding-left: 9px;
+        padding-left: 8px;
         box-shadow: inset 2px 0 0 color-mix(in oklab, var(--ink) 30%, transparent);
-        font: 400 13.5px/1 var(--font-sans);
+        font: 400 var(--t-sm)/1 var(--font-sans);
         color: var(--ink-soft);
     }
 
     .s-code {
-        font: 400 12.5px/1 var(--font-mono);
+        font: 400 var(--t-xs)/1 var(--font-mono);
         color: var(--ink-soft);
     }
 
     .style-kbd {
-        font-size: 10.5px;
+        font-size: var(--t-micro);
         padding: 2px 6px;
     }
 
@@ -405,9 +391,9 @@
         z-index: var(--layer-menu);
         display: flex;
         align-items: center;
-        gap: 6px;
-        padding: 5px 6px 5px 10px;
-        border-radius: 12px;
+        gap: 8px;
+        padding: 4px 4px 4px 12px;
+        border-radius: 14px;
         corner-shape: superellipse(1.3);
     }
 
@@ -415,21 +401,11 @@
         width: 196px;
         background: transparent;
         border: 0;
-        font: 400 13px/1.3 var(--font-sans);
+        font: 400 var(--t-xs)/1.3 var(--font-sans);
         color: var(--ink);
     }
 
     .link-input::placeholder {
         color: var(--ink-muted);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .style-btn {
-            transition-duration: 1ms;
-        }
-    }
-
-    :global(:root[data-calm="true"]) .style-btn {
-        transition-duration: 1ms;
     }
 </style>

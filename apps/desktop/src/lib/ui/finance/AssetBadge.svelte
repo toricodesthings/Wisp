@@ -6,7 +6,7 @@
     type Props = {
         symbol: string;
         market?: MarketKind;
-        size?: 18 | 22 | 24 | 26 | 30;
+        size?: 18 | 22 | 24 | 26 | 28 | 30;
     };
     let { symbol, size = 24 }: Props = $props();
 
@@ -68,6 +68,5 @@
         font-family: var(--font-display);
         font-weight: 650;
         line-height: 1;
-        letter-spacing: -0.02em;
     }
 </style>

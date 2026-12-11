@@ -182,12 +182,13 @@
         left: 16px;
     }
 
-    .shelf.horizon .corner.r {
-        right: 16px;
+    .corner.l > :global(:not(.tabs)) {
+        text-box-trim: trim-both;
+        text-box-edge: cap alphabetic;
     }
 
-    .shelf.horizon.is-settings .corner.l {
-        left: 28px;
+    .shelf.horizon .corner.r {
+        right: 16px;
     }
 
     .shelf.vertical .corner.l {
@@ -196,10 +197,6 @@
 
     .shelf.vertical .corner.r {
         right: 18px;
-    }
-
-    .shelf.vertical.is-settings .corner.l {
-        left: 20px;
     }
 
     .core {
@@ -221,7 +218,7 @@
     }
 
     .under {
-        margin-top: 10px;
+        margin-top: 8px;
         min-height: 13px;
         display: grid;
         place-items: center;
@@ -239,7 +236,7 @@
 
     .bottom-wrap {
         width: 100%;
-        margin-top: 22px;
+        margin-top: 20px;
     }
 
     .bottom-wrap.compact {

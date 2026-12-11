@@ -6,6 +6,7 @@
         variant?: "control" | "lit" | "ghost";
         /** A number makes a round button of that diameter. */
         size?: "chip" | "sm" | "md" | "lg" | number;
+        shape?: "pill" | "squircle";
         selected?: boolean;
         pressed?: boolean;
         children: Snippet;
@@ -13,6 +14,7 @@
     let {
         variant = "control",
         size,
+        shape = "pill",
         selected = false,
         pressed,
         class: cls,
@@ -30,6 +32,7 @@
         "btn",
         variant,
         typeof size === "number" ? "round" : size,
+        shape === "squircle" && "squircle",
         selected && "selected",
         pressed && "pressed",
         cls,
@@ -41,13 +44,17 @@
 
 <style>
     .btn {
+        --py: 0.5em;
+        --px: calc(var(--py) + (1lh - 1cap) / 2);
         display: inline-flex;
         flex: none;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: var(--px);
+        padding: var(--py) var(--px);
         border-radius: 999px;
-        font: 500 14px var(--font-display);
+        font: 520 var(--t-sm)/1 var(--font-display);
+        letter-spacing: 0.005em;
         white-space: nowrap;
         cursor: pointer;
         transition:
@@ -58,6 +65,19 @@
             filter 160ms var(--ease-fold);
     }
 
+    .btn > :global(svg),
+    .btn > :global(.icon) {
+        height: 1lh;
+        width: auto;
+        aspect-ratio: 1;
+        margin-inline: calc(var(--py) - var(--px));
+    }
+
+    .squircle {
+        border-radius: var(--btn-radius, 12px);
+        corner-shape: superellipse(1.3);
+    }
+
     .control {
         background-color: var(--item);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
@@ -66,6 +86,7 @@
 
     .lit {
         color: var(--accent-ink);
+        font-weight: 560;
         background: linear-gradient(
             180deg,
             color-mix(in oklab, var(--accent), white 16%),
@@ -73,8 +94,8 @@
             color-mix(in oklab, var(--accent), black 6%)
         );
         box-shadow:
-            inset 0 1px 0 rgb(255 255 255 / 0.4),
-            inset 0 -1px 0 rgb(0 0 0 / 0.12),
+            inset 0 1px 0 color-mix(in oklab, white 40%, transparent),
+            inset 0 -1px 0 color-mix(in oklab, black 12%, transparent),
             0 8px 20px -8px color-mix(in oklab, var(--accent) 70%, transparent);
     }
 
@@ -148,41 +169,54 @@
     }
 
     .chip {
-        height: 26px;
-        padding: 0 10px;
-        font-size: 12px;
-    }
-
-    .sm,
-    .md,
-    .lg {
-        padding: 0 14px;
+        height: 28px;
+        --py: calc((28px - 1lh) / 2);
+        font: 500 var(--t-xs)/1 var(--font-sans);
+        letter-spacing: 0.01em;
     }
 
     .sm {
-        height: 30px;
+        height: 36px;
+        --py: calc((36px - 1lh) / 2);
+        font: 520 var(--t-sm)/1 var(--font-display);
+        letter-spacing: 0.005em;
     }
 
     .md {
         height: 40px;
+        --py: calc((40px - 1lh) / 2);
+        font: 520 var(--t-md)/1 var(--font-display);
+        letter-spacing: 0.005em;
     }
 
     .lg {
         height: 44px;
+        --py: calc((44px - 1lh) / 2);
+        font: 520 var(--t-md)/1 var(--font-display);
+        letter-spacing: 0.005em;
     }
 
-    /* A leading glyph already carries visual weight, so the far side gets the extra room. */
-    .md:has(> :global(.icon:first-child)) {
-        padding-right: 18px;
+    .sm:has(> :global(.orb:first-child)) {
+        padding-inline-start: 4px;
+        gap: 8px;
     }
 
+    .md:has(> :global(.orb:first-child)),
     .lg:has(> :global(.orb:first-child)) {
-        gap: 10px;
-        padding-left: 6px;
+        padding-inline-start: 6px;
+        gap: 8px;
     }
 
     .round {
-        font-size: 13px;
+        padding: 0;
+        gap: 0;
+        font-size: var(--t-xs);
+    }
+
+    .round > :global(svg),
+    .round > :global(.icon) {
+        height: auto;
+        margin-inline: 0;
     }
 
     .selected {

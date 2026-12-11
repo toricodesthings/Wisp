@@ -427,7 +427,7 @@
     }
 
     .fig {
-        font-size: 30px;
+        font-size: var(--t-xl);
         font-weight: 450;
         line-height: 1;
         white-space: nowrap;
@@ -439,10 +439,10 @@
     }
 
     .fig .u {
-        font-size: 14px;
+        font-size: var(--t-sm);
         font-weight: 400;
         color: var(--ink-muted);
-        margin-left: 3px;
+        margin-left: 4px;
         letter-spacing: 0;
     }
 
@@ -452,7 +452,7 @@
     }
 
     .offer-fig {
-        font-size: 22px;
+        font-size: var(--t-lg);
         color: var(--ink-soft);
     }
 
@@ -466,7 +466,7 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font: 400 12px/1.2 var(--font-sans);
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-soft);
         white-space: nowrap;
         overflow: hidden;
@@ -510,13 +510,13 @@
     }
 
     .detail {
-        margin-top: 3px;
-        font-size: 12px;
+        margin-top: 4px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
     }
 
     .offer-title {
-        font-size: 22px;
+        font-size: var(--t-lg);
         font-weight: 450;
         color: var(--ink-soft);
         white-space: nowrap;
@@ -531,7 +531,7 @@
     .offer-row {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
     }
 
     .denied {

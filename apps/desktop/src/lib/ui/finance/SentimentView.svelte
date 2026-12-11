@@ -135,7 +135,7 @@
                                         <span>{formatRelativeTime(story.publishedAt, nowMs)}</span>
                                     </span>
                                     <span class={["story-mood", story.mood]}>
-                                        <Icon name={moodIcon(story.mood)} size={11} />
+                                        <Icon name={moodIcon(story.mood)} size={12} />
                                         <span>{moodLabel(story.mood)}</span>
                                     </span>
                                 </div>
@@ -302,7 +302,7 @@
         position: relative;
         overflow: hidden;
         height: 292px;
-        padding: 13px 15px 10px;
+        padding: 16px;
         display: flex;
         flex-direction: column;
     }
@@ -323,7 +323,7 @@
     }
 
     .news-head {
-        padding-bottom: 10px;
+        padding-bottom: 12px;
         flex: none;
         position: relative;
     }
@@ -344,8 +344,8 @@
     }
 
     .news-empty {
-        padding: 14px 2px;
-        font: 400 12px/1.3 var(--font-sans);
+        padding: 16px 4px;
+        font: 400 var(--t-xs)/1.3 var(--font-sans);
         color: var(--ink-muted);
     }
 
@@ -362,7 +362,7 @@
         scrollbar-width: none;
         display: flex;
         flex-direction: column;
-        padding-right: 10px;
+        padding-right: 12px;
     }
 
     .news-list::-webkit-scrollbar {
@@ -397,7 +397,7 @@
 
     .story {
         position: relative;
-        padding-left: 10px;
+        padding-left: 12px;
     }
 
     .story::before {
@@ -414,7 +414,6 @@
 
     .story.lead::before {
         opacity: 0.92;
-        box-shadow: 0 0 8px color-mix(in oklab, var(--story-accent, var(--fin-up)) 55%, transparent);
     }
 
     .story + .story::after {
@@ -438,16 +437,21 @@
         text-align: left;
         display: grid;
         grid-template-columns: 26px minmax(0, 1fr);
-        gap: 10px;
+        gap: 12px;
         align-items: center;
-        padding: 15px 10px;
+        padding: 12px 8px;
         cursor: pointer;
         border-radius: 12px;
     }
 
-    .story-btn:hover,
     .story-btn:focus-visible {
         background: color-mix(in oklab, var(--ink) 10%, transparent);
+    }
+
+    @media (hover: hover) {
+        .story-btn:hover {
+            background: color-mix(in oklab, var(--ink) 10%, transparent);
+        }
     }
 
     .story-emblem {
@@ -460,13 +464,13 @@
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 9px;
+        gap: 8px;
     }
 
     .story-hl {
-        font: 430 12.2px/1.36 var(--font-sans);
+        font: 430 var(--t-xs)/1.36 var(--font-sans);
         color: var(--ink);
-        letter-spacing: -0.005em;
+        letter-spacing: 0;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         line-clamp: 2;
@@ -475,8 +479,8 @@
     }
 
     .story.lead .story-hl {
-        font: 510 13px/1.32 var(--font-display);
-        letter-spacing: -0.01em;
+        font: 510 var(--t-sm)/1.32 var(--font-display);
+        letter-spacing: 0;
     }
 
     .story-foot {
@@ -485,14 +489,14 @@
         justify-content: space-between;
         gap: 8px;
         height: 15px;
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
     .story-by {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         min-width: 0;
         white-space: nowrap;
         line-height: 1;
@@ -513,8 +517,8 @@
     .story-mood {
         display: inline-flex;
         align-items: center;
-        gap: 3.5px;
-        font: 500 11.5px/1 var(--font-sans);
+        gap: 4px;
+        font: 500 var(--t-xs)/1 var(--font-sans);
         white-space: nowrap;
         flex: none;
     }
@@ -532,7 +536,7 @@
     }
 
     .sent-pane {
-        padding: 13px 16px 12px;
+        padding: 16px;
         height: 292px;
         display: flex;
         flex-direction: column;
@@ -571,20 +575,20 @@
 
     .gauge-score {
         font-family: var(--font-display);
-        font-size: 38px;
+        font-size: var(--t-xl);
         font-weight: 500;
         font-variant-numeric: tabular-nums;
     }
 
     .gauge-band {
         font-family: var(--font-display);
-        font-size: 13.5px;
+        font-size: var(--t-sm);
         font-weight: 550;
     }
 
     .gauge-end {
         font-family: var(--font-sans);
-        font-size: 11.5px;
+        font-size: var(--t-xs);
     }
 
     .sub-meters {
@@ -594,14 +598,14 @@
     }
 
     .meter-card {
-        padding: 8px 10px;
-        border-radius: 13px;
+        padding: 8px 12px;
+        border-radius: 10px;
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 3.4%, transparent);
         box-shadow: inset 0 0 0 1px var(--card-edge);
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 8px;
     }
 
     @media (prefers-color-scheme: light) {
@@ -614,12 +618,12 @@
         display: flex;
         align-items: baseline;
         justify-content: space-between;
-        font: 500 11.5px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-soft);
     }
 
     .meter-val {
-        font: 600 12.5px/1 var(--font-display);
+        font: 600 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink);
     }
@@ -649,7 +653,7 @@
         top: 50%;
         width: 2px;
         height: 12px;
-        border-radius: 1px;
+        border-radius: 999px;
         transform: translate(-50%, -50%);
         background: var(--ink);
     }
@@ -658,23 +662,23 @@
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 8px;
-        padding-top: 9px;
+        padding-top: 12px;
         border-top: 1px solid var(--card-edge);
     }
 
     .stat-cell {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 4px;
     }
 
     .stat-k {
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
     .stat-v {
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink);
     }

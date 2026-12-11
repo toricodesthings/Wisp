@@ -27,8 +27,8 @@
     }
 
     .group-label {
-        margin: 0 0 6px;
-        padding: 0 14px;
+        margin: 0 0 8px;
+        padding: 0 12px;
         font-weight: 500;
     }
 
@@ -45,9 +45,9 @@
     .group-note {
         display: flex;
         gap: 8px;
-        margin: 7px 0 0;
-        padding: 0 14px;
-        font-size: 12px;
+        margin: 8px 0 0;
+        padding: 0 12px;
+        font-size: var(--t-xs);
         line-height: 1.4;
         color: var(--ink-muted);
     }
@@ -61,14 +61,14 @@
     .group-card :global(.pref-row) {
         position: relative;
         width: 100%;
-        padding: 9px 12px;
+        padding: 8px 12px;
         border-radius: 12px;
         justify-content: space-between;
         text-align: left;
     }
 
     :global([data-layout="vertical"]) .group-card :global(.pref-row) {
-        padding: 9px 10px;
+        padding: 8px 12px;
         gap: 12px;
     }
 
@@ -96,18 +96,20 @@
         cursor: pointer;
     }
 
-    .group-card :global(.clickable:hover) {
-        background: var(--row-hover);
+    @media (hover: hover) {
+        .group-card :global(.clickable:hover) {
+            background: var(--row-hover);
+        }
     }
 
     .group-card :global(.t) {
-        font-size: 15px;
+        font-size: var(--t-sm);
         line-height: 1.3;
         color: var(--ink);
     }
 
     .group-card :global(.s) {
-        font-size: 12.5px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         line-height: 1.45;
         margin-top: 4px;

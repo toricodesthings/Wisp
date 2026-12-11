@@ -137,11 +137,11 @@
         display: flex;
         align-items: center;
         gap: 2px;
-        padding: 2px;
+        padding: 4px;
         border-radius: 999px;
-        background: color-mix(in oklab, var(--ink) 4%, transparent);
-        box-shadow: inset 0 0 0 1px var(--glass-edge);
-        --mark-inset: 2px;
+        background: var(--item);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+        --mark-inset: 4px;
     }
 
     .slot {
@@ -153,11 +153,12 @@
         position: relative;
         display: inline-flex;
         align-items: center;
-        height: 34px;
+        height: 28px;
         padding: 0 8px;
         border-radius: 999px;
         color: var(--ink-muted);
-        font: 500 14px/1 var(--font-display);
+        font: 520 var(--t-sm)/1 var(--font-display);
+        letter-spacing: 0.005em;
         cursor: pointer;
         transition:
             color 160ms var(--ease-fold),
@@ -165,8 +166,8 @@
     }
 
     .md .tab {
-        height: 36px;
-        padding: 0 7.5px;
+        height: 32px;
+        padding: 0 8px;
     }
 
     .tab.on,

@@ -7,8 +7,8 @@
     type Props = { series: readonly number[]; room?: boolean };
     let { series, room = false }: Props = $props();
     const id = $props.id();
-    const W = 344;
-    const H = 220;
+    const W = 392;
+    const H = 196;
     const PAD_L = 34;
     const PAD_T = 26;
     const y = (v: number) => H - 4 - (v / 100) * (H - 4 - PAD_T);
@@ -80,13 +80,16 @@
 
 <style>
     .minute {
+        height: 100%;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         gap: 8px;
-        padding: 14px 16px 12px;
+        padding: 16px;
     }
 
     .trace {
+        width: 100%;
         margin-top: auto;
         cursor: crosshair;
     }
@@ -99,8 +102,8 @@
     .axis {
         display: flex;
         justify-content: space-between;
-        margin: 6px 0 0 34px;
-        font: 400 10.5px/1 var(--font-display);
+        margin: 0 0 0 34px;
+        font: 400 var(--t-micro)/1 var(--font-display);
         color: var(--ink-muted);
     }
 </style>

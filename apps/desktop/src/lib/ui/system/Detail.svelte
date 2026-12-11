@@ -91,19 +91,21 @@
     {#if frame}
         <LastMinute {series} room={tab === "mem"} />
     {:else}
-        <Skeleton w="100%" h="100%" r={22} />
+        <Skeleton w="100%" h="100%" r={18} />
     {/if}
 </div>
 
 <style>
     .detail {
         height: 100%;
+        min-height: 0;
         display: grid;
         grid-template-columns: 300px minmax(0, 1fr);
         gap: 12px;
     }
 
     .bd {
+        min-height: 0;
         display: flex;
         flex-direction: column;
         padding: 4px 4px 2px;
@@ -133,7 +135,7 @@
     }
 
     .model {
-        font: 400 13px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-soft);
     }
 
@@ -158,13 +160,13 @@
         margin-bottom: 8px;
         display: flex;
         justify-content: space-between;
-        font: 500 11px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink-muted);
     }
 
     .foot.gap {
-        margin: 14px 0 0;
+        margin: 12px 0 0;
     }
 
     .soft {

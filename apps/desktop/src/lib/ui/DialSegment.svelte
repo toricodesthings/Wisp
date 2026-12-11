@@ -71,7 +71,7 @@
         align-items: center;
         justify-content: center;
         min-width: 74px;
-        padding: 3px 26px 3px 8px;
+        padding: 4px 28px 4px 8px;
         border-radius: 14px;
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 5%, transparent);
@@ -83,14 +83,14 @@
 
     .dial-seg.cadence {
         min-width: 96px;
-        padding: 2px 26px 4px 10px;
-        font: 450 34px/1 var(--font-display);
+        padding: 4px 28px 4px 12px;
+        font: 450 var(--t-xl)/1 var(--font-display);
         font-variant-numeric: tabular-nums;
     }
 
     .dial-seg.cadence small {
         margin-left: 2px;
-        font-size: 14px;
+        font-size: var(--t-sm);
         font-weight: 400;
         color: var(--ink-muted);
     }

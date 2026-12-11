@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- Sharper alignment, concentric corners, consistent buttons, and a tighter type scale across every page.
+- Finance and System views now align flush with the top tab bar and bottom dock controls.
+
 ### Fixed
 
 - Unified the spacing below the mascot header strip so every page starts at the same vertical offset.

@@ -146,14 +146,14 @@
             <div class="dock">
                 <div class="l">
                     {#if mode === undefined}
-                        <Skeleton w={150} h={32} r={999} />
+                        <Skeleton w={150} h={36} r={999} />
                     {:else if mode}
                         <PowerMode {mode} onpick={pickPower} />
                     {/if}
                 </div>
                 <Segmented items={TABS} value={tab} label="System view" size="sm" onchange={pick} />
                 <div class="r">
-                    <Button size={30} aria-label="Open Task Manager" onclick={() => handOff(openTaskManager)}>
+                    <Button size={36} aria-label="Open Task Manager" onclick={() => handOff(openTaskManager)}>
                         <Icon name="external" size={14} />
                     </Button>
                 </div>
@@ -198,8 +198,8 @@
 
     .stage {
         position: relative;
-        width: 688px;
-        height: 264px;
+        width: 100%;
+        height: 284px;
         margin: 0 auto;
         display: flex;
         flex-direction: column;

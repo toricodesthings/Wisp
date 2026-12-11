@@ -46,9 +46,14 @@
         transition: background-color 160ms var(--ease-fold);
     }
 
-    .drive:hover,
     .drive:focus-visible {
         background: var(--card-hi);
+    }
+
+    @media (hover: hover) {
+        .drive:hover {
+            background: var(--card-hi);
+        }
     }
 
     .top,
@@ -64,29 +69,29 @@
     }
 
     b {
-        font: 600 14px/1 var(--font-display);
+        font: 600 var(--t-sm)/1 var(--font-display);
     }
 
     .name {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        font: 400 13px/1 var(--font-sans);
+        font: 400 var(--t-sm)/1 var(--font-sans);
         color: var(--ink-soft);
     }
 
     .kind {
         margin-left: auto;
-        font: 500 10px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         letter-spacing: 0.04em;
-        padding: 3px 6px;
-        border-radius: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
         color: var(--ink-muted);
         background: color-mix(in oklab, var(--ink) 6%, transparent);
     }
 
     .bot {
-        font: 500 12px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
     }
 

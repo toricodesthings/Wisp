@@ -70,7 +70,7 @@
         flex-direction: column;
         align-items: center;
         text-align: center;
-        padding: 6px 0 0;
+        padding: 4px 0 0;
         height: 100%;
     }
 
@@ -94,13 +94,13 @@
         overflow: hidden;
         text-overflow: ellipsis;
         margin-top: 12px;
-        font: 550 22px/1 var(--font-display);
+        font: 550 var(--t-lg)/1 var(--font-display);
         white-space: nowrap;
     }
 
     .sub {
-        margin-top: 10px;
-        font: 400 13px/1 var(--font-sans);
+        margin-top: 8px;
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -109,14 +109,14 @@
     .hops {
         margin-top: 16px;
         display: flex;
-        gap: 18px;
+        gap: 16px;
     }
 
     .hop {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        font: 500 14px/1 var(--font-display);
+        gap: 8px;
+        font: 500 var(--t-sm)/1 var(--font-display);
         color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -136,7 +136,7 @@
         display: grid;
         grid-template-columns: 1fr 1px 1fr;
         align-items: center;
-        padding: 14px 0;
+        padding: 12px 0;
     }
 
     .now > i {
@@ -147,25 +147,25 @@
     .now > div {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
         align-items: center;
     }
 
     .now b {
-        font: 500 24px/1 var(--font-display);
+        font: 500 var(--t-lg)/1 var(--font-display);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
     small {
-        font-size: 12px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         font-weight: 400;
         margin-left: 2px;
     }
 
     .now span {
-        font: 400 12px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 

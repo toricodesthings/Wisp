@@ -112,19 +112,19 @@
     .c-stack {
         position: relative;
         z-index: 1;
-        margin-top: 14px;
+        margin-top: 12px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
         cursor: pointer;
         border-radius: 16px;
-        padding: 2px 6px;
+        padding: 4px 8px;
     }
 
     .c-stack.analog {
         margin-top: 2px;
-        gap: 6px;
+        gap: 4px;
     }
 
     .c-num {
@@ -135,7 +135,7 @@
     }
 
     .c-num .sub {
-        font-size: 16px;
+        font-size: var(--t-md);
         font-weight: 400;
         color: var(--ink-muted);
         margin-left: 4px;
@@ -148,14 +148,14 @@
     }
 
     .c-date {
-        font: 500 14.5px/1.15 var(--font-display);
+        font: 500 var(--t-sm)/1.15 var(--font-display);
         color: var(--ink);
-        letter-spacing: -0.015em;
+        letter-spacing: 0;
         white-space: nowrap;
     }
 
     .c-solar {
-        font: 400 12px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink-muted);
         white-space: nowrap;

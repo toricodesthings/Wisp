@@ -126,7 +126,7 @@
     .resume {
         display: flex;
         justify-content: center;
-        gap: 10px;
+        gap: 8px;
         min-width: 0;
     }
 
@@ -138,9 +138,9 @@
         max-width: 190px;
         height: 36px;
         padding: 0 12px 0 6px;
-        border-radius: 13px;
+        border-radius: 12px;
         corner-shape: superellipse(1.3);
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink);
         cursor: pointer;
         background: color-mix(in oklab, var(--ink) 5%, transparent);
@@ -152,17 +152,17 @@
         flex: none;
         width: 24px;
         height: 24px;
-        border-radius: 7px;
+        border-radius: 8px;
         object-fit: cover;
     }
 
     .idle-dev {
         display: inline-flex;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
         height: 44px;
         max-width: 100%;
-        padding: 0 11px 0 6px;
+        padding: 0 12px 0 6px;
         border-radius: 12px;
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 5%, transparent);
@@ -213,7 +213,7 @@
     }
 
     .id-name {
-        font: 500 13px/1.15 var(--font-display);
+        font: 500 var(--t-sm)/1.15 var(--font-display);
         color: var(--ink);
     }
 
@@ -255,13 +255,13 @@
     .name {
         display: block;
         text-align: left;
-        font: 400 14px/1.2 var(--font-sans);
+        font: 400 var(--t-sm)/1.2 var(--font-sans);
     }
 
     .what {
         display: block;
         text-align: left;
-        font: 400 11.5px/1.2 var(--font-sans);
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-muted);
     }
 

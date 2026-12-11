@@ -76,20 +76,20 @@
         height: 12px;
         border-radius: 999px;
         background: var(--ink);
-        box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+        box-shadow: 0 1px 4px color-mix(in oklab, black 40%, transparent);
     }
 
     .slider.ribbon::-webkit-slider-thumb,
     .slider.fluid::-webkit-slider-thumb {
         width: 10px;
         height: 10px;
-        box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+        box-shadow: 0 1px 4px color-mix(in oklab, black 35%, transparent);
     }
 
     .slider.compact::-webkit-slider-thumb {
         width: 14px;
         height: 14px;
-        box-shadow: 0 1px 4px rgb(0 0 0 / 0.42);
+        box-shadow: 0 1px 4px color-mix(in oklab, black 42%, transparent);
     }
 
     .slider::-moz-range-thumb {
@@ -98,7 +98,7 @@
         border: 0;
         border-radius: 999px;
         background: var(--ink);
-        box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+        box-shadow: 0 1px 4px color-mix(in oklab, black 40%, transparent);
     }
 
     .slider.ribbon::-moz-range-thumb,

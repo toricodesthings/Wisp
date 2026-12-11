@@ -26,7 +26,7 @@ Tauri v2: Svelte 5 + Tailwind v4 UI in `src/`, Rust in `src-tauri/` (its own `AG
 
 ## UI pieces
 
-- `src/lib/ui/primitives/` holds the barebone controls: `Button` (variant `control`|`lit`|`ghost`, `size` `chip`|`sm`|`md`|`lg` or a diameter, `pressed`), `Segmented` (choices, optional `swatch`/`dot`), `Slider` (range control), and `Skeleton` (loading block, `w`/`h`/`r`).
+- `src/lib/ui/primitives/` holds the barebone controls: `Button` (variant `control`|`lit`|`ghost`, `size` `chip`|`sm`|`md`|`lg` or a diameter, `shape` `pill`|`squircle`, `pressed`), `Segmented` (choices, optional `swatch`/`dot`), `Slider` (range control), and `Skeleton` (loading block, `w`/`h`/`r`).
 - Motion & interaction helpers in `src/lib/ui/primitives/`: `Glide`/`Mark` (sliding indicator), `HoverPlate`/`Plate` (hover highlight that slides between siblings), `arrows.ts` (roving arrow-key navigation), and `reorder.ts` (pointer drag-reorder helpers).
 - `src/lib/ui/` holds shared components built on them. `Tabs` is the page nav, deliberately not `Segmented`, and overflows into its `more` slot (a `Menu`). `Search` is the only search field.
 - Feature code never restyles a primitive's fill or hover, and never hand-builds what a shared piece covers:

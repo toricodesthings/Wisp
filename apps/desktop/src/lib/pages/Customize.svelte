@@ -46,7 +46,10 @@
     {/snippet}
 
     {#snippet headerRight()}
-        <Button size="md" onclick={ondone}>Back</Button>
+        <Button size="sm" onclick={ondone}>
+            <Icon name="arrowLeft" size={14} />
+            <span>Back</span>
+        </Button>
     {/snippet}
 
     {#snippet body()}
@@ -133,10 +136,9 @@
                             <Button size="chip" variant="lit" onclick={performUndo}>Undo</Button>
                         </PrefRow>
                     {:else}
-                        <button type="button" class="row pref-row clickable" onclick={resetMascot}>
-                            <div class="t">Reset to default</div>
+                        <PrefRow title="Reset to default" onclick={resetMascot}>
                             <Icon name="chevron" size={16} />
-                        </button>
+                        </PrefRow>
                     {/if}
                 </Group>
             </div>
@@ -146,7 +148,7 @@
 
 <style>
     .title {
-        font: 550 22px/1 var(--font-display);
+        font: 550 var(--t-lg)/1 var(--font-display);
     }
 
     .cust {
@@ -186,8 +188,8 @@
     .emotions {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
-        padding: 6px;
+        gap: 8px;
+        padding: 8px;
     }
 
     .prefs {
@@ -226,7 +228,7 @@
         flex: none;
         width: 34px;
         text-align: right;
-        font-size: 12.5px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }

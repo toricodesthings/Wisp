@@ -353,9 +353,9 @@
         position: absolute;
         bottom: calc(100% - 2px);
         translate: -50% 0;
-        padding: 2px 6px;
+        padding: 4px 8px;
         border-radius: 8px;
-        font: 400 11px/1.2 var(--font-sans);
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
         white-space: nowrap;

@@ -50,16 +50,16 @@
     }
 
     .sub {
-        font-size: var(--sub-size, 18px);
+        font-size: var(--sub-size, var(--t-md));
         font-weight: 400;
         color: var(--ink-muted);
         letter-spacing: 0;
-        margin-left: 5px;
+        margin-left: 4px;
     }
 
     .sub.ghost {
         visibility: hidden;
-        margin: 0 5px 0 0;
+        margin: 0 4px 0 0;
     }
 
     .base {

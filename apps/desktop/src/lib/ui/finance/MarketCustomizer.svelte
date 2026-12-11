@@ -389,7 +389,7 @@
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 28%, transparent);
         border: 1.5px dashed color-mix(in oklab, var(--accent) 72%, transparent);
         color: var(--accent);
-        font: 520 11.5px/1 var(--font-display);
+        font: 520 var(--t-xs)/1 var(--font-sans);
     }
 
     .edit-slot.is-dragging {
@@ -403,8 +403,7 @@
         box-shadow:
             inset 0 1px 0 color-mix(in oklab, var(--accent) 52%, white),
             inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent),
-            0 16px 32px rgb(0 0 0 / 0.52),
-            0 3px 8px rgb(0 0 0 / 0.28);
+            var(--shadow-float);
     }
 
     @media (prefers-color-scheme: light) {
@@ -413,7 +412,7 @@
             box-shadow:
                 inset 0 1px 0 white,
                 inset 0 0 0 1px color-mix(in oklab, var(--accent) 46%, transparent),
-                0 14px 28px rgb(0 0 0 / 0.14);
+                var(--shadow-float);
         }
     }
 
@@ -423,12 +422,12 @@
     }
 
     .es-sym {
-        font: 550 12.5px/1 var(--font-display);
+        font: 550 var(--t-xs)/1 var(--font-sans);
         color: var(--ink);
     }
 
     .es-sub {
-        font: 400 11.5px/1.1 var(--font-sans);
+        font: 400 var(--t-xs)/1.1 var(--font-sans);
         color: var(--ink-muted);
         margin-top: 2px;
         white-space: nowrap;

@@ -1206,16 +1206,16 @@
     }
 
     .t small {
-        font-size: 22px;
+        font-size: var(--t-lg);
         color: var(--ink-muted);
         margin-left: 2px;
         letter-spacing: 0;
     }
 
     .t .sub {
-        font-size: 18px;
+        font-size: var(--t-md);
         color: var(--ink-muted);
-        margin-left: 6px;
+        margin-left: 4px;
         letter-spacing: 0;
     }
 
@@ -1227,7 +1227,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
     }
 
     .clock-below.analog-below {
@@ -1243,14 +1243,14 @@
     }
 
     .date-hero {
-        font: 500 19px/1.15 var(--font-display);
+        font: 500 var(--t-md)/1.15 var(--font-display);
         color: color-mix(in oklab, var(--ink) 78%, var(--phase-tint));
-        letter-spacing: -0.015em;
+        letter-spacing: 0;
         white-space: nowrap;
     }
 
     .meta-line {
-        font: 400 13.5px/1.2 var(--font-sans);
+        font: 400 var(--t-sm)/1.2 var(--font-sans);
         color: var(--ink-soft);
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
@@ -1319,7 +1319,7 @@
         display: inline-flex;
         align-items: baseline;
         gap: 12px;
-        margin-bottom: 6px;
+        margin-bottom: 8px;
     }
 
     .cadence-slot {
@@ -1330,16 +1330,16 @@
     }
 
     .cadence-lbl {
-        font: 400 12px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
     .cadence-slash {
-        font: 400 22px/1 var(--font-display);
+        font: 400 var(--t-lg)/1 var(--font-display);
         color: var(--ink-muted);
         opacity: 0.45;
         align-self: flex-start;
-        margin-top: 9px;
+        margin-top: 8px;
     }
 
     .act {
@@ -1377,7 +1377,7 @@
     .lapstrip {
         display: flex;
         gap: 12px;
-        font: 400 12.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
     }
@@ -1406,24 +1406,22 @@
         inset: 0 auto 0 0;
         border-radius: 999px;
         background: var(--accent);
-        box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
     }
 
     .bar.lunar i {
         background: var(--lunar);
-        box-shadow: 0 0 8px color-mix(in oklab, var(--lunar) 60%, transparent);
     }
 
     .undo-line {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font-size: 12.5px;
+        gap: 4px;
+        font-size: var(--t-xs);
         color: var(--ink-soft);
     }
 
     .v-meta {
-        font-size: 12.5px;
+        font-size: var(--t-xs);
         color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
     }
@@ -1433,25 +1431,25 @@
         align-items: center;
         justify-content: center;
         gap: 16px;
-        margin-top: 22px;
+        margin-top: 20px;
     }
 
     .v-chips {
         display: flex;
         justify-content: center;
-        margin-top: 14px;
+        margin-top: 12px;
     }
 
     .laps {
         width: 100%;
         margin-top: 16px;
         padding: 0 8px;
-        font-size: 13px;
+        font-size: var(--t-xs);
         font-variant-numeric: tabular-nums;
     }
 
     .lap-row {
-        padding: 6px 10px;
+        padding: 8px 12px;
         justify-content: space-between;
     }
 
@@ -1466,7 +1464,7 @@
     }
 
     .horizon-switch {
-        margin-top: -10px;
+        margin-top: -8px;
     }
 
     @media (prefers-reduced-motion: reduce) {

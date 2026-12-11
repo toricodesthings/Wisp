@@ -121,8 +121,8 @@
                                     class="hm-art"
                                     src={media.coverUrl}
                                     alt=""
-                                    width="42"
-                                    height="42"
+                                    width="40"
+                                    height="40"
                                     decoding="async"
                                 />
                             {:else}
@@ -135,7 +135,7 @@
                             <div class="hm-title truncate">{session.title}</div>
                             <div class="hm-sub">
                                 <span class="hm-src" aria-hidden="true">
-                                    <Icon name={isSpotify ? "spotify" : "music"} size={isSpotify ? 12 : 11} />
+                                    <Icon name={isSpotify ? "spotify" : "music"} size={12} />
                                 </span>
                                 <span class="truncate">{session.artist || session.sourceLabel || "Windows Media"}</span>
                             </div>
@@ -162,14 +162,14 @@
 
                 {#snippet right()}
                     <div class="hm-ctl">
-                        <button
-                            type="button"
-                            class="hm-step"
+                        <Button
+                            variant="ghost"
+                            size={28}
                             aria-label="Previous"
                             onclick={() => media.control("previous")}
                         >
                             <Icon name="prev" size={14.5} />
-                        </button>
+                        </Button>
                         <span class="hm-play-halo">
                             <Button
                                 variant="lit"
@@ -180,9 +180,9 @@
                                 <Icon name={session.playing ? "pause" : "play"} size={15} />
                             </Button>
                         </span>
-                        <button type="button" class="hm-step" aria-label="Next" onclick={() => media.control("next")}>
+                        <Button variant="ghost" size={28} aria-label="Next" onclick={() => media.control("next")}>
                             <Icon name="next" size={14.5} />
-                        </button>
+                        </Button>
                     </div>
                     <span class="hm-div" aria-hidden="true"></span>
                     <VolumeRing bind:button={volumeBtn} open={volumeOpen} ontoggle={() => (volumeOpen = !volumeOpen)} />
@@ -245,9 +245,9 @@
         min-width: 0;
         display: flex;
         align-items: center;
-        gap: 11px;
+        gap: 12px;
         text-align: left;
-        border-radius: 11px;
+        border-radius: 10px;
     }
 
     .hm-cover-halo {
@@ -273,15 +273,15 @@
         position: relative;
         z-index: 1;
         display: block;
-        width: 42px;
-        height: 42px;
+        width: 40px;
+        height: 40px;
         object-fit: cover;
         background: var(--cover-art);
-        border-radius: 11px;
+        border-radius: 10px;
         corner-shape: superellipse(1.3);
         box-shadow:
             inset 0 0 0 1px color-mix(in oklab, white 16%, transparent),
-            0 10px 22px -10px rgb(0 0 0 / 0.56);
+            0 10px 22px -10px color-mix(in oklab, black 56%, transparent);
     }
 
     .hm-art.placeholder {
@@ -295,20 +295,20 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 4px;
     }
 
     .hm-title {
-        font: 500 14.5px/1.18 var(--font-display);
-        letter-spacing: -0.015em;
+        font: 500 var(--t-sm)/1.18 var(--font-display);
+        letter-spacing: 0;
         color: var(--ink);
     }
 
     .hm-sub {
         display: flex;
         align-items: center;
-        gap: 5px;
-        font: 400 11.5px/1.2 var(--font-sans);
+        gap: 4px;
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-muted);
         min-width: 0;
     }
@@ -323,7 +323,7 @@
 
     .hm-time {
         flex: none;
-        font: 400 11px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
@@ -331,20 +331,7 @@
     .hm-ctl {
         display: flex;
         align-items: center;
-        gap: 5px;
-    }
-
-    .hm-step {
-        display: inline-grid;
-        place-items: center;
-        width: 26px;
-        height: 26px;
-        border-radius: 999px;
-        color: var(--ink-soft);
-        cursor: pointer;
-        transition:
-            color 140ms var(--ease-fold),
-            background-color 140ms var(--ease-fold);
+        gap: 4px;
     }
 
     .hm-play-halo {
@@ -375,16 +362,9 @@
     .hm-div {
         width: 1px;
         height: 18px;
-        border-radius: 1px;
+        border-radius: 999px;
         background: color-mix(in oklab, var(--ink) 12%, transparent);
         flex: none;
-    }
-
-    @media (hover: hover) {
-        .hm-step:hover {
-            color: var(--ink);
-            background: var(--row-hover);
-        }
     }
 
     @media (prefers-color-scheme: light) {
@@ -399,7 +379,7 @@
         .hm-art {
             box-shadow:
                 inset 0 0 0 1px color-mix(in oklab, white 65%, transparent),
-                0 10px 20px -10px rgb(0 0 0 / 0.22);
+                0 10px 20px -10px color-mix(in oklab, black 22%, transparent);
         }
 
         .hm-play-halo::before {
@@ -415,16 +395,6 @@
         }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-        .hm-step {
-            transition-duration: 1ms;
-        }
-    }
-
-    :global(:root[data-calm="true"]) .hm-step {
-        transition-duration: 1ms;
-    }
-
     .track {
         display: flex;
         align-items: center;
@@ -438,7 +408,7 @@
         flex: none;
         border-radius: 10px;
         object-fit: cover;
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, white 12%, transparent);
     }
 
     .cover.placeholder {
@@ -449,12 +419,12 @@
     }
 
     .title {
-        font-size: 14px;
+        font-size: var(--t-sm);
         color: var(--ink);
     }
 
     .artist {
-        font-size: 12px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         margin-top: 4px;
     }
@@ -463,7 +433,7 @@
         width: 100%;
         position: relative;
         height: 3px;
-        border-radius: 3px;
+        border-radius: 999px;
         background: var(--track);
         overflow: hidden;
     }
@@ -471,7 +441,7 @@
     .prog i {
         position: absolute;
         inset: 0;
-        border-radius: 3px;
+        border-radius: 999px;
         background: var(--ink-soft);
         transform-origin: left center;
         transform: scaleX(0);

@@ -17,13 +17,13 @@
 <div class="head-row">
     <Button
         variant="control"
-        size={34}
+        size={36}
         pressed
         aria-label="Hide notes (Ctrl \)"
         aria-expanded="true"
         onclick={ontoggleshelf}
     >
-        <Icon name="panel" size={17} />
+        <Icon name="panel" size={18} />
     </Button>
     <Search
         value={query}
@@ -55,14 +55,14 @@
     .head-row {
         display: flex;
         align-items: center;
-        gap: 6px;
-        height: 34px;
+        gap: 8px;
+        height: 36px;
         flex: none;
     }
 
     .head-row :global(.notes-search) {
-        height: 34px;
-        padding: 0 6px 0 12px;
+        height: 36px;
+        padding: 0 8px 0 12px;
     }
 
     .search-kbd {

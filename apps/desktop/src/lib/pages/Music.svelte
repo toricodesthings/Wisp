@@ -1059,7 +1059,7 @@
                                 <Button size="md" onclick={() => spotify.reopen()}>
                                     <Icon name="external" size={14} /> Reopen browser
                                 </Button>
-                                <button type="button" class="text-btn" onclick={() => spotify.cancel()}>Cancel</button>
+                                <Button variant="ghost" size="md" onclick={() => spotify.cancel()}>Cancel</Button>
                             </span>
                         {:else if phase === "connected"}
                             <Button variant="lit" size="md" onclick={() => (confirmed = false)}>
@@ -1270,7 +1270,7 @@
         background: var(--cover-art);
         box-shadow:
             inset 0 0 0 1px color-mix(in oklab, white 16%, transparent),
-            0 14px 30px -12px rgb(0 0 0 / 0.58);
+            0 14px 30px -12px color-mix(in oklab, black 58%, transparent);
     }
 
     .art.placeholder {
@@ -1290,8 +1290,8 @@
     .source-tag {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font: 500 12.5px/1 var(--font-sans);
+        gap: 4px;
+        font: 500 var(--t-xs)/1 var(--font-sans);
         letter-spacing: 0.01em;
         color: var(--ink-soft);
     }
@@ -1306,20 +1306,20 @@
     .title {
         display: block;
         min-width: 0;
-        font: 500 24.5px/1.12 var(--font-display);
+        font: 500 var(--t-lg)/1.12 var(--font-display);
         letter-spacing: -0.02em;
         color: var(--ink);
     }
 
     .artist-line {
         margin-top: 4px;
-        font: 400 13.5px/1.25 var(--font-sans);
+        font: 400 var(--t-sm)/1.25 var(--font-sans);
         color: var(--ink-soft);
     }
 
     .artist-line .sep {
         color: var(--ink-muted);
-        margin: 0 6px;
+        margin: 0 4px;
     }
 
     .artist-line .album {
@@ -1332,13 +1332,13 @@
         margin: 24px auto 0;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 8px;
     }
 
     .silk-times {
         display: flex;
         justify-content: space-between;
-        font: 500 12px/1 var(--font-sans);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
     }
@@ -1413,13 +1413,13 @@
     }
 
     .sanctuary-title {
-        font: 500 20.5px/1.15 var(--font-display);
+        font: 500 var(--t-lg)/1.15 var(--font-display);
         letter-spacing: -0.015em;
         color: var(--ink);
     }
 
     .sanctuary-sub {
-        font: 400 12.5px/1.3 var(--font-sans);
+        font: 400 var(--t-xs)/1.3 var(--font-sans);
         color: var(--ink-muted);
     }
 
@@ -1432,7 +1432,7 @@
         flex-direction: column;
         gap: 8px;
         padding: 8px 12px;
-        border-radius: 17px;
+        border-radius: 18px;
         corner-shape: superellipse(1.3);
         text-align: left;
         cursor: pointer;
@@ -1450,7 +1450,7 @@
         display: flex;
         justify-content: space-between;
         gap: 12px;
-        font: 500 11px/1 var(--font-sans);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
@@ -1473,7 +1473,7 @@
         inset: 0;
         display: grid;
         place-items: center;
-        border-radius: 8.5px;
+        border-radius: 10px;
         corner-shape: superellipse(1.3);
         color: white;
         background: color-mix(in oklab, black 45%, transparent);
@@ -1505,19 +1505,19 @@
         flex: none;
         width: 32px;
         height: 32px;
-        border-radius: 8.5px;
+        border-radius: 10px;
         corner-shape: superellipse(1.3);
         object-fit: cover;
         background: var(--cover-art);
     }
 
     .mini-name {
-        font: 500 12.5px/1.2 var(--font-display);
+        font: 500 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink);
     }
 
     .mini-sub {
-        font: 400 11px/1.2 var(--font-sans);
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-soft);
     }
 
@@ -1533,25 +1533,25 @@
         width: 178px;
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         min-width: 0;
     }
 
     .mini-track .art {
         width: 36px;
         height: 36px;
-        border-radius: 9px;
+        border-radius: 10px;
     }
 
     .mini-title {
         display: block;
-        font: 500 14px/1.2 var(--font-display);
+        font: 500 var(--t-sm)/1.2 var(--font-display);
         color: var(--ink);
     }
 
     .mini-artist {
         margin-top: 2px;
-        font: 400 11.5px/1.2 var(--font-sans);
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-soft);
     }
 
@@ -1561,7 +1561,7 @@
         align-items: center;
         justify-content: center;
         gap: 8px;
-        font: 500 11px/1 var(--font-sans);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
@@ -1592,7 +1592,7 @@
         scrollbar-width: none;
         gap: 8px;
         text-align: center;
-        font: 400 14.5px/1.4 var(--font-sans);
+        font: 400 var(--t-sm)/1.4 var(--font-sans);
         color: var(--ink-soft);
         mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
     }
@@ -1604,7 +1604,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
     }
 
     .lyric-track:global([data-glide]) {
@@ -1614,7 +1614,7 @@
     /* Every line is set at the sung size and scaled down, so a line grows into place instead of reflowing its neighbours. */
     .lyric {
         min-height: 20px;
-        font: 500 22px/1.22 var(--font-display);
+        font: 500 var(--t-lg)/1.22 var(--font-display);
         letter-spacing: -0.015em;
         text-align: center;
         color: var(--ink-soft);
@@ -1650,7 +1650,7 @@
     .quiet {
         margin: auto;
         text-align: center;
-        font: 400 13.5px/1.4 var(--font-sans);
+        font: 400 var(--t-sm)/1.4 var(--font-sans);
         color: var(--ink-soft);
         display: flex;
         flex-direction: column;
@@ -1673,11 +1673,11 @@
         gap: 12px;
         width: 100%;
         max-width: 632px;
-        margin: 6px auto 0;
+        margin: 8px auto 0;
     }
 
     .cards {
-        --plate-radius: 20px;
+        --plate-radius: 18px;
         position: relative;
         flex: 1;
         min-height: 0;
@@ -1698,9 +1698,9 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        padding: 10px;
-        border-radius: 20px;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 18px;
         corner-shape: superellipse(1.3);
         text-align: left;
         min-width: 0;
@@ -1749,12 +1749,12 @@
     }
 
     .card-name {
-        font: 500 13.5px/1.2 var(--font-display);
+        font: 500 var(--t-sm)/1.2 var(--font-display);
         color: var(--ink);
     }
 
     .card-sub {
-        font: 400 11.5px/1.2 var(--font-sans);
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
     }
@@ -1768,7 +1768,7 @@
     .card-hit {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 8px;
         min-width: 0;
         text-align: left;
         cursor: pointer;
@@ -1819,11 +1819,11 @@
         display: grid;
         place-items: center;
         overflow: hidden;
-        border-radius: 11px;
+        border-radius: 12px;
         corner-shape: superellipse(1.3);
         color: var(--accent);
         background: var(--cover-art);
-        box-shadow: 0 10px 22px -12px rgb(0 0 0 / 0.55);
+        box-shadow: 0 10px 22px -12px color-mix(in oklab, black 55%, transparent);
     }
 
     .pl-cover img {
@@ -1840,20 +1840,20 @@
     .pl-name {
         width: fit-content;
         max-width: 100%;
-        font: 500 16px/1.15 var(--font-display);
-        letter-spacing: -0.015em;
+        font: 500 var(--t-md)/1.15 var(--font-display);
+        letter-spacing: 0;
         color: var(--ink);
     }
 
     .pl-meta {
-        margin-top: 3px;
-        font: 400 11.5px/1.2 var(--font-sans);
+        margin-top: 4px;
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
 
     .pl-count {
-        font: 400 11px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
@@ -1871,7 +1871,7 @@
         max-width: 632px;
         height: 22px;
         margin: 8px auto 0;
-        font: 500 10.5px/1 var(--font-sans);
+        font: 500 var(--t-micro)/1 var(--font-sans);
         letter-spacing: 0.02em;
         color: var(--ink-muted);
         border-bottom: 1px solid var(--glass-edge);
@@ -1927,7 +1927,7 @@
     }
 
     .pl-rows {
-        --plate-radius: 13px;
+        --plate-radius: 12px;
         position: relative;
         flex: 1;
         min-height: 0;
@@ -1940,7 +1940,7 @@
         position: relative;
         width: 100%;
         height: 42px;
-        border-radius: 13px;
+        border-radius: 12px;
         corner-shape: superellipse(1.3);
         text-align: left;
         cursor: pointer;
@@ -1958,7 +1958,7 @@
         width: 18px;
         display: grid;
         place-items: center;
-        font: 500 11.5px/1 var(--font-sans);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
@@ -2002,13 +2002,13 @@
     }
 
     .t1 {
-        font: 500 13px/1.2 var(--font-display);
+        font: 500 var(--t-sm)/1.2 var(--font-display);
         color: var(--ink);
     }
 
     .t2,
     .al {
-        font: 400 11.5px/1.2 var(--font-sans);
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-muted);
     }
 
@@ -2021,7 +2021,7 @@
         flex: none;
         width: 34px;
         text-align: right;
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
@@ -2033,7 +2033,7 @@
         margin-top: 12px;
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
+        gap: 12px;
     }
 
     .resume .card {
@@ -2093,7 +2093,7 @@
     }
 
     .connect-title {
-        font: 500 20.5px/1.15 var(--font-display);
+        font: 500 var(--t-lg)/1.15 var(--font-display);
         letter-spacing: -0.015em;
         color: var(--ink);
     }
@@ -2104,7 +2104,7 @@
 
     .connect-sub {
         max-width: 480px;
-        font: 400 13px/1.35 var(--font-sans);
+        font: 400 var(--t-sm)/1.35 var(--font-sans);
         color: var(--ink-muted);
     }
 
@@ -2129,16 +2129,12 @@
 
     .connect :global(.cta) {
         min-width: 248px;
-        gap: 10px;
-        padding: 0 24px;
-        font-weight: 600;
-        font-size: 14.5px;
     }
 
     .step-dots {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         margin-bottom: 2px;
     }
 
@@ -2167,20 +2163,11 @@
     }
 
     .link {
-        font: 500 12px/1.2 var(--font-sans);
+        font: 500 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-muted);
         text-decoration: underline;
         text-underline-offset: 3px;
         text-decoration-color: color-mix(in oklab, var(--ink-muted) 40%, transparent);
-        cursor: pointer;
-    }
-
-    .text-btn {
-        height: 40px;
-        padding: 0 14px;
-        border-radius: 999px;
-        font: 500 13px/1 var(--font-display);
-        color: var(--ink-muted);
         cursor: pointer;
     }
 
@@ -2197,11 +2184,11 @@
 
     .id-input {
         width: 368px;
-        height: 38px;
-        padding: 0 14px;
+        height: 40px;
+        padding: 0 12px;
         display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         border-radius: 999px;
         background: color-mix(in oklab, var(--surface-menu) 56%, var(--item));
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 44%, var(--glass-edge));
@@ -2210,14 +2197,14 @@
     .id-input input {
         flex: 1;
         min-width: 0;
-        font-size: 12px;
+        font-size: var(--t-xs);
         color: var(--ink);
         background: transparent;
     }
 
     .id-input .count {
         flex: none;
-        font: 400 11px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
@@ -2229,7 +2216,7 @@
         position: absolute;
         top: 0;
         right: calc((100% - 632px) / 2);
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         transition: opacity 160ms ease-out;
 
@@ -2270,7 +2257,7 @@
         .art {
             box-shadow:
                 inset 0 0 0 1px color-mix(in oklab, white 65%, transparent),
-                0 12px 24px -10px rgb(0 0 0 / 0.22);
+                0 12px 24px -10px color-mix(in oklab, black 22%, transparent);
         }
 
         .hearth-medallion {

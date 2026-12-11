@@ -100,7 +100,7 @@
         {/snippet}
         {#snippet body()}
             <div class="body" role="status" aria-label="Loading weather">
-                <Skeleton w="100%" h={H} r={14} />
+                <Skeleton w="100%" h={H} r={18} />
                 <div class="week">
                     {#each { length: 7 } as _, i (i)}
                         <div class="d">
@@ -261,10 +261,6 @@
 {/if}
 
 <style>
-    .wind :global(.icon) {
-        stroke-width: 1.8;
-    }
-
     .dir {
         position: absolute;
         right: -2px;
@@ -277,7 +273,7 @@
     }
 
     .line {
-        font-size: 13px;
+        font-size: var(--t-xs);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
         white-space: nowrap;
@@ -334,7 +330,7 @@
     }
 
     .dn {
-        font: 500 11.5px/1 var(--font-sans);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         transition: color 160ms var(--ease-fold);
     }
@@ -352,14 +348,15 @@
     }
 
     .hl b {
-        font-size: 15px;
+        font-size: var(--t-sm);
         font-weight: 550;
         color: var(--ink);
     }
 
     .hl i {
         font-style: normal;
-        font-size: 12.5px;
+        font-family: var(--font-sans);
+        font-size: var(--t-xs);
         color: var(--ink-muted);
     }
 
@@ -386,17 +383,15 @@
         translate: -50% -50%;
         border-radius: 999px;
         background: var(--ink);
-        box-shadow:
-            0 0 0 1.5px color-mix(in oklab, var(--ink) 25%, transparent),
-            0 0 6px color-mix(in oklab, var(--ink) 40%, transparent);
+        box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--ink) 25%, transparent);
     }
 
     .rp {
         display: inline-flex;
         align-items: center;
-        gap: 3px;
+        gap: 4px;
         height: 14px;
-        font: 600 12px/1 var(--font-sans);
+        font: 600 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
     }

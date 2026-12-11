@@ -277,7 +277,10 @@
     {/snippet}
 
     {#snippet headerRight()}
-        <Button size="md" onclick={ondone}>Done</Button>
+        <Button size="sm" onclick={ondone}>
+            <Icon name="check" size={14} />
+            <span>Done</span>
+        </Button>
     {/snippet}
 
     {#snippet body()}
@@ -631,9 +634,7 @@
                                 </div>
                             {/if}
                             {#each results as place (place.name + place.lat)}
-                                <button type="button" class="row pref-row clickable" onclick={() => pickPlace(place)}>
-                                    <div class="min-w-0"><div class="t truncate">{place.name}</div></div>
-                                </button>
+                                <PrefRow title={place.name} onclick={() => pickPlace(place)} />
                             {/each}
                         {:else}
                             <div class="row pref-row">
@@ -706,10 +707,9 @@
                         <div class="t">Version</div>
                         <span class="version">{__WISP_VERSION__}</span>
                     </div>
-                    <button type="button" class="row pref-row clickable" onclick={() => void quitApp()}>
-                        <div class="t">Quit Wisp</div>
+                    <PrefRow title="Quit Wisp" onclick={() => void quitApp()}>
                         <Icon name="chevron" size={16} />
-                    </button>
+                    </PrefRow>
                 {/snippet}
                 {@render group("Wisp", aboutGroup)}
             {/if}
@@ -719,7 +719,7 @@
 
 <style>
     .title {
-        font: 550 22px/1 var(--font-display);
+        font: 550 var(--t-lg)/1 var(--font-display);
     }
 
     .sections-wrap {
@@ -729,7 +729,7 @@
     }
 
     .prefs {
-        margin-top: 14px;
+        margin-top: 16px;
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -770,7 +770,7 @@
     }
 
     .version {
-        font-size: 13px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }

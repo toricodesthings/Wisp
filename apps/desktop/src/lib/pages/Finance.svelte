@@ -397,7 +397,7 @@
         aria-label={known ? undefined : q.symbol}
         onclick={() => selectTicker(q.symbol)}
     >
-        <AssetBadge symbol={q.symbol} market={q.market} size={24} />
+        <AssetBadge symbol={q.symbol} market={q.market} size={28} />
         <div class="t-id">
             <span class="t-sym">{q.symbol}</span>
             <span class="t-name">{q.name}</span>
@@ -458,7 +458,7 @@
                     <section class="carved tray" aria-label="Pin markets">
                         <div class="tray-top">
                             <Search
-                                placeholder="Search to pin stocks or crypto…"
+                                placeholder="Search markets…"
                                 label="Search to pin stocks or crypto"
                                 bind:value={searchQuery}
                                 onfocus={onSearchFocus}
@@ -656,15 +656,15 @@
                                 >
                                     {#snippet trailing()}
                                         {#if searchQuery}
-                                            <button
-                                                type="button"
-                                                class="ls-clear"
+                                            <Button
+                                                variant="ghost"
+                                                size={20}
                                                 aria-label="Clear search"
                                                 onpointerdown={(e) => e.preventDefault()}
                                                 onclick={clearSearch}
                                             >
                                                 <Icon name="close" size={12} />
-                                            </button>
+                                            </Button>
                                         {:else}
                                             <kbd class="ml-auto" aria-hidden="true">{searchFocused ? "Esc" : "/"}</kbd>
                                         {/if}
@@ -679,7 +679,7 @@
                                     <div class="list-col">
                                         <div class="res-sec">
                                             {#if isRecent}
-                                                <Icon name="history" size={11} />
+                                                <Icon name="history" size={12} />
                                                 <span>Recent</span>
                                             {:else}
                                                 <span>Results</span>
@@ -740,7 +740,7 @@
                                     >
                                         {#if recentRows.length > 0}
                                             <div class="list-sec">
-                                                <Icon name="history" size={11} />
+                                                <Icon name="history" size={12} />
                                                 <span>Recent</span>
                                             </div>
                                             {#each recentRows as q (q.symbol)}
@@ -831,9 +831,9 @@
                                         value={timeframe}
                                         onchange={(tf) => (timeframe = tf)}
                                     />
-                                    <button
-                                        type="button"
-                                        class="expand-pill"
+                                    <Button
+                                        variant="control"
+                                        size="chip"
                                         onclick={() => {
                                             detail = true;
                                             scrubPoint = null;
@@ -841,7 +841,7 @@
                                     >
                                         <Icon name="expand" size={12} />
                                         <span>Full chart</span>
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
 
@@ -909,10 +909,10 @@
                                         ? "Offline"
                                         : "Unavailable"}
                                 </span>
-                                <button type="button" class="stale-retry" onclick={() => void finance.retry()}>
+                                <Button variant="ghost" size="chip" onclick={() => void finance.retry()}>
                                     <Icon name="retry" size={12} />
                                     <span>Try again</span>
-                                </button>
+                                </Button>
                             </span>
                         {:else if view === "sentiment"}
                             {#if finance.sentiment.fetchedAt > 0}
@@ -984,7 +984,7 @@
 
     .stage {
         position: relative;
-        width: 688px;
+        width: 100%;
         height: 292px;
         margin: 0 auto;
         display: flex;
@@ -1010,16 +1010,6 @@
         flex-direction: column;
         min-height: 0;
         height: 292px;
-    }
-
-    .ls-clear {
-        width: 20px;
-        height: 20px;
-        border-radius: 999px;
-        display: grid;
-        place-items: center;
-        color: var(--ink-muted);
-        cursor: pointer;
     }
 
     .list-scroll-wrap {
@@ -1071,12 +1061,12 @@
 
     .t-row {
         display: grid;
-        grid-template-columns: 24px minmax(0, 1fr) 40px auto;
+        grid-template-columns: 28px minmax(0, 1fr) 40px auto;
         align-items: center;
         gap: 8px;
-        height: 41px;
+        height: 44px;
         flex: none;
-        padding: 0 9px;
+        padding: 0 12px;
         background: transparent;
         text-align: left;
         cursor: pointer;
@@ -1099,17 +1089,17 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 2.5px;
+        gap: 2px;
     }
 
     .t-sym {
-        font: 550 13px/1 var(--font-display);
+        font: 550 var(--t-sm)/1 var(--font-display);
         color: var(--ink);
-        letter-spacing: -0.01em;
+        letter-spacing: 0;
     }
 
     .t-name {
-        font: 400 11.5px/1.1 var(--font-sans);
+        font: 400 var(--t-xs)/1.1 var(--font-sans);
         color: var(--ink-muted);
         white-space: nowrap;
         overflow: hidden;
@@ -1126,17 +1116,17 @@
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        gap: 2.5px;
+        gap: 2px;
     }
 
     .t-price {
-        font: 500 13px/1 var(--font-display);
+        font: 500 var(--t-sm)/1 var(--font-display);
         font-variant-numeric: tabular-nums;
         color: var(--ink);
     }
 
     .t-pct {
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
     }
 
@@ -1151,12 +1141,10 @@
     .list-sec {
         display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         flex: none;
-        padding: 2px 4px 1px;
-        font: 500 10px/1 var(--font-display);
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
+        padding: 2px 4px;
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         opacity: 0.85;
     }
@@ -1167,7 +1155,7 @@
 
     .tray {
         height: 134px;
-        padding: 10px 12px;
+        padding: 12px;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -1176,7 +1164,7 @@
     .tray-top {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
     }
 
     .tray-cards {
@@ -1187,8 +1175,8 @@
 
     .tray-card {
         min-width: 0;
-        padding: 8px 9px;
-        border-radius: 13px;
+        padding: 8px;
+        border-radius: 10px;
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 3.4%, transparent);
         box-shadow: inset 0 0 0 1px var(--card-edge);
@@ -1207,12 +1195,12 @@
         display: flex;
         align-items: center;
         gap: 6px;
-        font: 550 12px/1 var(--font-display);
+        font: 550 var(--t-xs)/1 var(--font-sans);
         color: var(--ink);
     }
 
     .tc-nm {
-        font: 400 11.5px/1.1 var(--font-sans);
+        font: 400 var(--t-xs)/1.1 var(--font-sans);
         color: var(--ink-muted);
         white-space: nowrap;
         overflow: hidden;
@@ -1231,24 +1219,24 @@
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        font: 500 11.5px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
     }
 
     .tray-empty {
         grid-column: 1 / -1;
-        padding: 18px 2px;
-        font: 400 12px/1 var(--font-sans);
+        padding: 16px 4px;
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
     .res-sec {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 4px 9px 2px;
-        font: 500 11.5px/1 var(--font-display);
+        gap: 4px;
+        padding: 4px 12px 2px;
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
@@ -1256,10 +1244,10 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) 28px;
         align-items: center;
-        gap: 6px;
-        height: 41px;
+        gap: 8px;
+        height: 44px;
         flex: none;
-        padding: 0 6px 0 9px;
+        padding: 0 8px 0 12px;
     }
 
     .res-row.on {
@@ -1277,7 +1265,7 @@
     }
 
     .res-kind {
-        font: 400 11.5px/1.1 var(--font-sans);
+        font: 400 var(--t-xs)/1.1 var(--font-sans);
         color: var(--ink-muted);
         white-space: nowrap;
         overflow: hidden;
@@ -1285,13 +1273,13 @@
     }
 
     .res-p {
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
     }
 
     .focus-pane {
-        padding: 13px 15px 12px;
+        padding: 16px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -1303,13 +1291,13 @@
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 10px;
+        gap: 12px;
     }
 
     .fh-id-wrap {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         min-width: 0;
     }
 
@@ -1323,37 +1311,37 @@
     .fh-title-row {
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
     }
 
     .fh-sym {
-        font: 600 17.5px/1 var(--font-display);
-        letter-spacing: -0.015em;
+        font: 600 var(--t-md)/1 var(--font-display);
+        letter-spacing: 0;
         color: var(--ink);
     }
 
     .fh-ex {
-        font: 500 11.5px/1 var(--font-sans);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
-        padding: 3px 6.5px;
+        padding: 2px 8px;
         border-radius: 999px;
         background: color-mix(in oklab, var(--ink) 5.5%, transparent);
     }
 
     .fh-tag {
-        font: 500 11.5px/1 var(--font-sans);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
-        padding: 2px 7px;
+        padding: 2px 8px;
         border-radius: 999px;
         box-shadow: inset 0 0 0 1px var(--card-edge);
     }
 
     .fh-sub {
-        font: 400 11.5px/1.2 var(--font-sans);
+        font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-soft);
         display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         white-space: nowrap;
         min-width: 0;
     }
@@ -1366,25 +1354,25 @@
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        gap: 5px;
+        gap: 4px;
         flex: none;
     }
 
     .fh-delta-row {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
     }
 
     .delta-pill {
         display: inline-flex;
         align-items: center;
-        gap: 3px;
-        padding: 4px 9px;
+        gap: 4px;
+        padding: 4px 8px;
         border-radius: 999px;
-        font: 500 12px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.01em;
+        letter-spacing: 0;
         white-space: nowrap;
     }
 
@@ -1402,27 +1390,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-top: 9px;
-    }
-
-    .expand-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        height: 24px;
-        padding: 0 9px;
-        border-radius: 999px;
-        font: 500 11.5px/1 var(--font-display);
-        color: var(--ink-muted);
-        background: color-mix(in oklab, var(--ink) 5%, transparent);
-        cursor: pointer;
-    }
-
-    @media (hover: hover) {
-        .expand-pill:hover {
-            color: var(--ink);
-            background: var(--row-hover);
-        }
+        margin-top: 12px;
     }
 
     .focus-chart {
@@ -1433,23 +1401,23 @@
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 8px;
-        padding-top: 9px;
+        padding-top: 12px;
         border-top: 1px solid var(--card-edge);
     }
 
     .stat-cell {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 4px;
     }
 
     .stat-k {
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
     .stat-v {
-        font: 500 12.5px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink);
     }
@@ -1459,49 +1427,49 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding: 13px 16px 12px;
+        padding: 16px;
     }
 
     .detail-top {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
+        gap: 12px;
     }
 
     .detail-id {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
     }
 
     .detail-name {
-        font: 400 12.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
     .detail-price-col {
         display: flex;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
     }
 
     .detail-tools {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-top: 9px;
+        margin-top: 12px;
     }
 
     .detail-chart {
-        margin: 6px -4px 0;
+        margin: 8px -4px 0;
     }
 
     .stats-5 {
         display: grid;
         grid-template-columns: repeat(5, 1fr);
-        gap: 10px;
-        padding-top: 10px;
+        gap: 12px;
+        padding-top: 12px;
         border-top: 1px solid var(--card-edge);
     }
 
@@ -1515,7 +1483,7 @@
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
     }
 
     .f-dock-l {
@@ -1542,8 +1510,8 @@
     .edit-hint {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font: 400 12px/1 var(--font-sans);
+        gap: 8px;
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         white-space: nowrap;
     }
@@ -1555,7 +1523,7 @@
     }
 
     .dock-meta {
-        font: 400 12px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         white-space: nowrap;
     }
@@ -1577,45 +1545,25 @@
 
     .live-dot.on {
         background: var(--accent);
-        box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 65%, transparent);
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 28%, transparent);
     }
 
     .dock-card {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        height: 30px;
-        padding: 0 14px 0 12px;
+        height: 36px;
+        padding: 0 12px;
         border-radius: 999px;
         background: color-mix(in oklab, var(--ink) 6.5%, transparent);
         box-shadow: inset 0 0 0 1px var(--glass-edge);
-        font: 400 12.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-soft);
         white-space: nowrap;
     }
 
     .dock-card.stale {
-        padding-right: 8px;
-    }
-
-    .stale-retry {
-        height: 24px;
-        min-width: 28px;
-        padding: 0 10px;
-        border-radius: 999px;
-        background: var(--item);
-        color: var(--ink);
-        font: 500 12px/1 var(--font-display);
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        cursor: pointer;
-    }
-
-    @media (hover: hover) {
-        .stale-retry:hover :global(svg) {
-            color: var(--accent);
-        }
+        padding-right: 4px;
     }
 
     .done-icon {

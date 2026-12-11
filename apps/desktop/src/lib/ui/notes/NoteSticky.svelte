@@ -47,7 +47,7 @@
                     <li class:done={item.checked}>
                         <span class={["cb", item.checked && "on"]} aria-hidden="true">
                             {#if item.checked}
-                                <Icon name="check" size={11} />
+                                <Icon name="check" size={12} />
                             {/if}
                         </span>
                         <span class="truncate">{item.text}</span>
@@ -69,8 +69,8 @@
         flex-direction: column;
         min-width: 0;
         height: 184px;
-        padding: 14px 16px 12px;
-        border-radius: 20px;
+        padding: 16px;
+        border-radius: 18px;
         corner-shape: superellipse(1.3);
         overflow: hidden;
         cursor: pointer;
@@ -102,7 +102,7 @@
         min-height: 0;
         margin-top: 8px;
         overflow: hidden;
-        font: 400 12.5px/1.55 var(--font-sans);
+        font: 400 var(--t-xs)/1.55 var(--font-sans);
         color: var(--ink-soft);
         mask-image: linear-gradient(180deg, black 70%, transparent);
     }
@@ -149,7 +149,7 @@
 
     .st-foot {
         margin-top: 8px;
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 

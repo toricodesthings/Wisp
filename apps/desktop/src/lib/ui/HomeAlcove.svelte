@@ -50,7 +50,7 @@
         position: relative;
         height: 118px;
         padding: 0 16px;
-        border-radius: 22px;
+        border-radius: 18px;
         corner-shape: superellipse(1.3);
         display: flex;
         align-items: center;
@@ -133,7 +133,7 @@
         z-index: 2;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
         min-width: 0;
     }
 

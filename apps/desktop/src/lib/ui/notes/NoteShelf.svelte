@@ -97,12 +97,12 @@
         <InkFilter value={inkFilter} {inks} onchange={oninkfilter} />
         <Button
             variant="control"
-            size={30}
+            size={36}
             aria-label="Board: arrange every note"
             aria-pressed="false"
             onclick={onboard}
         >
-            <Icon name="board" size={15} />
+            <Icon name="board" size={16} />
         </Button>
     </div>
 

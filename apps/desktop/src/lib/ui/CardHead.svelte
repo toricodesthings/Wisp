@@ -22,13 +22,13 @@
 
     h3 {
         margin: 0;
-        font: 600 15px/1 var(--font-display);
-        letter-spacing: -0.01em;
+        font: 600 var(--t-sm)/1 var(--font-display);
+        letter-spacing: 0;
         color: var(--ink);
     }
 
     .card-head > :global(:not(h3)) {
-        font: 400 11.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;

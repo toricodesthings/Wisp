@@ -6,8 +6,8 @@
     type Props = { down: readonly number[]; up: readonly number[] };
     let { down, up }: Props = $props();
     const id = $props.id();
-    const W = 344;
-    const H = 190;
+    const W = 392;
+    const H = 160;
     const mid = H / 2;
     // Each half has its own scale and peak, so a quiet upload stays readable beside a busy download.
     const half = (a: readonly number[], dir: 1 | -1) => {
@@ -81,6 +81,7 @@
 
 <style>
     .twin {
+        width: 100%;
         cursor: crosshair;
     }
 

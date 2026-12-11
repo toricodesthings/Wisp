@@ -56,7 +56,7 @@
     .slip {
         position: relative;
         flex: none;
-        padding: 9px 12px 10px;
+        padding: 8px 12px;
         border-radius: 14px;
         corner-shape: superellipse(1.3);
         cursor: pointer;
@@ -89,18 +89,18 @@
     }
 
     .sp {
-        margin: 3px 0 0 16px;
+        margin: 4px 0 0 16px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font: 400 12px/1.35 var(--font-sans);
+        font: 400 var(--t-xs)/1.35 var(--font-sans);
         color: var(--ink-muted);
     }
 
     .slip :global(mark) {
         background: var(--note-mark);
         color: inherit;
-        border-radius: 3px;
+        border-radius: 4px;
         padding: 0 2px;
     }
 

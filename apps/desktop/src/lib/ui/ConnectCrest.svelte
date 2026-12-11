@@ -189,7 +189,7 @@
         place-items: center;
         background: var(--accent);
         color: var(--accent-ink);
-        box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+        box-shadow: 0 2px 8px color-mix(in oklab, black 45%, transparent);
     }
 
     .pulse {

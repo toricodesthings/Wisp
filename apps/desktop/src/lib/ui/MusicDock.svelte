@@ -6,6 +6,7 @@
     import { sound } from "../modules/sound.svelte.ts";
     import Icon from "./Icon.svelte";
     import OutputPicker from "./OutputPicker.svelte";
+    import Button from "./primitives/Button.svelte";
     import Segmented from "./primitives/Segmented.svelte";
     import VolumeSlider from "./VolumeSlider.svelte";
 
@@ -51,15 +52,15 @@
     </div>
 
     <div class="dock-r" onwheel={(e) => sound.wheel(e)}>
-        <button
-            type="button"
-            class="mute-btn"
+        <Button
+            variant="ghost"
+            size={36}
             aria-label={sound.muted ? "Unmute" : "Mute"}
             aria-pressed={sound.muted}
             onclick={() => sound.toggleMute()}
         >
             <Icon name={sound.muted ? "muted" : "speaker"} size={17} />
-        </button>
+        </Button>
         <VolumeSlider compact />
         <span class="vol-pct">{sound.percent}%</span>
     </div>
@@ -94,21 +95,21 @@
         display: flex;
         align-items: center;
         justify-self: end;
-        gap: 9px;
+        gap: 8px;
     }
 
     .out-pill {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        height: 30px;
+        height: 36px;
         max-width: 196px;
-        padding: 0 11px 0 4px;
+        padding: 0 12px 0 4px;
         border-radius: 999px;
         background: var(--item);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
         color: var(--ink);
-        font: 400 12.5px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         white-space: nowrap;
         cursor: pointer;
         transition: background-color 140ms var(--ease-fold);
@@ -127,8 +128,8 @@
 
     .out-orb {
         flex: none;
-        width: 22px;
-        height: 22px;
+        width: 28px;
+        height: 28px;
         border-radius: 999px;
         display: grid;
         place-items: center;
@@ -147,25 +148,8 @@
         display: inline-flex;
     }
 
-    .mute-btn {
-        display: inline-grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        border-radius: 999px;
-        color: var(--ink);
-        cursor: pointer;
-        transition: background-color 140ms var(--ease-fold);
-    }
-
-    @media (hover: hover) {
-        .mute-btn:hover {
-            background: var(--row-hover);
-        }
-    }
-
     .vol-pct {
-        font: 500 12.5px/1 var(--font-sans);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink);
         font-variant-numeric: tabular-nums;
         min-width: 34px;
@@ -179,14 +163,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .out-pill,
-        .mute-btn {
+        .out-pill {
             transition-duration: 1ms;
         }
     }
 
-    :global(:root[data-calm="true"]) .out-pill,
-    :global(:root[data-calm="true"]) .mute-btn {
+    :global(:root[data-calm="true"]) .out-pill {
         transition-duration: 1ms;
     }
 </style>

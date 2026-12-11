@@ -83,6 +83,12 @@
 }
 
 :root {
+    --t-micro: 10.5px;
+    --t-xs: 12px;
+    --t-sm: 14px;
+    --t-md: 16px;
+    --t-lg: 22px;
+    --t-xl: 32px;
     --rim-hover:
         inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
         inset 0 0 0 1px color-mix(in oklab, white 7%, transparent);
@@ -268,8 +274,8 @@ body {
 
 kbd {
     font-family: var(--font-sans);
-    font-size: 12px;
-    padding: 3px 8px;
+    font-size: var(--t-xs);
+    padding: 2px 8px;
     border-radius: 7px;
     background: var(--item);
     color: var(--ink-soft);
@@ -354,7 +360,7 @@ kbd {
 }
 
 @utility micro {
-    font-size: 10.5px;
+    font-size: var(--t-micro);
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--ink-muted);
@@ -467,7 +473,7 @@ kbd {
     }
     &[aria-checked="true"] {
         background: var(--accent);
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
     }
     &[aria-checked="true"]::after {
         translate: 16px 0;

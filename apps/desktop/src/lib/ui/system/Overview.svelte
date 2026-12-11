@@ -67,45 +67,58 @@
     </div>
 {/snippet}
 
-{#if frame}
-    {@const memPct = Math.round((frame.mem.usedGb / frame.mem.totalGb) * 100)}
-    <div class="alcoves">
-        {@render alcove(frame, "cpu", "CPU", frame.cpu.load, String(frame.cpu.load), "%")}
-        {@render alcove(frame, "mem", "Memory", memPct, String(frame.mem.usedGb), "GB")}
-        {@render alcove(frame, "gpu", "GPU", frame.gpu.load, String(frame.gpu.load), "%")}
-    </div>
-    <div class="drives">
-        {#each frame.drives as d (d.letter)}
-            <DriveCard drive={d} onopen={() => onopendrive(d)} />
-        {/each}
-    </div>
-{:else}
-    <div class="alcoves" role="status" aria-label="Loading system">
-        {@render pending(false)}
-        {@render pending(true)}
-        {@render pending(false)}
-    </div>
-    <div class="drives" aria-hidden="true">
-        <DriveCard />
-        <DriveCard />
-        <DriveCard />
-    </div>
-{/if}
+<div class="over">
+    {#if frame}
+        {@const memPct = Math.round((frame.mem.usedGb / frame.mem.totalGb) * 100)}
+        <div class="alcoves">
+            {@render alcove(frame, "cpu", "CPU", frame.cpu.load, String(frame.cpu.load), "%")}
+            {@render alcove(frame, "mem", "Memory", memPct, String(frame.mem.usedGb), "GB")}
+            {@render alcove(frame, "gpu", "GPU", frame.gpu.load, String(frame.gpu.load), "%")}
+        </div>
+        <div class="drives">
+            {#each frame.drives as d (d.letter)}
+                <DriveCard drive={d} onopen={() => onopendrive(d)} />
+            {/each}
+        </div>
+    {:else}
+        <div class="alcoves" role="status" aria-label="Loading system">
+            {@render pending(false)}
+            {@render pending(true)}
+            {@render pending(false)}
+        </div>
+        <div class="drives" aria-hidden="true">
+            <DriveCard />
+            <DriveCard />
+            <DriveCard />
+        </div>
+    {/if}
+</div>
 
 <style>
+    .over {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
     .alcoves {
+        flex: 1;
+        min-height: 0;
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
-        align-items: start;
+        align-items: stretch;
     }
 
     .alc {
         position: relative;
+        height: 100%;
         flex-direction: column;
+        justify-content: center;
         gap: 0;
-        padding: 4px 0 8px;
-        border-radius: 22px;
+        padding: 8px;
+        border-radius: 18px;
         transition:
             background-color 140ms var(--ease-fold),
             box-shadow 140ms var(--ease-fold),
@@ -158,7 +171,7 @@
     }
 
     .v {
-        font-size: 34px;
+        font-size: var(--t-xl);
         font-weight: 450;
         line-height: 1;
         font-variant-numeric: tabular-nums;
@@ -166,7 +179,7 @@
     }
 
     .u {
-        font-size: 15px;
+        font-size: var(--t-sm);
         color: var(--ink-muted);
         margin-left: 2px;
     }
@@ -175,7 +188,7 @@
         display: inline-flex;
         align-items: center;
         gap: 2px;
-        font: 500 12px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-soft);
     }
 
@@ -190,7 +203,7 @@
     }
 
     .mc :global(.stick) {
-        margin-top: 6px;
+        margin-top: 8px;
     }
 
     .stick-skel {
@@ -213,14 +226,14 @@
     }
 
     .ghz {
-        font: 500 12px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
     }
 
     .model {
         margin-top: 8px;
-        font: 400 12px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         width: 100%;
     }
@@ -230,7 +243,7 @@
     }
 
     .drives {
-        margin-top: 12px;
+        flex: none;
         display: grid;
         grid-auto-flow: column;
         grid-auto-columns: 1fr;

@@ -272,7 +272,7 @@
     .doc-host :global(.ProseMirror) {
         min-height: 280px;
         padding-bottom: 48px;
-        font: 400 14px/1.7 var(--font-sans);
+        font: 400 var(--t-sm)/1.7 var(--font-sans);
         color: var(--ink);
         caret-color: var(--accent);
     }
@@ -285,8 +285,8 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        margin: 0 0 14px;
-        font: 400 12px/1 var(--font-sans);
+        margin: 0 0 12px;
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
         white-space: nowrap;
     }
@@ -306,7 +306,7 @@
 
     .doc-host :global(.ProseMirror h2) {
         margin: 16px 0 4px;
-        font: 550 16px/1.3 var(--font-display);
+        font: 550 var(--t-md)/1.3 var(--font-display);
         color: var(--ink);
     }
 
@@ -349,7 +349,7 @@
 
     .doc-host :global(.ProseMirror pre) {
         margin: 8px 0;
-        padding: 10px 12px;
+        padding: 12px;
         border-radius: 12px;
         background: var(--card);
         box-shadow: inset 0 0 0 1px var(--card-edge);
@@ -364,7 +364,7 @@
     .doc-host :global(.ProseMirror hr) {
         border: 0;
         height: 1px;
-        margin: 14px 0;
+        margin: 16px 0;
         background: var(--glass-edge);
     }
 
@@ -449,6 +449,6 @@
         height: 0;
         pointer-events: none;
         color: var(--ink-muted);
-        opacity: 0.55;
+        opacity: 0.78;
     }
 </style>

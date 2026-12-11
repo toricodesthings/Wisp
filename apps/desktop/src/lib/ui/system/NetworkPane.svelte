@@ -17,8 +17,8 @@
 
 {#if !net}
     <div class="detail" role="status" aria-label="Loading system">
-        <Skeleton w="100%" h="100%" r={22} />
-        <Skeleton w="100%" h="100%" r={22} />
+        <Skeleton w="100%" h="100%" r={18} />
+        <Skeleton w="100%" h="100%" r={18} />
     </div>
 {:else}
     <div class="detail">
@@ -61,15 +61,18 @@
 <style>
     .detail {
         height: 100%;
+        min-height: 0;
         display: grid;
         grid-template-columns: 300px minmax(0, 1fr);
         gap: 12px;
     }
 
     .right {
+        height: 100%;
+        min-height: 0;
         display: flex;
         flex-direction: column;
-        padding: 14px 16px 12px;
+        padding: 16px;
     }
 
     .right :global(.twin) {
@@ -78,11 +81,11 @@
 
     .foot {
         margin-top: auto;
-        padding-top: 14px;
+        padding-top: 12px;
         border-top: 1px solid var(--track);
         display: flex;
         align-items: center;
-        gap: 20px;
+        gap: 16px;
     }
 
     .foot > :global(.btn) {
@@ -95,24 +98,24 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        font: 400 11px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
         color: var(--ink-muted);
     }
 
     .vals {
         display: flex;
         align-items: baseline;
-        gap: 14px;
+        gap: 12px;
     }
 
     .last b {
-        font: 550 16px/1 var(--font-display);
+        font: 550 var(--t-md)/1 var(--font-display);
         color: var(--ink);
         font-variant-numeric: tabular-nums;
     }
 
     .last small {
-        font: 400 11px/1 var(--font-sans);
+        font: 400 var(--t-xs)/1 var(--font-sans);
     }
 
     .a {

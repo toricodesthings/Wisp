@@ -93,24 +93,16 @@
         gap: 12px;
     }
 
-    .w .w-top {
-        gap: 10px;
-    }
-
     .wing.r .w-top,
     .w.r .w-top {
         flex-direction: row-reverse;
     }
 
     .fig {
-        font-size: 36px;
+        font-size: var(--t-xl);
         font-weight: 450;
         white-space: nowrap;
         color: var(--ink);
-    }
-
-    .w .fig {
-        font-size: 32px;
     }
 
     .fig.accent {
@@ -122,16 +114,11 @@
     }
 
     .fig .sub {
-        font-size: 15px;
+        font-size: var(--t-sm);
         font-weight: 400;
         color: var(--ink-muted);
         letter-spacing: 0;
         margin-left: 4px;
-    }
-
-    .w .fig .sub {
-        font-size: 14px;
-        margin-left: 3px;
     }
 
     .base {
@@ -141,15 +128,11 @@
     }
 
     .w-line {
-        font-size: 13px;
+        font-size: var(--t-xs);
         color: var(--ink-soft);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         max-width: 100%;
-    }
-
-    .w .w-line {
-        font-size: 12.5px;
     }
 </style>
