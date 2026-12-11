@@ -1,6 +1,6 @@
 # Wisp — repo rules for agents
 
-Windows desktop island companion (Tauri v2, Rust, Svelte 5). `developer-docs/MANIFESTO.md` holds the golden rules; read it before any breaking or user-visible change, and stop if a request conflicts with it.
+Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusiasts and overloaded users. `developer-docs/MANIFESTO.md` holds binding golden rules; read it before breaking or user-visible changes, and stop to name the rule if a request conflicts.
 
 ## Where to go
 
@@ -16,29 +16,29 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5). `developer-docs/MAN
 ## Terms
 
 - Island = `Island` (_Avoid_: widget, bar, overlay). The top-of-screen companion window (`apps/desktop/src/lib/island/`).
-- Rest (Notch) / Glance / Peek / Open = `state` (`notch` | `glance` | `peek` | `open`) (_Avoid_: collapsed, notification, popup, expanded). The four island states (`apps/desktop/src/lib/island/state.ts`).
+- Rest / Glance / Peek / Open = `Island` (`rest` | `glance` | `peek` | `open`) (_Avoid_: notch, collapsed, notification, popup, expanded). The four island states (`apps/desktop/src/lib/island/state.ts`).
 - Shelf = `Tabs` (_Avoid_: navbar, toolbar, sidebar). The page navigation strip in Open state (`apps/desktop/src/lib/ui/Tabs.svelte`).
 - Wisp = `Mascot` (_Avoid_: avatar, pet, bot, status light). The companion eyes rig (`apps/desktop/src/lib/mascot/`).
-- Horizon / Compact = `layout` (`horizon` | `compact`) (_Avoid_: wide, narrow, mini). The two Open-state layouts (`apps/desktop/src/lib/settings.ts`).
+- Horizon / Vertical = `layout` (`horizon` | `vertical`) (_Avoid_: compact, wide, narrow, mini). The two Open-state layouts (`apps/desktop/src/lib/settings.ts`).
 
 ## Principles
 
-- Follow Tori Design: load `tori-design` for UI/styling/motion, `tauri-v2` for window/IPC/capabilities, `svelte5-best-practices` for components.
-- Wisp is Cadence's sibling: reuse Outfit display, Sora text, rounding, and layout language. Read `../Cadence/apps/frontend` when unsure (never import).
-- `tools/oxlint-wisp.mjs` lints Svelte markup, `<style>`, and scripts; add deterministic rules there with a case in `apps/desktop/tests/fixtures/lint-bad.svelte`.
+- Load `tori-design` for UI and motion, `tauri-v2` for window, IPC, and capabilities, and `svelte5-best-practices` for components.
+- Wisp is Cadence's sibling: reuse Outfit display, Sora text, rounding, and layout language. Read `../Cadence/apps/frontend` when unsure; never import from it.
+- Add deterministic Svelte markup, `<style>`, and script rules to `tools/oxlint-wisp.mjs` with a failing case in `apps/desktop/tests/fixtures/lint-bad.svelte`.
 
 ## Gotchas
 
-- **WSL only:** `C:\dev\Wisp` (`/mnt/c/dev/Wisp`, override `WISP_WINDOWS_DIR`) is a build mirror — never edit it.
-- **PawnIO:** `apps/desktop/scripts/fetch-pawnio.mjs` fetches pinned files into `src-tauri/resources/pawnio/` with SHA-256 checks; bump pins and `THIRD_PARTY_NOTICES.md` together.
-- **Version sync:** `apps/desktop/scripts/sync-version.mjs` syncs root version; `apps/desktop/release-info.ts` exposes `__WISP_VERSION__` (requires matching `CHANGELOG.md` heading).
-- **Skills & graph:** `tori-design`, `tori-design-review`, `tori-repo`, `tori-repo-review`, `tori-agents-writing` symlink to `../Toris Design`; edit only there. Use `graphify query|explain|path` when a graph exists.
+- **WSL only:** `C:\dev\Wisp` (`/mnt/c/dev/Wisp`, override `WISP_WINDOWS_DIR`) is a build mirror; never edit it.
+- **PawnIO:** `apps/desktop/scripts/fetch-pawnio.mjs` fetches pinned binaries into `src-tauri/resources/pawnio/` with SHA-256 checks; bump pins and `THIRD_PARTY_NOTICES.md` together.
+- **Version sync:** `apps/desktop/scripts/sync-version.mjs` syncs the root version into desktop files; `apps/desktop/release-info.ts` reads `__WISP_VERSION__` and requires a matching `CHANGELOG.md` heading.
+- **Plugin skills:** `tori-design`, `tori-design-review`, `tori-repo`, `tori-repo-review`, and `tori-agents-writing` symlink to `../Toris Design`; edit them only there.
 
 ## Commands and gates
 
-- `pnpm dev:windows` (Windows mirror + HMR), `pnpm sync:windows` (one-shot mirror), `pnpm dev:desktop`, `pnpm dev:preview` (`127.0.0.1:1420`).
-- Gates: `pnpm typecheck`, `pnpm lint` (oxlint, oxfmt, jscpd zero-clone), `pnpm test` (JS + Rust), `pnpm lint:rust` after Rust changes. `pnpm format` formats both.
-- Version lives in root `package.json`; release with `pnpm release` (only when the user asks).
+- Dev: `pnpm dev:windows` (Windows mirror + HMR), `pnpm sync:windows` (one-shot mirror), `pnpm dev:desktop`, `pnpm dev:preview` (`127.0.0.1:1420`).
+- Gates: `pnpm typecheck`, `pnpm lint` (oxlint, oxfmt, jscpd zero-clone), `pnpm test` (JS + Rust), and `pnpm lint:rust` after Rust changes. `pnpm format` formats JS and Rust.
+- Version lives in root `package.json`; release only when asked with `pnpm release`.
 
 ## Before planning, coding or fixing
 

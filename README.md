@@ -1,10 +1,13 @@
+<p align="center">
+  <img src="./apps/landing/public/logo.png" alt="Wisp logo" width="96" />
+</p>
+
 <h1 align="center">Wisp</h1>
 
 <p align="center"><strong>A small light at the top of your screen that knows what's going on.</strong></p>
-<p align="center">It shows what matters, then gets out of the way.</p>
 
 <p align="center">
-  <a href="./CHANGELOG.md">See what's new</a> ·
+  <a href="./CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/toricodesthings/Wisp/issues">Report a bug</a>
 </p>
 
@@ -12,118 +15,113 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-8a5262" alt="License: AGPL-3.0-only" /></a>
 </p>
 
-Wisp is a tiny glass island that floats at the top of your Windows desktop with a pair of eyes in it. It keeps an eye on what's playing, what the weather's doing, how your markets are feeling and whether your GPU is quietly on fire, so you can glance up, get your answer and go back to what you were doing. The eyes follow your cursor. Yes, that's the main feature. No, we're not sorry.
+Wisp is a glass island at the top of your Windows desktop with a pair of expressive eyes. It keeps music, weather, timers, markets, notes, and system stats in view so you can glance up and stay on task. The eyes follow your cursor.
 
 > [!NOTE]
-> Wisp is free, open source, and Windows-only for now (it leans on Windows media controls, Mica and DirectX). The [changelog](./CHANGELOG.md) is the source of truth for what has shipped.
-
-## Find your way
-
-[Meet the island](#meet-the-island) · [What's inside](#whats-inside) · [Use it your way](#use-it-your-way) · [Who it talks to](#who-it-talks-to) · [Run it locally](#run-it-locally) · [How it's built](#how-its-built) · [Contribute](#contribute)
+> Wisp is free, open source, and Windows-only for now because it relies on Windows media controls, Mica, and DirectX. Check the [changelog](./CHANGELOG.md) for shipped releases.
 
 ## Meet the island
 
-Wisp has four moods of attention, and it never asks for more than it needs.
+Wisp uses four states of attention and stays out of your way:
 
 | State | What happens | What it asks of you |
 | --- | --- | --- |
-| **Rest** | Just the pill and the eyes. While music or a timer is running, the pill widens a little to show it. | Nothing. |
-| **Glance** | One meaningful moment (a timer finished, a new track), then it shrinks back by itself. | Nothing. Ignoring it is always correct. |
-| **Peek** | Hover over the island for a preview of what's happening now. | A look. Move away and it's gone. |
-| **Open** | Click it, or hit the hotkey, and the whole app unfolds. | Intent. It stays until you leave. |
+| **Rest** | Shows the pill and the eyes. Widens slightly when music or a timer is running. | Nothing. |
+| **Glance** | Surfaces one event, such as a finished timer or a new track, then shrinks back. | Nothing. Ignoring it is always fine. |
+| **Peek** | Hover over the island to preview what is running right now. | A quick look. Move away to dismiss. |
+| **Open** | Click the island or press the hotkey to unfold the full app. | Intent. It stays open until you leave. |
 
-> **"Unburdened, and a little bit charmed."**
-
-It never steals focus, never blocks a click meant for the window underneath, and ducks out of the way when a fullscreen game or video starts. It also has no notification centre and no badge counts, because nobody needs a tiny red number telling them they're behind.
-
-## What's inside
-
-| A page for… | What you can do |
-| --- | --- |
-| **Home** | The calm version of everything: the stuff that matters right now. |
-| **Clock** | Clock, timer, stopwatch and a Pomodoro focus chain. Timers adjust right on the big readout. |
-| **Music** | What's playing from Windows media controls or Spotify, with synced lyrics, a live waveform and an output picker. |
-| **Weather** | Forecast for where you are (or anywhere you search). |
-| **Finance** | Stocks, crypto and market mood with live charts and headlines. |
-| **System** | CPU, GPU, memory, drives, network and a built-in speed test, plus an optional CPU temperature reading. |
-| **Settings** | Everything personal: glass, tint, size, pages and their order, glances, the eyes, motion and hotkeys. |
-
-Every page shows a soft outline of itself while it loads, so nothing jumps around, and every integration says whether it's live, stale or offline, once, right next to its content. Old data never pretends to be fresh.
+Wisp never steals focus, blocks clicks meant for windows underneath, or shows notification badges. When a fullscreen game or video starts, it hides automatically.
 
 ### Meet the eyes
 
-The wisp's eyes follow your cursor, blink, get sleepy late at night and perk up when music starts. They never look disappointed in you. They react to the world, not to how your day is going. If that's too much, tracking and expressions can be calmed or turned off.
+The mascot eyes follow your cursor, blink, grow sleepy late at night, and perk up when music starts. They react to what is happening rather than judging how your day is going. You can soften or disable tracking and expressions in **Settings**.
+
+## What's inside
+
+| Page | What you can do |
+| --- | --- |
+| **Home** | View the calm summary of what matters right now. |
+| **Clock** | Use the clock, timer, stopwatch, and Pomodoro focus chain. Adjust timers right on the readout. |
+| **Music** | Control Windows media or Spotify playback with synced lyrics, a live waveform, and an output picker. |
+| **Weather** | Check the forecast for your location or any city you search. |
+| **Finance** | Track stocks, crypto, and market sentiment with live charts and headlines. |
+| **Notes** | Write rich-text notes with autosave, search, and export to Markdown, plain text, Word, or PDF. |
+| **System** | Monitor CPU, GPU, memory, drives, network, a built-in speed test, and optional CPU temperature. |
+| **Settings** | Customize glass, tint, layout, page order, glances, eyes, motion, and hotkeys. |
+
+Pages load with matching skeleton outlines so layouts never jump. Each integration shows its live, stale, or offline status next to its content.
 
 ## Use it your way
 
-- **Make it your light.** Wisp has no brand colour of its own. It's clear glass that picks up the wallpaper, the cover of the song that's playing or the hour of day. Tweak size, position, glances, page order and more in Settings; one tap resets it.
-- **Quiet on request.** Reduced motion, reduced transparency and light or dark mode are respected. Glances can be turned off per module.
-- **Partial setup is fine.** Wisp is useful with nothing connected. No onboarding march, no nagging to link more accounts.
-- **Stay in control.** No telemetry without consent, tokens live in the Windows Credential Manager (never in plain files or logs), and each permission is asked for only when you first use the feature behind it.
+- **Adaptive glass:** Wisp has no fixed brand color. It tints from your wallpaper, album art, or time of day, and resets in one tap.
+- **Quiet defaults:** Wisp respects reduced motion, reduced transparency, and light or dark mode. You can turn off glances per module.
+- **No forced setup:** Every page works without connecting accounts or nagging you to link services.
+- **Private by default:** Tokens stay in Windows Credential Manager rather than plain files or logs. Wisp asks for each permission only when you first open the feature behind it.
 
 <details>
-<summary><strong>About that CPU temperature thing</strong></summary>
+<summary><strong>About CPU temperature monitoring</strong></summary>
 
-Windows doesn't hand out CPU temperatures to normal apps. If you press **Allow** on the System page, Wisp installs a small signed sensor service (using the [PawnIO](https://pawnio.eu/) driver) that reads temperatures and nothing else. Only that service talks to the driver, Wisp only asks it a single question over a local pipe, and you can remove it from Settings whenever you like. Decline and everything else keeps working.
+Windows does not expose CPU temperatures to standard desktop apps. When you click **Allow** on the **System** page, Wisp installs a small signed service backed by the [PawnIO](https://pawnio.eu/) driver. Only that service opens the driver, Wisp queries it over a local pipe for temperatures alone, and you can uninstall it anytime from **Settings**. Declining keeps every other feature working.
 
 </details>
 
 ## Who it talks to
 
-Wisp only reaches out to what a feature needs, when it needs it. Data from one service is never sent to another without you doing something. Here's the full guest list:
+Wisp connects to a service only when the matching feature needs it, and never shares data across services:
 
 | Service | Used for |
 | --- | --- |
-| [Open-Meteo](https://open-meteo.com/) (forecast and geocoding) | Weather and place search |
-| [Spotify Web API](https://developer.spotify.com/documentation/web-api) | Spotify sign-in (PKCE, loopback) and playback info. Tokens stay in Credential Manager and never reach the UI. |
-| [LRCLIB](https://lrclib.net/) | Synced lyrics (tried first) |
-| [NetEase Cloud Music](https://music.163.com/) | Lyrics fallback |
-| [Yahoo Finance](https://finance.yahoo.com/) (REST, WebSocket and RSS feeds) | Quotes, charts, live prices and news |
-| [Coinbase Advanced Trade](https://docs.cdp.coinbase.com/advanced-trade/docs/ws-overview) (WebSocket) | Live crypto prices |
-| [Kraken](https://docs.kraken.com/api/) (WebSocket) | Live crypto prices |
+| [Open-Meteo](https://open-meteo.com/) | Weather forecasts and city search |
+| [Spotify Web API](https://developer.spotify.com/documentation/web-api) | PKCE loopback sign-in and playback info |
+| [LRCLIB](https://lrclib.net/) | Primary synced lyrics lookup |
+| [NetEase Cloud Music](https://music.163.com/) | Fallback lyrics lookup |
+| [Yahoo Finance](https://finance.yahoo.com/) | Quotes, charts, live prices, and news |
+| [Coinbase Advanced Trade](https://docs.cdp.coinbase.com/advanced-trade/docs/ws-overview) | Live crypto WebSocket prices |
+| [Kraken](https://docs.kraken.com/api/) | Live crypto WebSocket prices and charts |
 | [CoinPaprika](https://api.coinpaprika.com/) | Crypto market dominance |
-| [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) | Fear & Greed index |
-| [CoinDesk](https://www.coindesk.com/), [Cointelegraph](https://cointelegraph.com/), [CNBC](https://www.cnbc.com/) | Headlines over RSS |
-| [Cloudflare Speed Test](https://speed.cloudflare.com/) | The built-in speed test |
+| [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) | Crypto Fear & Greed index |
+| [CoinDesk](https://www.coindesk.com/), [Cointelegraph](https://cointelegraph.com/), [CNBC](https://www.cnbc.com/) | Market headlines over RSS |
+| [Cloudflare Speed Test](https://speed.cloudflare.com/) | Built-in network speed test |
 
-Music from Windows media controls, your audio devices, your system stats and your location (when you pick Windows location) are all read on your machine through Windows itself.
+Windows media controls, audio devices, system metrics, and Windows location stay local on your machine.
 
 ## Run it locally
 
-**Requirements:** Node.js with Corepack/pnpm, a recent Rust toolchain, and Windows for the real thing. Developing from WSL works too: `pnpm dev:windows` mirrors the repo to a Windows folder and runs the actual island there with hot reload.
+You need Node.js with Corepack or pnpm, a recent Rust toolchain, and Windows for the native island. From WSL, `pnpm dev:windows` mirrors the repo to a Windows folder and runs the desktop app with hot reload.
+
+Install dependencies and start a dev server:
 
 ```sh
 pnpm install
 
-pnpm dev:preview   # the UI in a browser at 127.0.0.1:1420, no Windows needed
-pnpm dev:windows   # the real island on Windows (from WSL)
-pnpm dev:desktop   # tauri dev on the current OS
+pnpm dev:preview   # Runs the UI in a browser at 127.0.0.1:1420 without Windows
+pnpm dev:windows   # Mirrors to Windows from WSL and launches the native island
+pnpm dev:desktop   # Runs Tauri dev on the current OS
 ```
 
-Before you open a pull request:
+Run the checks before opening a pull request:
 
 ```sh
-pnpm typecheck
-pnpm lint
-pnpm lint:rust
-pnpm test
+pnpm typecheck     # Type-checks TypeScript and Svelte files
+pnpm lint          # Runs oxlint, oxfmt check, and jscpd duplicate detection
+pnpm lint:rust     # Checks Rust formatting and clippy with warnings denied
+pnpm test          # Runs frontend and Rust test suites
 ```
 
 ## How it's built
 
-Wisp is a monorepo with a Rust heart and a Svelte face.
+Wisp is a monorepo with a Rust backend and a Svelte frontend:
 
-| Part | What it is |
+| Package | Stack |
 | --- | --- |
-| `apps/desktop` | The island itself. [Tauri v2](https://tauri.app/) with Rust in `src-tauri/` and [Svelte 5](https://svelte.dev/) + [Tailwind v4](https://tailwindcss.com/) in `src/`. |
-| `apps/landing` | The website, also Svelte 5. |
+| `apps/desktop` | [Tauri v2](https://tauri.app/) with Rust in `src-tauri/` and [Svelte 5](https://svelte.dev/) plus [Tailwind v4](https://tailwindcss.com/) in `src/`. |
+| `apps/landing` | Static website built with Svelte 5 and Tailwind v4. |
 
-The look comes from [Tori Design](https://github.com/toricodesthings), set in Outfit and Sora, and Wisp is a sibling to [Cadence](https://github.com/toricodesthings/Cadence), so if the two feel related, that's on purpose.
+The visual language comes from [Tori Design](https://github.com/toricodesthings), set in Outfit and Sora alongside its sibling app [Cadence](https://github.com/toricodesthings/Cadence).
 
 ## Contribute
 
-Issues and pull requests are welcome. [Open an issue](https://github.com/toricodesthings/Wisp/issues) to talk through a bug or an idea first. If your change is something a person can see, add one plain-language line under `Unreleased` in the [changelog](./CHANGELOG.md). And one gentle test for any idea: if Windows already does it as well as Wisp would, Wisp probably shouldn't.
+Open an [issue](https://github.com/toricodesthings/Wisp/issues) to discuss a bug or idea before sending a large pull request. Keep one rule in mind for new ideas: if Windows already handles a task as well, it probably does not belong in Wisp. When your change affects users, add one plain bullet under `Unreleased` in [CHANGELOG.md](./CHANGELOG.md).
 
-Wisp is licensed under [AGPL-3.0-only](./LICENSE). The code license does not grant rights to the Wisp name or logo. Third-party components are credited in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
-
-<p align="center"><em>A small light, keeping the world in view so you don't have to.</em></p>
+Wisp is licensed under [AGPL-3.0-only](./LICENSE). The code license does not grant rights to the Wisp name or logo. Third-party components are listed in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

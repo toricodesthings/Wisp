@@ -1,6 +1,6 @@
 # mascot — the wisp's eyes
 
-This folder implements `developer-docs/MASCOT.md`.
+Implements `developer-docs/MASCOT.md`.
 
-- Change the reference rig (`developer-docs/design/mascot/final/rig.js`) first, following `developer-docs/design/AGENTS.md`; `rig.ts` must render byte-identically to it.
-- `face.ts` feeds the resting-face overrides (`settings.face`, set in Customize) to `createWisp` as `base`, which every emotion is drawn on.
+- Edit `developer-docs/design/mascot/final/rig.js` first per `developer-docs/design/AGENTS.md`, then match `rig.ts` byte for byte (`tests/unit/lib/mascot/rig.test.ts` checks parity).
+- `face.ts` passes `settings.face` overrides to `createWisp` as `base` under every emotion.
