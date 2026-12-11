@@ -1,6 +1,11 @@
 # apps/desktop — the island
 
-Tauri v2: Svelte 5 + Tailwind v4 UI in `src/`, Rust in `src-tauri/` (its own `AGENTS.md`). Tests in `tests/`.
+Tauri v2 desktop companion: Svelte 5 + Tailwind v4 UI in `src/`. Owns the island window UI, pages, modules, mascot rig, and primitives; never owns native OS/window/network code (`src-tauri/` does) or marketing copy (`apps/landing/` does). Tests live in `tests/`.
+
+## Where to go
+
+- `src-tauri/AGENTS.md` — Rust backend (window, tray, hotkey, OS integrations, sensors, fetches).
+- `src/lib/mascot/AGENTS.md` — mascot eyes rig and resting-face overrides.
 
 ## Window and island
 
