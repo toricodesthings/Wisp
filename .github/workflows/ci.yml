@@ -43,3 +43,36 @@ jobs:
             - run: pnpm lint
             - run: pnpm test
             - run: pnpm lint:rust
+
+    rust-audit:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: EmbarkStudios/cargo-deny-action@v2
+              with:
+                  manifest-path: apps/desktop/src-tauri/Cargo.toml
+                  arguments: --config apps/desktop/src-tauri/deny.toml check
+
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-machete
+
+            - run: cargo machete apps/desktop/src-tauri
+
+    windows-rust:
+        runs-on: windows-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: apps/desktop/src-tauri
+
+            - run: cargo fmt --check --manifest-path apps/desktop/src-tauri/Cargo.toml
+            - run: cargo clippy --all-targets --manifest-path apps/desktop/src-tauri/Cargo.toml -- -D warnings
+            - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
