@@ -1,12 +1,12 @@
 <script lang="ts">
     import { untrack } from "svelte";
-    import { currentPosition } from "../modules/media.ts";
+    import { currentPosition, trackTiming } from "../modules/media.ts";
     import { media } from "../modules/media.svelte.ts";
-    import { sound } from "../modules/sound.svelte.ts";
+    import { mergePlaybackSource } from "../modules/spotify.ts";
+    import { spotify } from "../modules/spotify.svelte.ts";
     import { waveform } from "../modules/waveform.svelte.ts";
     import type { Layout } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
-    import { clockText } from "../time.ts";
     import BottomBar from "./BottomBar.svelte";
     import Icon from "./Icon.svelte";
     import OutputPicker from "./OutputPicker.svelte";
@@ -22,51 +22,75 @@
     let clockMs = $state(Date.now());
 
     const session = $derived(media.session);
+    const playback = $derived(mergePlaybackSource(session, spotify.player));
     const horizon = $derived(layout === "horizon");
+    const durationMs = $derived(playback?.durationMs ?? 0);
     const posMs = $derived(
-        media.positionAt(horizon && session?.playing ? Math.max(clockMs, session.updatedAt) : now("second").getTime()),
+        playback
+            ? currentPosition(
+                  playback.positionMs,
+                  durationMs,
+                  playback.updatedAt,
+                  playback.playing,
+                  horizon && playback.playing ? Math.max(clockMs, playback.updatedAt) : now("second").getTime(),
+              )
+            : 0,
     );
-    const durationMs = $derived(session?.durationMs ?? 0);
-    const frac = $derived(durationMs > 0 ? Math.min(1, Math.max(0, posMs / durationMs)) : 0);
-    const timing = $derived({
-        elapsed: clockText(posMs).main,
-        length: clockText(durationMs).main,
-        remaining: durationMs > 0 ? `-${clockText(Math.max(0, durationMs - posMs)).main}` : "0:00",
-        frac,
-    });
+    const timing = $derived(trackTiming(posMs, durationMs));
     const wash = $derived(media.coverColor ?? "var(--cover-wash)");
     const isSpotify = $derived(session?.sourceLabel === "Spotify");
+    const waveHash = $derived(playback && durationMs > 0 ? playback.trackHash : 0);
+    const wavePlaying = $derived(Boolean(session?.playing && durationMs > 0));
+    let lastBackfillHash = 0;
+
+    function seekBar(ms: number) {
+        const rounded = Math.round(ms);
+        if (session?.canSeek && session.durationMs > 0) void media.seek(rounded);
+        else if (spotify.connected) void spotify.transport({ type: "seek", ms: rounded });
+    }
 
     function syncRibbon() {
         if (!horizon) return;
         const playing = session?.playing ?? false;
-        const hash = session?.trackHash ?? 0;
-        const stopFollow = untrack(() => waveform.follow(hash, playing));
+        const hash = waveHash;
+        const followOn = wavePlaying;
+        const smtcHash = session?.trackHash ?? 0;
+        const needsBackfill = isSpotify && (session?.durationMs ?? 0) <= 0;
+        const stopFollow = untrack(() => waveform.follow(hash, followOn));
+        let backfillTimer = 0;
+        if (needsBackfill) {
+            spotify.ensureStatus();
+            if (spotify.connected && smtcHash !== lastBackfillHash) {
+                lastBackfillHash = smtcHash;
+                backfillTimer = window.setTimeout(() => void spotify.sync(true), 500);
+            }
+        }
         let clock = 0;
-        if (playing) {
+        if (playing && durationMs > 0) {
             clockMs = Date.now();
             clock = window.setInterval(() => (clockMs = Date.now()), 200);
         }
         return () => {
+            if (backfillTimer) clearTimeout(backfillTimer);
             if (clock) clearInterval(clock);
             stopFollow?.();
         };
     }
 
     function fill(el: HTMLElement) {
-        if (!session) return;
-        const duration = session.durationMs;
+        if (!playback) return;
+        const duration = playback.durationMs;
         if (duration <= 0) {
             el.style.transform = "scaleX(0)";
             return;
         }
-        const cur = currentPosition(session.positionMs, duration, session.updatedAt, session.playing, Date.now());
+        const cur = currentPosition(playback.positionMs, duration, playback.updatedAt, playback.playing, Date.now());
         const p = Math.min(1, Math.max(0, cur / duration));
         const anim = el.animate([{ transform: `scaleX(${p})` }, { transform: "scaleX(1)" }], {
             duration: Math.max(1, duration - cur),
             fill: "forwards",
         });
-        if (!session.playing) anim.pause();
+        if (!playback.playing) anim.pause();
         return () => anim.cancel();
     }
 </script>
@@ -93,7 +117,14 @@
                     <div class="hm-id">
                         <div class="hm-cover-halo" style:--wash={wash}>
                             {#if media.coverUrl}
-                                <img class="hm-art" src={media.coverUrl} alt="" width="42" height="42" />
+                                <img
+                                    class="hm-art"
+                                    src={media.coverUrl}
+                                    alt=""
+                                    width="42"
+                                    height="42"
+                                    decoding="async"
+                                />
                             {:else}
                                 <div class="hm-art placeholder" aria-hidden="true">
                                     <Icon name="music" size={18} />
@@ -113,19 +144,20 @@
                 {/snippet}
 
                 {#snippet center()}
-                    <span class="hm-time">{timing.elapsed}</span>
+                    {#if durationMs > 0}<span class="hm-time">{timing.elapsed}</span>{/if}
                     <SilkWave
                         variant="ribbon"
                         peaks={waveform.peaks}
                         observed={waveform.observed}
                         trackKey={waveform.loadedHash}
+                        playing={session.playing}
                         frac={timing.frac}
                         {durationMs}
-                        canSeek={session.canSeek}
+                        canSeek={playback?.canSeek ?? false}
                         {wash}
-                        onseek={(ms) => void media.seek(ms)}
+                        onseek={seekBar}
                     />
-                    <span class="hm-time">{timing.remaining}</span>
+                    {#if durationMs > 0}<span class="hm-time">{timing.remaining}</span>{/if}
                 {/snippet}
 
                 {#snippet right()}
@@ -162,7 +194,7 @@
             {#snippet left()}
                 <div class="track">
                     {#if media.coverUrl}
-                        <img class="cover" src={media.coverUrl} alt="" width="40" height="40" />
+                        <img class="cover" src={media.coverUrl} alt="" width="40" height="40" decoding="async" />
                     {:else}
                         <div class="cover placeholder" aria-hidden="true">
                             <Icon name="music" size={18} />
@@ -195,11 +227,13 @@
             {/snippet}
 
             {#snippet right()}
-                <span>{timing.elapsed}</span>
-                <div class="prog" aria-hidden="true">
-                    <i {@attach fill}></i>
-                </div>
-                <span class="end">{timing.length}</span>
+                {#if durationMs > 0}
+                    <span>{timing.elapsed}</span>
+                    <div class="prog" aria-hidden="true">
+                        <i {@attach fill}></i>
+                    </div>
+                    <span class="end">{timing.length}</span>
+                {/if}
             {/snippet}
         </BottomBar>
     {/if}

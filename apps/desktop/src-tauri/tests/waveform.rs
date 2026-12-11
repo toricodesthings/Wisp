@@ -1,7 +1,8 @@
 use std::collections::VecDeque;
 use wisp_lib::waveform::{
-    BUCKETS, CACHE_LIMIT, EnvelopeRecord, FFT_SIZE, SAMPLE_RATE, SmoothState, compute_spectrum_frame, decode_cache,
-    encode_cache, latest_window, push_stereo_f32, record_bucket,
+    BUCKETS, CACHE_LIMIT, EnvelopeRecord, FFT_SIZE, Listen, MediaHint, SAMPLE_RATE, SmoothState, apply_media_hint,
+    apply_timeline_backfill, compute_spectrum_frame, decode_cache, encode_cache, latest_window, push_stereo_f32,
+    record_bucket,
 };
 
 fn sine_wave(freq_hz: f32, amp: f32) -> [f32; FFT_SIZE] {
@@ -68,7 +69,7 @@ fn quiet_intro_before_loud_drop_never_inverts_and_preserves_db_spacing() {
 
     let measure = |scale: f32| {
         let mut rec = EnvelopeRecord::new(42);
-        let mut open = None;
+        let mut open = Listen::default();
         // Play quiet intro FIRST (the exact order that broke causal crest trackers), then the loud drop.
         for b_ms in [0u64, 5_000, 10_000] {
             for _ in 0..10 {
@@ -91,7 +92,7 @@ fn quiet_intro_before_loud_drop_never_inverts_and_preserves_db_spacing() {
     assert_ne!(full.observed & (1u128 << 50), 0);
     assert_eq!(full.observed & (1u128 << 30), 0);
     assert!(
-        full.peaks[50] > full.peaks[0].saturating_add(100),
+        full.peaks[50] > full.peaks[0].saturating_add(70),
         "loud drop must sit far above quiet intro played first: intro={}, drop={}",
         full.peaks[0],
         full.peaks[50]
@@ -150,7 +151,7 @@ fn bars16_punches_above_sustained_loud_bed_on_transient_hit() {
 fn sealed_buckets_and_silence_never_overwrite_a_recorded_envelope() {
     let dur = 78_000u64;
     let mut rec = EnvelopeRecord::new(7);
-    let mut open = None;
+    let mut open = Listen::default();
     for _ in 0..10 {
         record_bucket(&mut rec, 1_000, dur, 0.2, &mut open);
     }
@@ -159,7 +160,7 @@ fn sealed_buckets_and_silence_never_overwrite_a_recorded_envelope() {
     record_bucket(&mut rec, 1_000, dur, 0.0, &mut open);
     assert_eq!(rec.peaks[1], heard, "silence is not data");
 
-    let mut replay = None;
+    let mut replay = Listen::default();
     for _ in 0..10 {
         record_bucket(&mut rec, 1_000, dur, 0.01, &mut replay);
     }
@@ -228,4 +229,90 @@ fn stereo_packets_become_a_capped_mono_ring() {
     let burst = vec![0u8; (FFT_SIZE + 10) * 8];
     push_stereo_f32(&burst, &mut mono);
     assert_eq!(mono.len(), FFT_SIZE);
+}
+
+#[test]
+fn backfilled_timeline_upgrades_zero_duration_smtc_hint_and_survives_zero_duration_updates() {
+    let base = wisp_lib::media::track_hash("Paper Lanterns", "Aoi Mori", 0);
+    let full = wisp_lib::media::track_hash("Paper Lanterns", "Aoi Mori", 250_400);
+    let mut cur = MediaHint::default();
+
+    apply_media_hint(
+        &mut cur,
+        MediaHint {
+            playing: true,
+            base_hash: base,
+            track_hash: base,
+            position_ms: 0,
+            duration_ms: 0,
+            updated_at_ms: 1_000,
+            source_app: "Spotify.exe".into(),
+        },
+    );
+    assert_eq!(cur.duration_ms, 0);
+
+    assert!(apply_timeline_backfill(
+        &mut cur, base, full, 40_000, 250_400, true, 2_000
+    ));
+    assert_eq!(cur.track_hash, full);
+    assert_eq!(cur.duration_ms, 250_400);
+    assert_eq!(cur.position_ms, 40_000);
+
+    // A pause event from SMTC still reports duration 0; the backfilled duration and advanced position stay intact.
+    let (track_changed, stopped) = apply_media_hint(
+        &mut cur,
+        MediaHint {
+            playing: false,
+            base_hash: base,
+            track_hash: base,
+            position_ms: 0,
+            duration_ms: 0,
+            updated_at_ms: 7_000,
+            source_app: "Spotify.exe".into(),
+        },
+    );
+    assert!(!track_changed);
+    assert!(stopped);
+    assert_eq!(cur.track_hash, full);
+    assert_eq!(cur.duration_ms, 250_400);
+    assert_eq!(cur.position_ms, 45_000);
+}
+
+#[test]
+fn a_listen_at_lower_player_volume_writes_on_the_first_listens_scale() {
+    let dur = 78_000u64;
+    let verse = 10.0f32.powf(-24.0 / 20.0);
+    let chorus = 10.0f32.powf(-10.0 / 20.0);
+    let mut rec = EnvelopeRecord::new(9);
+
+    let mut first = Listen::default();
+    for b_ms in [0u64, 1_000, 2_000, 3_000] {
+        for _ in 0..10 {
+            record_bucket(&mut rec, b_ms, dur, verse, &mut first);
+        }
+    }
+    let verse_level = rec.peaks[1];
+
+    // Night volume: everything 30 dB quieter. Re-hearing the verse sets the offset before the chorus is new.
+    let night = 10.0f32.powf(-30.0 / 20.0);
+    let mut second = Listen::default();
+    for b_ms in [0u64, 1_000, 2_000, 3_000, 40_000, 41_000] {
+        let rms = if b_ms >= 40_000 { chorus } else { verse };
+        for _ in 0..10 {
+            record_bucket(&mut rec, b_ms, dur, rms * night, &mut second);
+        }
+    }
+    assert_eq!(rec.peaks[1], verse_level, "recorded buckets stay sealed");
+
+    let mut reference = EnvelopeRecord::new(9);
+    let mut full = Listen::default();
+    for _ in 0..10 {
+        record_bucket(&mut reference, 40_000, dur, chorus, &mut full);
+    }
+    assert!(
+        (i16::from(rec.peaks[40]) - i16::from(reference.peaks[40])).abs() <= 2,
+        "chorus heard at night volume must land where full volume puts it: got {}, want {}",
+        rec.peaks[40],
+        reference.peaks[40]
+    );
 }

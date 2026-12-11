@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bottomSlot, currentPosition, trackTiming } from "../src/lib/modules/media.ts";
+import { bottomSlot, currentPosition, trackHash, trackTiming } from "../src/lib/modules/media.ts";
 
 test("bottomSlot shows music when a session exists, sound before anything plays, else none in vertical", () => {
     assert.equal(bottomSlot(true, false, "vertical"), "music");
@@ -36,4 +36,13 @@ test("trackTiming computes clamped fraction and formatted elapsed/remaining labe
         length: "0:00",
         remaining: "0:00",
     });
+});
+
+test("trackHash matches the backend FNV-1a 53-bit hash on trimmed ASCII-lowercased title, artist and whole seconds", () => {
+    const a = trackHash("Paper Lanterns", "Aoi Mori", 250_400);
+    const b = trackHash("  paper lanterns ", "AOI MORI", 250_900);
+    const c = trackHash("Paper Lanterns", "Aoi Mori", 251_000);
+    assert.equal(a, b);
+    assert.notEqual(a, c);
+    assert.ok(Number.isSafeInteger(a) && a > 0 && a <= 0x001f_ffff_ffff_ffff);
 });

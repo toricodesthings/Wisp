@@ -32,18 +32,19 @@ pub(crate) fn wide(s: &str) -> Vec<u16> {
 }
 
 #[cfg(windows)]
-pub(crate) fn find_process(matches: impl Fn(&str) -> bool) -> Option<u32> {
+pub(crate) fn scan_processes(mut visit: impl FnMut(&str, u32, u32) -> bool) {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
     };
     unsafe {
-        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return;
+        };
         let mut entry = PROCESSENTRY32W {
             dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
             ..Default::default()
         };
-        let mut found = None;
         if Process32FirstW(snap, &mut entry).is_ok() {
             loop {
                 let len = entry
@@ -52,8 +53,7 @@ pub(crate) fn find_process(matches: impl Fn(&str) -> bool) -> Option<u32> {
                     .position(|&c| c == 0)
                     .unwrap_or(entry.szExeFile.len());
                 let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
-                if matches(&name) {
-                    found = Some(entry.th32ProcessID);
+                if visit(&name, entry.th32ProcessID, entry.th32ParentProcessID) {
                     break;
                 }
                 if Process32NextW(snap, &mut entry).is_err() {
@@ -62,8 +62,21 @@ pub(crate) fn find_process(matches: impl Fn(&str) -> bool) -> Option<u32> {
             }
         }
         let _ = CloseHandle(snap);
-        found
     }
+}
+
+#[cfg(windows)]
+pub(crate) fn find_process(matches: impl Fn(&str) -> bool) -> Option<u32> {
+    let mut found = None;
+    scan_processes(|name, pid, _| {
+        if matches(name) {
+            found = Some(pid);
+            true
+        } else {
+            false
+        }
+    });
+    found
 }
 
 pub(crate) fn open_url(url: &str) -> Result<(), String> {
@@ -116,7 +129,7 @@ pub fn run() {
         .manage(island::OutsideWatch(Arc::new(Mutex::new(None))))
         .manage(island::TypingWatch(Arc::new(Mutex::new(None))))
         .manage(island::CursorSink(Mutex::new(None)))
-        .manage(media::MediaStore(Mutex::new(None)))
+        .manage(media::MediaStore::default())
         .manage(lyrics::LyricsCache::new())
         .manage(spotify::SpotifyState::default())
         .manage(finance::FinanceState::default())
@@ -135,6 +148,7 @@ pub fn run() {
             island::subscribe_cursor,
             controls::autostart,
             controls::quit,
+            media::media_state,
             media::media_cover,
             media::media_control,
             media::media_seek,
@@ -203,11 +217,11 @@ pub fn run() {
             controls::tray(app)?;
             controls::hotkey(app);
             controls::autostart_on_first_run(app)?;
-            media::init(app);
-            let audio_handle = audio::init(app);
-            app.manage(audio_handle);
             let wf_state = waveform::init(app);
             app.manage(wf_state);
+            let audio_handle = audio::init(app);
+            app.manage(audio_handle);
+            media::init(app);
             Ok(())
         })
         .run(tauri::generate_context!())

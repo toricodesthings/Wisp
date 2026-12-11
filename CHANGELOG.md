@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Music waveform reacts live when a player omits track length and uses Spotify's timer when Windows omits it.
+- Music waveform follows the song at any player volume and shows a clearer gap between loud and quiet parts.
+
 ## [1.2.2] - 2026-12-03
 
 ### Changed
@@ -14,7 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
-- Opening Wisp after being idle no longer stutters as the island unfolds over the Home music bar.
+- Opening Wisp and switching to Music now animate smoothly with a GPU-composited waveform playhead.
 
 ## [1.2.1] - 2026-12-03
 

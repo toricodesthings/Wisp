@@ -18,7 +18,7 @@
 <div class="live">
     <span class={["lead", live.tone]}>
         {#if live.art}
-            <img class="art" src={live.art} alt="" width="28" height="28" />
+            <img class="art" src={live.art} alt="" width="28" height="28" decoding="async" />
         {:else}
             <Icon name={live.icon} size={20} />
         {/if}

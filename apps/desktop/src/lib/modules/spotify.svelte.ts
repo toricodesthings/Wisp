@@ -234,6 +234,11 @@ export const spotify = {
         }
     },
     async transport(cmd: SpotifyCmd) {
+        if (cmd.type === "seek" && player) {
+            const clamped =
+                player.durationMs > 0 ? Math.min(player.durationMs, Math.max(0, cmd.ms)) : Math.max(0, cmd.ms);
+            player = { ...player, progressMs: clamped, timestamp: Date.now() };
+        }
         try {
             await api.transport(cmd);
             setTimeout(() => void this.sync(true), 600);

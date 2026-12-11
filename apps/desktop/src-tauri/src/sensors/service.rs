@@ -1,6 +1,6 @@
 use super::{
     ASK, BUILD, CpuTemp, FILES_MISSING, IOCTL_EXECUTE, IOCTL_LOAD, OK, PAWNIO_FAILED, PIPE, Reply, SERVICE,
-    SERVICE_FAILED, amd_tdie, intel_temp, intel_tjmax, pawn_input,
+    SERVICE_FAILED, amd_tdie, intel_temp, intel_tjmax, pawn_input, wide,
 };
 use std::ffi::c_void;
 use std::path::PathBuf;
@@ -60,10 +60,6 @@ impl Drop for SecDesc {
     fn drop(&mut self) {
         let _ = unsafe { LocalFree(Some(HLOCAL(self.0.0))) };
     }
-}
-
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
 fn exe_dir() -> PathBuf {

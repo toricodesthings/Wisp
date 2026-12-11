@@ -19,7 +19,11 @@ pub struct MediaState {
     pub track_hash: u64,
 }
 
-pub struct MediaStore(pub Mutex<Option<Vec<u8>>>);
+#[derive(Default)]
+pub struct MediaStore {
+    pub cover: Mutex<Option<Vec<u8>>>,
+    pub current: Mutex<Option<MediaState>>,
+}
 
 pub fn fraction(position_ms: u64, duration_ms: u64) -> f64 {
     if duration_ms == 0 {
@@ -74,8 +78,13 @@ pub fn track_hash(title: &str, artist: &str, duration_ms: u64) -> u64 {
 }
 
 #[tauri::command]
+pub fn media_state(store: State<'_, MediaStore>) -> Option<MediaState> {
+    store.current.lock().ok().and_then(|g| g.clone())
+}
+
+#[tauri::command]
 pub fn media_cover(store: State<'_, MediaStore>) -> Response {
-    let bytes = store.0.lock().ok().and_then(|g| g.clone()).unwrap_or_default();
+    let bytes = store.cover.lock().ok().and_then(|g| g.clone()).unwrap_or_default();
     Response::new(bytes)
 }
 
@@ -125,10 +134,13 @@ mod imp {
     }
 
     fn clear_media(app: &AppHandle) {
-        if let Some(store) = app.try_state::<MediaStore>()
-            && let Ok(mut guard) = store.0.lock()
-        {
-            *guard = None;
+        if let Some(store) = app.try_state::<MediaStore>() {
+            if let Ok(mut guard) = store.cover.lock() {
+                *guard = None;
+            }
+            if let Ok(mut guard) = store.current.lock() {
+                *guard = None;
+            }
         }
         LAST_COVER.store(0, Ordering::Relaxed);
         crate::waveform::notify_media(crate::waveform::MediaHint::default());
@@ -166,11 +178,28 @@ mod imp {
             .and_then(|i| i.Controls().ok())
             .and_then(|c| c.IsPlaybackPositionEnabled().ok())
             .unwrap_or(false);
+        let updated_at = crate::now_ms();
         let (position_ms, duration_ms) = session
             .GetTimelineProperties()
             .map(|t| {
-                let pos = t.Position().map(|d| (d.Duration / 10_000).max(0) as u64).unwrap_or(0);
-                let end = t.EndTime().map(|d| (d.Duration / 10_000).max(0) as u64).unwrap_or(0);
+                let start = t.StartTime().map(|d| (d.Duration / 10_000).max(0) as u64).unwrap_or(0);
+                let raw_pos = t.Position().map(|d| (d.Duration / 10_000).max(0) as u64).unwrap_or(0);
+                let raw_end = t.EndTime().map(|d| (d.Duration / 10_000).max(0) as u64).unwrap_or(0);
+                let end = raw_end.saturating_sub(start);
+                let mut pos = raw_pos.saturating_sub(start);
+                if playing
+                    && end > 0
+                    && let Ok(lu) = t.LastUpdatedTime()
+                {
+                    const UNIX_EPOCH_TICKS: i64 = 116_444_736_000_000_000;
+                    if lu.UniversalTime > UNIX_EPOCH_TICKS {
+                        let lu_ms = ((lu.UniversalTime - UNIX_EPOCH_TICKS) / 10_000) as u64;
+                        let drift = updated_at.saturating_sub(lu_ms);
+                        if drift <= end {
+                            pos = pos.saturating_add(drift).min(end);
+                        }
+                    }
+                }
                 (pos, end)
             })
             .unwrap_or((0, 0));
@@ -179,7 +208,7 @@ mod imp {
             let mut id = 0;
             if let Some(bytes) = read_thumbnail(&session)
                 && let Some(store) = app.try_state::<MediaStore>()
-                && let Ok(mut guard) = store.0.lock()
+                && let Ok(mut guard) = store.cover.lock()
             {
                 *guard = Some(bytes);
                 id = COVER_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
@@ -189,10 +218,15 @@ mod imp {
         } else {
             LAST_COVER.load(Ordering::Relaxed)
         };
-        let updated_at = crate::now_ms();
-        let hash = super::track_hash(&title, &artist, duration_ms);
+        let base_hash = super::track_hash(&title, &artist, 0);
+        let hash = if duration_ms == 0 {
+            base_hash
+        } else {
+            super::track_hash(&title, &artist, duration_ms)
+        };
         crate::waveform::notify_media(crate::waveform::MediaHint {
             playing,
+            base_hash,
             track_hash: hash,
             position_ms,
             duration_ms,
@@ -213,6 +247,11 @@ mod imp {
             cover_id,
             track_hash: hash,
         };
+        if let Some(store) = app.try_state::<MediaStore>()
+            && let Ok(mut guard) = store.current.lock()
+        {
+            *guard = Some(state.clone());
+        }
         let _ = app.emit("media", Some(state));
     }
 

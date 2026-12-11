@@ -1,7 +1,8 @@
 import type { MediaPayload } from "../platform/media.ts";
 import type { SpotifyCard, SpotifyPlayer } from "../platform/spotify.ts";
+import { trackHash } from "./media.ts";
 
-export type Playback = Omit<MediaPayload, "coverId" | "trackHash"> & {
+export type Playback = Omit<MediaPayload, "coverId"> & {
     origin: "smtc" | "spotify";
     isSpotify: boolean;
     coverUrl: string;
@@ -14,24 +15,27 @@ export type Playback = Omit<MediaPayload, "coverId" | "trackHash"> & {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** Local SMTC is the real-time clock; Spotify's snapshot only adds what SMTC cannot know. */
+/** Local SMTC is the real-time clock when present; Spotify's snapshot adds extras and backfills missing SMTC timelines. */
 export function mergePlaybackSource(smtc: MediaPayload | null, remote: SpotifyPlayer | null): Playback | null {
     if (smtc) {
         const spotify = smtc.sourceLabel === "Spotify";
         const extra = spotify && remote && same(remote.title, smtc.title) ? remote : null;
+        const useRemoteClock = smtc.durationMs <= 0 && extra !== null && extra.durationMs > 0;
+        const durationMs = useRemoteClock ? extra.durationMs : smtc.durationMs;
         return {
             origin: "smtc",
             isSpotify: spotify,
             title: smtc.title,
             artist: smtc.artist,
-            album: smtc.album,
+            album: smtc.album || (extra?.album ?? ""),
             sourceApp: smtc.sourceApp,
             sourceLabel: smtc.sourceLabel,
             playing: smtc.playing,
-            canSeek: smtc.canSeek,
-            positionMs: smtc.positionMs,
-            durationMs: smtc.durationMs,
-            updatedAt: smtc.updatedAt,
+            canSeek: smtc.canSeek || useRemoteClock,
+            positionMs: useRemoteClock ? extra.progressMs : smtc.positionMs,
+            durationMs,
+            updatedAt: useRemoteClock ? extra.timestamp : smtc.updatedAt,
+            trackHash: useRemoteClock ? trackHash(smtc.title, smtc.artist, durationMs) : smtc.trackHash,
             coverUrl: "",
             trackUri: extra?.trackUri ?? "",
             liked: extra?.liked ?? false,
@@ -54,6 +58,7 @@ export function mergePlaybackSource(smtc: MediaPayload | null, remote: SpotifyPl
         positionMs: remote.progressMs,
         durationMs: remote.durationMs,
         updatedAt: remote.timestamp,
+        trackHash: trackHash(remote.title, remote.artist, remote.durationMs),
         coverUrl: remote.imageUrl,
         trackUri: remote.trackUri,
         liked: remote.liked,

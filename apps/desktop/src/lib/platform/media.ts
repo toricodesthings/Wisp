@@ -27,6 +27,16 @@ export function onMedia(handler: (state: MediaPayload | null) => void) {
     return () => void off.then((unlisten) => unlisten());
 }
 
+export async function currentMedia(): Promise<MediaPayload | null> {
+    if (!isTauri()) return null;
+    try {
+        return await invoke<MediaPayload | null>("media_state");
+    } catch (err) {
+        log.error("IPC media_state failed", err, { kind: "ipc", cmd: "media_state" });
+        return null;
+    }
+}
+
 export async function control(action: MediaAction): Promise<void> {
     if (!isTauri()) return;
     await invoke("media_control", { action }).catch((err) =>

@@ -4,16 +4,28 @@ import { createLogger } from "../log.ts";
 
 const log = createLogger("platform:window");
 
-const fit = (width: number, height: number) =>
-    invoke("fit", { width, height }).catch((err) => log.error("IPC fit failed", err, { kind: "ipc", cmd: "fit" }));
+let lastFitW = -1;
+let lastFitH = -1;
+
+export function fitSize(width: number, height: number) {
+    if (!isTauri()) return;
+    const w = Math.round(width);
+    const h = Math.round(height);
+    if (w <= 0 || h <= 0 || (w === lastFitW && h === lastFitH)) return;
+    lastFitW = w;
+    lastFitH = h;
+    void invoke("fit", { width: w, height: h }).catch((err) =>
+        log.error("IPC fit failed", err, { kind: "ipc", cmd: "fit" }),
+    );
+}
 
 export function fitWindow(el: HTMLElement) {
     if (!isTauri()) return;
     // A hidden webview may never deliver ResizeObserver callbacks, and the window only shows after the first fit.
-    fit(el.offsetWidth, el.offsetHeight);
+    fitSize(el.offsetWidth, el.offsetHeight);
     const observer = new ResizeObserver(([entry]) => {
         const [box] = entry.borderBoxSize;
-        fit(box.inlineSize, box.blockSize);
+        fitSize(box.inlineSize, box.blockSize);
     });
     observer.observe(el);
     return () => observer.disconnect();

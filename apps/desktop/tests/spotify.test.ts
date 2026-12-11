@@ -60,8 +60,22 @@ const card = (n: number, name = `c${n}`): SpotifyCard => ({
 test("SMTC keeps the clock and Spotify adds liked, shuffle and repeat", () => {
     const m = mergePlaybackSource(smtc(), remote())!;
     assert.equal(m.positionMs, 5000);
+    assert.equal(m.durationMs, 200_000);
+    assert.equal(m.trackHash, 9);
     assert.equal(m.playing, true);
     assert.deepEqual([m.liked, m.shuffle, m.repeat], [true, true, "track"]);
+});
+
+test("Spotify supplies duration, position, seekability and trackHash when SMTC reports a zero timeline", () => {
+    const brokenSmtc = smtc({ positionMs: 0, durationMs: 0, canSeek: false, trackHash: 111 });
+    const player = remote({ progressMs: 42_000, durationMs: 215_000, timestamp: 9_999 });
+    const m = mergePlaybackSource(brokenSmtc, player)!;
+    assert.equal(m.origin, "smtc");
+    assert.equal(m.positionMs, 42_000);
+    assert.equal(m.durationMs, 215_000);
+    assert.equal(m.updatedAt, 9_999);
+    assert.equal(m.canSeek, true);
+    assert.ok(m.trackHash !== 0 && m.trackHash !== 111);
 });
 
 test("another app's SMTC session stays isolated from Spotify data", () => {

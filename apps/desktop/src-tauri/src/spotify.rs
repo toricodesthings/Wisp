@@ -1034,19 +1034,26 @@ pub async fn spotify_sync_player(state: State<'_, SpotifyState>) -> Result<Optio
             (liked, queue)
         }
     };
+    let sampled_at = now_ms();
+    let title = item["name"].as_str().unwrap_or("").to_string();
+    let artist = artists(item);
+    let playing = p["is_playing"].as_bool().unwrap_or(false);
+    let progress_ms = p["progress_ms"].as_u64().unwrap_or(0);
+    let duration_ms = item["duration_ms"].as_u64().unwrap_or(0);
+    crate::waveform::backfill_timeline(&title, &artist, progress_ms, duration_ms, playing);
     Ok(Some(SpotifyPlayerSnapshot {
         track_uri: uri,
         context_uri: p["context"]["uri"].as_str().unwrap_or("").into(),
-        title: item["name"].as_str().unwrap_or("").into(),
+        title,
         liked,
         shuffle: p["shuffle_state"].as_bool().unwrap_or(false),
         repeat: p["repeat_state"].as_str().unwrap_or("off").into(),
-        playing: p["is_playing"].as_bool().unwrap_or(false),
-        progress_ms: p["progress_ms"].as_u64().unwrap_or(0),
-        duration_ms: item["duration_ms"].as_u64().unwrap_or(0),
-        timestamp: p["timestamp"].as_u64().unwrap_or(0),
+        playing,
+        progress_ms,
+        duration_ms,
+        timestamp: sampled_at,
         album: item["album"]["name"].as_str().unwrap_or("").into(),
-        artist: artists(item),
+        artist,
         image_url: image(item),
         queue,
     }))

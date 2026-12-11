@@ -163,15 +163,17 @@
     );
 
     function syncClock() {
-        if (!playback?.playing) return;
+        if (!playback?.playing || (shown !== "playing" && shown !== "lyrics")) return;
         clockMs = Date.now();
-        const id = window.setInterval(() => (clockMs = Date.now()), 66);
+        const id = window.setInterval(() => (clockMs = Date.now()), 100);
         return () => clearInterval(id);
     }
 
+    const waveHash = $derived(playback && durationMs > 0 ? playback.trackHash : 0);
+    const wavePlaying = $derived(Boolean(session?.playing && durationMs > 0));
     function syncTrackWaveform() {
-        const hash = session?.trackHash ?? 0;
-        const playing = session?.playing ?? false;
+        const hash = waveHash;
+        const playing = wavePlaying;
         return untrack(() => waveform.follow(hash, playing));
     }
 
@@ -181,29 +183,30 @@
         return () => untrack(() => onfeel?.(null));
     }
 
-    // Spotify is asked only on track boundaries, or every 5/15 s when no local session exists; zero calls once the island folds.
+    // Spotify is asked on track boundaries, when SMTC omits timeline bounds, or every 5/15 s when remote-only; zero calls once folded.
     let lastHash = 0;
     const trackHash = $derived(session?.trackHash ?? 0);
     const local = $derived(session !== null);
+    const noLocalDuration = $derived(Boolean(session?.sourceLabel === "Spotify" && session.durationMs <= 0));
     const remotePlaying = $derived(spotify.player?.playing ?? false);
     function syncSpotify() {
         spotify.ensureStatus();
         if (!linked) return;
         const hash = trackHash;
-        const playing = remotePlaying;
+        const playing = session?.playing ?? remotePlaying;
+        const needsClock = !local || noLocalDuration;
         let timer = 0;
-        untrack(() => {
-            void spotify.loadShelf();
-            if (hash !== lastHash) {
-                lastHash = hash;
-                timer = window.setTimeout(() => void spotify.sync(true), 600);
-            } else void spotify.sync();
-        });
         let poll = 0;
-        if (!local) {
-            poll = window.setInterval(() => void spotify.sync(true), playing ? 5000 : 15000);
-            untrack(() => void spotify.sync(true));
-        }
+        const delay = hash !== lastHash ? 600 : 350;
+        const changed = hash !== lastHash;
+        if (changed) lastHash = hash;
+        timer = window.setTimeout(() => {
+            untrack(() => {
+                void spotify.loadShelf();
+                void spotify.sync(changed || needsClock);
+            });
+            if (needsClock) poll = window.setInterval(() => void spotify.sync(true), playing ? 8000 : 20000);
+        }, delay);
         return () => {
             clearTimeout(timer);
             clearInterval(poll);
@@ -213,16 +216,15 @@
     function syncLyrics() {
         const p = playback;
         if (!p || settings.lyrics !== "on") return;
-        untrack(
-            () =>
-                void lyrics.load({
-                    title: p.title,
-                    artist: p.artist,
-                    album: p.album,
-                    durationMs: p.durationMs,
-                    sourceApp: p.sourceApp,
-                }),
-        );
+        const payload = {
+            title: p.title,
+            artist: p.artist,
+            album: p.album,
+            durationMs: p.durationMs,
+            sourceApp: p.sourceApp,
+        };
+        const id = window.setTimeout(() => untrack(() => void lyrics.load(payload)), 350);
+        return () => clearTimeout(id);
     }
 
     function control(action: "previous" | "toggle" | "next") {
@@ -232,8 +234,9 @@
     }
 
     function seek(ms: number) {
-        if (playback?.origin === "smtc") void media.seek(ms);
-        else void spotify.transport({ type: "seek", ms: Math.round(ms) });
+        const rounded = Math.round(ms);
+        if (playback?.origin === "smtc" && session?.canSeek && session.durationMs > 0) void media.seek(rounded);
+        else void spotify.transport({ type: "seek", ms: rounded });
     }
 
     const still = new MediaQuery("(prefers-reduced-motion: reduce)");
@@ -241,14 +244,20 @@
     const rowHover = new HoverPlate();
     const resumeHover = new HoverPlate();
 
+    let morphing = $state(false);
+    const vt = (name: string) => (morphing ? name : null);
+
     // Views that share pieces (art, title, transport, a playlist cover) morph them into place instead of cutting.
     function morph(update: () => void) {
         const calm = still.current || document.documentElement.dataset.calm === "true";
         if (calm || !document.startViewTransition) return update();
-        document.startViewTransition(() => {
+        morphing = true;
+        flushSync();
+        const transition = document.startViewTransition(() => {
             update();
             flushSync();
         });
+        void transition.finished.finally(() => (morphing = false));
     }
 
     function go(next: MusicView) {
@@ -316,9 +325,9 @@
 
 {#snippet art(card: SpotifyCard, morphs = false)}
     <span class="art-box">
-        <span class="art-frame" style:view-transition-name={morphs ? "pl-cover" : null}>
+        <span class="art-frame" style:view-transition-name={morphs ? vt("pl-cover") : null}>
             {#if card.imageUrl}
-                <img class="card-art" src={card.imageUrl} alt="" />
+                <img class="card-art" src={card.imageUrl} alt="" loading="lazy" decoding="async" />
             {:else}
                 <span class="card-art" aria-hidden="true"><Icon name="music" size={22} /></span>
             {/if}
@@ -354,7 +363,7 @@
             {/if}
         </span>
         {#if t.imageUrl}
-            <img class="trk-art" src={t.imageUrl} alt="" loading="lazy" />
+            <img class="trk-art" src={t.imageUrl} alt="" loading="lazy" decoding="async" />
         {:else}
             <span class="trk-art"></span>
         {/if}
@@ -426,10 +435,15 @@
                                     alt=""
                                     width="86"
                                     height="86"
-                                    style:view-transition-name="music-art"
+                                    decoding="async"
+                                    style:view-transition-name={vt("music-art")}
                                 />
                             {:else}
-                                <div class="art placeholder" aria-hidden="true" style:view-transition-name="music-art">
+                                <div
+                                    class="art placeholder"
+                                    aria-hidden="true"
+                                    style:view-transition-name={vt("music-art")}
+                                >
                                     <Icon name="music" size={28} />
                                 </div>
                             {/if}
@@ -440,7 +454,7 @@
                                 <span>{playback.sourceLabel || "Windows Media"}</span>
                             </span>
                             <div class="title-row">
-                                <span class="title" style:view-transition-name="music-title"
+                                <span class="title" style:view-transition-name={vt("music-title")}
                                     ><Marquee text={playback.title} /></span
                                 >
                                 {#if rich && playback.trackUri}
@@ -456,7 +470,7 @@
                                 {/if}
                             </div>
                             {#if playback.artist || playback.album}
-                                <div class="artist-line truncate" style:view-transition-name="music-artist">
+                                <div class="artist-line truncate" style:view-transition-name={vt("music-artist")}>
                                     {playback.artist}{#if playback.artist && playback.album}<span
                                             class="sep"
                                             aria-hidden="true">·</span
@@ -481,6 +495,7 @@
                                             class="mini-art"
                                             src={nextUp.imageUrl}
                                             alt=""
+                                            decoding="async"
                                         />{:else}<span class="mini-art"></span>{/if}
                                     <span class="upnext-play" aria-hidden="true"><Icon name="play" size={14} /></span>
                                 </span>
@@ -493,18 +508,22 @@
                     {/if}
                 </div>
 
-                <div class="silk-block" style:view-transition-name="music-wave">
+                <div class="silk-block" style:view-transition-name={vt("music-wave")}>
                     <SilkWave
                         peaks={waveform.peaks}
                         observed={waveform.observed}
                         trackKey={waveform.loadedHash}
+                        playing={playback.playing}
                         frac={timing.frac}
                         {durationMs}
                         canSeek={playback.canSeek}
                         {wash}
                         onseek={seek}
                     />
-                    <div class="silk-times">
+                    <div
+                        class={["silk-times", durationMs <= 0 && "no-duration"]}
+                        aria-hidden={durationMs <= 0 || undefined}
+                    >
                         <span>{timing.elapsed}</span>
                         <span>{timing.remaining}</span>
                     </div>
@@ -526,12 +545,12 @@
                         variant="ghost"
                         size={44}
                         aria-label="Previous"
-                        style="view-transition-name: music-prev"
+                        style={morphing ? "view-transition-name: music-prev" : undefined}
                         onclick={() => control("previous")}
                     >
                         <Icon name="prev" size={23} />
                     </Button>
-                    <span class="vt-play" style:view-transition-name="music-play">
+                    <span class="vt-play" style:view-transition-name={vt("music-play")}>
                         <Button
                             variant="lit"
                             size={46}
@@ -545,7 +564,7 @@
                         variant="ghost"
                         size={44}
                         aria-label="Next"
-                        style="view-transition-name: music-next"
+                        style={morphing ? "view-transition-name: music-next" : undefined}
                         onclick={() => control("next")}
                     >
                         <Icon name="next" size={23} />
@@ -581,48 +600,54 @@
                                 alt=""
                                 width="36"
                                 height="36"
-                                style:view-transition-name="music-art"
+                                decoding="async"
+                                style:view-transition-name={vt("music-art")}
                             />
                         {:else}
-                            <div class="art placeholder" aria-hidden="true" style:view-transition-name="music-art">
+                            <div
+                                class="art placeholder"
+                                aria-hidden="true"
+                                style:view-transition-name={vt("music-art")}
+                            >
                                 <Icon name="music" size={16} />
                             </div>
                         {/if}
                         <div class="min-w-0">
-                            <span class="mini-title" style:view-transition-name="music-title"
+                            <span class="mini-title" style:view-transition-name={vt("music-title")}
                                 ><Marquee text={playback.title} /></span
                             >
-                            <div class="mini-artist truncate" style:view-transition-name="music-artist">
+                            <div class="mini-artist truncate" style:view-transition-name={vt("music-artist")}>
                                 {playback.artist}
                             </div>
                         </div>
                     </div>
-                    <div class="mini-scrub" style:view-transition-name="music-wave">
-                        <span>{timing.elapsed}</span>
+                    <div class="mini-scrub" style:view-transition-name={vt("music-wave")}>
+                        {#if durationMs > 0}<span>{timing.elapsed}</span>{/if}
                         <SilkWave
                             mini
                             peaks={waveform.peaks}
                             observed={waveform.observed}
                             trackKey={waveform.loadedHash}
+                            playing={playback.playing}
                             frac={timing.frac}
                             {durationMs}
                             canSeek={playback.canSeek}
                             {wash}
                             onseek={seek}
                         />
-                        <span>{timing.remaining}</span>
+                        {#if durationMs > 0}<span>{timing.remaining}</span>{/if}
                     </div>
                     <div class="mini-ctl">
                         <Button
                             variant="ghost"
                             size={44}
                             aria-label="Previous"
-                            style="view-transition-name: music-prev"
+                            style={morphing ? "view-transition-name: music-prev" : undefined}
                             onclick={() => control("previous")}
                         >
                             <Icon name="prev" size={18} />
                         </Button>
-                        <span class="vt-play" style:view-transition-name="music-play">
+                        <span class="vt-play" style:view-transition-name={vt("music-play")}>
                             <Button
                                 variant="lit"
                                 size={34}
@@ -636,7 +661,7 @@
                             variant="ghost"
                             size={44}
                             aria-label="Next"
-                            style="view-transition-name: music-next"
+                            style={morphing ? "view-transition-name: music-next" : undefined}
                             onclick={() => control("next")}
                         >
                             <Icon name="next" size={18} />
@@ -666,7 +691,7 @@
                         {/each}
                     </div>
                 {:else if lyrics.kind === "synced" && lyrics.lines.length > 0}
-                    <div class="lyric-stream" aria-live="off" style:view-transition-name="music-lyrics">
+                    <div class="lyric-stream" aria-live="off" style:view-transition-name={vt("music-lyrics")}>
                         <div class="lyric-track" {@attach follow(activeLine)}>
                             {#each lyrics.lines as line, i (i)}
                                 <button
@@ -698,15 +723,15 @@
                     <Button size={30} aria-label="Back to playlists" onclick={closeList}>
                         <Icon name="arrowLeft" size={15} />
                     </Button>
-                    <span class="pl-cover" style:view-transition-name="pl-cover">
+                    <span class="pl-cover" style:view-transition-name={vt("pl-cover")}>
                         {#if opened.imageUrl}
-                            <img src={opened.imageUrl} alt="" />
+                            <img src={opened.imageUrl} alt="" decoding="async" />
                         {:else}
                             <Icon name="heartFill" size={18} />
                         {/if}
                     </span>
                     <div class="pl-who">
-                        <div class="pl-name truncate" style:view-transition-name="pl-name">{opened.name}</div>
+                        <div class="pl-name truncate" style:view-transition-name={vt("pl-name")}>{opened.name}</div>
                         <div class="pl-meta truncate">{opened.subline}</div>
                     </div>
                     <div class="flex w-50 flex-none">
@@ -919,7 +944,7 @@
                                     <span class="min-w-0">
                                         <span
                                             class="card-name block truncate"
-                                            style:view-transition-name={card.uri === morphUri ? "pl-name" : null}
+                                            style:view-transition-name={card.uri === morphUri ? vt("pl-name") : null}
                                             >{card.name}</span
                                         >
                                         <span class="card-sub block truncate">{card.subline}</span>
@@ -1318,6 +1343,10 @@
         font: 500 12px/1 var(--font-sans);
         color: var(--ink-soft);
         font-variant-numeric: tabular-nums;
+    }
+
+    .silk-times.no-duration {
+        visibility: hidden;
     }
 
     .transport-row {
@@ -1734,6 +1763,8 @@
 
     .cards .card {
         container-type: inline-size;
+        content-visibility: auto;
+        contain-intrinsic-size: auto 180px;
     }
 
     .card-hit {
@@ -1915,6 +1946,8 @@
         corner-shape: superellipse(1.3);
         text-align: left;
         cursor: pointer;
+        content-visibility: auto;
+        contain-intrinsic-size: auto 42px;
     }
 
     .trk.live {

@@ -38,3 +38,26 @@ export function trackTiming(posMs: number, durationMs: number): TrackTiming {
         remaining: dur > 0 ? `-${clockText(dur - pos).main}` : "0:00",
     };
 }
+
+const utf8 = new TextEncoder();
+
+export function trackHash(title: string, artist: string, durationMs: number): number {
+    const PRIME = 0x0000_0100_0000_01b3n;
+    let h = 0xcbf2_9ce4_8422_2325n;
+    const feed = (b: number) => {
+        h = BigInt.asUintN(64, (h ^ BigInt(b)) * PRIME);
+    };
+    const feedAsciiLower = (s: string) => {
+        for (const b of utf8.encode(s.trim())) feed(b >= 0x41 && b <= 0x5a ? b + 0x20 : b);
+    };
+    feedAsciiLower(title);
+    feed(0);
+    feedAsciiLower(artist);
+    feed(0);
+    let secs = BigInt(Math.max(0, Math.floor(durationMs / 1000)));
+    for (let i = 0; i < 8; i++) {
+        feed(Number(secs & 0xffn));
+        secs >>= 8n;
+    }
+    return Number(h & 0x001f_ffff_ffff_ffffn);
+}

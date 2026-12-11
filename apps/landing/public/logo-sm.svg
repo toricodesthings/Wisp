@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" shape-rendering="geometricPrecision" role="img" aria-label="Wisp">
+<!-- Wisp logo (small-size <=32px): bold open S-curved flame tip, soft island pill, and simplified Curious eye dots. -->
+<defs>
+  <linearGradient id="lds-rim" gradientUnits="userSpaceOnUse" x1="120" y1="454" x2="360" y2="72">
+    <stop offset="0" stop-color="#5f5953" stop-opacity=".90"/>
+    <stop offset=".55" stop-color="#7c756d" stop-opacity=".92"/>
+    <stop offset="1" stop-color="#a89f95" stop-opacity=".95"/>
+  </linearGradient>
+  <linearGradient id="lds-lit" gradientUnits="userSpaceOnUse" x1="120" y1="454" x2="360" y2="72">
+    <stop offset="0" stop-color="#dde3e8" stop-opacity=".78"/>
+    <stop offset=".55" stop-color="#f2f1ec" stop-opacity=".94"/>
+    <stop offset="1" stop-color="#fffef9" stop-opacity="1"/>
+  </linearGradient>
+  <radialGradient id="lds-eye" cx="38%" cy="34%" r="65%">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset=".28" stop-color="#8cb8d8"/>
+    <stop offset=".68" stop-color="#2b4c68"/>
+    <stop offset="1" stop-color="#162b3d"/>
+  </radialGradient>
+</defs>
+<g id="lds-logo" transform="translate(256 256) scale(1.16) translate(-259 -260)">
+  <!-- Bold 58-unit open S-tip flame stroke -->
+  <path d="M 244 128 C 204 164, 114 214, 114 304 C 114 366, 166 398, 250 398 C 338 398, 404 358, 404 286 C 404 226, 360 182, 332 140 C 314 114, 316 90, 344 74" fill="none" stroke="url(#lds-rim)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 244 128 C 204 164, 114 214, 114 304 C 114 366, 166 398, 250 398 C 338 398, 404 358, 404 286 C 404 226, 360 182, 332 140 C 314 114, 316 90, 344 74" fill="none" stroke="url(#lds-lit)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Soft, quiet horizontal island pill -->
+  <path d="M 176 460 L 334 460" fill="none" stroke="url(#lds-rim)" stroke-opacity=".46" stroke-width="30" stroke-linecap="round"/>
+  <path d="M 176 460 L 334 460" fill="none" stroke="url(#lds-lit)" stroke-opacity=".68" stroke-width="20" stroke-linecap="round"/>
+  <!-- Simplified Curious eyes: two crisp Frost dots placed slightly high & right, matching the full mark -->
+  <g>
+    <circle cx="204" cy="284" r="30" fill="url(#lds-eye)"/>
+    <circle cx="316" cy="284" r="30" fill="url(#lds-eye)"/>
+    <circle cx="197" cy="272" r="9.5" fill="#fffdf9"/>
+    <circle cx="309" cy="272" r="9.5" fill="#fffdf9"/>
+  </g>
+</g>
+</svg>

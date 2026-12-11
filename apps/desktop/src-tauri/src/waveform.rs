@@ -11,7 +11,7 @@ pub const CACHE_LIMIT: usize = 2000;
 pub const SAMPLE_RATE: f32 = 48_000.0;
 
 const CACHE_MAGIC: &[u8; 4] = b"WSPW";
-const CACHE_VERSION: u8 = 2;
+const CACHE_VERSION: u8 = 3;
 const RECORD_BYTES: usize = 96;
 
 #[derive(Clone, Default, serde::Serialize)]
@@ -284,36 +284,62 @@ pub fn decay_frame(prev: &mut SmoothState) -> VisualizerFrame {
 }
 
 /// Silence is no data: a remote-playing session (phone) captures nothing and must not paint over a real envelope.
-const SILENCE_RMS: f32 = 0.003_16;
+/// Set at the stored floor so a player turned down low (night listening) still records.
+const SILENCE_RMS: f32 = 1e-4;
+const FLOOR_DB: f32 = -80.0;
 
-/// `open` is the bucket being filled this visit; any other already-observed bucket is sealed and never rewritten.
-pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, perceived_rms: f32, open: &mut Option<usize>) {
+/// One visit to a track: the bucket being filled, and how this visit's volume compares with the recording.
+#[derive(Default)]
+pub struct Listen {
+    open: Option<usize>,
+    shadow: Option<(usize, f32)>,
+    offset: Option<f32>,
+}
+
+fn level_q(rms: f32) -> f32 {
+    let db = 20.0 * rms.max(1e-6).log10();
+    1.0 + 254.0 * ((db - FLOOR_DB) / -FLOOR_DB).clamp(0.0, 1.0)
+}
+
+fn blend(cur: f32, target: f32) -> f32 {
+    let alpha = if target > cur { 0.5 } else { 0.2 };
+    cur + (target - cur) * alpha
+}
+
+/// Stores K-weighted dBFS (-80..0 dB -> 1..=255). A player's own volume shifts every level by the same dB, so a
+/// visit that re-hears recorded buckets measures that shift and writes new buckets on the recording's scale.
+/// shortcut: a volume change mid-visit before any recorded bucket is re-heard skews the rest of that visit; good
+/// enough while the volume is set once per listen.
+pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, perceived_rms: f32, listen: &mut Listen) {
     if dur_ms < 5_000 || !perceived_rms.is_finite() || perceived_rms < SILENCE_RMS {
         return;
     }
-    // Store monotonic K-weighted dBFS (-52..0 dB -> 1..=255) so early quiet buckets never invert when loud drops arrive.
-    let db = if perceived_rms > 1e-5 {
-        20.0 * perceived_rms.log10()
-    } else {
-        -52.0
-    };
-    let norm_db = ((db + 52.0) / 52.0).clamp(0.0, 1.0);
-    let q = ((norm_db * 254.0).round() as u8).saturating_add(1);
-
+    let level = level_q(perceived_rms);
     let b = ((u128::from(pos_ms) * BUCKETS as u128) / u128::from(dur_ms)).min((BUCKETS - 1) as u128) as usize;
+
+    if let Some((sb, heard)) = listen.shadow
+        && sb != b
+    {
+        let stored = rec.peaks[sb];
+        if stored > 1 && stored < 255 {
+            let diff = f32::from(stored) - heard;
+            listen.offset = Some(listen.offset.map_or(diff, |o| o + (diff - o) * 0.5));
+        }
+        listen.shadow = None;
+    }
+
     let bit = 1u128 << b;
-    if (rec.observed & bit) != 0 && *open != Some(b) {
+    if (rec.observed & bit) != 0 && listen.open != Some(b) {
+        listen.shadow = Some((b, listen.shadow.map_or(level, |(_, v)| blend(v, level))));
         return;
     }
-    *open = Some(b);
+    let q = (level + listen.offset.unwrap_or(0.0)).clamp(1.0, 255.0);
+    listen.open = Some(b);
     if (rec.observed & bit) == 0 {
-        rec.peaks[b] = q;
+        rec.peaks[b] = q.round() as u8;
         rec.observed |= bit;
     } else {
-        let cur = f32::from(rec.peaks[b]);
-        let target = f32::from(q);
-        let alpha = if target > cur { 0.5 } else { 0.2 };
-        rec.peaks[b] = (cur + (target - cur) * alpha).round().clamp(1.0, 255.0) as u8;
+        rec.peaks[b] = blend(f32::from(rec.peaks[b]), q).round().clamp(1.0, 255.0) as u8;
     }
 }
 
@@ -358,11 +384,62 @@ pub fn decode_cache(bytes: &[u8]) -> Vec<EnvelopeRecord> {
 #[derive(Clone, Default)]
 pub struct MediaHint {
     pub playing: bool,
+    pub base_hash: u64,
     pub track_hash: u64,
     pub position_ms: u64,
     pub duration_ms: u64,
     pub updated_at_ms: u64,
     pub source_app: String,
+}
+
+pub fn apply_media_hint(cur: &mut MediaHint, mut next: MediaHint) -> (bool, bool) {
+    // Spotify's Windows SMTC often omits timeline bounds; keep a Web API backfill alive across pause/resume.
+    if next.duration_ms == 0 && next.base_hash != 0 && cur.base_hash == next.base_hash && cur.duration_ms > 0 {
+        let pos = if cur.playing {
+            let elapsed = next.updated_at_ms.saturating_sub(cur.updated_at_ms);
+            cur.position_ms.saturating_add(elapsed).min(cur.duration_ms)
+        } else {
+            cur.position_ms
+        };
+        next.track_hash = cur.track_hash;
+        next.duration_ms = cur.duration_ms;
+        next.position_ms = pos;
+    }
+    let track_changed = cur.track_hash != next.track_hash;
+    let stopped = cur.playing && !next.playing;
+    *cur = next;
+    (track_changed, stopped)
+}
+
+pub fn apply_timeline_backfill(
+    cur: &mut MediaHint,
+    base_hash: u64,
+    full_hash: u64,
+    position_ms: u64,
+    duration_ms: u64,
+    playing: bool,
+    now_ms: u64,
+) -> bool {
+    if duration_ms < 5_000 || base_hash == 0 || cur.base_hash != base_hash {
+        return false;
+    }
+    let clamped = position_ms.min(duration_ms);
+    let cur_pos = if cur.playing && cur.duration_ms > 0 {
+        cur.position_ms
+            .saturating_add(now_ms.saturating_sub(cur.updated_at_ms))
+            .min(cur.duration_ms)
+    } else {
+        cur.position_ms
+    };
+    if cur.duration_ms > 0 && cur.track_hash == full_hash && clamped.abs_diff(cur_pos) <= 1_500 {
+        return false;
+    }
+    cur.track_hash = full_hash;
+    cur.duration_ms = duration_ms;
+    cur.position_ms = clamped;
+    cur.updated_at_ms = now_ms;
+    cur.playing = cur.playing || playing;
+    true
 }
 
 struct Shared {
@@ -432,9 +509,7 @@ pub fn notify_media(hint: MediaHint) {
     };
     let (lock, cvar) = &**shared;
     if let Ok(mut guard) = lock.lock() {
-        let track_changed = guard.hint.track_hash != hint.track_hash;
-        let stopped = guard.hint.playing && !hint.playing;
-        guard.hint = hint;
+        let (track_changed, stopped) = apply_media_hint(&mut guard.hint, hint);
         if track_changed || stopped {
             guard.persist_if_dirty();
         }
@@ -442,21 +517,48 @@ pub fn notify_media(hint: MediaHint) {
     }
 }
 
+pub fn backfill_timeline(title: &str, artist: &str, position_ms: u64, duration_ms: u64, playing: bool) {
+    let Some(shared) = GLOBAL_WAVEFORM.get() else {
+        return;
+    };
+    let base_hash = crate::media::track_hash(title, artist, 0);
+    let full_hash = crate::media::track_hash(title, artist, duration_ms);
+    let now_ms = crate::now_ms();
+    let (lock, cvar) = &**shared;
+    if let Ok(mut guard) = lock.lock()
+        && apply_timeline_backfill(
+            &mut guard.hint,
+            base_hash,
+            full_hash,
+            position_ms,
+            duration_ms,
+            playing,
+            now_ms,
+        )
+    {
+        cvar.notify_all();
+    }
+}
+
 #[cfg(windows)]
 mod imp {
     use super::{
-        MediaHint, SAMPLE_RATE, Shared, SmoothState, VisualizerFrame, compute_spectrum_frame, decay_frame,
-        latest_window, push_stereo_f32, record_bucket,
+        Listen, MediaHint, SAMPLE_RATE, SILENCE_RMS, Shared, SmoothState, VisualizerFrame, compute_spectrum_frame,
+        decay_frame, latest_window, push_stereo_f32, record_bucket,
     };
     use std::collections::VecDeque;
     use std::sync::{Arc, Condvar, Mutex};
     use std::time::{Duration, Instant};
-    use wasapi::{AudioClient, DeviceEnumerator, Direction, SampleType, StreamMode, WaveFormat, initialize_mta};
+    use wasapi::{
+        AudioClient, DeviceEnumerator, Direction, SampleType, SessionState, StreamMode, WaveFormat, initialize_mta,
+    };
 
     fn target_exe_for(source_app: &str) -> Option<&'static str> {
         let lower = source_app.to_ascii_lowercase();
         if lower.contains("spotify") {
             Some("spotify.exe")
+        } else if lower.contains("brave") {
+            Some("brave.exe")
         } else if lower.contains("applemusic") {
             Some("applemusic.exe")
         } else if lower.contains("vlc") {
@@ -474,8 +576,51 @@ mod imp {
         }
     }
 
+    fn matching_pids(exe_name: &str) -> Vec<(u32, u32)> {
+        let mut out = Vec::new();
+        crate::scan_processes(|name, pid, ppid| {
+            if name.eq_ignore_ascii_case(exe_name) {
+                out.push((pid, ppid));
+            }
+            false
+        });
+        out
+    }
+
     fn find_pid_by_exe(exe_name: &str) -> Option<u32> {
-        crate::find_process(|name| name.eq_ignore_ascii_case(exe_name))
+        let pids = matching_pids(exe_name);
+        if pids.is_empty() {
+            return None;
+        }
+        if let Ok(enumerator) = DeviceEnumerator::new()
+            && let Ok(dev) = enumerator.get_default_device(Direction::Render)
+            && let Ok(mgr) = dev.get_iaudiosessionmanager()
+            && let Ok(sessions) = mgr.get_audiosessionenumerator()
+            && let Ok(count) = sessions.get_count()
+        {
+            for i in 0..count {
+                if let Ok(ctrl) = sessions.get_session(i)
+                    && matches!(ctrl.get_state(), Ok(SessionState::Active))
+                    && let Ok(pid) = ctrl.get_process_id()
+                    && pids.iter().any(|&(p, _)| p == pid)
+                {
+                    return Some(pid);
+                }
+            }
+        }
+        pids.iter()
+            .find(|&&(_, ppid)| !pids.iter().any(|&(p, _)| p == ppid))
+            .or_else(|| pids.first())
+            .map(|&(pid, _)| pid)
+    }
+
+    fn endpoint_is_audible() -> bool {
+        DeviceEnumerator::new()
+            .ok()
+            .and_then(|e| e.get_default_device(Direction::Render).ok())
+            .and_then(|d| d.get_audiometerinformation().ok())
+            .and_then(|m| m.get_peak_value().ok())
+            .is_some_and(|peak| peak > 0.01)
     }
 
     enum CaptureKind {
@@ -485,6 +630,7 @@ mod imp {
 
     fn open_capture(
         source_app: &str,
+        allow_process: bool,
     ) -> Option<(AudioClient, wasapi::AudioCaptureClient, wasapi::Handle, CaptureKind)> {
         let desired = WaveFormat::new(32, 32, SampleType::Float, SAMPLE_RATE as usize, 2, None);
         let mode = || StreamMode::EventsShared {
@@ -492,7 +638,8 @@ mod imp {
             buffer_duration_hns: 200_000,
         };
 
-        if let Some(exe) = target_exe_for(source_app)
+        if allow_process
+            && let Some(exe) = target_exe_for(source_app)
             && let Some(pid) = find_pid_by_exe(exe)
             && let Ok(mut client) = AudioClient::new_application_loopback_client(pid, true)
             && client
@@ -517,14 +664,26 @@ mod imp {
         Some((client, cap, ev, CaptureKind::Endpoint))
     }
 
-    // Moves whatever the packet holds into the mono ring; true when any audio arrived.
+    // Drains every queued packet into the mono ring; true when at least one non-silent packet arrived.
     fn capture_available(cap: &wasapi::AudioCaptureClient, raw: &mut VecDeque<u8>, mono: &mut VecDeque<f32>) -> bool {
-        raw.clear();
-        if cap.read_from_device_to_deque(raw).is_err() || raw.len() < 8 {
-            return false;
+        let mut got_signal = false;
+        for _ in 0..64 {
+            if cap.get_next_packet_size().ok().flatten().unwrap_or(0) == 0 {
+                break;
+            }
+            raw.clear();
+            let Ok(info) = cap.read_from_device_to_deque(raw) else {
+                break;
+            };
+            if raw.len() < 8 {
+                continue;
+            }
+            push_stereo_f32(raw.make_contiguous(), mono);
+            if !info.flags.silent {
+                got_signal = true;
+            }
         }
-        push_stereo_f32(raw.make_contiguous(), mono);
-        true
+        got_signal
     }
 
     pub fn spawn_worker(shared: Arc<(Mutex<Shared>, Condvar)>) {
@@ -535,6 +694,8 @@ mod imp {
             let mut momentary_sq: Option<f32> = None;
             let mut last_track_hash = 0u64;
             let mut last_frame = Instant::now();
+            let mut allow_process = true;
+            let mut last_source_app = String::new();
 
             loop {
                 let hint: MediaHint = {
@@ -552,21 +713,26 @@ mod imp {
                     guard.hint.clone()
                 };
 
+                if hint.source_app != last_source_app {
+                    allow_process = true;
+                    last_source_app = hint.source_app.clone();
+                }
                 if hint.track_hash != last_track_hash {
                     momentary_sq = None;
                     last_track_hash = hint.track_hash;
                 }
 
-                let Some((client, cap, ev, kind)) = open_capture(&hint.source_app) else {
+                let Some((client, cap, ev, kind)) = open_capture(&hint.source_app, allow_process) else {
                     std::thread::sleep(Duration::from_millis(250));
                     continue;
                 };
 
-                let mut open_bucket: Option<usize> = None;
+                let mut listen = Listen::default();
                 let start_gen = crate::audio::device_generation();
                 let mut mono = VecDeque::<f32>::new();
                 let mut raw = VecDeque::<u8>::new();
                 let mut last_emit = Instant::now();
+                let mut last_audible = Instant::now();
                 let mut had_audio = false;
                 let mut running = true;
 
@@ -579,7 +745,7 @@ mod imp {
                             guard.hint.playing,
                             guard.hint.clone(),
                             !guard.subscribers.is_empty(),
-                            guard.is_track_sealed(guard.hint.track_hash),
+                            guard.hint.duration_ms >= 5_000 && guard.is_track_sealed(guard.hint.track_hash),
                         )
                     };
                     if !playing {
@@ -593,7 +759,7 @@ mod imp {
                     }
                     if cur_hint.track_hash != last_track_hash {
                         momentary_sq = None;
-                        open_bucket = None;
+                        listen = Listen::default();
                         last_track_hash = cur_hint.track_hash;
                     }
 
@@ -617,6 +783,7 @@ mod imp {
                         }
                         running = true;
                         last_frame = Instant::now();
+                        last_audible = Instant::now();
                     }
 
                     let read_any = ev.wait_for_event(20).is_ok() && capture_available(&cap, &mut raw, &mut mono);
@@ -639,6 +806,9 @@ mod imp {
                         if matches!(kind, CaptureKind::Endpoint) {
                             rms /= crate::audio::master_volume().max(0.06);
                         }
+                        if rms >= SILENCE_RMS {
+                            last_audible = Instant::now();
+                        }
                         if cur_hint.track_hash != 0 && cur_hint.duration_ms >= 5_000 {
                             let sq = rms * rms;
                             // ~120 ms time constant whatever the emit cadence, so the bar follows what is playing now.
@@ -654,12 +824,19 @@ mod imp {
                             let pos_ms = cur_hint.position_ms.saturating_add(elapsed).min(cur_hint.duration_ms);
                             if let Ok(mut guard) = lock.lock() {
                                 let rec = guard.get_or_insert(cur_hint.track_hash);
-                                record_bucket(rec, pos_ms, cur_hint.duration_ms, momentary_rms, &mut open_bucket);
+                                record_bucket(rec, pos_ms, cur_hint.duration_ms, momentary_rms, &mut listen);
                                 guard.dirty = true;
                             }
                         }
                         VisualizerFrame { bands5, bars16, rms }
                     } else {
+                        if matches!(kind, CaptureKind::Process)
+                            && last_audible.elapsed() >= Duration::from_secs(2)
+                            && endpoint_is_audible()
+                        {
+                            allow_process = false;
+                            break;
+                        }
                         decay_frame(&mut smooth)
                     };
 

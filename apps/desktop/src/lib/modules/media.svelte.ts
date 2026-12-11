@@ -1,4 +1,12 @@
-import { control, cover, onMedia, seek as seekMedia, type MediaAction, type MediaPayload } from "../platform/media.ts";
+import {
+    control,
+    cover,
+    currentMedia,
+    onMedia,
+    seek as seekMedia,
+    type MediaAction,
+    type MediaPayload,
+} from "../platform/media.ts";
 import type { Layout } from "../settings.ts";
 import { bottomSlot, currentPosition, type BottomSlot } from "./media.ts";
 
@@ -62,7 +70,7 @@ async function refreshCover(id: number) {
     extractColor(nextUrl);
 }
 
-onMedia((next) => {
+function applyMedia(next: MediaPayload | null) {
     const wasPlaying = session?.playing ?? false;
     if (wasPlaying && !next?.playing) stoppedAt = Date.now();
     session = next;
@@ -79,6 +87,11 @@ onMedia((next) => {
     } else {
         void refreshCover(0);
     }
+}
+
+onMedia(applyMedia);
+void currentMedia().then((initial) => {
+    if (initial && session === null) applyMedia(initial);
 });
 
 export const media = {

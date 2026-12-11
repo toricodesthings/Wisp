@@ -21,9 +21,9 @@ type VariantPreset = {
 };
 
 const PRESETS: Record<SilkWaveVariant, VariantPreset> = {
-    full: { width: 632, height: 56, samples: 78, amp: 24, barCount: 78, barW: 2.6, minH: 3.4 },
-    mini: { width: 248, height: 28, samples: 34, amp: 11.5, barCount: 42, barW: 1.8, minH: 2.2 },
-    ribbon: { width: 224, height: 34, samples: 40, amp: 14, barCount: 43, barW: 1.8, minH: 2.2 },
+    full: { width: 632, height: 72, samples: 78, amp: 34, barCount: 78, barW: 2.6, minH: 3.4 },
+    mini: { width: 248, height: 28, samples: 34, amp: 13, barCount: 42, barW: 1.8, minH: 2.2 },
+    ribbon: { width: 224, height: 34, samples: 40, amp: 16, barCount: 43, barW: 1.8, minH: 2.2 },
 };
 
 function presetFor(opts: SilkWaveOptions): VariantPreset {
@@ -61,7 +61,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Maps observed K-weighted dBFS buckets (1..=255 => -52..0 dB) onto the track's own loudness range
+ * Maps observed K-weighted dBFS buckets (1..=255 => -80..0 dB) onto the track's own loudness range
  * (percentile-calibrated) and C1-tapers unobserved future buckets into a calm 0.16 horizon.
  */
 export function resolveEnvelope(
@@ -74,8 +74,8 @@ export function resolveEnvelope(
     const frac = clamp01(playFrac);
     const len = WAVE_BUCKETS;
     const REST = 0.16;
-    const MIN_REF = 172;
-    const MIN_SPAN = 30;
+    const MIN_SPAN = 20;
+    const CONTRAST = 1.4;
 
     const seen: number[] = [];
     for (let i = 0; i < len; i++) {
@@ -92,12 +92,12 @@ export function resolveEnvelope(
         lo = mid - MIN_SPAN / 2;
         hi = mid + MIN_SPAN / 2;
     }
-    hi = Math.max(hi, MIN_REF);
 
     const bucketEnv = Array.from({ length: len }, (_, i) => {
         if (observed[i]) {
             const v = Number.isFinite(peaks[i]) ? Math.max(1, peaks[i]) : 1;
-            return 0.12 + 0.88 * clamp01((v - lo) / (hi - lo));
+            // Power curve pushes mid levels down so the loud parts stand clear of the quiet ones.
+            return 0.12 + 0.88 * clamp01((v - lo) / (hi - lo)) ** CONTRAST;
         }
         return -1;
     });
@@ -133,6 +133,29 @@ export function resolveEnvelope(
         const i1 = Math.min(len - 1, i0 + 1);
         const t = f - i0;
         return bucketEnv[i0] * (1 - t) + bucketEnv[i1] * t;
+    });
+}
+
+/** Sculptural center-outward live spectrum envelope (0.16..1) used when a source reports no track duration. */
+export function liveEnvelope(bars16: readonly number[], samples: number): number[] {
+    const count = Math.max(2, Math.floor(samples));
+    const REST = 0.16;
+    if (bars16.every((v) => !v)) {
+        return Array.from({ length: count }, () => REST);
+    }
+    const nb = bars16.length;
+    const norm = (idx: number) => clamp01((bars16[Math.min(nb - 1, Math.max(0, idx))] ?? 0) / 255);
+    return Array.from({ length: count }, (_, i) => {
+        const u = i / (count - 1);
+        const signed = u * 2 - 1;
+        const dist = Math.abs(signed);
+        const f = Math.max(0, Math.min(nb - 1, Math.pow(dist, 0.85) * (nb - 1) + signed * 0.45));
+        const b0 = Math.floor(f);
+        const b1 = Math.min(nb - 1, b0 + 1);
+        const bt = f - b0;
+        const level = norm(b0) * (1 - bt) + norm(b1) * bt;
+        const taper = 0.34 + 0.66 * Math.cos(dist * Math.PI * 0.46);
+        return REST + (1 - REST) * level * taper;
     });
 }
 
@@ -189,6 +212,34 @@ export function silkWaveFromEnvelope(env: readonly number[], frac = 0, opts: Sil
     });
 
     return { width, height, mid, amp, playheadX, topPath, botPath, areaPath, bars };
+}
+
+export type SilkWaveBarBucket = {
+    d: string;
+    op: number;
+    w: number;
+};
+
+const BAR_TIERS = [0.8, 0.88, 0.96] as const;
+
+/** Groups equal-width pill bars into three opacity-tiered SVG stroke paths (3 DOM nodes instead of 78 rects). */
+export function barPathBuckets(bars: readonly SilkWaveBar[]): SilkWaveBarBucket[] {
+    if (bars.length === 0) return [];
+    const w = bars[0].w;
+    const r = w / 2;
+    const parts: string[][] = [[], [], []];
+    for (const b of bars) {
+        const tier = b.op < 0.84 ? 0 : b.op < 0.92 ? 1 : 2;
+        const cx = (b.x + r).toFixed(2);
+        const y1 = (b.y + r).toFixed(2);
+        const y2 = Math.max(b.y + r, b.y + b.h - r).toFixed(2);
+        parts[tier].push(`M${cx},${y1}V${y2}`);
+    }
+    const out: SilkWaveBarBucket[] = [];
+    for (let i = 0; i < BAR_TIERS.length; i++) {
+        if (parts[i].length > 0) out.push({ d: parts[i].join(""), op: BAR_TIERS[i], w });
+    }
+    return out;
 }
 
 export function silkWaveGeometry(

@@ -8,6 +8,11 @@ pub mod client;
 #[path = "sensors/service.rs"]
 pub mod service;
 
+#[cfg(windows)]
+pub(crate) fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
 pub const SERVICE: &str = "WispSensors";
 /// Fingerprint of the service's sources and PawnIO pins (build.rs); a mismatch means the installed copy is outdated.
 pub const BUILD: &str = env!("WISP_SENSORS_BUILD");

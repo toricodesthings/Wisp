@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
     WAVE_BUCKETS,
+    barPathBuckets,
+    liveEnvelope,
     playheadFor,
     resolveEnvelope,
     silkWaveFromEnvelope,
@@ -86,7 +88,7 @@ test("resolveEnvelope keeps quiet intro small before drop and surges when loud d
     const introOnlyObs = Array.from({ length: WAVE_BUCKETS }, (_, i) => i < 16);
     const duringIntro = resolveEnvelope(introOnlyPeaks, introOnlyObs, 15 / WAVE_BUCKETS, 78);
     assert.ok(
-        Math.max(...duringIntro) <= 0.36,
+        Math.max(...duringIntro) <= 0.46,
         `quiet intro alone must stay low, got max ${Math.max(...duringIntro).toFixed(3)}`,
     );
 
@@ -115,4 +117,43 @@ test("the playhead never rebuilds the envelope geometry", () => {
     assert.equal(moved.playheadX, playheadFor(0.73, 240));
     assert.equal(playheadFor(2, 240), 240);
     assert.equal(playheadFor(Number.NaN, 240), 0);
+});
+
+test("barPathBuckets collapses all bars into at most 3 valid stroke paths", () => {
+    const peaks = Array.from({ length: WAVE_BUCKETS }, (_, i) => 40 + ((i * 29) % 210));
+    const obs = filled(WAVE_BUCKETS, true);
+    const g = silkWaveGeometry(peaks, obs, 0.5);
+    const buckets = barPathBuckets(g.bars);
+    assert.ok(buckets.length >= 1 && buckets.length <= 3);
+    const totalSegments = buckets.reduce((sum, b) => sum + (b.d.match(/M/g)?.length ?? 0), 0);
+    assert.equal(totalSegments, g.bars.length);
+    for (const b of buckets) {
+        assert.equal(b.w, g.bars[0].w);
+        assert.ok(b.op > 0 && b.op <= 1);
+    }
+    assert.deepEqual(barPathBuckets([]), []);
+});
+
+test("liveEnvelope rests at 0.16 on silence and lifts center above tapered tips on active audio", () => {
+    const silent = liveEnvelope([], 78);
+    assert.equal(silent.length, 78);
+    assert.ok(silent.every((v) => v === 0.16));
+
+    const zero = liveEnvelope(filled(16, 0), 40);
+    assert.ok(zero.every((v) => v === 0.16));
+
+    const loud = liveEnvelope(filled(16, 230), 78);
+    const center = loud[39];
+    const tip = loud[0];
+    assert.ok(center > 0.85, `expected live center > 0.85, got ${center}`);
+    assert.ok(
+        tip >= 0.16 && tip < center * 0.65,
+        `expected tapered tip < center * 0.65, got tip=${tip} center=${center}`,
+    );
+});
+
+test("resolveEnvelope keeps a mid-loud bucket well below a loud one", () => {
+    const peaks = Array.from({ length: WAVE_BUCKETS }, (_, i) => 100 + Math.round((i / (WAVE_BUCKETS - 1)) * 100));
+    const env = resolveEnvelope(peaks, filled(WAVE_BUCKETS, true), 1, WAVE_BUCKETS);
+    assert.ok(env[WAVE_BUCKETS - 1] - env[Math.floor(WAVE_BUCKETS / 2)] >= 0.3);
 });

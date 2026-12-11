@@ -26,6 +26,7 @@
     import { wmo } from "../modules/weather.ts";
     import { backdropState, onBackdrop, updateBackdrop, type BackdropSnapshot } from "../platform/backdrop.ts";
     import {
+        fitSize,
         fitWindow,
         holdFocus,
         idleSeconds,
@@ -106,6 +107,7 @@
             () => {
                 void preloadPage("home");
                 void document.fonts?.load('600 16px "Outfit Variable"');
+                void document.fonts?.load('400 14px "Sora Variable"');
             },
             { timeout: 150 },
         );
@@ -129,6 +131,7 @@
     const OUTSIDE_GRACE_MS = 400;
     const GLANCE_HOLD_MS = 4000;
     const OPEN_REFRESH_DELAY_MS = 600;
+    const CLOSE_UNMOUNT_FALLBACK_MS = 450;
     const MOOD_DWELL_MS = 600;
     const DOZE_AFTER_S = 60;
     const HELD_DWELL_MS = 250;
@@ -166,12 +169,14 @@
 
     let openContentHeight = $state(260);
     let openMeasured = $state(false);
+    let closingOpen = $state(false);
     let held = $state({ width: NOTCH.width, height: NOTCH.height });
     let wispRef = $state<ReturnType<typeof Wisp>>();
     let islandEl = $state<HTMLDivElement>();
 
     let hoverTimer = 0;
     let openRefreshTimer = 0;
+    let closeUnmountTimer = 0;
     let closedOutsideAt = 0;
     let glanceTimer = 0;
     type GlanceNote = { title: string; detail: string };
@@ -249,6 +254,10 @@
             return;
         }
         backdrop = s;
+    }
+
+    function syncStage() {
+        fitSize(stage.width, stage.height);
     }
 
     function syncBackdrop() {
@@ -602,6 +611,8 @@
     const dozed = $derived(emotion === "asleep" && (idleS >= sleepTimes.asleep + DOZE_AFTER_S || !displayOn));
     const peekData = $derived(islandState === "peek" ? peekRight(activity) : null);
 
+    const openShellWidth = $derived(openWidth(settings.layout, page));
+
     function dispatch(event: IslandEvent) {
         const prev = islandState;
         const nextState = next(islandState, event);
@@ -611,6 +622,10 @@
             closedAt = Date.now();
             clearTimeout(openRefreshTimer);
             openMeasured = false;
+            // Keep the open shell mounted until the fold settles so Close has zero Frame-0 DOM teardown stall.
+            closingOpen = true;
+            clearTimeout(closeUnmountTimer);
+            closeUnmountTimer = window.setTimeout(() => (closingOpen = false), CLOSE_UNMOUNT_FALLBACK_MS);
             holdFocus(false);
             openLocationSearch = false;
             clearTyping();
@@ -618,7 +633,10 @@
             if (page === "settings") leaveSettings();
         }
         if (nextState === "open") {
-            openMeasured = false;
+            clearTimeout(closeUnmountTimer);
+            const wasClosing = closingOpen;
+            closingOpen = false;
+            openMeasured = wasClosing;
             void preloadPage(page);
             clearTimeout(openRefreshTimer);
             openRefreshTimer = window.setTimeout(() => {
@@ -697,6 +715,7 @@
 
     function measureOpen(el: HTMLDivElement) {
         const update = () => {
+            if (islandState !== "open") return;
             const h = el.offsetHeight;
             if (h > 0) {
                 openContentHeight = h;
@@ -714,6 +733,10 @@
         const el = event.currentTarget;
         if (Math.abs(el.offsetWidth - target.width) <= 2 && Math.abs(el.offsetHeight - target.height) <= 2) {
             held = { width: target.width, height: target.height };
+            if (closingOpen && islandState !== "open") {
+                clearTimeout(closeUnmountTimer);
+                closingOpen = false;
+            }
         }
     }
 
@@ -802,6 +825,7 @@
     style:width="{stage.width}px"
     style:height="{stage.height}px"
     {@attach fitWindow}
+    {@attach syncStage}
     {@attach syncCalm}
     {@attach syncHideFullscreen}
     {@attach syncAccent}
@@ -867,8 +891,14 @@
             <div class="glance-line">
                 {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
             </div>
-        {:else if islandState === "open"}
-            <div class="open-shell" style:width="{target.width}px" {@attach measureOpen}>
+        {/if}
+        {#if islandState === "open" || closingOpen}
+            <div
+                class={["open-shell", closingOpen && "closing"]}
+                style:width="{openShellWidth}px"
+                aria-hidden={closingOpen || undefined}
+                {@attach measureOpen}
+            >
                 {#if page === "home" && pages.home}
                     <pages.home
                         onnavigate={navigate}
@@ -933,6 +963,7 @@
 <style>
     /* Width leads and height follows on the way out; height leads on the way back, so the glass pours open and drains shut. */
     .island {
+        contain: layout style;
         corner-shape: superellipse(1.3);
         transition:
             height 320ms var(--ease-fold),
@@ -998,6 +1029,18 @@
 
     .open-shell {
         flex: none;
+        contain: layout style;
+        transform: translateZ(0);
+        transition: opacity 150ms ease-out;
+    }
+
+    .open-shell.closing {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        translate: -50% 0;
+        opacity: 0;
+        pointer-events: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1005,7 +1048,8 @@
         .island.open,
         .wisp-anchor,
         .wisp-label,
-        .island.open .wisp-anchor {
+        .island.open .wisp-anchor,
+        .open-shell {
             transition-duration: 1ms;
         }
     }
@@ -1014,7 +1058,8 @@
     :global(:root[data-calm="true"]) .island.open,
     :global(:root[data-calm="true"]) .wisp-anchor,
     :global(:root[data-calm="true"]) .wisp-label,
-    :global(:root[data-calm="true"]) .island.open .wisp-anchor {
+    :global(:root[data-calm="true"]) .island.open .wisp-anchor,
+    :global(:root[data-calm="true"]) .open-shell {
         transition-duration: 1ms;
     }
 </style>

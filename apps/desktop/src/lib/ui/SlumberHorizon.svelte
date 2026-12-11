@@ -50,9 +50,10 @@
 
 <svg class={ribbon ? "slumber-ribbon" : "slumber-svg"} viewBox={spec.viewBox} aria-hidden="true">
     <defs>
-        <filter id="sl-{uid}" x="-90%" y="-90%" width="280%" height="280%">
-            <feGaussianBlur stdDeviation={spec.sd} />
-        </filter>
+        <radialGradient id="sl-g-{uid}">
+            <stop offset="0" stop-color="var(--accent)" stop-opacity="0.7" />
+            <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
+        </radialGradient>
         <linearGradient id="sl-a-{uid}" x1="0" x2="1">
             <stop offset="0" stop-color="var(--accent)" stop-opacity="0" />
             <stop offset={spec.stopEdge} stop-color="var(--lunar)" stop-opacity={spec.lunarOp} />
@@ -85,14 +86,14 @@
         stroke-linecap="round"
     />
     {#if ribbon}
-        <circle cx="102" cy="13" r="2.2" fill="var(--accent)" opacity=".85" filter="url(#sl-{uid})" />
+        <circle cx="102" cy="13" r="6" fill="url(#sl-g-{uid})" opacity=".85" />
         <circle cx="102" cy="13" r="1.4" fill="var(--accent)" />
         <circle cx="66" cy="9.5" r="1.1" fill="var(--lunar)" opacity=".7" />
         <circle cx="140" cy="16.5" r="1.1" fill="var(--accent)" opacity=".65" />
     {:else}
-        <circle cx="176" cy="23" r="1.4" fill="var(--accent)" opacity=".5" filter="url(#sl-{uid})" />
+        <circle cx="176" cy="23" r="5" fill="url(#sl-g-{uid})" opacity=".65" />
         <circle cx="176" cy="23" r="1.1" fill="var(--accent)" opacity=".72" />
-        <circle cx="462" cy="25" r="1.5" fill="var(--accent)" opacity=".45" filter="url(#sl-{uid})" />
+        <circle cx="462" cy="25" r="5.2" fill="url(#sl-g-{uid})" opacity=".6" />
         <circle cx="462" cy="25" r="1.1" fill="var(--accent)" opacity=".68" />
         <circle cx="132" cy="43" r="1" fill="var(--lunar)" opacity=".5" />
         <circle cx="504" cy="41" r="1" fill="var(--lunar)" opacity=".45" />
