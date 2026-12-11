@@ -6,15 +6,21 @@ import {
     band,
     driveState,
     formatSize,
+    heatColor,
     heatWord,
     mbps,
     memorySplit,
+    minute,
     peak,
     pushSample,
+    rate,
+    ratedMax,
     reachState,
     ring,
+    scrubAt,
+    smooth,
+    speedResult,
     sweep,
-    ratedMax,
 } from "../../../../src/lib/modules/system.ts";
 import { SCENES } from "../../../../src/lib/modules/systemFixtures.ts";
 import { systemMood } from "../../../../src/lib/mascot/mood.ts";
@@ -104,4 +110,33 @@ test("ratedMax prefers the chip's own figure, then AMD's table", () => {
     assert.equal(ratedMax("AMD Ryzen 5 5600X 6-Core Processor", null), 90);
     assert.equal(ratedMax("Intel(R) Core(TM) i7-14700K", 100), 100);
     assert.equal(ratedMax("AMD Ryzen 7 2700X", null), null);
+});
+
+test("heatColor, heatWord, speedResult, rate, minute, smooth, and scrubAt cover remaining helpers", () => {
+    assert.equal(heatColor(null, null), "var(--ink-muted)");
+    assert.equal(heatColor(40, 90), "var(--sys-cool)");
+    assert.equal(heatWord(null, null), "No reading");
+
+    const sr = speedResult({ down: 400, up: 120, ping: 12, jitter: 2, at: 1000, where: "YYZ" }, 1000 + 120_000);
+    assert.equal(sr.ago, "2 min ago");
+    assert.equal(rate(0), "0 Mb/s");
+    assert.equal(rate(1500), "1.5 Gb/s");
+
+    const series = minute(1, 55, 10, 10);
+    assert.equal(series.length, 10);
+    assert.equal(series.at(-1), 55);
+
+    assert.equal(smooth([]), "");
+    const path = smooth([
+        [0, 10],
+        [10, 20],
+        [20, 15],
+    ]);
+    assert.ok(path.startsWith("M0.0 10.0 Q") && path.endsWith("L20.0 15.0"));
+
+    const svg = {
+        getBoundingClientRect: () => ({ left: 10, width: 200 }),
+        viewBox: { baseVal: { width: 100 } },
+    } as unknown as SVGSVGElement;
+    assert.equal(scrubAt({ clientX: 110 } as PointerEvent, svg, 0, 100, 11), 5);
 });

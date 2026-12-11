@@ -185,3 +185,84 @@ test("pending(300) flips only after 300ms while a write is still in flight", asy
     assert.equal(saver.pending(300), false);
     saver.destroy();
 });
+
+test("createSaver handles read() errors, dirty(), destroy(), and default timers", async () => {
+    const clock = fakeClock();
+    let shouldThrow = true;
+    const saver = createSaver({
+        read: () => {
+            if (shouldThrow) throw new Error("read fail");
+            return "ok";
+        },
+        write: async () => {},
+        now: clock.now,
+        after: clock.after,
+        cancel: clock.cancel,
+    });
+
+    assert.equal(saver.dirty(), false);
+    assert.equal(saver.pending(100), false);
+    saver.touch();
+    assert.equal(saver.failed(), true);
+    assert.equal(saver.dirty(), true);
+
+    shouldThrow = false;
+    await saver.flush();
+    assert.equal(saver.failed(), false);
+    assert.equal(saver.dirty(), false);
+
+    // Destroy clears pending gap timer and ignores subsequent touches
+    let writes = 0;
+    const saver2 = createSaver({
+        read: () => "v",
+        write: async () => {
+            writes++;
+            clock.advance(20);
+        },
+        now: clock.now,
+        after: clock.after,
+        cancel: clock.cancel,
+    });
+    saver2.touch();
+    await Promise.resolve();
+    await Promise.resolve();
+    saver2.touch();
+    saver2.destroy();
+    saver2.touch();
+    clock.advance(500);
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(writes, 1);
+
+    // Default clock/timer options work without overrides
+    const saverDefault = createSaver({
+        read: () => "def",
+        write: async () => {},
+    });
+    saverDefault.touch();
+    await saverDefault.flush();
+    saverDefault.destroy();
+});
+
+test("createSaver flushes cleanly when called during an in-flight write and re-writes dirty edits", async () => {
+    let resolveFirst!: () => void;
+    let calls = 0;
+    let value = "v1";
+    const written: string[] = [];
+    const saver = createSaver({
+        read: () => value,
+        write: async (v) => {
+            calls++;
+            if (calls === 1) await new Promise<void>((r) => (resolveFirst = r));
+            written.push(v);
+        },
+    });
+    saver.touch();
+    value = "v2";
+    saver.touch();
+    const flushing = saver.flush();
+    resolveFirst();
+    await flushing;
+    assert.deepEqual(written, ["v1", "v2"]);
+    saver.destroy();
+});

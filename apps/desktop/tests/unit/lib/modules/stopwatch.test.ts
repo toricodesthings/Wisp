@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { best, currentLap, elapsed, initialStopwatch, reduceStopwatch } from "../../../../src/lib/modules/stopwatch.ts";
+import {
+    best,
+    currentLap,
+    elapsed,
+    initialStopwatch,
+    parseStopwatch,
+    reduceStopwatch,
+} from "../../../../src/lib/modules/stopwatch.ts";
 
 test("elapsed tracks across pause and resume", () => {
     let s = initialStopwatch();
@@ -31,4 +38,34 @@ test("reset and undo restore laps and elapsed", () => {
     s = reduceStopwatch(s, { type: "undo", now: 8000 });
     assert.deepEqual(s.laps, [4000]);
     assert.equal(elapsed(s, 8000), 8000);
+});
+
+test("parseStopwatch restores valid state and falls back on malformed JSON", () => {
+    assert.deepEqual(parseStopwatch(null), initialStopwatch());
+    assert.deepEqual(parseStopwatch("{"), initialStopwatch());
+    assert.deepEqual(parseStopwatch(JSON.stringify({ accumulated: -1, startedAt: "no", laps: "bad" })), {
+        accumulated: 0,
+        startedAt: undefined,
+        laps: [],
+    });
+    assert.deepEqual(parseStopwatch(JSON.stringify({ accumulated: 1200, startedAt: 5000, laps: [100, -5, "x", 250] })), {
+        accumulated: 1200,
+        startedAt: 5000,
+        laps: [100, 250],
+    });
+});
+
+test("stopwatch reducer handles no-op start/pause/reset, empty best, and undo expiry", () => {
+    const empty = initialStopwatch();
+    assert.equal(best(empty), null);
+    assert.deepEqual(reduceStopwatch(empty, { type: "pause", now: 100 }), { ...empty, undo: undefined });
+    assert.deepEqual(reduceStopwatch(empty, { type: "reset", now: 100 }), { ...empty, undo: undefined });
+    assert.deepEqual(reduceStopwatch(empty, { type: "undo", now: 100 }), { ...empty, undo: undefined });
+
+    const running = reduceStopwatch(empty, { type: "start", now: 1000 });
+    assert.equal(reduceStopwatch(running, { type: "start", now: 2000 }).startedAt, 1000);
+
+    const reset = reduceStopwatch(running, { type: "reset", now: 3000 });
+    assert.ok(reduceStopwatch(reset, { type: "expireUndo", now: 4000 }).undo);
+    assert.equal(reduceStopwatch(reset, { type: "expireUndo", now: 9000 }).undo, undefined);
 });

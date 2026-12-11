@@ -4,6 +4,7 @@ import {
     DIAL_CX,
     DIAL_CY,
     MAX_RING_LAPS,
+    arcPath,
     crestGeometry,
     polar,
     stopwatchRingGeometry,
@@ -94,4 +95,18 @@ test("crestGeometry flips night correctly and clamps nowAngle within [-58, +58]"
     assert.equal(weatherWash("snow"), "var(--wx-snow)");
     assert.equal(weatherWash("cloud"), "var(--atmos-fog)");
     assert.equal(weatherWash("sun"), "var(--wx-sun)");
+});
+
+test("home geometry edge cases cover empty stopwatch, degenerate ranges, night crest, and weatherWash", () => {
+    assert.equal(stopwatchRingGeometry([], 0, null).tip, null);
+    assert.equal(stopwatchRingGeometry([0, 0], 0, 0).segments.length, 2);
+    assert.equal(weatherRingGeometry(20, 20, 20).pct, 0.5);
+    assert.equal(crestGeometry(2, 6, 20).night, true);
+    assert.equal(crestGeometry(22, 6, 20).night, true);
+    assert.equal(crestGeometry(12, 6, 20).night, false);
+    assert.ok(arcPath(34, 34, 28, 90, 0).includes(" 0 0 "));
+    for (const glyph of ["sun", "partly", "cloud", "rain", "snow"] as const) {
+        assert.ok(weatherWash(glyph, false).length > 0);
+        assert.ok(weatherWash(glyph, true).length > 0);
+    }
 });

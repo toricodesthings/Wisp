@@ -133,3 +133,61 @@ test("toPlain serialises clean plain text with unicode bullets and checkboxes", 
         ].join("\n\n"),
     );
 });
+
+test("toMarkdown and toPlain handle empty list items, nested paragraphs, hardBreaks, and unknown blocks", () => {
+    const doc: ProseDoc = {
+        type: "doc",
+        content: [
+            {
+                type: "paragraph",
+                content: [{ type: "text", text: "a" }, { type: "hardBreak" }, { type: "text", text: "b" }],
+            },
+            {
+                type: "bulletList",
+                content: [
+                    { type: "listItem", content: [] },
+                    {
+                        type: "listItem",
+                        content: [
+                            { type: "paragraph", content: [{ type: "text", text: "first" }] },
+                            { type: "paragraph", content: [{ type: "text", text: "second" }] },
+                        ],
+                    },
+                ],
+            },
+            { type: "customBlock", content: [{ type: "text", text: "raw" }] },
+        ],
+    };
+    const md = toMarkdown(doc);
+    assert.ok(md.includes("a  \nb"));
+    assert.ok(md.includes("- \n- first\n  second"));
+    assert.ok(md.endsWith("raw"));
+
+    const plain = toPlain(doc);
+    assert.ok(plain.includes("a\nb"));
+    assert.ok(plain.includes("• \n• first\n  second"));
+    assert.ok(plain.endsWith("raw"));
+});
+
+test("toMarkdown handles backtick code padding, empty link href, and leading md escape", () => {
+    const doc: ProseDoc = {
+        type: "doc",
+        content: [
+            {
+                type: "paragraph",
+                content: [
+                    { type: "text", text: "`code`", marks: [{ type: "code" }] },
+                    { type: "text", text: "nolink", marks: [{ type: "link", attrs: {} }] },
+                ],
+            },
+            { type: "paragraph", content: [{ type: "text", text: "# not a heading" }] },
+            { type: "blockquote", content: [{ type: "paragraph", content: [] }] },
+        ],
+    };
+    const md = toMarkdown(doc);
+    assert.ok(md.includes("`` `code` ``nolink"));
+    assert.ok(md.includes("\\# not a heading"));
+    assert.ok(md.includes(">"));
+    assert.equal(toMarkdown(null), "");
+    assert.equal(toPlain(null), "");
+});

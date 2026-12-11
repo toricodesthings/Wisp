@@ -39,3 +39,31 @@ test("shifts a start-aligned menu back inside the right edge", () => {
     const r = fitMenu({ ...base, trigger: rect(500, 400, 40, 30) });
     assert.equal(r.shift, 592 - (500 + 236));
 });
+
+test("fitMenu supports center alignment, below-to-above flip, and wider-than-clip clamping", () => {
+    const clip = { left: 0, right: 200, top: 0, bottom: 200 } as DOMRect;
+    const trigger = { left: 80, right: 120, top: 150, bottom: 180, width: 40, height: 30 } as DOMRect;
+    const flipped = fitMenu({
+        trigger,
+        clip,
+        natural: { width: 80, height: 100 },
+        prefer: "below",
+        align: "center",
+        gap: 6,
+        inset: 8,
+    });
+    assert.equal(flipped.side, "above");
+    assert.equal(flipped.shift, 0);
+
+    const wide = fitMenu({
+        trigger: { left: 100, right: 110, top: 20, bottom: 40, width: 10, height: 20 } as DOMRect,
+        clip,
+        natural: { width: 250, height: 40 },
+        prefer: "below",
+        align: "start",
+        gap: 4,
+        inset: 8,
+    });
+    assert.equal(wide.side, "below");
+    assert.equal(wide.shift, -92);
+});

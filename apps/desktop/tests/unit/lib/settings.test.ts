@@ -128,3 +128,32 @@ test("a face value at Neutral is dropped, so an untouched face stays empty", asy
     assert.deepEqual(withFace({ open: 0.5 }, "open", 0.851), {});
     assert.deepEqual(withFace({ open: 0.5 }, "glow", 1.3), { open: 0.5, glow: 1.3 });
 });
+
+test("parse accepts every valid enum option and speed fallback where", () => {
+    const s = parse(
+        JSON.stringify({
+            layout: "vertical",
+            calm: "on",
+            weather: "on",
+            tempUnit: "fahrenheit",
+            timerPreset: 10.4,
+            live: false,
+            matchAccent: true,
+            lastSpeedTest: { down: 100, up: 50, ping: 10, jitter: 2, at: 1 },
+        }),
+    );
+    assert.equal(s.layout, "vertical");
+    assert.equal(s.calm, "on");
+    assert.equal(s.weather, "on");
+    assert.equal(s.tempUnit, "fahrenheit");
+    assert.equal(s.timerPreset, 10);
+    assert.equal(s.live, false);
+    assert.equal(s.matchAccent, true);
+    assert.equal(s.lastSpeedTest?.where, "Cloudflare");
+
+    const s2 = parse(JSON.stringify({ calm: "off", weather: "off", tempUnit: "celsius", timerPreset: -5 }));
+    assert.equal(s2.calm, "off");
+    assert.equal(s2.weather, "off");
+    assert.equal(s2.tempUnit, "celsius");
+    assert.equal(s2.timerPreset, DEFAULTS.timerPreset);
+});

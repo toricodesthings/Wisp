@@ -149,3 +149,59 @@ test("filterEntries matches level, side, and substring query across fields and l
     assert.equal(filterEntries(rows, { level: "all", side: "all", query: "weather.svelte.ts" }).length, 1);
     assert.ok(formatEntryJson(rows[0]).includes('"yahoo-spark"'));
 });
+
+test("sanitizeUrl handles queryless URLs and malformed URL strings", () => {
+    assert.equal(sanitizeUrl("https://api.example.com/v1/health"), "https://api.example.com/v1/health");
+    assert.equal(sanitizeUrl("not a url Bearer secret123?token=abc"), "not a url Bearer [redacted]");
+});
+
+test("redactFields returns undefined when empty or all values are undefined", () => {
+    assert.equal(redactFields(undefined), undefined);
+    assert.equal(redactFields({ a: undefined }), undefined);
+    assert.deepEqual(redactFields({ count: 3, ok: true, empty: null }), { count: 3, ok: true, empty: null });
+});
+
+test("normalizeError handles non-Error values, empty-message Errors, and circular objects", () => {
+    assert.equal(isAbortError(null), false);
+    assert.equal(isAbortError("AbortError"), false);
+
+    const emptyErr = new Error("");
+    emptyErr.stack = "";
+    assert.deepEqual(normalizeError(emptyErr), { message: "Error", location: undefined, stack: undefined });
+
+    assert.deepEqual(normalizeError("Bearer topsecret"), { message: "Bearer [redacted]" });
+    assert.deepEqual(normalizeError({ code: 500 }), { message: '{"code":500}' });
+
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    assert.equal(normalizeError(circular).message, "[object Object]");
+});
+
+test("pushRing, mergeHistory, filterEntries, and formatEntryJson handle edge cases", () => {
+    const sample: LogEntry = {
+        id: "e1",
+        ts: 1000,
+        level: "warn",
+        side: "ui",
+        scope: "test",
+        message: "boom",
+        stack: "at /src/lib/test.ts:10",
+    };
+    assert.deepEqual(pushRing([], sample, 0), []);
+    assert.deepEqual(mergeHistory([sample], [], 0), []);
+    const capped = mergeHistory([sample], [{ ...sample, id: "e2", ts: 2000 }], 1);
+    assert.equal(capped.length, 1);
+    assert.equal(capped[0].id, "e2");
+
+    assert.equal(filterEntries([sample], { level: "all", side: "all", query: "" }).length, 1);
+    assert.equal(filterEntries([sample], { level: "all", side: "all", query: "test.ts:10" }).length, 1);
+    assert.equal(filterEntries([sample], { level: "all", side: "all", query: "no-match-xyz" }).length, 0);
+    assert.ok(formatEntryJson(sample).includes('"id": "e1"'));
+});
+
+test("filterEntries rejects mismatched level and side filters and redacts code/state keys", () => {
+    assert.deepEqual(redactFields({ code: "123", state: "xyz" }), { code: "[redacted]", state: "[redacted]" });
+    const entry: LogEntry = { id: "x", ts: 1, level: "warn", side: "ui", scope: "s", message: "m" };
+    assert.equal(filterEntries([entry], { level: "error", side: "all", query: "" }).length, 0);
+    assert.equal(filterEntries([entry], { level: "all", side: "rust", query: "" }).length, 0);
+});

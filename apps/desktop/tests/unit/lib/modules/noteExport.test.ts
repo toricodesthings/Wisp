@@ -74,3 +74,69 @@ test("docToHtml converts headings, marks, and task lists safely", () => {
     assert.ok(html.includes("<mark>notes</mark>"));
     assert.ok(html.includes('<input type="checkbox" checked>'));
 });
+
+test("paperForLocale falls back to a4 for malformed locale tags", () => {
+    assert.equal(paperForLocale("not_a_valid_locale_!!!"), "a4");
+    assert.ok(["letter", "a4"].includes(paperForLocale()));
+});
+
+test("docToHtml renders every mark, safe/unsafe links, lists, quotes, code, hr, and unknown nodes", () => {
+    const rich: ProseDoc = {
+        type: "doc",
+        content: [
+            {
+                type: "paragraph",
+                content: [
+                    { type: "text", text: "i", marks: [{ type: "italic" }, { type: "underline" }, { type: "strike" }] },
+                    { type: "text", text: "c", marks: [{ type: "code" }] },
+                    { type: "text", text: "ok", marks: [{ type: "link", attrs: { href: "https://wisp.app" } }] },
+                    { type: "text", text: "bad", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] },
+                    { type: "hardBreak" },
+                ],
+            },
+            { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "b" }] }] }] },
+            { type: "orderedList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "o" }] }] }] },
+            { type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "q" }] }] },
+            { type: "codeBlock", content: [{ type: "text", text: "x < y" }] },
+            { type: "horizontalRule" },
+            { type: "customNode", content: [{ type: "text", text: "fallback" }] },
+        ],
+    };
+    const html = docToHtml(rich);
+    assert.ok(html.includes("<s><u><em>i</em></u></s>"));
+    assert.ok(html.includes("<code>c</code>"));
+    assert.ok(html.includes('<a href="https://wisp.app">ok</a>'));
+    assert.ok(!html.includes("javascript:"));
+    assert.ok(html.includes("<br>"));
+    assert.ok(html.includes("<ul><li><p>b</p></li></ul>"));
+    assert.ok(html.includes("<ol><li><p>o</p></li></ol>"));
+    assert.ok(html.includes("<blockquote><p>q</p></blockquote>"));
+    assert.ok(html.includes("<pre><code>x &lt; y</code></pre>"));
+    assert.ok(html.includes("<hr>"));
+    assert.ok(html.includes("fallback"));
+});
+
+test("copyAs uses ClipboardItem when available and throws when clipboard is missing", async () => {
+    const origClip = globalThis.ClipboardItem;
+    const written: unknown[] = [];
+    globalThis.ClipboardItem = class {
+        data: Record<string, Blob>;
+        constructor(data: Record<string, Blob>) {
+            this.data = data;
+        }
+    } as never;
+    try {
+        const msg = await copyAs("rich", DOC, "<p>Hi</p>", {
+            writeText: async () => {},
+            write: async (items) => {
+                written.push(...items);
+            },
+        });
+        assert.equal(msg, "Copied with formatting");
+        assert.equal(written.length, 1);
+    } finally {
+        globalThis.ClipboardItem = origClip;
+    }
+
+    await assert.rejects(() => copyAs("text", DOC, undefined, undefined), /Clipboard unavailable/);
+});

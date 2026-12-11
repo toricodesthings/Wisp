@@ -7,19 +7,27 @@ import {
     convertQuotePrice,
     applyQuoteTicks,
     diffFlipDigits,
+    displaySymbolFor,
     downsampleCandles,
     downsamplePoints,
     hasPrice,
     formatAge,
     formatAssetPrice,
+    formatAxisTime,
+    formatRelativeTime,
+    formatScrubTime,
+    formatSignedDelta,
+    formatSignedPct,
     fxPair,
     isStale,
     matchAssets,
+    metaFor,
     normalizeMinor,
     parseCache,
     predictDropSlot,
     recordRecent,
     sentimentBand,
+    sentimentLabel,
     STALE_AFTER_MS,
     isOfKind,
     withLivePrice,
@@ -254,4 +262,122 @@ test("downsamplePoints keeps the endpoints and the closing extremes", () => {
     assert.equal(Math.max(...out.map((c) => c.c)), Math.max(...raw.map((c) => c.c)));
     assert.equal(Math.min(...out.map((c) => c.c)), Math.min(...raw.map((c) => c.c)));
     assert.ok(out.every((c, i) => i === 0 || c.t > out[i - 1].t));
+});
+
+test("displaySymbolFor, formatRelativeTime, sentimentLabel, and vertical drop slots", () => {
+    assert.equal(displaySymbolFor("BTC-USD"), "BTC");
+    assert.equal(displaySymbolFor("DOGE-USD"), "DOGE");
+    assert.equal(displaySymbolFor("NVDA"), "NVDA");
+
+    const now = 1_700_000_000_000;
+    assert.equal(formatRelativeTime(now - 10_000, now), "now");
+    assert.equal(formatRelativeTime(now - 5 * 60_000, now), "5m");
+    assert.equal(formatRelativeTime(now - 3 * 3_600_000, now), "3h");
+    assert.equal(formatRelativeTime(now - 2 * 86_400_000, now), "2d");
+
+    assert.equal(sentimentLabel(20), "Fear");
+    assert.equal(sentimentLabel(50), "Neutral");
+    assert.equal(sentimentLabel(80), "Greed");
+
+    // Vertical row drop slot with hysteresis
+    const grid = [
+        { x: 0, y: 0, w: 100, h: 100 },
+        { x: 0, y: 120, w: 100, h: 100 },
+    ];
+    assert.equal(predictDropSlot({ x: 50, y: 125 }, { vx: 0, vy: 0 }, grid, 0), 0);
+    assert.equal(predictDropSlot({ x: 50, y: 160 }, { vx: 0, vy: 0 }, grid, 0), 1);
+    assert.equal(predictDropSlot({ x: 50, y: 95 }, { vx: 0, vy: 0 }, grid, 1), 1);
+    assert.equal(predictDropSlot({ x: 50, y: 40 }, { vx: 0, vy: 0 }, grid, 1), 0);
+});
+
+test("formatAssetPrice fallback, formatSignedDelta, formatSignedPct, and axis/scrub time formatters", () => {
+    assert.equal(formatAssetPrice(Number.NaN, "USD", "stock"), "—");
+    assert.equal(formatAssetPrice(10, "", "stock"), "10.00");
+    assert.equal(formatAssetPrice(10, "BAD_CUR", "stock"), "BAD_CUR 10.00");
+    assert.equal(formatAssetPrice(0.01234, "USD", "crypto"), "$0.01234");
+    assert.equal(formatAssetPrice(150, "JPY", "stock"), "¥150");
+
+    assert.equal(formatSignedDelta(Number.NaN, "USD", "stock"), "—");
+    assert.equal(formatSignedDelta(1.25, "USD", "stock"), "+1.25");
+    assert.equal(formatSignedDelta(-0.5, "USD", "stock"), "−0.5000");
+    assert.equal(formatSignedDelta(0, "USD", "stock"), "0.00");
+    assert.equal(formatSignedDelta(0.125, "USD", "bond"), "+0.125");
+
+    assert.equal(formatSignedPct(Number.NaN, 100, "stock"), "—");
+    assert.equal(formatSignedPct(105, 100, "stock"), "+5.00%");
+    assert.equal(formatSignedPct(95, 100, "stock"), "−5.00%");
+    assert.equal(formatSignedPct(100, 0, "stock"), "0.00%");
+    assert.equal(formatSignedPct(4.25, 4.2, "bond"), "+5.0 bp");
+
+    const tsTop = new Date(2026, 5, 15, 14, 0).getTime();
+    const tsMid = new Date(2026, 5, 15, 9, 30).getTime();
+    assert.equal(formatAxisTime(tsTop, "1D"), "2 pm");
+    assert.equal(formatAxisTime(tsMid, "1H"), "9:30");
+    assert.ok(formatAxisTime(tsTop, "1M").includes("Jun"));
+    assert.ok(formatAxisTime(tsTop, "1Y").includes("26"));
+
+    assert.equal(formatScrubTime(tsTop, "4H"), "2:00 pm");
+    assert.ok(formatScrubTime(tsTop, "1W").includes("2026"));
+
+    assert.equal(metaFor("NVDA")?.symbol, "NVDA");
+    assert.equal(metaFor("UNKNOWN"), undefined);
+});
+
+test("parseCache, applyQuoteTicks, and convertible/fxPair handle edge inputs", () => {
+    assert.equal(parseCache(null), null);
+    assert.equal(parseCache("{bad"), null);
+    assert.equal(parseCache("123"), null);
+    assert.equal(parseCache(JSON.stringify({ quotes: "bad" })), null);
+
+    assert.equal(parseCache(JSON.stringify({ quotes: {}, fx: "bad", fetchedAt: "no" })), null);
+    assert.deepEqual(parseCache(JSON.stringify({ quotes: {}, fetchedAt: 100 })), {
+        quotes: {},
+        fetchedAt: 100,
+    });
+
+    const base = { NVDA: FIXTURE_QUOTES[0] };
+    assert.equal(applyQuoteTicks(base, []), base);
+    assert.equal(applyQuoteTicks(base, [{ symbol: "MISSING", price: 10, marketTime: 1 }]), base);
+    assert.equal(applyQuoteTicks(base, [{ symbol: "NVDA", price: Number.NaN, marketTime: 1 }]), base);
+
+    assert.equal(convertible("bond", "USD", "CAD"), false);
+    assert.equal(convertible("stock", "USD", "USD"), false);
+    assert.equal(convertible("stock", "", "CAD"), false);
+    assert.equal(fxPair("USD", "USD"), null);
+    assert.equal(fxPair("USD", "CAD"), "USDCAD=X");
+});
+
+test("finance helpers cover edge branches for scrub, stale, flip, session open, live price, and downsampling", () => {
+    assert.equal(computeScrubIndex(50, 0, 0, 10), 0);
+    assert.equal(computeScrubIndex(50, 0, 100, 1), 0);
+    assert.equal(isStale(null, 1000), true);
+    assert.equal(isStale(1000, 1000, 3), true);
+    assert.equal(isStale(1000, 1000 + STALE_AFTER_MS + 1), true);
+    assert.equal(isStale(1000, 1000, 0), false);
+
+    assert.equal(diffFlipDigits("", "10", "up").every((s) => !s.rolling), true);
+    assert.equal(diffFlipDigits("10", "10", "up").every((s) => !s.rolling), true);
+    assert.equal(diffFlipDigits("10", "12", "flat").every((s) => !s.rolling), true);
+    assert.equal(diffFlipDigits("9", "10", "up").some((s) => s.rolling), true);
+
+    const base = { NVDA: FIXTURE_QUOTES[0] };
+    assert.equal(withSessionOpen(base, "MISSING", true), base);
+    assert.equal(withSessionOpen(base, "NVDA", FIXTURE_QUOTES[0].open), base);
+    assert.notEqual(withSessionOpen(base, "NVDA", !FIXTURE_QUOTES[0].open), base);
+
+    assert.deepEqual(withLivePrice([], Number.NaN), []);
+    assert.deepEqual(downsampleCandles([], 10), []);
+    assert.deepEqual(downsamplePoints([], 10), []);
+    assert.deepEqual(normalizeMinor(100, "GBp"), { price: 1, currency: "GBP" });
+    assert.deepEqual(normalizeMinor(100, "USD"), { price: 100, currency: "USD" });
+    assert.equal(convertQuotePrice(100, "USD", "CAD", {}).price, 100);
+    assert.deepEqual(convertCandles([], "USD", "CAD", {}), []);
+    assert.equal(formatAge(30), "Updated 30s ago");
+    assert.equal(formatAge(120), "Updated 2m ago");
+    assert.equal(formatAge(7200), "Updated 2h ago");
+    assert.equal(isOfKind(FIXTURE_QUOTES[0], "all"), true);
+    assert.equal(hasPrice({ price: 1 }), true);
+    assert.equal(hasPrice({ price: Number.NaN }), false);
+    assert.deepEqual(recordRecent(["A", "B"], "A", 2), ["A", "B"]);
+    assert.equal(matchAssets(FIXTURE_QUOTES, "").length, 0);
 });

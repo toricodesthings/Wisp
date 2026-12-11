@@ -102,3 +102,32 @@ test("splitRibbonGeometry marks best lap, caps at 20 segments, and stays within 
     assert.equal(lap1.segments.length, 0);
     assert.ok(lap1.tipX > TRACK_X0 && lap1.tipX < TRACK_X1);
 });
+
+test("solarSummary and fuseSteps cover pre-sunrise, missing data, 24h labels, and all step spans", () => {
+    assert.equal(solarSummary({ sunrise: [], sunset: [] }, new Date(), "Toronto"), null);
+    const preRise = solarSummary(
+        { sunrise: ["2026-06-15T06:00:00"], sunset: ["2026-06-15T20:00:00"] },
+        new Date("2026-06-15T04:00:00"),
+        "Toronto",
+        "en-GB",
+        "24h",
+    );
+    assert.equal(preRise?.event, "Sunrise");
+    assert.equal(preRise?.night, true);
+
+    const postSetNoTomorrow = solarSummary(
+        { sunrise: ["2026-06-15T06:00:00"], sunset: ["2026-06-15T20:00:00"] },
+        new Date("2026-06-15T22:00:00"),
+        "Toronto",
+        "en-GB",
+        "24h",
+    );
+    assert.equal(postSetNoTomorrow?.event, "Sunrise");
+
+    assert.deepEqual(fuseSteps(5), { tick: 0.5, label: 1 });
+    assert.deepEqual(fuseSteps(10), { tick: 1, label: 2 });
+    assert.deepEqual(fuseSteps(30), { tick: 1, label: 5 });
+    assert.deepEqual(fuseSteps(60), { tick: 5, label: 15 });
+    assert.deepEqual(fuseSteps(120), { tick: 5, label: 30 });
+    assert.deepEqual(fuseSteps(180), { tick: 15, label: 30 });
+});

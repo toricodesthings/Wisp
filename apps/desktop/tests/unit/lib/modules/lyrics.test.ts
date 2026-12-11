@@ -62,3 +62,11 @@ test("canFetchLyrics skips browser/video sessions without an album, long videos,
     assert.equal(canFetchLyrics({ ...base, artist: "" }), false);
     assert.equal(canFetchLyrics({ ...base, title: "   " }), false);
 });
+
+test("parseLrc handles timestamps without fraction and trailing blank line, and canFetchLyrics handles empty title/artist", () => {
+    const lines = parseLrc("[00:05]First\n[00:20]\n");
+    assert.deepEqual(lines, [{ timeMs: 5000, text: "First" }]);
+    assert.equal(canFetchLyrics({ title: "  ", artist: "A", album: "", durationMs: 1000 }), false);
+    assert.equal(canFetchLyrics({ title: "T", artist: "  ", album: "", durationMs: 1000 }), false);
+    assert.equal(canFetchLyrics({ title: "T", artist: "A", album: "", durationMs: 1000 }), true);
+});

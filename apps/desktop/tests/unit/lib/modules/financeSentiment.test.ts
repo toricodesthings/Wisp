@@ -57,3 +57,9 @@ test("classifyHeadlineMood distinguishes bullish, bearish, negated, and neutral 
     assert.equal(classifyHeadlineMood("Fed signals more rate cuts in 2027"), "flat");
     assert.equal(classifyHeadlineMood("Nvidia shares surge, no end in sight"), "up");
 });
+
+test("classifyHeadlineMood weighs explicit percentage moves and eases-fears negation", () => {
+    assert.equal(classifyHeadlineMood("Shares move +8% after update"), "up");
+    assert.equal(classifyHeadlineMood("Index slips -8% on open"), "down");
+    assert.equal(classifyHeadlineMood("Recession and downgrade fears ease after steady jobs report"), "up");
+});

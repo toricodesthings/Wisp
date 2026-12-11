@@ -6,9 +6,12 @@ import {
     MIN_DURATION_MS,
     UNDO_MS,
     doneIsFresh,
+    endsAt,
     initialTimer,
     isPreset,
     left,
+    parseTimer,
+    progress,
     reduceTimer,
     status,
 } from "../../../../src/lib/modules/timer.ts";
@@ -89,4 +92,55 @@ test("setDuration clamps to 1 s .. 3 h and start/reset preserve custom duration"
 test("a finished timer only glances while it is fresh", () => {
     assert.equal(doneIsFresh(0, DONE_FRESH_MS), true);
     assert.equal(doneIsFresh(0, DONE_FRESH_MS + 1), false);
+});
+
+test("parseTimer restores valid fields and falls back on bad or missing JSON", () => {
+    assert.deepEqual(parseTimer(null, 15), initialTimer(15));
+    assert.deepEqual(parseTimer("{bad", 15), initialTimer(15));
+    assert.deepEqual(parseTimer(JSON.stringify({ preset: -1, durationMs: 0, endsAt: "x", pausedLeft: -5 }), 10), {
+        preset: 10,
+        durationMs: 600_000,
+        endsAt: undefined,
+        pausedLeft: undefined,
+    });
+    assert.deepEqual(
+        parseTimer(JSON.stringify({ preset: 5, durationMs: 300_000, endsAt: 9000, pausedLeft: 12_000 })),
+        { preset: 5, durationMs: 300_000, endsAt: 9000, pausedLeft: 12_000 },
+    );
+});
+
+test("endsAt, progress, and reducer edge cases cover paused, ready, and expired states", () => {
+    const ready = initialTimer(15);
+    assert.equal(endsAt(ready, 1000), 1000 + 15 * 60_000);
+    assert.equal(progress(ready, 1000), 0);
+    assert.equal(progress({ preset: 15, durationMs: 0, endsAt: 2000 }, 1000), 0);
+
+    // Start with zero duration falls back to preset
+    const started = reduceTimer({ preset: 5, durationMs: 0 }, { type: "start", now: 1000 });
+    assert.equal(started.durationMs, 5 * 60_000);
+    assert.equal(endsAt(started, 1000), 1000 + 5 * 60_000);
+    assert.equal(progress(started, 1000 + 150_000), 0.5);
+
+    // Pause when ready or already finished
+    assert.deepEqual(reduceTimer(ready, { type: "pause", now: 1000 }), { ...ready, undo: undefined });
+    assert.equal(reduceTimer(started, { type: "pause", now: started.endsAt! + 1 }).pausedLeft, undefined);
+
+    // Resume when ready is a no-op
+    assert.equal(reduceTimer(ready, { type: "resume", now: 1000 }).endsAt, undefined);
+
+    // add5 while paused extends both durationMs and pausedLeft
+    const paused = reduceTimer(started, { type: "pause", now: 61_000 });
+    const extended = reduceTimer(paused, { type: "add5", now: 62_000 });
+    assert.equal(extended.pausedLeft, paused.pausedLeft! + 5 * 60_000);
+    assert.equal(extended.durationMs, paused.durationMs + 5 * 60_000);
+
+    // Reset when ready, preset when ready, tick expiring undo
+    assert.equal(reduceTimer(ready, { type: "reset", now: 1000 }).undo, undefined);
+    const p5 = reduceTimer(ready, { type: "preset", minutes: 5, now: 1000 });
+    assert.equal(p5.endsAt, undefined);
+    assert.equal(p5.durationMs, 300_000);
+
+    const withUndo = reduceTimer(started, { type: "reset", now: 2000 });
+    assert.ok(reduceTimer(withUndo, { type: "tick", now: 3000 }).undo);
+    assert.equal(reduceTimer(withUndo, { type: "tick", now: 2000 + UNDO_MS + 1 }).undo, undefined);
 });

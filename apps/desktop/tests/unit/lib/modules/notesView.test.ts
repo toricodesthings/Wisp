@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newMeta, type ProseDoc } from "../../../../src/lib/modules/notes.ts";
-import { filterHeader, highlightSegments, inkCounts, todoPreview, viewOf } from "../../../../src/lib/modules/notesView.ts";
+import { filterHeader, filterNotes, highlightSegments, inkCounts, todoPreview, viewOf } from "../../../../src/lib/modules/notesView.ts";
 
 test("viewOf returns closed with zero notes and lets board win when notes exist", () => {
     assert.equal(viewOf({ shelf: true, count: 0, board: false }), "closed");
@@ -57,4 +57,35 @@ test("todoPreview extracts at most five checklist items", () => {
     assert.equal(items.length, 5);
     assert.deepEqual(items[0], { text: "A", checked: true });
     assert.deepEqual(items[1], { text: "B", checked: false });
+});
+
+test("filterNotes filters by ink, search query, and hit ids while keeping pinned first", () => {
+    const a = { ...newMeta("blue", 1, "a"), title: "Alpha", snippet: "first", pinned: false };
+    const b = { ...newMeta("blue", 2, "b"), title: "Beta", snippet: "second", pinned: true };
+    const c = { ...newMeta("green", 3, "c"), title: "Gamma", snippet: "alpha note", pinned: false };
+
+    assert.deepEqual(
+        filterNotes([a, b, c], "blue", "", new Set()).map((n) => n.id),
+        ["b", "a"],
+    );
+    assert.deepEqual(
+        filterNotes([a, b, c], "all", "alpha", new Set()).map((n) => n.id),
+        ["a", "c"],
+    );
+    assert.deepEqual(
+        filterNotes([a, b, c], "all", "zzz", new Set(["b"])).map((n) => n.id),
+        ["b"],
+    );
+});
+
+test("highlightSegments and todoPreview handle empty strings, missing content, and trailing non-hits", () => {
+    assert.deepEqual(highlightSegments("", "a"), []);
+    assert.deepEqual(highlightSegments("hello", "   "), [{ text: "hello", hit: false }]);
+    assert.deepEqual(highlightSegments("hello world", "lo"), [
+        { text: "hel", hit: false },
+        { text: "lo", hit: true },
+        { text: " world", hit: false },
+    ]);
+    assert.deepEqual(todoPreview(undefined), []);
+    assert.deepEqual(todoPreview({ type: "doc", content: [{ type: "taskItem" }] }), [{ text: "", checked: false }]);
 });

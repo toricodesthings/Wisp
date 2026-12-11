@@ -79,3 +79,11 @@ test("formatter returns one shared instance per locale and options", async () =>
     assert.notEqual(a, formatter("en-US", { hour: "numeric", hourCycle: "h23" }));
     assert.notEqual(a, formatter("fr-FR", { hour: "numeric", hourCycle: "h12" }));
 });
+
+test("resolveHourFormat and zoneLabel handle explicit and default formats", () => {
+    assert.equal(resolveHourFormat("12h", "en-GB"), "12h");
+    assert.equal(resolveHourFormat("24h", "en-US"), "24h");
+    assert.equal(resolveHourFormat("auto", "en-US"), "12h");
+    assert.equal(resolveHourFormat("auto", "en-GB"), "24h");
+    assert.ok(zoneLabel(undefined, "en-US").includes("·"));
+});

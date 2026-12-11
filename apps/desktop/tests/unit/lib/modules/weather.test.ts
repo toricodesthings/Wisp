@@ -10,6 +10,7 @@ import {
     lean,
     nextChange,
     placeKey,
+    precipWord,
     summary,
     sun,
     toUnit,
@@ -241,4 +242,59 @@ test("summary reads the window aloud", () => {
 test("placeKey names a place to two decimals, or auto", () => {
     assert.equal(placeKey(null), "auto");
     assert.equal(placeKey({ lat: 43.6532, lon: -79.3832 }), "43.65,-79.38");
+});
+
+test("wmo, precipWord, toUnit, hourLabel, and describe cover all precipitation and fallback codes", () => {
+    const codes = [0, 1, 3, 45, 51, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 95, 10];
+    for (const c of codes) {
+        assert.ok(wmo(c).label.length > 0);
+        assert.ok(precipWord(c).length > 0);
+    }
+    assert.equal(wmo(95).label, "Thunderstorm");
+    assert.equal(wmo(10).label, "Cloudy");
+    assert.equal(precipWord(56), "freezing drizzle");
+    assert.equal(precipWord(66), "freezing rain");
+    assert.equal(precipWord(53), "drizzle");
+    assert.equal(precipWord(73), "snow");
+    assert.equal(precipWord(63), "rain");
+
+    assert.equal(toUnit(0, "celsius"), 0);
+    assert.equal(toUnit(0, "fahrenheit"), 32);
+    assert.equal(hourLabel("2026-06-15T14:00:00", "en-GB", "24h"), "14:00");
+
+    const noDetail = describe(
+        { weather_code: 0 },
+        { time: [], weather_code: [], precipitation_probability: [] },
+        undefined,
+        new Date("2026-06-15T12:00:00"),
+    );
+    assert.equal(noDetail.detail, "");
+});
+
+test("sun, nextChange, summary, and placeKey handle fallback and dry-day branches", () => {
+    assert.equal(placeKey(null), "auto");
+    assert.equal(placeKey({ name: "Toronto", lat: 43.653, lon: -79.383 }), "43.65,-79.38");
+    const dry: WeatherData = {
+        current: { temperature_2m: 20, apparent_temperature: 20, weather_code: 0, wind_speed_10m: 5, wind_direction_10m: 0 },
+        hourly: {
+            time: Array.from({ length: 24 }, (_, i) => `2026-06-15T${String(i).padStart(2, "0")}:00`),
+            temperature_2m: Array.from({ length: 24 }, () => 20),
+            weather_code: Array.from({ length: 24 }, () => 0),
+            precipitation_probability: Array.from({ length: 24 }, () => 0),
+        },
+        daily: {
+            sunrise: ["2026-06-15T05:30"],
+            sunset: ["2026-06-15T21:00"],
+            daylight_duration: [55_800],
+            weather_code: [0],
+            temperature_2m_max: [24],
+            temperature_2m_min: [14],
+            precipitation_probability_max: [0],
+        },
+    };
+    const now = new Date("2026-06-15T12:00:00");
+    assert.ok(nextChange(dry, now, "en-US", "12h"));
+    assert.ok(summary(hours(dry, now), (c) => `${c}°`).length > 0);
+    assert.equal(summary([], (c) => `${c}°`), "");
+    assert.ok(sun(dry.daily, now, "en-US", "12h"));
 });

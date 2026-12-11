@@ -4,10 +4,12 @@ import {
     emptyDoc,
     fileName,
     inkLabel,
+    inkVar,
     isBlank,
     newMeta,
     ordered,
     parseIndex,
+    relativeTime,
     reorder,
     snippetOf,
     titleOf,
@@ -113,4 +115,55 @@ test("parseIndex handles malformed JSON and filters unknown recent ids", () => {
     );
     assert.deepEqual(parsed.inks, { blue: "Work" });
     assert.deepEqual(parsed.recent, ["n1"]);
+});
+
+test("inkVar, snippetOf text nodes, and relativeTime across all time buckets", () => {
+    assert.equal(inkVar("blue"), "var(--note-blue)");
+    assert.equal(inkVar(null), "var(--ink-muted)");
+
+    const doc: ProseDoc = {
+        type: "doc",
+        content: [
+            { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Title" }] },
+            { type: "text", text: "Loose text" },
+            { type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "Quoted" }] }] },
+        ],
+    };
+    assert.equal(snippetOf(doc), "Loose text Quoted");
+
+    const now = new Date(2026, 5, 15, 14, 0, 0).getTime();
+    assert.equal(relativeTime(0, now), "");
+    assert.equal(relativeTime(now - 20_000, now), "Just now");
+    assert.equal(relativeTime(now - 5 * 60_000, now), "5 min ago");
+    assert.ok(relativeTime(now - 3 * 3_600_000, now).length > 0);
+    assert.equal(relativeTime(now - 24 * 3_600_000, now), "Yesterday");
+    assert.ok(relativeTime(now - 3 * 86_400_000, now).length > 0);
+    assert.ok(relativeTime(now - 20 * 86_400_000, now).length > 0);
+});
+
+test("parseIndex handles malformed JSON, non-object roots, invalid entries, and missing fields", () => {
+    assert.deepEqual(parseIndex(null).notes, []);
+    assert.deepEqual(parseIndex("{bad").notes, []);
+    assert.deepEqual(parseIndex("42").notes, []);
+    const idx = parseIndex(
+        JSON.stringify({
+            inks: { blue: "  Work  ", green: "   ", yellow: 123 },
+            notes: [null, "bad", { id: "" }, { id: "a", ink: "invalid", pinned: 1, created: "x", updated: Number.NaN, title: 5, snippet: null }],
+            recent: ["a", "ghost", "a", 123],
+        }),
+    );
+    assert.deepEqual(idx.inks, { blue: "Work" });
+    assert.equal(idx.notes.length, 1);
+    assert.equal(idx.notes[0].ink, null);
+    assert.equal(idx.notes[0].created, 0);
+    assert.equal(idx.notes[0].updated, 0);
+    assert.equal(idx.notes[0].title, "");
+    assert.equal(idx.notes[0].snippet, "");
+    assert.deepEqual(idx.recent, ["a"]);
+
+    assert.equal(titleOf(null), "");
+    assert.equal(snippetOf(null), "");
+    assert.equal(isBlank(null), true);
+    assert.deepEqual(reorder(idx.notes, "missing", 0).map((n) => n.id), ["a"]);
+    assert.equal(fileName("///"), "Untitled");
 });

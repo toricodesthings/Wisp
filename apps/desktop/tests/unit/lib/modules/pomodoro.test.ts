@@ -10,7 +10,9 @@ import {
     initialPomodoro,
     matchCadencePreset,
     parsePomodoro,
+    pomodoroEndsAt,
     pomodoroLeft,
+    pomodoroProgress,
     pomodoroStatus,
     reducePomodoro,
     sanitizeCadence,
@@ -146,4 +148,48 @@ test("chainGeometry places all segments within track bounds and switches lantern
     const brkGeom = chainGeometry(onBreak, 12 * 60_000);
     assert.equal(brkGeom.lanternLunar, true);
     assert.equal(brkGeom.segments[3].state, "active");
+});
+
+test("pomodoroEndsAt, pomodoroProgress, and cadence action cover remaining branches", () => {
+    const ready = initialPomodoro();
+    assert.equal(pomodoroEndsAt(ready, 1000), 1000 + 25 * 60_000);
+    assert.equal(pomodoroProgress(ready, 1000), 0);
+
+    const running = reducePomodoro(ready, { type: "start", now: 1000 });
+    assert.equal(pomodoroEndsAt(running, 2000), running.endsAt);
+    assert.equal(pomodoroProgress(running, 1000 + 12.5 * 60_000), 0.5);
+
+    const custom = reducePomodoro(running, {
+        type: "cadence",
+        cadence: { focusMin: 50, breakMin: 10, longMin: 30, rounds: 2 },
+        now: 5000,
+    });
+    assert.equal(custom.cadence.focusMin, 50);
+    assert.equal(custom.endsAt, undefined);
+
+    // No-op pause/resume/reset/undo on ready state
+    assert.equal(reducePomodoro(ready, { type: "pause", now: 1000 }).pausedLeft, undefined);
+    assert.equal(reducePomodoro(ready, { type: "resume", now: 1000 }).endsAt, undefined);
+    assert.equal(reducePomodoro(ready, { type: "reset", now: 1000 }).undo, undefined);
+    assert.equal(reducePomodoro(ready, { type: "undo", now: 1000 }).undo, undefined);
+
+    // Pause right at expiry delegates to tick
+    const atEnd = reducePomodoro(running, { type: "pause", now: running.endsAt! });
+    assert.equal(atEnd.phase, "shortBreak");
+});
+
+test("parsePomodoro handles null, bad JSON, invalid phase/round/pausedLeft, and valid paused state", () => {
+    assert.equal(parsePomodoro(null).phase, "focus");
+    assert.equal(parsePomodoro("{bad").phase, "focus");
+    const fallback = parsePomodoro(JSON.stringify({ cadence: "bad", phase: "bogus", round: "x", endsAt: "no", pausedLeft: -1 }));
+    assert.equal(fallback.phase, "focus");
+    assert.equal(fallback.round, 1);
+    assert.equal(fallback.endsAt, undefined);
+    assert.equal(fallback.pausedLeft, undefined);
+
+    const paused = parsePomodoro(
+        JSON.stringify({ cadence: { focusMin: 20, breakMin: 5, longMin: 15, rounds: 3 }, phase: "longBreak", round: 2, pausedLeft: 99_999_999 }),
+    );
+    assert.equal(paused.phase, "longBreak");
+    assert.equal(paused.pausedLeft, 15 * 60_000);
 });
