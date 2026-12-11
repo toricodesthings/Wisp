@@ -42,6 +42,7 @@ jobs:
             - run: pnpm typecheck
             - run: pnpm lint
             - run: pnpm test
+            - run: pnpm --filter @wisp/desktop test:coverage
             - run: pnpm lint:rust
 
     rust-audit:
