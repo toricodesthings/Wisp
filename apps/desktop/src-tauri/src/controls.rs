@@ -91,12 +91,7 @@ pub fn tray(app: &App) -> tauri::Result<()> {
                 let current = app.autolaunch().is_enabled().unwrap_or(false);
                 set_autostart(app, !current);
             }
-            "quit" => {
-                if let Some(notes) = app.try_state::<crate::notes::NotesState>() {
-                    notes.wait_idle(std::time::Duration::from_secs(1));
-                }
-                app.exit(0);
-            }
+            "quit" => self::quit(app.clone()),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

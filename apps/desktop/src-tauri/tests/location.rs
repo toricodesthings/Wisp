@@ -2,6 +2,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use wisp_lib::location::{CACHE_TTL, LocationCache, LocationStatus};
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn location_cache_reuses_coords_until_ttl_and_logs_only_on_status_change() {
     let mut cache = LocationCache::default();
     let t0 = UNIX_EPOCH + Duration::from_secs(1_000_000);

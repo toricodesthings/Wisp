@@ -9,31 +9,24 @@ use std::io::Cursor;
 const BULLET_NUM_ID: usize = 1;
 const DECIMAL_NUM_ID: usize = 2;
 
+fn list_level(level: usize, format: &str, text: impl Into<String>) -> Level {
+    let left = 720 * (level as i32 + 1);
+    Level::new(
+        level,
+        Start::new(1),
+        NumberFormat::new(format),
+        LevelText::new(text),
+        LevelJc::new("left"),
+    )
+    .indent(Some(left), Some(docx_rs::SpecialIndentType::Hanging(360)), None, None)
+}
+
 fn make_numbering() -> (AbstractNumbering, AbstractNumbering) {
     let mut bullets = AbstractNumbering::new(BULLET_NUM_ID);
     let mut decimals = AbstractNumbering::new(DECIMAL_NUM_ID);
     for level in 0..5usize {
-        let left = 720 * (level as i32 + 1);
-        bullets = bullets.add_level(
-            Level::new(
-                level,
-                Start::new(1),
-                NumberFormat::new("bullet"),
-                LevelText::new("•"),
-                LevelJc::new("left"),
-            )
-            .indent(Some(left), Some(docx_rs::SpecialIndentType::Hanging(360)), None, None),
-        );
-        decimals = decimals.add_level(
-            Level::new(
-                level,
-                Start::new(1),
-                NumberFormat::new("decimal"),
-                LevelText::new(format!("%{}.", level + 1)),
-                LevelJc::new("left"),
-            )
-            .indent(Some(left), Some(docx_rs::SpecialIndentType::Hanging(360)), None, None),
-        );
+        bullets = bullets.add_level(list_level(level, "bullet", "•"));
+        decimals = decimals.add_level(list_level(level, "decimal", format!("%{}.", level + 1)));
     }
     (bullets, decimals)
 }

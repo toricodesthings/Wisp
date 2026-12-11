@@ -79,6 +79,7 @@ pub struct Dimms {
 }
 
 /// Reads the SMBIOS structure table (without the 8-byte RSMB header) for type 17 memory devices.
+#[expect(clippy::cognitive_complexity)]
 pub fn parse_smbios_memory(table: &[u8]) -> Dimms {
     let mut out = Dimms::default();
     let mut at = 0;

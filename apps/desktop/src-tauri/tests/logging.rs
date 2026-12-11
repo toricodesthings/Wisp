@@ -6,6 +6,7 @@ use wisp_lib::logging::{
 };
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn sanitize_url_redacts_secrets_and_coordinates_while_keeping_safe_params() {
     let oauth = sanitize_url(
         "https://user:pass@accounts.spotify.com/authorize?code=abc123&code_verifier=xyz&state=s1&client_id=pub",
@@ -44,6 +45,7 @@ fn sanitize_url_redacts_secrets_and_coordinates_while_keeping_safe_params() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn redact_text_and_fields_scrub_bearer_and_sensitive_keys() {
     let scrubbed = redact_text("Authorization failed: Bearer eyJhbGciOi.secret.sig retrying");
     assert_eq!(scrubbed, "Authorization failed: Bearer [redacted] retrying");
@@ -105,6 +107,7 @@ fn ring_buffer_evicts_oldest_and_clears() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn wisp_layer_noise_gate_location_and_redaction() {
     let sink = Arc::new(DevSink::new());
     let subscriber = tracing_subscriber::registry()

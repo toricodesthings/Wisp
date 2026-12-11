@@ -806,6 +806,7 @@ pub async fn spotify_status(state: State<'_, SpotifyState>) -> Result<SpotifyAut
 }
 
 #[tauri::command]
+#[expect(clippy::cognitive_complexity)]
 pub async fn spotify_connect(
     app: AppHandle,
     state: State<'_, SpotifyState>,

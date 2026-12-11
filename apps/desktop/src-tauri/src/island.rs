@@ -7,6 +7,8 @@ use tauri::ipc::Channel;
 use tauri::{
     App, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
+#[cfg(windows)]
+use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 
 // Fullscreen state has no event, so it is polled; the placement check behind it runs far less often.
 const POLL_EVERY: Duration = Duration::from_secs(2);
@@ -93,42 +95,39 @@ fn place(window: &WebviewWindow, width: u32, resize: Option<PhysicalSize<u32>>) 
     set_bounds(window, top_center(origin.x, origin.y, screen.width, width), resize)
 }
 
-#[cfg(windows)]
 fn set_bounds(
     window: &WebviewWindow,
     at: PhysicalPosition<i32>,
     resize: Option<PhysicalSize<u32>>,
 ) -> tauri::Result<()> {
-    use windows::Win32::UI::WindowsAndMessaging::{
-        HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SetWindowPos,
-    };
-    let hwnd = window.hwnd()?;
-    let (width, height, flags) = match resize {
-        // Runs on the main thread from fit(); synchronous SetWindowPos fires WM_SIZE before DWM commits so the
-        // parent HWND and fixed-stage WRY_WEBVIEW child stay screen-locked in the same frame.
-        Some(size) => (size.width as i32, size.height as i32, SWP_NOACTIVATE),
-        None => (0, 0, SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE | SWP_NOSIZE),
-    };
-    unsafe { SetWindowPos(hwnd, Some(HWND_TOPMOST), at.x, at.y, width, height, flags) }.ok();
-    if resize.is_some() {
-        crate::backdrop::sync_bounds(hwnd, at.x, at.y, width, height);
-    } else {
-        crate::backdrop::restack(hwnd);
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SetWindowPos,
+        };
+        let hwnd = window.hwnd()?;
+        let (width, height, flags) = match resize {
+            // Runs on the main thread from fit(); synchronous SetWindowPos fires WM_SIZE before DWM commits so the
+            // parent HWND and fixed-stage WRY_WEBVIEW child stay screen-locked in the same frame.
+            Some(size) => (size.width as i32, size.height as i32, SWP_NOACTIVATE),
+            None => (0, 0, SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE | SWP_NOSIZE),
+        };
+        unsafe { SetWindowPos(hwnd, Some(HWND_TOPMOST), at.x, at.y, width, height, flags) }.ok();
+        if resize.is_some() {
+            crate::backdrop::sync_bounds(hwnd, at.x, at.y, width, height);
+        } else {
+            crate::backdrop::restack(hwnd);
+        }
+        Ok(())
     }
-    Ok(())
-}
-
-#[cfg(not(windows))]
-fn set_bounds(
-    window: &WebviewWindow,
-    at: PhysicalPosition<i32>,
-    resize: Option<PhysicalSize<u32>>,
-) -> tauri::Result<()> {
-    if let Some(size) = resize {
-        window.set_size(size)?;
+    #[cfg(not(windows))]
+    {
+        if let Some(size) = resize {
+            window.set_size(size)?;
+        }
+        window.set_position(at)?;
+        window.set_always_on_top(true)
     }
-    window.set_position(at)?;
-    window.set_always_on_top(true)
 }
 
 static FIRST_SHOW: std::sync::Once = std::sync::Once::new();
@@ -243,64 +242,56 @@ pub fn set_hide_fullscreen(on: bool, state: State<'_, HideFullscreen>) {
     state.0.store(on, Ordering::Relaxed);
 }
 
-#[tauri::command]
-pub async fn watch_outside(window: WebviewWindow, on: bool, watch: State<'_, OutsideWatch>) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        let watch = watch.0.clone();
-        let _ = tauri::async_runtime::spawn_blocking(move || {
-            use windows::Win32::Foundation::{LPARAM, RECT, WPARAM};
-            use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, PostThreadMessageW, WM_QUIT};
-            let Ok(mut thread_id) = watch.lock() else {
-                return;
-            };
-            if on == thread_id.is_some() {
-                return;
+#[cfg(windows)]
+async fn toggle_ll_hook<T: Send + 'static>(
+    watch: Arc<Mutex<Option<u32>>>,
+    slot: &'static Mutex<Option<std::sync::mpsc::SyncSender<T>>>,
+    on: bool,
+    hook_id: windows::Win32::UI::WindowsAndMessaging::WINDOWS_HOOK_ID,
+    proc: windows::Win32::UI::WindowsAndMessaging::HOOKPROC,
+    consume: impl FnOnce(std::sync::mpsc::Receiver<T>) + Send + 'static,
+) {
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        use windows::Win32::Foundation::{LPARAM, WPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_QUIT};
+        let Ok(mut thread_id) = watch.lock() else {
+            return;
+        };
+        if on == thread_id.is_some() {
+            return;
+        }
+        if let Some(id) = thread_id.take() {
+            let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
+        }
+        if let Ok(mut tx) = slot.lock() {
+            *tx = None;
+        }
+        if on {
+            let (tx, rx) = std::sync::mpsc::sync_channel::<T>(1);
+            if let Ok(mut guard) = slot.lock() {
+                *guard = Some(tx);
             }
-            if let Some(id) = thread_id.take() {
-                let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
-            }
-            if let Ok(mut tx) = OUTSIDE_TX.lock() {
-                *tx = None;
-            }
-            if on {
-                let (tx, rx) = std::sync::mpsc::sync_channel::<(i32, i32)>(1);
-                if let Ok(mut guard) = OUTSIDE_TX.lock() {
-                    *guard = Some(tx);
-                }
-                let win = window.clone();
-                thread::spawn(move || {
-                    while let Ok((x, y)) = rx.recv() {
-                        if let Ok(hwnd) = win.hwnd() {
-                            let mut rect = RECT::default();
-                            if unsafe { GetWindowRect(hwnd, &mut rect) }.is_ok()
-                                && is_outside((rect.left, rect.top, rect.right, rect.bottom), x, y)
-                            {
-                                let _ = win.emit("outside", ());
-                            }
-                        }
-                    }
-                });
-                let (started, ready) = std::sync::mpsc::channel();
-                thread::spawn(move || watch_clicks(started));
-                *thread_id = ready.recv().ok();
-            }
-        })
-        .await;
-    }
-    #[cfg(not(windows))]
-    let _ = (window, on, watch);
-    Ok(())
+            thread::spawn(move || consume(rx));
+            let (started, ready) = std::sync::mpsc::channel();
+            thread::spawn(move || run_ll_hook(hook_id, proc, started));
+            *thread_id = ready.recv().ok();
+        }
+    })
+    .await;
 }
 
-// A low-level hook sees clicks on other apps without Wisp taking focus; it only exists while Open.
+// A low-level hook observes desktop input without Wisp taking focus; it only exists while needed.
 #[cfg(windows)]
-fn watch_clicks(started: std::sync::mpsc::Sender<u32>) {
+fn run_ll_hook(
+    hook_id: windows::Win32::UI::WindowsAndMessaging::WINDOWS_HOOK_ID,
+    proc: windows::Win32::UI::WindowsAndMessaging::HOOKPROC,
+    started: std::sync::mpsc::Sender<u32>,
+) {
     use windows::Win32::System::Threading::GetCurrentThreadId;
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, SetWindowsHookExW, UnhookWindowsHookEx, WH_MOUSE_LL,
+        GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, SetWindowsHookExW, UnhookWindowsHookEx,
     };
-    let Ok(hook) = (unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(on_mouse), None, 0) }) else {
+    let Ok(hook) = (unsafe { SetWindowsHookExW(hook_id, proc, None, 0) }) else {
         return;
     };
     let mut msg = MSG::default();
@@ -311,12 +302,40 @@ fn watch_clicks(started: std::sync::mpsc::Sender<u32>) {
     let _ = unsafe { UnhookWindowsHookEx(hook) };
 }
 
+#[tauri::command]
+pub async fn watch_outside(window: WebviewWindow, on: bool, watch: State<'_, OutsideWatch>) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::RECT;
+        use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, WH_MOUSE_LL};
+        toggle_ll_hook(
+            watch.0.clone(),
+            &OUTSIDE_TX,
+            on,
+            WH_MOUSE_LL,
+            Some(on_mouse),
+            move |rx| {
+                while let Ok((x, y)) = rx.recv() {
+                    if let Ok(hwnd) = window.hwnd() {
+                        let mut rect = RECT::default();
+                        if unsafe { GetWindowRect(hwnd, &mut rect) }.is_ok()
+                            && is_outside((rect.left, rect.top, rect.right, rect.bottom), x, y)
+                        {
+                            let _ = window.emit("outside", ());
+                        }
+                    }
+                }
+            },
+        )
+        .await;
+    }
+    #[cfg(not(windows))]
+    let _ = (window, on, watch);
+    Ok(())
+}
+
 #[cfg(windows)]
-unsafe extern "system" fn on_mouse(
-    code: i32,
-    wparam: windows::Win32::Foundation::WPARAM,
-    lparam: windows::Win32::Foundation::LPARAM,
-) -> windows::Win32::Foundation::LRESULT {
+unsafe extern "system" fn on_mouse(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     use windows::Win32::UI::WindowsAndMessaging::{
         CallNextHookEx, MSLLHOOKSTRUCT, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN,
     };
@@ -335,44 +354,25 @@ unsafe extern "system" fn on_mouse(
 pub async fn watch_typing(window: WebviewWindow, on: bool, watch: State<'_, TypingWatch>) -> Result<(), String> {
     #[cfg(windows)]
     {
-        let watch = watch.0.clone();
-        let _ = tauri::async_runtime::spawn_blocking(move || {
-            use windows::Win32::Foundation::{LPARAM, WPARAM};
-            use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_QUIT};
-            let Ok(mut thread_id) = watch.lock() else {
-                return;
-            };
-            if on == thread_id.is_some() {
-                return;
-            }
-            if let Some(id) = thread_id.take() {
-                let _ = unsafe { PostThreadMessageW(id, WM_QUIT, WPARAM(0), LPARAM(0)) };
-            }
-            if let Ok(mut tx) = TYPING_TX.lock() {
-                *tx = None;
-            }
-            if on {
-                let (tx, rx) = std::sync::mpsc::sync_channel::<()>(1);
-                if let Ok(mut guard) = TYPING_TX.lock() {
-                    *guard = Some(tx);
-                }
-                let win = window.clone();
-                thread::spawn(move || {
-                    const THROTTLE: Duration = Duration::from_millis(400);
-                    let mut last: Option<std::time::Instant> = None;
-                    while rx.recv().is_ok() {
-                        if last.is_some_and(|t| t.elapsed() < THROTTLE) || is_own_foreground() {
-                            continue;
-                        }
-                        last = Some(std::time::Instant::now());
-                        let _ = win.emit("desktop-typing", ());
+        use windows::Win32::UI::WindowsAndMessaging::WH_KEYBOARD_LL;
+        toggle_ll_hook(
+            watch.0.clone(),
+            &TYPING_TX,
+            on,
+            WH_KEYBOARD_LL,
+            Some(on_key),
+            move |rx| {
+                const THROTTLE: Duration = Duration::from_millis(400);
+                let mut last: Option<std::time::Instant> = None;
+                while rx.recv().is_ok() {
+                    if last.is_some_and(|t| t.elapsed() < THROTTLE) || is_own_foreground() {
+                        continue;
                     }
-                });
-                let (started, ready) = std::sync::mpsc::channel();
-                thread::spawn(move || watch_keys(started));
-                *thread_id = ready.recv().ok();
-            }
-        })
+                    last = Some(std::time::Instant::now());
+                    let _ = window.emit("desktop-typing", ());
+                }
+            },
+        )
         .await;
     }
     #[cfg(not(windows))]
@@ -392,29 +392,8 @@ fn is_own_foreground() -> bool {
     pid == std::process::id()
 }
 
-// Low-level keyboard hook for external typing activity; never inspects, stores or transmits which key was pressed.
 #[cfg(windows)]
-fn watch_keys(started: std::sync::mpsc::Sender<u32>) {
-    use windows::Win32::System::Threading::GetCurrentThreadId;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL,
-    };
-    let Ok(hook) = (unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(on_key), None, 0) }) else {
-        return;
-    };
-    let mut msg = MSG::default();
-    let _ = unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE) };
-    let _ = started.send(unsafe { GetCurrentThreadId() });
-    while unsafe { GetMessageW(&mut msg, None, 0, 0) }.as_bool() {}
-    let _ = unsafe { UnhookWindowsHookEx(hook) };
-}
-
-#[cfg(windows)]
-unsafe extern "system" fn on_key(
-    code: i32,
-    wparam: windows::Win32::Foundation::WPARAM,
-    lparam: windows::Win32::Foundation::LPARAM,
-) -> windows::Win32::Foundation::LRESULT {
+unsafe extern "system" fn on_key(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN};
     use windows::Win32::UI::WindowsAndMessaging::{CallNextHookEx, KBDLLHOOKSTRUCT, WM_KEYDOWN};
     if code >= 0 && wparam.0 as u32 == WM_KEYDOWN {

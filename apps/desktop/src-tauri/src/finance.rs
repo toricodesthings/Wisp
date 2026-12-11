@@ -443,6 +443,7 @@ fn zigzag_decode(n: u64) -> i64 {
     ((n >> 1) as i64) ^ (-((n & 1) as i64))
 }
 
+#[expect(clippy::cognitive_complexity)]
 pub fn parse_yahoo_frame(text: &str) -> Option<Tick> {
     let v: Value = serde_json::from_str(text).ok()?;
     let b64 = v.get("message").and_then(Value::as_str)?;
@@ -727,6 +728,7 @@ fn tag_symbol(title: &str, pins: &[String]) -> Option<(String, MarketKind)> {
         .map(|p| (p.clone(), MarketKind::Stock))
 }
 
+#[expect(clippy::cognitive_complexity)]
 fn parse_rfc2822_ms(raw: &str) -> Option<u64> {
     let s = raw.trim();
     let rest = s.split_once(',').map_or(s, |(_, r)| r).trim();
@@ -796,6 +798,7 @@ fn normalize_title_key(title: &str) -> String {
         .collect()
 }
 
+#[expect(clippy::cognitive_complexity)]
 pub fn parse_rss(
     xml: &str,
     feed_symbol: Option<&str>,
@@ -1091,6 +1094,7 @@ async fn fetch_spark_batch(
     Ok(all)
 }
 
+#[expect(clippy::cognitive_complexity)]
 async fn run_ws_stream<FBuild, FMsg>(
     service: &'static str,
     mut make_req: FBuild,
@@ -1365,6 +1369,7 @@ async fn run_yahoo_stream(symbols: Vec<String>, tick_tx: mpsc::UnboundedSender<T
     .await;
 }
 
+#[expect(clippy::cognitive_complexity)]
 async fn watch_loop(
     app: AppHandle,
     http: reqwest::Client,

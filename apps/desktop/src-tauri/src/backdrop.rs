@@ -138,6 +138,7 @@ pub fn crop_rect(
     )
 }
 
+#[expect(clippy::cognitive_complexity)]
 pub fn box_blur_3pass(rgb: &mut [u8], w: usize, h: usize, radius: usize) {
     if w == 0 || h == 0 || radius == 0 || rgb.len() < w * h * 3 {
         return;

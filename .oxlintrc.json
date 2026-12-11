@@ -9,6 +9,9 @@
     "rules": {
         "typescript/no-explicit-any": "error",
         "eslint/no-alert": "error",
+        "eslint/complexity": ["error", { "max": 10 }],
+        "eslint/max-depth": ["error", { "max": 3 }],
+        "eslint/max-params": ["error", { "max": 7 }],
         "wisp/no-banner": "error",
         "wisp/tests-dir": "error"
     },
@@ -60,6 +63,50 @@
             "files": ["apps/desktop/src/lib/ui/primitives/**"],
             "rules": {
                 "wisp/primitives": "off"
+            }
+        },
+        {
+            "files": [
+                "apps/desktop/src/lib/island/Island.svelte",
+                "apps/desktop/src/lib/island/peek.ts",
+                "apps/desktop/src/lib/island/state.ts",
+                "apps/desktop/src/lib/log.ts",
+                "apps/desktop/src/lib/logCore.ts",
+                "apps/desktop/src/lib/mascot/mood.ts",
+                "apps/desktop/src/lib/mascot/rig.ts",
+                "apps/desktop/src/lib/mascot/wisp.ts",
+                "apps/desktop/src/lib/modules/clock.ts",
+                "apps/desktop/src/lib/modules/finance.svelte.ts",
+                "apps/desktop/src/lib/modules/finance.ts",
+                "apps/desktop/src/lib/modules/financeSentiment.ts",
+                "apps/desktop/src/lib/modules/lyrics.ts",
+                "apps/desktop/src/lib/modules/media.svelte.ts",
+                "apps/desktop/src/lib/modules/noteExport.ts",
+                "apps/desktop/src/lib/modules/noteText.ts",
+                "apps/desktop/src/lib/modules/notes.ts",
+                "apps/desktop/src/lib/modules/notesEngine.ts",
+                "apps/desktop/src/lib/modules/pomodoro.ts",
+                "apps/desktop/src/lib/modules/spotify.svelte.ts",
+                "apps/desktop/src/lib/modules/spotify.ts",
+                "apps/desktop/src/lib/modules/stopwatch.ts",
+                "apps/desktop/src/lib/modules/timer.ts",
+                "apps/desktop/src/lib/modules/weather.ts",
+                "apps/desktop/src/lib/pages/Clock.svelte",
+                "apps/desktop/src/lib/pages/Finance.svelte",
+                "apps/desktop/src/lib/pages/Notes.svelte",
+                "apps/desktop/src/lib/platform/finance.ts",
+                "apps/desktop/src/lib/settings.ts",
+                "apps/desktop/src/lib/ui/MusicBar.svelte",
+                "apps/desktop/src/lib/ui/finance/MarketCustomizer.svelte",
+                "apps/desktop/src/lib/ui/notes/noteCollection.ts",
+                "apps/desktop/tests/atmos.test.ts",
+                "apps/desktop/tests/notesStore.test.ts",
+                "tools/oxlint-wisp.mjs"
+            ],
+            "rules": {
+                "eslint/complexity": "off",
+                "eslint/max-depth": "off",
+                "eslint/max-params": "off"
             }
         }
     ],

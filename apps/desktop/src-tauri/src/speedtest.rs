@@ -35,12 +35,17 @@ pub enum SpeedEvent {
     Stopped { reason: String },
 }
 
+fn sorted(values: &[f64]) -> Vec<f64> {
+    let mut v = values.to_vec();
+    v.sort_by(|a, b| a.total_cmp(b));
+    v
+}
+
 pub fn median(values: &[f64]) -> f64 {
     if values.is_empty() {
         return 0.0;
     }
-    let mut v = values.to_vec();
-    v.sort_by(|a, b| a.total_cmp(b));
+    let v = sorted(values);
     let mid = v.len() / 2;
     if v.len() % 2 == 1 {
         v[mid]
@@ -61,8 +66,7 @@ pub fn percentile90(values: &[f64]) -> f64 {
     if values.is_empty() {
         return 0.0;
     }
-    let mut v = values.to_vec();
-    v.sort_by(|a, b| a.total_cmp(b));
+    let v = sorted(values);
     v[((v.len() as f64 * 0.9).ceil() as usize).clamp(1, v.len()) - 1]
 }
 

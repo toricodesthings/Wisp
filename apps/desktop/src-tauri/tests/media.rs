@@ -9,6 +9,7 @@ fn clamps_fraction_and_handles_zero_duration() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn maps_known_source_apps_and_falls_back() {
     assert_eq!(
         friendly_source("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),

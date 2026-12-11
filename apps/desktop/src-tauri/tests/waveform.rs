@@ -232,6 +232,7 @@ fn stereo_packets_become_a_capped_mono_ring() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn backfilled_timeline_upgrades_zero_duration_smtc_hint_and_survives_zero_duration_updates() {
     let base = wisp_lib::media::track_hash("Paper Lanterns", "Aoi Mori", 0);
     let full = wisp_lib::media::track_hash("Paper Lanterns", "Aoi Mori", 250_400);

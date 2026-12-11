@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,13 +29,12 @@ const RULES = [
     "no-loading-copy",
 ];
 
-function lint(): string[] {
+function runLint(rules: Record<string, string>, target: string): string[] {
     const config = join(mkdtempSync(join(tmpdir(), "wisp-lint-")), ".oxlintrc.json");
-    const rules = Object.fromEntries(RULES.map((r) => [`wisp/${r}`, "error"]));
     writeFileSync(config, JSON.stringify({ jsPlugins: [plugin], categories: { correctness: "off" }, rules }));
     let out: string;
     try {
-        out = execFileSync(oxlint, ["-c", config, "-f", "json", fixture], { encoding: "utf8" });
+        out = execFileSync(oxlint, ["-c", config, "-f", "json", target], { encoding: "utf8" });
     } catch (e) {
         out = (e as { stdout: string }).stdout;
     }
@@ -45,7 +44,7 @@ function lint(): string[] {
 }
 
 test("every Wisp UI rule catches its violation in markup, style and script", () => {
-    const found = lint();
+    const found = runLint(Object.fromEntries(RULES.map((r) => [`wisp/${r}`, "error"])), fixture);
     for (const rule of RULES)
         assert.ok(
             found.some((d) => d.startsWith(`wisp(${rule})`)),
@@ -56,4 +55,16 @@ test("every Wisp UI rule catches its violation in markup, style and script", () 
             found.some((d) => d.includes(message)),
             `motion missed "${message}"`,
         );
+});
+
+test("wisp/tests-dir catches a test file placed inside src/", () => {
+    const dir = mkdtempSync(join(tmpdir(), "wisp-tests-dir-"));
+    mkdirSync(join(dir, "src"), { recursive: true });
+    const bad = join(dir, "src", "foo.test.ts");
+    writeFileSync(bad, "export const x = 1;\n");
+    const found = runLint({ "wisp/tests-dir": "error" }, bad);
+    assert.ok(
+        found.some((d) => d.startsWith("wisp(tests-dir)")),
+        `wisp/tests-dir missed:\n${found.join("\n")}`,
+    );
 });

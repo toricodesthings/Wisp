@@ -370,6 +370,7 @@ fn definitive(status: reqwest::StatusCode) -> bool {
     status.is_success() || status == reqwest::StatusCode::NOT_FOUND
 }
 
+#[expect(clippy::cognitive_complexity)]
 async fn lrclib(c: &reqwest::Client, title: &str, artist: &str, album: &str, duration_ms: Option<u64>) -> Lookup {
     if crate::now_ms() < LRCLIB_BLOCKED_UNTIL.load(Ordering::Relaxed) {
         return Err(());
@@ -477,58 +478,50 @@ struct NeteaseLrc {
     lyric: Option<String>,
 }
 
+async fn netease_json<T: serde::de::DeserializeOwned>(
+    method: &str,
+    url: &str,
+    req: reqwest::RequestBuilder,
+    label: &str,
+) -> Result<T, ()> {
+    let r = crate::http::logged_send("lyrics", "netease", method, url, timed(req))
+        .await
+        .map_err(|_| ())?;
+    if !r.status().is_success() {
+        return Err(());
+    }
+    r.json::<T>().await.map_err(|e| {
+        tracing::warn!(scope = "lyrics", service = "netease", err = %e, "netease {label} json parse failed");
+    })
+}
+
 async fn netease(c: &reqwest::Client, title: &str, artist: &str, duration_ms: Option<u64>) -> Lookup {
     let search_url = "https://music.163.com/api/search/get";
-    let r = crate::http::logged_send(
-        "lyrics",
-        "netease",
+    let search: NeteaseSearch = netease_json(
         "POST",
         search_url,
-        timed(c.post(search_url).form(&[
+        c.post(search_url).form(&[
             ("s", format!("{title} {artist}")),
             ("type", "1".into()),
             ("offset", "0".into()),
             ("limit", "5".into()),
-        ])),
+        ]),
+        "search",
     )
-    .await
-    .map_err(|_| ())?;
-    if !r.status().is_success() {
-        return Err(());
-    }
-    let songs = match r.json::<NeteaseSearch>().await {
-        Ok(v) => v.result.map(|r| r.songs).unwrap_or_default(),
-        Err(e) => {
-            tracing::warn!(scope = "lyrics", service = "netease", err = %e, "netease search json parse failed");
-            return Err(());
-        }
-    };
+    .await?;
+    let songs = search.result.map(|r| r.songs).unwrap_or_default();
     let Some(id) = pick_netease(&songs, title, artist, duration_ms) else {
         return Ok(LyricsPayload::none());
     };
     let lyric_url = "https://music.163.com/api/song/lyric";
-    let r = crate::http::logged_send(
-        "lyrics",
-        "netease",
+    let body: NeteaseLyric = netease_json(
         "GET",
         lyric_url,
-        timed(
-            c.get(lyric_url)
-                .query(&[("id", id.to_string()), ("lv", "1".into()), ("tv", "-1".into())]),
-        ),
+        c.get(lyric_url)
+            .query(&[("id", id.to_string()), ("lv", "1".into()), ("tv", "-1".into())]),
+        "lyric",
     )
-    .await
-    .map_err(|_| ())?;
-    if !r.status().is_success() {
-        return Err(());
-    }
-    let body = match r.json::<NeteaseLyric>().await {
-        Ok(v) => v,
-        Err(e) => {
-            tracing::warn!(scope = "lyrics", service = "netease", err = %e, "netease lyric json parse failed");
-            return Err(());
-        }
-    };
+    .await?;
     let raw = body.lrc.and_then(|l| l.lyric).unwrap_or_default();
     if body.nolyric || body.uncollected || raw.trim().is_empty() {
         return Ok(LyricsPayload::none());

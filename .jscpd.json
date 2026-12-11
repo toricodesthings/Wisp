@@ -1,6 +1,6 @@
 {
     "path": ["apps"],
-    "format": ["typescript", "javascript", "svelte", "css"],
+    "format": ["typescript", "javascript", "svelte", "css", "rust"],
     "minTokens": 35,
     "mode": "weak",
     "gitignore": true,

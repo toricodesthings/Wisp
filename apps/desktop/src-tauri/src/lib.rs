@@ -27,9 +27,7 @@ pub(crate) fn now_ms() -> u64 {
 }
 
 #[cfg(windows)]
-pub(crate) fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
-}
+pub(crate) use sensors::wide;
 
 #[cfg(windows)]
 pub(crate) fn scan_processes(mut visit: impl FnMut(&str, u32, u32) -> bool) {

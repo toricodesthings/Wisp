@@ -7,6 +7,7 @@ use wisp_lib::finance::{
 };
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn spark_parses_equities_crypto_yields_and_minor_currency() {
     let body = include_str!("fixtures/finance/spark.json");
     let quotes = parse_spark(body, 1_796_014_000);
@@ -136,6 +137,7 @@ fn yahoo_frame_flags_only_regular_session_stock_ticks() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn coinbase_kraken_paprika_and_routing_work() {
     let cb_ticks = parse_coinbase(include_str!("fixtures/finance/coinbase_ticker.json"));
     assert_eq!(cb_ticks.len(), 2);
@@ -157,6 +159,7 @@ fn coinbase_kraken_paprika_and_routing_work() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn backoff_and_symbol_validation_match_spec() {
     assert_eq!(
         (0..7).map(backoff_secs).collect::<Vec<_>>(),
@@ -184,6 +187,7 @@ fn backoff_and_symbol_validation_match_spec() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn rss_fng_and_headline_lookup_enforce_security_and_dedupe() {
     let fng = parse_fng(include_str!("fixtures/finance/fng.json"));
     assert_eq!(fng, vec![74, 68]);

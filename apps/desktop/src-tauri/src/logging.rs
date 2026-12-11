@@ -461,10 +461,13 @@ mod dev {
                 "scope" => self.scope = Some(value),
                 "stack" => self.stack = Some(value),
                 _ => {
-                    self.fields
-                        .insert(name.to_string(), redact_field(name, serde_json::Value::String(value)));
+                    self.insert_value(name, serde_json::Value::String(value));
                 }
             }
+        }
+
+        fn insert_value(&mut self, name: &str, value: serde_json::Value) {
+            self.fields.insert(name.to_string(), redact_field(name, value));
         }
     }
 
@@ -478,29 +481,21 @@ mod dev {
         }
 
         fn record_i64(&mut self, field: &Field, value: i64) {
-            let name = field.name();
-            self.fields
-                .insert(name.to_string(), redact_field(name, serde_json::Value::from(value)));
+            self.insert_value(field.name(), serde_json::Value::from(value));
         }
 
         fn record_u64(&mut self, field: &Field, value: u64) {
-            let name = field.name();
-            self.fields
-                .insert(name.to_string(), redact_field(name, serde_json::Value::from(value)));
+            self.insert_value(field.name(), serde_json::Value::from(value));
         }
 
         fn record_f64(&mut self, field: &Field, value: f64) {
-            let name = field.name();
             if let Some(num) = serde_json::Number::from_f64(value) {
-                self.fields
-                    .insert(name.to_string(), redact_field(name, serde_json::Value::Number(num)));
+                self.insert_value(field.name(), serde_json::Value::Number(num));
             }
         }
 
         fn record_bool(&mut self, field: &Field, value: bool) {
-            let name = field.name();
-            self.fields
-                .insert(name.to_string(), redact_field(name, serde_json::Value::Bool(value)));
+            self.insert_value(field.name(), serde_json::Value::Bool(value));
         }
     }
 

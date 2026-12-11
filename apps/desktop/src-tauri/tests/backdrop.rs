@@ -17,6 +17,7 @@ fn wcag_luminance(rgb: &[u8]) -> f64 {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn crop_rect_maps_top_center_across_fits_and_dpi() {
     // 1920x1080 wallpaper on 1920x1080 monitor at 1.0 DPI -> centered 880x560 at top.
     assert_eq!(
@@ -139,6 +140,7 @@ fn solid_mica_and_live_wallpaper_exe_detection() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn encode_rgb_png_emits_valid_structure_within_budget() {
     let rgb = vec![120u8; MICA_TEX_W * MICA_TEX_H * 3];
     let png = encode_rgb_png(&rgb, MICA_TEX_W as u32, MICA_TEX_H as u32);
@@ -167,6 +169,7 @@ fn encode_rgb_png_emits_valid_structure_within_budget() {
 }
 
 #[test]
+#[expect(clippy::cognitive_complexity)]
 fn live_blur_clip_radius_and_spring_curves_are_well_formed() {
     assert!((squircle_clip_radius(34.0, 1.0) - 27.2).abs() < 0.05);
     assert!((squircle_clip_radius(18.0, 1.5) - 21.6).abs() < 0.05);

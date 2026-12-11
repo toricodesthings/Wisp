@@ -132,6 +132,12 @@ mod imp {
         }
     }
 
+    unsafe fn take_pwstr(pwstr: PWSTR) -> String {
+        let s = unsafe { pwstr.to_string() }.unwrap_or_default();
+        unsafe { CoTaskMemFree(Some(pwstr.0 as *const _)) };
+        s
+    }
+
     fn read_prop_string(device: &IMMDevice, key: &PROPERTYKEY) -> String {
         unsafe {
             let Ok(store) = device.OpenPropertyStore(STGM_READ) else {
@@ -143,9 +149,7 @@ mod imp {
             let Ok(pwstr) = PropVariantToStringAlloc(&val) else {
                 return String::new();
             };
-            let s = pwstr.to_string().unwrap_or_default();
-            CoTaskMemFree(Some(pwstr.0 as *const _));
-            s
+            take_pwstr(pwstr)
         }
     }
 
@@ -166,9 +170,7 @@ mod imp {
             let Ok(pwstr): WinResult<PWSTR> = device.GetId() else {
                 return String::new();
             };
-            let s = pwstr.to_string().unwrap_or_default();
-            CoTaskMemFree(Some(pwstr.0 as *const _));
-            s
+            take_pwstr(pwstr)
         }
     }
 
@@ -247,12 +249,24 @@ mod imp {
             let _ = unsafe { enumerator.RegisterEndpointNotificationCallback(&dev_cb) };
             let vol_cb: IAudioEndpointVolumeCallback = VolumeNotify(tx.clone()).into();
 
+            let with_vol = |vol: &Option<IAudioEndpointVolume>,
+                            f: &dyn Fn(&IAudioEndpointVolume) -> WinResult<()>|
+             -> Result<(), String> {
+                match vol {
+                    Some(v) => f(v).map_err(|e| e.to_string()),
+                    None => Err("no active audio endpoint".into()),
+                }
+            };
+            let publish = |state: &SoundState, vol: &Option<IAudioEndpointVolume>, changed: bool| {
+                super::record_audio_state(state.volume, changed);
+                if let Some(v) = vol {
+                    let _ = unsafe { v.RegisterControlChangeNotify(&vol_cb) };
+                }
+                let _ = app_handle.emit("sound", state);
+            };
+
             let (mut state, mut active_vol) = snapshot(&enumerator);
-            super::record_audio_state(state.volume, false);
-            if let Some(ref v) = active_vol {
-                let _ = unsafe { v.RegisterControlChangeNotify(&vol_cb) };
-            }
-            let _ = app_handle.emit("sound", &state);
+            publish(&state, &active_vol, false);
 
             while let Ok(cmd) = rx.recv() {
                 match cmd {
@@ -265,21 +279,14 @@ mod imp {
                         let _ = tx.send(Cmd::Refresh);
                     }
                     Cmd::SetVolume(v, reply) => {
-                        let res = if let Some(ref vol) = active_vol {
-                            unsafe { vol.SetMasterVolumeLevelScalar(v.clamp(0.0, 1.0), std::ptr::null()) }
-                                .map_err(|e| e.to_string())
-                        } else {
-                            Err("no active audio endpoint".into())
-                        };
-                        let _ = reply.send(res);
+                        let _ = reply.send(with_vol(&active_vol, &|vol| unsafe {
+                            vol.SetMasterVolumeLevelScalar(v.clamp(0.0, 1.0), std::ptr::null())
+                        }));
                     }
                     Cmd::SetMute(on, reply) => {
-                        let res = if let Some(ref vol) = active_vol {
-                            unsafe { vol.SetMute(on, std::ptr::null()) }.map_err(|e| e.to_string())
-                        } else {
-                            Err("no active audio endpoint".into())
-                        };
-                        let _ = reply.send(res);
+                        let _ = reply.send(with_vol(&active_vol, &|vol| unsafe {
+                            vol.SetMute(on, std::ptr::null())
+                        }));
                     }
                     Cmd::Refresh => {
                         if let Some(ref prev) = active_vol {
@@ -288,13 +295,9 @@ mod imp {
                         let prev_current = state.current.clone();
                         let (next_state, next_vol) = snapshot(&enumerator);
                         let changed = next_state.current != prev_current;
-                        super::record_audio_state(next_state.volume, changed);
                         state = next_state;
                         active_vol = next_vol;
-                        if let Some(ref v) = active_vol {
-                            let _ = unsafe { v.RegisterControlChangeNotify(&vol_cb) };
-                        }
-                        let _ = app_handle.emit("sound", &state);
+                        publish(&state, &active_vol, changed);
                     }
                 }
             }
