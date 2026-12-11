@@ -181,14 +181,21 @@ test("pomodoroEndsAt, pomodoroProgress, and cadence action cover remaining branc
 test("parsePomodoro handles null, bad JSON, invalid phase/round/pausedLeft, and valid paused state", () => {
     assert.equal(parsePomodoro(null).phase, "focus");
     assert.equal(parsePomodoro("{bad").phase, "focus");
-    const fallback = parsePomodoro(JSON.stringify({ cadence: "bad", phase: "bogus", round: "x", endsAt: "no", pausedLeft: -1 }));
+    const fallback = parsePomodoro(
+        JSON.stringify({ cadence: "bad", phase: "bogus", round: "x", endsAt: "no", pausedLeft: -1 }),
+    );
     assert.equal(fallback.phase, "focus");
     assert.equal(fallback.round, 1);
     assert.equal(fallback.endsAt, undefined);
     assert.equal(fallback.pausedLeft, undefined);
 
     const paused = parsePomodoro(
-        JSON.stringify({ cadence: { focusMin: 20, breakMin: 5, longMin: 15, rounds: 3 }, phase: "longBreak", round: 2, pausedLeft: 99_999_999 }),
+        JSON.stringify({
+            cadence: { focusMin: 20, breakMin: 5, longMin: 15, rounds: 3 },
+            phase: "longBreak",
+            round: 2,
+            pausedLeft: 99_999_999,
+        }),
     );
     assert.equal(paused.phase, "longBreak");
     assert.equal(paused.pausedLeft, 15 * 60_000);

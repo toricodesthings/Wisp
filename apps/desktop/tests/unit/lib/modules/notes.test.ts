@@ -148,7 +148,12 @@ test("parseIndex handles malformed JSON, non-object roots, invalid entries, and 
     const idx = parseIndex(
         JSON.stringify({
             inks: { blue: "  Work  ", green: "   ", yellow: 123 },
-            notes: [null, "bad", { id: "" }, { id: "a", ink: "invalid", pinned: 1, created: "x", updated: Number.NaN, title: 5, snippet: null }],
+            notes: [
+                null,
+                "bad",
+                { id: "" },
+                { id: "a", ink: "invalid", pinned: 1, created: "x", updated: Number.NaN, title: 5, snippet: null },
+            ],
             recent: ["a", "ghost", "a", 123],
         }),
     );
@@ -164,6 +169,9 @@ test("parseIndex handles malformed JSON, non-object roots, invalid entries, and 
     assert.equal(titleOf(null), "");
     assert.equal(snippetOf(null), "");
     assert.equal(isBlank(null), true);
-    assert.deepEqual(reorder(idx.notes, "missing", 0).map((n) => n.id), ["a"]);
+    assert.deepEqual(
+        reorder(idx.notes, "missing", 0).map((n) => n.id),
+        ["a"],
+    );
     assert.equal(fileName("///"), "Untitled");
 });

@@ -253,9 +253,19 @@ test("unreadable note stays closed on open, falls back to draft on first load, a
     if (snap.toast?.kind === "message") assert.equal(snap.toast.text, "Couldn't duplicate this note");
 
     await engine.unmount();
+});
 
-    // First load where the most recent note is unreadable opens a fresh draft
+test("unreadable most-recent note falls back to a fresh draft on first load", async () => {
     const db2 = makeDouble();
+    const metaBad = {
+        id: "id-bad",
+        ink: "blue" as const,
+        pinned: false,
+        created: 1,
+        updated: 3,
+        title: "Corrupt",
+        snippet: "Real data",
+    };
     db2.unreadable.add("id-bad");
     db2.setIndex({ v: 1, inks: {}, notes: [metaBad], recent: ["id-bad"] });
     let snap2!: NotesSnapshot;

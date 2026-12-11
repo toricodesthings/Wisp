@@ -9,7 +9,15 @@ test("hold marks the leaving node and respects reduced motion and data-calm", ()
     let calm = "false";
 
     globalThis.matchMedia = (() => ({ matches: reduced })) as never;
-    globalThis.document = { documentElement: { dataset: { get calm() { return calm; } } } } as never;
+    globalThis.document = {
+        documentElement: {
+            dataset: {
+                get calm() {
+                    return calm;
+                },
+            },
+        },
+    } as never;
 
     try {
         const makeNode = () => ({ dataset: {} as Record<string, string>, style: { cssText: "color:red" } });

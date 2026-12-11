@@ -7,8 +7,8 @@ Tauri v2: Svelte 5 + Tailwind v4 UI in `src/`, Rust in `src-tauri/` (its own `AG
 - Never define, size or place the window in `tauri.conf.json` or other code; `src-tauri/src/island.rs` owns it.
 - `src/lib/platform/` wraps Tauri for the UI (`fitWindow` sizes the window to an element through the `fit` command).
 - Tokens and the `glass` / `float` / `orb` / `row` / `toggle` utilities live in `src/app.css`.
-- `src/lib/island/notch.ts` owns the state sizes (`NOTCH`, `LIVE`, `PEEK`, `GLANCE`, `OPEN_WIDTH`, `openWidth` (880 on horizon Notes), `NAV_SLOTS` (6 horizon)); `src/lib/island/state.ts` owns state transitions. `tests/lib/island/notch.test.ts` checks the mascot still fits `NOTCH` at the right detail level (`lodFor`).
-- The island morphs with the `--ease-unfold`/`--ease-fold` springs in `src/app.css` (`tests/e2e/motion.test.ts` bounds their bounce; the island deliberately springs more than Tori's 0.15 cap); its window holds the larger size until the glass has settled.
+- `src/lib/island/notch.ts` owns the state sizes (`NOTCH`, `LIVE`, `PEEK`, `GLANCE`, `OPEN_WIDTH`, `openWidth` (880 on horizon Notes), `NAV_SLOTS` (6 horizon)); `src/lib/island/state.ts` owns state transitions. `tests/unit/lib/island/notch.test.ts` checks the mascot still fits `NOTCH` at the right detail level (`lodFor`).
+- The island morphs with the `--ease-unfold`/`--ease-fold` springs in `src/app.css` (`tests/unit/app.test.ts` bounds their bounce; the island deliberately springs more than Tori's 0.15 cap); its window holds the larger size until the glass has settled.
 
 ## Pages
 

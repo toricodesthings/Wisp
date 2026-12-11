@@ -103,10 +103,12 @@ test("parseTimer restores valid fields and falls back on bad or missing JSON", (
         endsAt: undefined,
         pausedLeft: undefined,
     });
-    assert.deepEqual(
-        parseTimer(JSON.stringify({ preset: 5, durationMs: 300_000, endsAt: 9000, pausedLeft: 12_000 })),
-        { preset: 5, durationMs: 300_000, endsAt: 9000, pausedLeft: 12_000 },
-    );
+    assert.deepEqual(parseTimer(JSON.stringify({ preset: 5, durationMs: 300_000, endsAt: 9000, pausedLeft: 12_000 })), {
+        preset: 5,
+        durationMs: 300_000,
+        endsAt: 9000,
+        pausedLeft: 12_000,
+    });
 });
 
 test("endsAt, progress, and reducer edge cases cover paused, ready, and expired states", () => {

@@ -94,8 +94,18 @@ test("docToHtml renders every mark, safe/unsafe links, lists, quotes, code, hr, 
                     { type: "hardBreak" },
                 ],
             },
-            { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "b" }] }] }] },
-            { type: "orderedList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "o" }] }] }] },
+            {
+                type: "bulletList",
+                content: [
+                    { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "b" }] }] },
+                ],
+            },
+            {
+                type: "orderedList",
+                content: [
+                    { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "o" }] }] },
+                ],
+            },
             { type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "q" }] }] },
             { type: "codeBlock", content: [{ type: "text", text: "x < y" }] },
             { type: "horizontalRule" },

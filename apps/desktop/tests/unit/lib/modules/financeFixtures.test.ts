@@ -67,7 +67,10 @@ test("createFixtureSource emits snapshots, pulses ticks, and serves chart/search
         assert.equal(await src.sentiment(), null);
         assert.equal((await src.news()).length, FIXTURE_HEADLINES.length);
         await src.openHeadline("fx-1");
-        assert.equal(src.onTicks?.(() => {}), undefined);
+        assert.equal(
+            src.onTicks?.(() => {}),
+            undefined,
+        );
 
         offQuotes();
         offStatus();

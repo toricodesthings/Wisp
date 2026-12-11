@@ -57,7 +57,14 @@ test("startReorderDrag ignores non-primary clicks, buttons, and missing containe
 
     startReorderDrag({ event: mkEvent(2), container, startIndex: 0, onDrag: noop, onDrop: noop, onEnd: noop });
     startReorderDrag({ event: mkEvent(0), container, startIndex: -1, onDrag: noop, onDrop: noop, onEnd: noop });
-    startReorderDrag({ event: mkEvent(0), container: undefined, startIndex: 0, onDrag: noop, onDrop: noop, onEnd: noop });
+    startReorderDrag({
+        event: mkEvent(0),
+        container: undefined,
+        startIndex: 0,
+        onDrag: noop,
+        onDrop: noop,
+        onEnd: noop,
+    });
     startReorderDrag({ event: mkEvent(0, true), container, startIndex: 0, onDrag: noop, onDrop: noop, onEnd: noop });
     assert.equal(called, 0);
 });

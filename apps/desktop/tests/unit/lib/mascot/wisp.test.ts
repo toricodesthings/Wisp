@@ -187,7 +187,7 @@ function installWispEnv() {
     };
     const flushTimers = (ms: number) => {
         now += ms;
-        for (const [id, t] of [...timers.entries()]) {
+        for (const [id, t] of Array.from(timers.entries())) {
             if (t.at <= now) {
                 timers.delete(id);
                 t.fn();
@@ -195,7 +195,15 @@ function installWispEnv() {
         }
     };
     const restore = () => Object.assign(globalThis, saved);
-    return { stepRaf, flushTimers, winListeners, docListeners, triggerReduce: () => reduceChange?.(), triggerResize: () => resizeCb?.(), restore };
+    return {
+        stepRaf,
+        flushTimers,
+        winListeners,
+        docListeners,
+        triggerReduce: () => reduceChange?.(),
+        triggerResize: () => resizeCb?.(),
+        restore,
+    };
 }
 
 test("createWisp drives emotions, blinking, perk, gaze, idle poses, calm mode, and destroy", () => {

@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newMeta, type ProseDoc } from "../../../../src/lib/modules/notes.ts";
-import { filterHeader, filterNotes, highlightSegments, inkCounts, todoPreview, viewOf } from "../../../../src/lib/modules/notesView.ts";
+import {
+    filterHeader,
+    filterNotes,
+    highlightSegments,
+    inkCounts,
+    todoPreview,
+    viewOf,
+} from "../../../../src/lib/modules/notesView.ts";
 
 test("viewOf returns closed with zero notes and lets board win when notes exist", () => {
     assert.equal(viewOf({ shelf: true, count: 0, board: false }), "closed");

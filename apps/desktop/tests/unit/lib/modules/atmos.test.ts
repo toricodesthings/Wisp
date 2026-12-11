@@ -24,27 +24,28 @@ test("heavy has more particles than light", () => {
     assert.ok(count("heavy") > count("light"));
 });
 
+function assertTileBounds(body: string) {
+    for (const [, x, w] of body.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)) {
+        assert.ok(Number(x) >= 0 && Number(x) + Number(w) <= TILE);
+    }
+    for (const [, y, h] of body.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/g)) {
+        assert.ok(Number(y) >= 0 && Number(y) + Number(h) <= TILE);
+    }
+    for (const [, d] of body.matchAll(/<path d="([^"]+)"/g)) {
+        assert.ok(
+            numbers(d).every((n) => n >= 0 && n <= TILE),
+            d,
+        );
+    }
+    for (const [, cx, cy, r] of body.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)) {
+        assert.ok(Number(cx) - Number(r) >= 0 && Number(cx) + Number(r) <= TILE);
+        assert.ok(Number(cy) - Number(r) >= 0 && Number(cy) + Number(r) <= TILE);
+    }
+}
+
 test("every particle sits fully inside its tile", () => {
     for (const kind of ["rain", "freezing", "snow"] as const) {
-        for (const plane of planes(kind, "heavy")) {
-            const body = svg(plane.tile);
-            for (const [, x, w] of body.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)) {
-                assert.ok(Number(x) >= 0 && Number(x) + Number(w) <= TILE);
-            }
-            for (const [, y, h] of body.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/g)) {
-                assert.ok(Number(y) >= 0 && Number(y) + Number(h) <= TILE);
-            }
-            for (const [, d] of body.matchAll(/<path d="([^"]+)"/g)) {
-                assert.ok(
-                    numbers(d).every((n) => n >= 0 && n <= TILE),
-                    d,
-                );
-            }
-            for (const [, cx, cy, r] of body.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)) {
-                assert.ok(Number(cx) - Number(r) >= 0 && Number(cx) + Number(r) <= TILE);
-                assert.ok(Number(cy) - Number(r) >= 0 && Number(cy) + Number(r) <= TILE);
-            }
-        }
+        for (const plane of planes(kind, "heavy")) assertTileBounds(svg(plane.tile));
     }
 });
 

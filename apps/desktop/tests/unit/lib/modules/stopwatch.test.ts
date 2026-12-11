@@ -48,11 +48,14 @@ test("parseStopwatch restores valid state and falls back on malformed JSON", () 
         startedAt: undefined,
         laps: [],
     });
-    assert.deepEqual(parseStopwatch(JSON.stringify({ accumulated: 1200, startedAt: 5000, laps: [100, -5, "x", 250] })), {
-        accumulated: 1200,
-        startedAt: 5000,
-        laps: [100, 250],
-    });
+    assert.deepEqual(
+        parseStopwatch(JSON.stringify({ accumulated: 1200, startedAt: 5000, laps: [100, -5, "x", 250] })),
+        {
+            accumulated: 1200,
+            startedAt: 5000,
+            laps: [100, 250],
+        },
+    );
 });
 
 test("stopwatch reducer handles no-op start/pause/reset, empty best, and undo expiry", () => {

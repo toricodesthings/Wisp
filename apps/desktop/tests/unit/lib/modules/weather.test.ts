@@ -275,7 +275,13 @@ test("sun, nextChange, summary, and placeKey handle fallback and dry-day branche
     assert.equal(placeKey(null), "auto");
     assert.equal(placeKey({ name: "Toronto", lat: 43.653, lon: -79.383 }), "43.65,-79.38");
     const dry: WeatherData = {
-        current: { temperature_2m: 20, apparent_temperature: 20, weather_code: 0, wind_speed_10m: 5, wind_direction_10m: 0 },
+        current: {
+            temperature_2m: 20,
+            apparent_temperature: 20,
+            weather_code: 0,
+            wind_speed_10m: 5,
+            wind_direction_10m: 0,
+        },
         hourly: {
             time: Array.from({ length: 24 }, (_, i) => `2026-06-15T${String(i).padStart(2, "0")}:00`),
             temperature_2m: Array.from({ length: 24 }, () => 20),
@@ -295,6 +301,9 @@ test("sun, nextChange, summary, and placeKey handle fallback and dry-day branche
     const now = new Date("2026-06-15T12:00:00");
     assert.ok(nextChange(dry, now, "en-US", "12h"));
     assert.ok(summary(hours(dry, now), (c) => `${c}°`).length > 0);
-    assert.equal(summary([], (c) => `${c}°`), "");
+    assert.equal(
+        summary([], (c) => `${c}°`),
+        "",
+    );
     assert.ok(sun(dry.daily, now, "en-US", "12h"));
 });

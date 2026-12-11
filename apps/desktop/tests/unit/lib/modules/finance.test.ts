@@ -355,10 +355,22 @@ test("finance helpers cover edge branches for scrub, stale, flip, session open, 
     assert.equal(isStale(1000, 1000 + STALE_AFTER_MS + 1), true);
     assert.equal(isStale(1000, 1000, 0), false);
 
-    assert.equal(diffFlipDigits("", "10", "up").every((s) => !s.rolling), true);
-    assert.equal(diffFlipDigits("10", "10", "up").every((s) => !s.rolling), true);
-    assert.equal(diffFlipDigits("10", "12", "flat").every((s) => !s.rolling), true);
-    assert.equal(diffFlipDigits("9", "10", "up").some((s) => s.rolling), true);
+    assert.equal(
+        diffFlipDigits("", "10", "up").every((s) => !s.rolling),
+        true,
+    );
+    assert.equal(
+        diffFlipDigits("10", "10", "up").every((s) => !s.rolling),
+        true,
+    );
+    assert.equal(
+        diffFlipDigits("10", "12", "flat").every((s) => !s.rolling),
+        true,
+    );
+    assert.equal(
+        diffFlipDigits("9", "10", "up").some((s) => s.rolling),
+        true,
+    );
 
     const base = { NVDA: FIXTURE_QUOTES[0] };
     assert.equal(withSessionOpen(base, "MISSING", true), base);

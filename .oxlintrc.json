@@ -99,8 +99,6 @@
                 "apps/desktop/src/lib/ui/MusicBar.svelte",
                 "apps/desktop/src/lib/ui/finance/MarketCustomizer.svelte",
                 "apps/desktop/src/lib/ui/notes/noteCollection.ts",
-                "apps/desktop/tests/lib/modules/atmos.test.ts",
-                "apps/desktop/tests/lib/modules/notesEngine.test.ts",
                 "tools/oxlint-wisp.mjs"
             ],
             "rules": {

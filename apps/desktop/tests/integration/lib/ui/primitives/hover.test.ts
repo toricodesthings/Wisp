@@ -7,7 +7,9 @@ interface HoverPlateInstance {
     plate: { x: number; y: number; w: number; h: number };
     show: boolean;
     glide: boolean;
-    enter(e: { currentTarget: { offsetLeft: number; offsetTop: number; offsetWidth: number; offsetHeight: number } }): void;
+    enter(e: {
+        currentTarget: { offsetLeft: number; offsetTop: number; offsetWidth: number; offsetHeight: number };
+    }): void;
     leave(): void;
 }
 
