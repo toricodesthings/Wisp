@@ -10,6 +10,10 @@
         "build:frontend": "vite build",
         "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
         "test": "node --test \"tests/**/*.test.ts\"",
+        "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
+        "test:integration": "node --test \"tests/integration/**/*.test.ts\"",
+        "test:e2e": "node --test \"tests/e2e/**/*.test.ts\"",
+        "test:coverage": "node --test --experimental-test-coverage --test-coverage-include-all --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include=\"release-info.ts\" --test-coverage-include=\"src/lib/**/*.ts\" --test-coverage-exclude=\"src/lib/**/*.svelte.ts\" --test-coverage-exclude=\"src/lib/platform/**\" --test-coverage-exclude=\"src/lib/dev/**\" --test-coverage-exclude=\"src/lib/log.ts\" --test-coverage-exclude=\"src/lib/modules/notesEngine.ts\" \"tests/unit/**/*.test.ts\"",
         "tauri": "tauri",
         "sync-version": "node ./scripts/sync-version.mjs"
     },
