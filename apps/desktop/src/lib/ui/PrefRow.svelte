@@ -1,17 +1,27 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
 
-    type Props = { title: string; subtitle?: string; checked?: boolean; ontoggle?: () => void; children?: Snippet };
-    let { title, subtitle, checked = false, ontoggle, children }: Props = $props();
+    type Props = {
+        title: string;
+        subtitle?: string;
+        checked?: boolean;
+        ontoggle?: () => void;
+        onclick?: () => void;
+        leading?: Snippet;
+        children?: Snippet;
+    };
+    let { title, subtitle, checked = false, ontoggle, onclick, leading, children }: Props = $props();
 </script>
 
-<div class="row pref-row">
-    <div class="min-w-0">
+{#snippet body()}
+    {@render leading?.()}
+    <div class="min-w-0" class:flex-1={Boolean(leading)}>
         <div class="t">{title}</div>
         {#if subtitle}
             <div class="s">{subtitle}</div>
         {/if}
     </div>
+    {@render children?.()}
     {#if ontoggle}
         <button
             type="button"
@@ -22,5 +32,14 @@
             onclick={ontoggle}
         ></button>
     {/if}
-    {@render children?.()}
-</div>
+{/snippet}
+
+{#if onclick}
+    <button type="button" class="row pref-row clickable" {onclick}>
+        {@render body()}
+    </button>
+{:else}
+    <div class="row pref-row">
+        {@render body()}
+    </div>
+{/if}

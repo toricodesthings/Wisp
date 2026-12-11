@@ -81,25 +81,25 @@ async function fetchForecast(lat: number, lon: number, key: string) {
     }
 }
 
-async function resolveAndFetch(force = false) {
+async function resolveLocation(): Promise<[number, number] | null> {
+    if (settings.place) {
+        locationDenied = false;
+        return [settings.place.lat, settings.place.lon];
+    }
+    const coords = await locate();
+    locationDenied = !coords;
+    return coords;
+}
+
+async function refreshWeather(force = false) {
     if (settings.weather !== "on") return;
     if (!force && fetchedAt > 0 && Date.now() - fetchedAt < REFRESH_MS) return;
 
     const key = placeKey(settings.place);
     loadingSince = lastLoadStart = Date.now();
     try {
-        if (settings.place) {
-            locationDenied = false;
-            await fetchForecast(settings.place.lat, settings.place.lon, key);
-            return;
-        }
-
-        const coords = await locate();
-        if (!coords) {
-            locationDenied = true;
-            return;
-        }
-        locationDenied = false;
+        const coords = await resolveLocation();
+        if (!coords) return;
         await fetchForecast(coords[0], coords[1], key);
     } finally {
         loadingSince = null;
@@ -112,8 +112,8 @@ $effect.root(() => {
         const mode = settings.weather;
         const place = settings.place;
         if (mode !== "on") return;
-        untrack(() => void resolveAndFetch(dataKey !== placeKey(place)));
-        const id = window.setInterval(() => void resolveAndFetch(false), REFRESH_MS);
+        untrack(() => void refreshWeather(dataKey !== placeKey(place)));
+        const id = window.setInterval(() => void refreshWeather(false), REFRESH_MS);
         return () => clearInterval(id);
     });
 });
@@ -198,14 +198,14 @@ export const weather = {
         return data ? nextChange(data, now) : null;
     },
     refresh() {
-        void resolveAndFetch(true);
+        void refreshWeather(true);
     },
     refreshIfNeeded() {
-        void resolveAndFetch(false);
+        void refreshWeather(false);
     },
     async enable() {
         settings.weather = "on";
-        await resolveAndFetch(true);
+        await refreshWeather(true);
     },
     dismissOffer() {
         settings.weather = "off";

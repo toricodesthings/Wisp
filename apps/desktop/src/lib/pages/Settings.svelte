@@ -335,12 +335,15 @@
                 {#snippet pagesGroup()}
                     {#each settings.pageOrder as id, i (id)}
                         {@const tab = MODULE_TABS[id]}
-                        <div class="row pref-row">
-                            <Icon name={tab.icon} size={18} />
-                            <div class="min-w-0 flex-1">
-                                <div class="t">{tab.label}</div>
-                                <div class="s">{pageNote(id)}</div>
-                            </div>
+                        <PrefRow
+                            title={tab.label}
+                            subtitle={pageNote(id)}
+                            checked={pageOn(id)}
+                            ontoggle={id === "clock" ? undefined : () => togglePage(id)}
+                        >
+                            {#snippet leading()}
+                                <Icon name={tab.icon} size={18} />
+                            {/snippet}
                             <Button
                                 size={28}
                                 aria-label="Move {tab.label} up"
@@ -359,46 +362,33 @@
                             </Button>
                             {#if id === "clock"}
                                 <span class="switch-gap" aria-hidden="true"></span>
-                            {:else}
-                                <button
-                                    type="button"
-                                    class="toggle cursor-pointer"
-                                    role="switch"
-                                    aria-label={tab.label}
-                                    aria-checked={pageOn(id)}
-                                    onclick={() => togglePage(id)}
-                                ></button>
                             {/if}
-                        </div>
+                        </PrefRow>
                     {/each}
                 {/snippet}
                 {@render group("Pages", pagesGroup)}
 
                 {#snippet resetGroup()}
                     {#if undoReset}
-                        <div class="row pref-row">
-                            <div class="t">Settings reset</div>
+                        <PrefRow title="Settings reset">
                             <Button size="chip" variant="lit" onclick={performUndo}>Undo</Button>
-                        </div>
+                        </PrefRow>
                     {:else}
-                        <button type="button" class="row pref-row clickable" onclick={triggerReset}>
-                            <div class="t">Reset to defaults</div>
+                        <PrefRow title="Reset to defaults" onclick={triggerReset}>
                             <Icon name="chevron" size={16} />
-                        </button>
+                        </PrefRow>
                     {/if}
                 {/snippet}
                 {@render group("", resetGroup)}
             {:else if section === "wisp"}
                 {#snippet eyesGroup()}
-                    <button type="button" class="row pref-row clickable" onclick={oncustomize}>
-                        <div class="min-w-0">
-                            <div class="t">Customize</div>
-                            <div class="s">
-                                {TINTS[settings.tint].label} eyes · face shape and expressions
-                            </div>
-                        </div>
+                    <PrefRow
+                        title="Customize"
+                        subtitle="{TINTS[settings.tint].label} eyes · face shape and expressions"
+                        onclick={oncustomize}
+                    >
                         <Icon name="chevron" size={16} />
-                    </button>
+                    </PrefRow>
                 {/snippet}
                 {@render group("Mascot", eyesGroup)}
 
