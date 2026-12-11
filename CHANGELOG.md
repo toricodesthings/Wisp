@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-10
+
 Your notes stay safe when one can't be opened, and undoing a delete keeps your last words.
 
 ### Fixed
