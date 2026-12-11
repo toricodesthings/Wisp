@@ -1,2 +1,4 @@
 cognitive-complexity-threshold = 10
 too-many-arguments-threshold = 7
+allow-unwrap-in-tests = true
+allow-panic-in-tests = true

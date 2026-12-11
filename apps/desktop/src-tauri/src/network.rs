@@ -117,7 +117,7 @@ impl Sampler {
                             }
                             prev_up = Some(up);
                         }
-                        *cache.lock().unwrap() = Cache { router, internet };
+                        *cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Cache { router, internet };
                         for _ in 0..5 {
                             if stop.load(Ordering::Relaxed) {
                                 return;
@@ -136,7 +136,7 @@ impl Sampler {
             let mut net = win::interface(&mut self.prev);
             if self.stop.is_some() {
                 win::profile(&mut net);
-                let cache = self.cache.lock().unwrap();
+                let cache = self.cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 net.router_ms = cache.router;
                 net.internet = cache.internet;
             }

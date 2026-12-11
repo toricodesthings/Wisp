@@ -207,7 +207,7 @@ fn sampler(shared: Arc<Shared>) {
     loop {
         std::thread::sleep(Duration::from_secs(1));
         {
-            let guard = shared.subs.lock().unwrap();
+            let guard = shared.subs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if guard.is_empty() {
                 shared.running.store(false, Ordering::SeqCst);
                 return;
@@ -254,7 +254,12 @@ fn sampler(shared: Arc<Shared>) {
         {
             tick += 1;
         }
-        for channel in shared.subs.lock().unwrap().values() {
+        for channel in shared
+            .subs
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .values()
+        {
             let _ = channel.send(frame.clone());
         }
     }
@@ -263,7 +268,11 @@ fn sampler(shared: Arc<Shared>) {
 #[tauri::command]
 pub fn watch_system(on_frame: Channel<SystemFrame>, state: State<'_, SystemState>) -> u64 {
     let id = state.next.fetch_add(1, Ordering::Relaxed);
-    let mut subs = state.shared.subs.lock().unwrap();
+    let mut subs = state
+        .shared
+        .subs
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     subs.insert(id, on_frame);
     if !state.shared.running.swap(true, Ordering::SeqCst) {
         let shared = state.shared.clone();
@@ -340,7 +349,12 @@ pub async fn sensors_remove() -> Result<(), String> {
 
 #[tauri::command]
 pub fn unwatch_system(id: u64, state: State<'_, SystemState>) {
-    state.shared.subs.lock().unwrap().remove(&id);
+    state
+        .shared
+        .subs
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(&id);
 }
 
 #[tauri::command]

@@ -37,6 +37,8 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 [lints.clippy]
 all = { level = "deny", priority = -1 }
 cognitive_complexity = "deny"
+unwrap_used = "deny"
+panic = "deny"
 
 [profile.dev]
 debug = "line-tables-only"

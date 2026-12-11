@@ -214,7 +214,11 @@ async fn upload(client: &reqwest::Client, bytes: u64, cancel: &AtomicBool, moved
 }
 
 fn live(meter: &Mutex<Meter>, emit: &impl Fn(SpeedEvent), phase: u8, moved: u64, total: u64) {
-    if let Some(mbps) = meter.lock().unwrap().sample(Instant::now(), moved) {
+    if let Some(mbps) = meter
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .sample(Instant::now(), moved)
+    {
         emit(SpeedEvent::Live {
             phase,
             mbps,
