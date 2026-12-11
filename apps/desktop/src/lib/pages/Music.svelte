@@ -1208,7 +1208,7 @@
         width: 100%;
         max-width: 688px;
         height: 268px;
-        margin: 8px auto 0;
+        margin: 0 auto;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
@@ -1216,19 +1216,17 @@
 
     .stage.compact {
         height: 152px;
-        margin-top: 4px;
     }
 
     .stage.fit {
         height: auto;
         min-height: 152px;
-        margin-top: 6px;
     }
 
     .hero-band {
         width: 100%;
         max-width: 632px;
-        margin: 6px auto 0;
+        margin: 0 auto;
         display: flex;
         align-items: center;
         justify-content: space-between;

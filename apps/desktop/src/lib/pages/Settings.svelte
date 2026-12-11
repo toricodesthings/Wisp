@@ -281,7 +281,7 @@
     {/snippet}
 
     {#snippet body()}
-        <div class="sections-wrap mt-2.5">
+        <div class="sections-wrap">
             <Segmented
                 items={SECTIONS}
                 value={section}

@@ -419,7 +419,7 @@
         position: relative;
         width: 736px;
         height: 138px;
-        margin: 12px auto 0;
+        margin: 0 auto;
         display: grid;
         grid-template-columns: minmax(0, 1fr) 204px minmax(0, 1fr);
         gap: 20px;

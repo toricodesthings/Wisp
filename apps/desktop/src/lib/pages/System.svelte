@@ -199,18 +199,18 @@
     .stage {
         position: relative;
         width: 688px;
-        height: 284px;
-        margin: 12px auto 0;
+        height: 264px;
+        margin: 0 auto;
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: flex-start;
     }
 
     .under {
         height: 100%;
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: flex-start;
         transition:
             opacity 200ms var(--ease-fold),
             filter 200ms var(--ease-fold);

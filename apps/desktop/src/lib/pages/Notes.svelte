@@ -445,7 +445,6 @@
         position: relative;
         width: 100%;
         height: 436px;
-        margin-top: 10px;
     }
 
     .view {

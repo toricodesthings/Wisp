@@ -1131,8 +1131,8 @@
     .stage {
         position: relative;
         width: 688px;
-        height: 236px;
-        margin: 8px auto 0;
+        height: 226px;
+        margin: 0 auto;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -1154,7 +1154,6 @@
         grid-template-rows: 84px 64px 44px 22px;
         align-items: center;
         justify-items: center;
-        padding-top: 10px;
         row-gap: 4px;
     }
 
@@ -1169,7 +1168,7 @@
     .readout {
         position: absolute;
         left: 50%;
-        top: 60px;
+        top: 40px;
         translate: -50% 0;
         display: flex;
         flex-direction: column;
@@ -1181,7 +1180,7 @@
     }
 
     .readout.analog {
-        top: 52px;
+        top: 32px;
         padding: 0;
         border-radius: 999px;
     }
@@ -1223,7 +1222,7 @@
     .clock-below {
         position: absolute;
         left: 50%;
-        top: 198px;
+        top: 178px;
         translate: -50% 0;
         display: flex;
         flex-direction: column;
@@ -1232,7 +1231,7 @@
     }
 
     .clock-below.analog-below {
-        top: 186px;
+        top: 166px;
     }
 
     .clock-stage .t {

@@ -27,9 +27,14 @@
     .anchor {
         font-size: var(--anchor-size, 56px);
         font-weight: 450;
-        margin-top: 10px;
+        text-box-trim: trim-start;
+        text-box-edge: cap alphabetic;
         white-space: nowrap;
         color: var(--ink);
+    }
+
+    .anchor :global(.skeleton) {
+        vertical-align: baseline;
     }
 
     .anchor.accent {

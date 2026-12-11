@@ -141,6 +141,7 @@
 <style>
     .shelf {
         --face: calc(4px + 64px * 0.543);
+        --shelf-gap: 12px;
         position: relative;
         width: 100%;
         padding: 4px 16px 16px;
@@ -163,6 +164,7 @@
     .wisp-reserve {
         height: 64px;
         width: 124px;
+        margin-bottom: var(--shelf-gap);
         flex: none;
     }
 

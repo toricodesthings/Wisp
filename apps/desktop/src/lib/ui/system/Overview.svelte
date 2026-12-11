@@ -54,7 +54,11 @@
 {#snippet pending(mem: boolean)}
     <div class="alc row">
         {#if mem}
-            <div class="mc"><Skeleton w={160} h={65} r={12} /></div>
+            <div class="mc">
+                <span class="v"><Skeleton w="3.2ch" h="0.75em" /></span>
+                <span class="k"><Skeleton w="5em" /></span>
+                <div class="stick stick-skel"><Skeleton w={160} h={65} r={12} /></div>
+            </div>
         {:else}
             <Skeleton w={144} h={144} r={999} />
         {/if}
@@ -187,6 +191,10 @@
 
     .mc :global(.stick) {
         margin-top: 6px;
+    }
+
+    .stick-skel {
+        line-height: 0;
     }
 
     .alc:has(.mc) .meta {

@@ -986,7 +986,7 @@
         position: relative;
         width: 688px;
         height: 292px;
-        margin: 8px auto 0;
+        margin: 0 auto;
         display: flex;
         flex-direction: column;
         justify-content: space-between;

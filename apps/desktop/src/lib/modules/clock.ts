@@ -4,8 +4,8 @@ import type { WeatherDaily } from "./weather.ts";
 export type ClockTool = "clock" | "timer" | "pomodoro" | "stopwatch";
 
 export const W = 688;
-export const STAGE_H = 236;
-export const HZ = 166;
+export const STAGE_H = 216;
+export const HZ = 146;
 export const PAD = 36;
 export const X_RISE = 128;
 export const X_SET = 560;
