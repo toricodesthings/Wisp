@@ -1,6 +1,6 @@
 # src-tauri — the Rust side of the island
 
-Rust integration tests live in `tests/`. After any change here, `pnpm lint:rust` must pass with no warnings.
+Rust + Tauri v2 backend for Wisp. Owns the native window, tray, global hotkey, OS integrations (backdrop, media, audio, sensors, notes storage, exports), and network/WebSocket fetches; never owns UI layout, styling, or rendering (`apps/desktop/src/` does). Integration tests live in `tests/`; after any change here, `pnpm lint:rust` must pass with no warnings.
 
 ## Window and controls
 

@@ -13,7 +13,7 @@ Tauri v2: Svelte 5 + Tailwind v4 UI in `src/`, Rust in `src-tauri/` (its own `AG
 ## Pages
 
 - `src/lib/pages/` holds Home, Clock, Weather, Music, Finance, System, Notes, Settings and Customize, each its own lazy chunk (`LOADERS` in `Island.svelte`; `Tabs` hover calls `preloadPage` through `island/warm.ts`).
-- Settings' Mascot row swaps in Customize: eye tint and `settings.face` (see `src/lib/mascot/AGENTS.md`). `ui/Group.svelte` and `PrefRow.svelte` are the shared settings card and row, `primitives/Slider.svelte` the range control.
+- Settings' Mascot row swaps in Customize: eye tint and `settings.face` (see `src/lib/mascot/AGENTS.md`). `ui/Group.svelte` and `PrefRow.svelte` are the shared settings card and row.
 - System reads live frames from `system.rs`. CPU temperature comes from the sensor service once the user Allows it in `ui/system/ConsentSheet.svelte`.
 - Browser-preview fixtures: `modules/systemFixtures.ts` (`?scene=` picks one), `modules/financeFixtures.ts`, `modules/notesFixtures.ts`. All load through `__WISP_PREVIEW__` so Tauri builds exclude them; `pending` shows the loading twins.
 - Notes uses TipTap in `ui/notes/` with pure serializer `modules/noteText.ts` and write-through `modules/saver.ts`.
@@ -26,7 +26,7 @@ Tauri v2: Svelte 5 + Tailwind v4 UI in `src/`, Rust in `src-tauri/` (its own `AG
 
 ## UI pieces
 
-- `src/lib/ui/primitives/` holds the barebone controls: `Button` (variant `control`|`lit`|`ghost`, `size` `chip`|`sm`|`md`|`lg` or a diameter, `pressed`); `Segmented` (choices, optional `swatch`/`dot`); `Skeleton` (loading block, `w`/`h`/`r`); `Glide`/`Mark` (sliding indicator); `HoverPlate`/`Plate` (hover highlight that slides between siblings); `reorder.ts` (pointer drag-reorder helpers).
+- `src/lib/ui/primitives/` holds the barebone controls: `Button` (variant `control`|`lit`|`ghost`, `size` `chip`|`sm`|`md`|`lg` or a diameter, `pressed`); `Segmented` (choices, optional `swatch`/`dot`); `Slider` (range control); `Skeleton` (loading block, `w`/`h`/`r`); `Glide`/`Mark` (sliding indicator); `HoverPlate`/`Plate` (hover highlight that slides between siblings); `arrows.ts` (roving arrow-key navigation); `reorder.ts` (pointer drag-reorder helpers).
 - `src/lib/ui/` holds shared components built on them. `Tabs` is the page nav, deliberately not `Segmented`, and overflows into its `more` slot (a `Menu`). `Search` is the only search field.
 - Feature code never restyles a primitive's fill or hover, and never hand-builds what a shared piece covers:
   - choices → `Segmented`; buttons, chips and round icon buttons → `Button`; keycaps → `<kbd>` (styled in `app.css`)
