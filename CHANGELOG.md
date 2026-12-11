@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-10
+
 ### Fixed
 
 - Music waveform reacts live when a player omits track length and uses Spotify's timer when Windows omits it.
