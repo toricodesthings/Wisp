@@ -386,8 +386,7 @@ export function render(params: Partial<Params>, opts?: RenderOptions) {
     + `<g data-part="brows" ${mv(1.6, 1.1)}>${brows}</g></g>${still}</svg>`;
 }
 
-// Pointer offset (CSS px from the eyes' centre) to gaze. |gaze| = d/(d+1) along the pointer's direction, so diagonals
-// never overshoot; upward is scaled to 0.62, which keeps the pupil under the lash belly.
+// |gaze| = d/(d+1) along the pointer, so diagonals never overshoot; 0.62 upward keeps the pupil under the lash.
 export function gazeFor(dx: number, dy: number): [number, number] {
   const nx = dx / 140, ny = dy / 110, k = 1 / (Math.hypot(nx, ny) + 1);
   return [nx * k, ny * k * (ny < 0 ? 0.62 : 1)];

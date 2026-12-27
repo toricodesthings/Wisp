@@ -26,7 +26,6 @@
 >
     {#if resolved.svg}
         <svg width={inner} height={inner} viewBox="0 0 24 24">
-            <!-- eslint-disable-next-line svelte/no-at-html-tags -->
             {@html resolved.svg}
         </svg>
     {:else}

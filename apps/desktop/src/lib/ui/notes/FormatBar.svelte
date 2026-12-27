@@ -145,7 +145,6 @@
     }
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 <div class="fmt" role="toolbar" aria-label="Formatting" tabindex="-1" onkeydown={onToolbarKeydown}>
     <span class="anchor">
         <Button

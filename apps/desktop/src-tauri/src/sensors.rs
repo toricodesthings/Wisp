@@ -1,5 +1,4 @@
-//! CPU temperature through PawnIO. Wisp never opens the driver: the `wisp-sensors` service (LocalSystem) does,
-//! and answers one question on a named pipe. This module holds what both sides share.
+//! CPU temperature: only the `wisp-sensors` service opens PawnIO; this is what it and Wisp share.
 
 #[cfg(windows)]
 #[path = "sensors/client.rs"]

@@ -54,7 +54,7 @@ pub fn hotkey(app: &App) {
             toggle(app);
         }
     });
-    // Another app may own the combination; the notch and tray still open Wisp, so start anyway.
+    // Another app may own the combination; the island and tray still open Wisp, so start anyway.
     if let Err(error) = registered {
         tracing::warn!(scope = "controls", hotkey = HOTKEY, err = %error, "hotkey unavailable");
     }

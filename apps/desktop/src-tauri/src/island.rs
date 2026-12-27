@@ -106,8 +106,7 @@ fn set_bounds(
         };
         let hwnd = window.hwnd()?;
         let (width, height, flags) = match resize {
-            // Runs on the main thread from fit(); synchronous SetWindowPos fires WM_SIZE before DWM commits so the
-            // parent HWND and fixed-stage WRY_WEBVIEW child stay screen-locked in the same frame.
+            // Synchronous on the main thread, so WM_SIZE fires before DWM commits and parent and webview move in one frame.
             Some(size) => (size.width as i32, size.height as i32, SWP_NOACTIVATE),
             None => (0, 0, SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE | SWP_NOSIZE),
         };
@@ -607,8 +606,7 @@ fn centre_stage(hwnd: windows::Win32::Foundation::HWND) -> bool {
     true
 }
 
-// Keeps WRY_WEBVIEW at a fixed centered stage size while the parent HWND shrinks/grows for native click-through,
-// preventing WebView2 swapchain reallocation flashes and horizontal jumps on resize.
+// The webview keeps a fixed stage size while its parent resizes, so WebView2 never reallocates and flashes.
 #[cfg(windows)]
 unsafe extern "system" fn stage_subclass_proc(
     hwnd: windows::Win32::Foundation::HWND,

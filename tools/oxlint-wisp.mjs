@@ -1,7 +1,5 @@
-// Wisp UI conventions as Oxlint rules (jsPlugins, ESLint-plugin format). Registered in .oxlintrc.json.
-// Oxlint hands a plugin only a .svelte file's <script>, so these rules re-read the file and parse markup and <style> with
-// svelte/compiler; findings outside the script anchor on it and name their line.
-// shortcut: jsPlugins is alpha in oxlint 1.x; if an upgrade breaks it, run these visitors from a scripts/check-ui.mjs.
+// Oxlint hands a plugin only a .svelte file's <script>, so these rules re-parse the whole file with svelte/compiler.
+// shortcut: jsPlugins is alpha in oxlint 1.x, run these visitors from a script if an upgrade breaks it
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";

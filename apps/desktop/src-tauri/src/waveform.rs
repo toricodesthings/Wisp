@@ -278,8 +278,7 @@ pub fn decay_frame(prev: &mut SmoothState) -> VisualizerFrame {
     }
 }
 
-/// Silence is no data: a remote-playing session (phone) captures nothing and must not paint over a real envelope.
-/// Set at the stored floor so a player turned down low (night listening) still records.
+/// Silence means no data (a phone session captures none); set at the stored floor so quiet listening records.
 const SILENCE_RMS: f32 = 1e-4;
 const FLOOR_DB: f32 = -80.0;
 
@@ -300,10 +299,7 @@ fn blend(cur: f32, target: f32) -> f32 {
     cur + (target - cur) * alpha
 }
 
-/// Stores K-weighted dBFS (-80..0 dB -> 1..=255). A player's own volume shifts every level by the same dB, so a
-/// visit that re-hears recorded buckets measures that shift and writes new buckets on the recording's scale.
-/// shortcut: a volume change mid-visit before any recorded bucket is re-heard skews the rest of that visit; good
-/// enough while the volume is set once per listen.
+/// shortcut: a mid-visit volume change before a re-heard bucket skews that visit, rescale if volume shifts often
 pub fn record_bucket(rec: &mut EnvelopeRecord, pos_ms: u64, dur_ms: u64, perceived_rms: f32, listen: &mut Listen) {
     if dur_ms < 5_000 || !perceived_rms.is_finite() || perceived_rms < SILENCE_RMS {
         return;

@@ -1171,7 +1171,7 @@ pub async fn spotify_browse(state: State<'_, SpotifyState>, kind: BrowseKind) ->
     })
 }
 
-// shortcut: stops at 500 tracks to bound API calls per open; page on scroll if bigger playlists need searching.
+// shortcut: stops at 500 tracks to bound API calls per open, page on scroll if bigger playlists need searching.
 #[tauri::command]
 pub async fn spotify_playlist(state: State<'_, SpotifyState>, uri: String) -> Result<Vec<SpotifyCard>, String> {
     let mut out = Vec::new();
