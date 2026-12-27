@@ -138,69 +138,56 @@ pub fn crop_rect(
     )
 }
 
-#[expect(clippy::cognitive_complexity)]
 pub fn box_blur_3pass(rgb: &mut [u8], w: usize, h: usize, radius: usize) {
     if w == 0 || h == 0 || radius == 0 || rgb.len() < w * h * 3 {
         return;
     }
-
-    let len = w * h * 3;
-    let mut tmp = vec![0u8; len];
-    let d = (2 * radius + 1) as u32;
-    let half = d / 2;
-
+    let mut tmp = vec![0u8; w * h * 3];
     for _ in 0..3 {
         for y in 0..h {
-            let row = y * w * 3;
-            let mut sum = [0u32; 3];
-            let r_init = (radius + 1) as u32;
-            for c in 0..3 {
-                sum[c] = u32::from(rgb[row + c]) * r_init;
-            }
-            for dx in 1..=radius {
-                let idx = row + dx.min(w - 1) * 3;
-                for c in 0..3 {
-                    sum[c] += u32::from(rgb[idx + c]);
-                }
-            }
-            for x in 0..w {
-                let dst = row + x * 3;
-                for c in 0..3 {
-                    tmp[dst + c] = ((sum[c] + half) / d) as u8;
-                }
-                let out_idx = row + x.saturating_sub(radius) * 3;
-                let in_idx = row + (x + radius + 1).min(w - 1) * 3;
-                for c in 0..3 {
-                    sum[c] = sum[c] + u32::from(rgb[in_idx + c]) - u32::from(rgb[out_idx + c]);
-                }
-            }
+            let row = Line {
+                start: y * w * 3,
+                stride: 3,
+                len: w,
+            };
+            blur_line(rgb, &mut tmp, &row, radius);
         }
-
         for x in 0..w {
-            let mut sum = [0u32; 3];
-            let r_init = (radius + 1) as u32;
-            let top = x * 3;
-            for c in 0..3 {
-                sum[c] = u32::from(tmp[top + c]) * r_init;
-            }
-            for dy in 1..=radius {
-                let idx = (dy.min(h - 1) * w + x) * 3;
-                for c in 0..3 {
-                    sum[c] += u32::from(tmp[idx + c]);
-                }
-            }
-            for y in 0..h {
-                let dst = (y * w + x) * 3;
-                for c in 0..3 {
-                    rgb[dst + c] = ((sum[c] + half) / d) as u8;
-                }
-                let out_idx = (y.saturating_sub(radius) * w + x) * 3;
-                let in_idx = ((y + radius + 1).min(h - 1) * w + x) * 3;
-                for c in 0..3 {
-                    sum[c] = sum[c] + u32::from(tmp[in_idx + c]) - u32::from(tmp[out_idx + c]);
-                }
-            }
+            let column = Line {
+                start: x * 3,
+                stride: w * 3,
+                len: h,
+            };
+            blur_line(&tmp, rgb, &column, radius);
         }
+    }
+}
+
+struct Line {
+    start: usize,
+    stride: usize,
+    len: usize,
+}
+
+impl Line {
+    fn at(&self, i: usize) -> usize {
+        self.start + i.min(self.len - 1) * self.stride
+    }
+}
+
+fn blur_line(src: &[u8], dst: &mut [u8], line: &Line, radius: usize) {
+    for c in 0..3 {
+        blur_channel(src, dst, line, radius, c);
+    }
+}
+
+fn blur_channel(src: &[u8], dst: &mut [u8], line: &Line, radius: usize, c: usize) {
+    let window = (2 * radius + 1) as u32;
+    let sample = |i: usize| u32::from(src[line.at(i) + c]);
+    let mut sum = sample(0) * (radius + 1) as u32 + (1..=radius).map(sample).sum::<u32>();
+    for i in 0..line.len {
+        dst[line.at(i) + c] = ((sum + window / 2) / window) as u8;
+        sum = sum + sample(i + radius + 1) - sample(i.saturating_sub(radius));
     }
 }
 

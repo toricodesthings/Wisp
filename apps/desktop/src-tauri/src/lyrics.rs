@@ -367,85 +367,81 @@ fn definitive(status: reqwest::StatusCode) -> bool {
     status.is_success() || status == reqwest::StatusCode::NOT_FOUND
 }
 
-#[expect(clippy::cognitive_complexity)]
+fn lrclib_status(r: &reqwest::Response) -> Result<(), ()> {
+    if r.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        let wait = r
+            .headers()
+            .get("retry-after")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(30u64);
+        tracing::warn!(
+            scope = "lyrics",
+            service = "lrclib",
+            blocked_s = wait,
+            "lrclib rate limited"
+        );
+        LRCLIB_BLOCKED_UNTIL.store(crate::now_ms() + wait * 1000, Ordering::Relaxed);
+    }
+    if definitive(r.status()) { Ok(()) } else { Err(()) }
+}
+
+/// `None` is a definitive miss; `Err` must not be cached.
+async fn lrclib_json<T: serde::de::DeserializeOwned>(
+    c: &reqwest::Client,
+    url: &str,
+    query: &[(&str, &str)],
+) -> Result<Option<T>, ()> {
+    let request = timed(c.get(url).query(query));
+    let r = crate::http::logged_send("lyrics", "lrclib", "GET", url, request)
+        .await
+        .map_err(|_| ())?;
+    lrclib_status(&r)?;
+    if !r.status().is_success() {
+        return Ok(None);
+    }
+    r.json::<T>().await.map(Some).map_err(|e| {
+        tracing::warn!(scope = "lyrics", service = "lrclib", url, err = %e, "lrclib json parse failed");
+    })
+}
+
+async fn lrclib_exact(
+    c: &reqwest::Client,
+    title: &str,
+    artist: &str,
+    album: &str,
+    seconds: Option<u64>,
+) -> Result<Option<LyricsPayload>, ()> {
+    let Some(seconds) = seconds.filter(|_| !album.is_empty()) else {
+        return Ok(None);
+    };
+    let duration = seconds.to_string();
+    let exact = [
+        ("track_name", title),
+        ("artist_name", artist),
+        ("album_name", album),
+        ("duration", duration.as_str()),
+    ];
+    let found = lrclib_json::<Lrclib>(c, "https://lrclib.net/api/get", &exact).await?;
+    Ok(found.map(|v| v.payload()))
+}
+
 async fn lrclib(c: &reqwest::Client, title: &str, artist: &str, album: &str, duration_ms: Option<u64>) -> Lookup {
     if crate::now_ms() < LRCLIB_BLOCKED_UNTIL.load(Ordering::Relaxed) {
         return Err(());
     }
     let seconds = duration_ms.map(|d| d / 1000).filter(|&s| s > 0);
     let mut held = LyricsPayload::none();
-    let guard = |r: &reqwest::Response| -> Result<(), ()> {
-        if r.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
-            let wait = r
-                .headers()
-                .get("retry-after")
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(30u64);
-            tracing::warn!(
-                scope = "lyrics",
-                service = "lrclib",
-                blocked_s = wait,
-                "lrclib rate limited"
-            );
-            LRCLIB_BLOCKED_UNTIL.store(crate::now_ms() + wait * 1000, Ordering::Relaxed);
+    if let Some(p) = lrclib_exact(c, title, artist, album, seconds).await? {
+        if settled(&p) {
+            return Ok(p);
         }
-        if definitive(r.status()) { Ok(()) } else { Err(()) }
-    };
-    if !album.is_empty()
-        && let Some(s) = seconds
-    {
-        let dur = s.to_string();
-        let exact = [
-            ("track_name", title),
-            ("artist_name", artist),
-            ("album_name", album),
-            ("duration", dur.as_str()),
-        ];
-        let get_url = "https://lrclib.net/api/get";
-        let r = crate::http::logged_send("lyrics", "lrclib", "GET", get_url, timed(c.get(get_url).query(&exact)))
-            .await
-            .map_err(|_| ())?;
-        guard(&r)?;
-        if r.status().is_success() {
-            let p = match r.json::<Lrclib>().await {
-                Ok(v) => v.payload(),
-                Err(e) => {
-                    tracing::warn!(scope = "lyrics", service = "lrclib", err = %e, "lrclib /api/get json parse failed");
-                    return Err(());
-                }
-            };
-            if settled(&p) {
-                return Ok(p);
-            }
-            held = better(held, p);
-        }
+        held = better(held, p);
     }
-    let search_url = "https://lrclib.net/api/search";
-    let r = crate::http::logged_send(
-        "lyrics",
-        "lrclib",
-        "GET",
-        search_url,
-        timed(
-            c.get(search_url)
-                .query(&[("track_name", title), ("artist_name", artist)]),
-        ),
-    )
-    .await
-    .map_err(|_| ())?;
-    guard(&r)?;
-    if r.status().is_success() {
-        let cands = match r.json::<Vec<Lrclib>>().await {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::warn!(scope = "lyrics", service = "lrclib", err = %e, "lrclib /api/search json parse failed");
-                return Err(());
-            }
-        };
-        if let Some(p) = pick_lrclib(&cands, title, artist, seconds.map(|s| s as f64)) {
-            held = better(held, p);
-        }
+    let query = [("track_name", title), ("artist_name", artist)];
+    let found = lrclib_json::<Vec<Lrclib>>(c, "https://lrclib.net/api/search", &query).await?;
+    if let Some(p) = found.and_then(|cands| pick_lrclib(&cands, title, artist, seconds.map(|s| s as f64))) {
+        held = better(held, p);
     }
     Ok(held)
 }

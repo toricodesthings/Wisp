@@ -804,23 +804,32 @@ pub async fn spotify_status(state: State<'_, SpotifyState>) -> Result<SpotifyAut
     Ok(state.status(s.stored.as_ref()))
 }
 
-#[tauri::command]
-#[expect(clippy::cognitive_complexity)]
-pub async fn spotify_connect(
-    app: AppHandle,
-    state: State<'_, SpotifyState>,
-    custom_client_id: Option<String>,
-) -> Result<SpotifyAuthStatus, String> {
-    let custom = custom_client_id.filter(|c| !c.is_empty());
-    if let Some(c) = &custom
-        && !(c.len() == 32 && c.bytes().all(|b| b.is_ascii_hexdigit()))
-    {
-        return Err("Client ID is 32 hex characters".into());
+async fn bind_loopback() -> Result<TcpListener, String> {
+    for _ in 0..5 {
+        match TcpListener::bind(("127.0.0.1", REDIRECT_PORT)) {
+            Ok(listener) => return Ok(listener),
+            Err(_) => tokio::time::sleep(Duration::from_millis(50)).await,
+        }
     }
-    let Some(client_id) = custom.clone().or_else(|| BAKED_CLIENT_ID.map(String::from)) else {
-        state.needs_custom.store(true, Ordering::Relaxed);
-        return Ok(state.status(None));
-    };
+    tracing::warn!(
+        scope = "spotify",
+        port = REDIRECT_PORT,
+        "spotify oauth loopback port busy"
+    );
+    Err(format!(
+        "Port {REDIRECT_PORT} is busy; close the app using it and try again"
+    ))
+}
+
+struct Authorization {
+    code: String,
+    stream: std::net::TcpStream,
+    verifier: String,
+    port: u16,
+}
+
+/// Opens Spotify's consent page and waits for the browser to come back with a code.
+async fn authorize(state: &SpotifyState, client_id: &str) -> Result<Authorization, String> {
     let cancel_token = std::sync::Arc::new(AtomicBool::new(false));
     if let Ok(mut guard) = state.cancel.lock()
         && let Some(prev) = guard.replace(cancel_token.clone())
@@ -829,45 +838,91 @@ pub async fn spotify_connect(
     }
     state.needs_custom.store(false, Ordering::Relaxed);
 
-    let mut listener = None;
-    for _ in 0..5 {
-        match TcpListener::bind(("127.0.0.1", REDIRECT_PORT)) {
-            Ok(l) => {
-                listener = Some(l);
-                break;
-            }
-            Err(_) => tokio::time::sleep(Duration::from_millis(50)).await,
-        }
-    }
-    let listener = listener.ok_or_else(|| {
-        tracing::warn!(
-            scope = "spotify",
-            port = REDIRECT_PORT,
-            "spotify oauth loopback port busy"
-        );
-        format!("Port {REDIRECT_PORT} is busy; close the app using it and try again")
-    })?;
+    let listener = bind_loopback().await?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let (verifier, challenge) = pkce_pair(random()?);
     let csrf = URL_SAFE_NO_PAD.encode(random::<16>()?);
-    let url = build_authorize_url(&client_id, port, &challenge, &csrf);
+    let url = build_authorize_url(client_id, port, &challenge, &csrf);
     open_url(&url).await?;
     *state.auth_url.lock().map_err(|e| e.to_string())? = url;
 
-    let wait_state = csrf.clone();
-    let (code, mut stream) =
-        match tauri::async_runtime::spawn_blocking(move || wait_for_code(&listener, &wait_state, &cancel_token))
-            .await
-            .map_err(|e| e.to_string())?
-        {
-            Ok(pair) => pair,
-            Err(e) => {
-                if e != "cancelled" {
-                    tracing::warn!(scope = "spotify", err = %e, "spotify oauth callback failed");
-                }
-                return Err(e);
-            }
-        };
+    let waited = tauri::async_runtime::spawn_blocking(move || wait_for_code(&listener, &csrf, &cancel_token))
+        .await
+        .map_err(|e| e.to_string())?;
+    let (code, stream) = waited.inspect_err(|e| {
+        if e != "cancelled" {
+            tracing::warn!(scope = "spotify", err = %e, "spotify oauth callback failed");
+        }
+    })?;
+    Ok(Authorization {
+        code,
+        stream,
+        verifier,
+        port,
+    })
+}
+
+async fn get_me(access: &str) -> Result<reqwest::Response, String> {
+    let me_url = format!("{API}/me");
+    let started = std::time::Instant::now();
+    let sent = crate::http::client()
+        .get(&me_url)
+        .bearer_auth(access)
+        .timeout(HTTP_TIMEOUT)
+        .send()
+        .await
+        .map_err(|e| e.to_string());
+    let status = sent.as_ref().map(|r| r.status().as_u16()).map_err(String::as_str);
+    crate::logging::http_done(
+        "spotify",
+        "spotify-api",
+        "GET",
+        &me_url,
+        status,
+        started.elapsed().as_millis() as u64,
+    );
+    sent
+}
+
+fn chosen_client_id(custom: Option<&String>) -> Result<Option<String>, String> {
+    if let Some(c) = custom
+        && !(c.len() == 32 && c.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err("Client ID is 32 hex characters".into());
+    }
+    Ok(custom.cloned().or_else(|| BAKED_CLIENT_ID.map(String::from)))
+}
+
+fn stored_account(me: &Value, refresh_token: String, client_id: String) -> Stored {
+    Stored {
+        refresh_token,
+        client_id,
+        display_name: me["display_name"]
+            .as_str()
+            .or_else(|| me["id"].as_str())
+            .unwrap_or("Spotify")
+            .to_string(),
+        avatar_url: me["images"][0]["url"].as_str().unwrap_or("").to_string(),
+    }
+}
+
+#[tauri::command]
+pub async fn spotify_connect(
+    app: AppHandle,
+    state: State<'_, SpotifyState>,
+    custom_client_id: Option<String>,
+) -> Result<SpotifyAuthStatus, String> {
+    let custom = custom_client_id.filter(|c| !c.is_empty());
+    let Some(client_id) = chosen_client_id(custom.as_ref())? else {
+        state.needs_custom.store(true, Ordering::Relaxed);
+        return Ok(state.status(None));
+    };
+    let Authorization {
+        code,
+        mut stream,
+        verifier,
+        port,
+    } = authorize(&state, &client_id).await?;
 
     let redirect = format!("http://127.0.0.1:{port}/callback");
     let form = [
@@ -884,38 +939,8 @@ pub async fn spotify_connect(
             return Err(e);
         }
     };
-    let me_url = format!("{API}/me");
-    let me_started = std::time::Instant::now();
-    let me = match crate::http::client()
-        .get(&me_url)
-        .bearer_auth(&tokens.access)
-        .timeout(HTTP_TIMEOUT)
-        .send()
-        .await
-    {
-        Ok(r) => r,
-        Err(e) => {
-            let err_str = e.to_string();
-            crate::logging::http_done(
-                "spotify",
-                "spotify-api",
-                "GET",
-                &me_url,
-                Err(&err_str),
-                me_started.elapsed().as_millis() as u64,
-            );
-            return Err(err_str);
-        }
-    };
+    let me = get_me(&tokens.access).await?;
     let me_status = me.status().as_u16();
-    crate::logging::http_done(
-        "spotify",
-        "spotify-api",
-        "GET",
-        &me_url,
-        Ok(me_status),
-        me_started.elapsed().as_millis() as u64,
-    );
     if me_status == 403 {
         tracing::warn!(
             scope = "spotify",
@@ -926,16 +951,7 @@ pub async fn spotify_connect(
         return Ok(state.status(None));
     }
     let me: Value = me.json().await.map_err(|e| e.to_string())?;
-    let stored = Stored {
-        refresh_token: tokens.refresh,
-        client_id,
-        display_name: me["display_name"]
-            .as_str()
-            .or_else(|| me["id"].as_str())
-            .unwrap_or("Spotify")
-            .to_string(),
-        avatar_url: me["images"][0]["url"].as_str().unwrap_or("").to_string(),
-    };
+    let stored = stored_account(&me, tokens.refresh, client_id);
     cred::save(&stored)?;
     respond(
         &mut stream,

@@ -79,7 +79,7 @@ pub struct Dimms {
 }
 
 /// Reads the SMBIOS structure table (without the 8-byte RSMB header) for type 17 memory devices.
-#[expect(clippy::cognitive_complexity)]
+/// Reads the SMBIOS structure table (without the 8-byte RSMB header) for type 17 memory devices.
 pub fn parse_smbios_memory(table: &[u8]) -> Dimms {
     let mut out = Dimms::default();
     let mut at = 0;
@@ -88,43 +88,48 @@ pub fn parse_smbios_memory(table: &[u8]) -> Dimms {
         if len < 4 || at + len > table.len() {
             break;
         }
-        let rec = &table[at..at + len];
         if kind == 17 && len >= 0x15 {
-            out.slots += 1;
-            let size = u16::from_le_bytes([rec[0x0C], rec[0x0D]]);
-            if size != 0 {
-                out.populated += 1;
-                let ddr = match rec[0x12] {
-                    0x18 => Some("DDR3"),
-                    0x1A => Some("DDR4"),
-                    0x22 => Some("DDR5"),
-                    0x1E => Some("LPDDR4"),
-                    0x23 => Some("LPDDR5"),
-                    _ => None,
-                };
-                out.ddr = out.ddr.or(ddr);
-                let configured = if len >= 0x22 {
-                    u16::from_le_bytes([rec[0x20], rec[0x21]])
-                } else {
-                    0
-                };
-                let rated = u16::from_le_bytes([rec[0x15], rec[0x16]]);
-                let speed = if configured != 0 { configured } else { rated };
-                if speed != 0 {
-                    out.speed = Some(out.speed.map_or(speed as u32, |s| s.max(speed as u32)));
-                }
-            }
+            read_dimm(&table[at..at + len], &mut out);
         }
         if kind == 127 {
             break;
         }
-        at += len;
-        while at + 1 < table.len() && !(table[at] == 0 && table[at + 1] == 0) {
-            at += 1;
-        }
-        at += 2;
+        at = skip_strings(table, at + len);
     }
     out
+}
+
+fn read_dimm(rec: &[u8], out: &mut Dimms) {
+    out.slots += 1;
+    if u16::from_le_bytes([rec[0x0C], rec[0x0D]]) == 0 {
+        return;
+    }
+    out.populated += 1;
+    out.ddr = out.ddr.or(ddr_name(rec[0x12]));
+    let word = |at: usize| u16::from_le_bytes([rec[at], rec[at + 1]]);
+    let configured = if rec.len() >= 0x22 { word(0x20) } else { 0 };
+    let speed = if configured != 0 { configured } else { word(0x15) };
+    if speed != 0 {
+        out.speed = out.speed.max(Some(u32::from(speed)));
+    }
+}
+
+fn ddr_name(memory_type: u8) -> Option<&'static str> {
+    match memory_type {
+        0x18 => Some("DDR3"),
+        0x1A => Some("DDR4"),
+        0x22 => Some("DDR5"),
+        0x1E => Some("LPDDR4"),
+        0x23 => Some("LPDDR5"),
+        _ => None,
+    }
+}
+
+fn skip_strings(table: &[u8], mut at: usize) -> usize {
+    while at + 1 < table.len() && !(table[at] == 0 && table[at + 1] == 0) {
+        at += 1;
+    }
+    at + 2
 }
 
 /// `pid_1234_luid_0x00000000_0x0000D1A2_phys_0_...` (engines) or `luid_0x…` (adapter memory) → (high, low).

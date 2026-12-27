@@ -443,89 +443,80 @@ fn zigzag_decode(n: u64) -> i64 {
     ((n >> 1) as i64) ^ (-((n & 1) as i64))
 }
 
-#[expect(clippy::cognitive_complexity)]
+#[derive(Default)]
+struct YahooFields {
+    id: Option<String>,
+    price: Option<f64>,
+    time_ms: i64,
+    currency: Option<String>,
+    market_hours: u64,
+}
+
+fn read_bytes<'a>(bytes: &'a [u8], pos: &mut usize, len: usize) -> Option<&'a [u8]> {
+    let out = bytes.get(*pos..pos.checked_add(len)?)?;
+    *pos += len;
+    Some(out)
+}
+
+enum Wire<'a> {
+    Varint(u64),
+    Fixed32([u8; 4]),
+    Bytes(&'a [u8]),
+    Skipped,
+}
+
+fn read_wire<'a>(bytes: &'a [u8], pos: &mut usize, wire: u64) -> Option<Wire<'a>> {
+    match wire {
+        0 => read_varint(bytes, pos).map(Wire::Varint),
+        1 => read_bytes(bytes, pos, 8).map(|_| Wire::Skipped),
+        2 => {
+            let len = read_varint(bytes, pos)? as usize;
+            read_bytes(bytes, pos, len).map(Wire::Bytes)
+        }
+        5 => read_bytes(bytes, pos, 4)?.try_into().ok().map(Wire::Fixed32),
+        _ => None,
+    }
+}
+
+impl YahooFields {
+    fn set(&mut self, field: u64, value: Wire<'_>) {
+        let text = |b: &[u8]| std::str::from_utf8(b).ok().map(ToOwned::to_owned);
+        match (field, value) {
+            (1, Wire::Bytes(b)) => self.id = text(b),
+            (2, Wire::Fixed32(raw)) => self.price = Some(f64::from(f32::from_le_bytes(raw))),
+            (3, Wire::Varint(raw)) => self.time_ms = zigzag_decode(raw),
+            (4, Wire::Bytes(b)) => self.currency = text(b),
+            (7, Wire::Varint(raw)) => self.market_hours = raw,
+            _ => {}
+        }
+    }
+
+    fn tick(self) -> Option<Tick> {
+        let symbol = self.id?;
+        // marketHours 1 is the regular session; proto3 omits 0 (pre-market). Crypto never closes.
+        let regular = self.market_hours == 1 || symbol.ends_with("-USD");
+        Some(Tick {
+            symbol,
+            price: self.price?,
+            time_ms: self.time_ms,
+            currency: self.currency,
+            regular,
+        })
+    }
+}
+
 pub fn parse_yahoo_frame(text: &str) -> Option<Tick> {
     let v: Value = serde_json::from_str(text).ok()?;
     let b64 = v.get("message").and_then(Value::as_str)?;
     let bytes = STANDARD.decode(b64).ok()?;
     let mut pos = 0usize;
-    let mut id: Option<String> = None;
-    let mut price: Option<f64> = None;
-    let mut time_ms: i64 = 0;
-    let mut currency: Option<String> = None;
-    let mut market_hours = 0u64;
-
+    let mut fields = YahooFields::default();
     while pos < bytes.len() {
         let tag = read_varint(&bytes, &mut pos)?;
-        let field = tag >> 3;
-        let wire = tag & 0x07;
-        match (field, wire) {
-            (1, 2) => {
-                let len = read_varint(&bytes, &mut pos)? as usize;
-                if pos + len > bytes.len() {
-                    return None;
-                }
-                id = std::str::from_utf8(&bytes[pos..pos + len]).ok().map(ToOwned::to_owned);
-                pos += len;
-            }
-            (2, 5) => {
-                if pos + 4 > bytes.len() {
-                    return None;
-                }
-                let raw = f32::from_le_bytes(bytes[pos..pos + 4].try_into().ok()?);
-                price = Some(f64::from(raw));
-                pos += 4;
-            }
-            (3, 0) => {
-                let raw = read_varint(&bytes, &mut pos)?;
-                time_ms = zigzag_decode(raw);
-            }
-            (4, 2) => {
-                let len = read_varint(&bytes, &mut pos)? as usize;
-                if pos + len > bytes.len() {
-                    return None;
-                }
-                currency = std::str::from_utf8(&bytes[pos..pos + len]).ok().map(ToOwned::to_owned);
-                pos += len;
-            }
-            (7, 0) => {
-                market_hours = read_varint(&bytes, &mut pos)?;
-            }
-            (_, 0) => {
-                let _ = read_varint(&bytes, &mut pos)?;
-            }
-            (_, 1) => {
-                if pos + 8 > bytes.len() {
-                    return None;
-                }
-                pos += 8;
-            }
-            (_, 2) => {
-                let len = read_varint(&bytes, &mut pos)? as usize;
-                if pos + len > bytes.len() {
-                    return None;
-                }
-                pos += len;
-            }
-            (_, 5) => {
-                if pos + 4 > bytes.len() {
-                    return None;
-                }
-                pos += 4;
-            }
-            _ => return None,
-        }
+        let value = read_wire(&bytes, &mut pos, tag & 0x07)?;
+        fields.set(tag >> 3, value);
     }
-    let symbol = id?;
-    // marketHours 1 is the regular session; proto3 omits 0 (pre-market). Crypto never closes.
-    let regular = market_hours == 1 || symbol.ends_with("-USD");
-    Some(Tick {
-        symbol,
-        price: price?,
-        time_ms,
-        currency,
-        regular,
-    })
+    fields.tick()
 }
 
 #[derive(Deserialize)]
@@ -728,56 +719,63 @@ fn tag_symbol(title: &str, pins: &[String]) -> Option<(String, MarketKind)> {
         .map(|p| (p.clone(), MarketKind::Stock))
 }
 
-#[expect(clippy::cognitive_complexity)]
 fn parse_rfc2822_ms(raw: &str) -> Option<u64> {
     let s = raw.trim();
     let rest = s.split_once(',').map_or(s, |(_, r)| r).trim();
     let mut parts = rest.split_whitespace();
     let day: i64 = parts.next()?.parse().ok()?;
-    let mon: i64 = match parts.next()?.to_ascii_lowercase().as_str() {
-        "jan" => 1,
-        "feb" => 2,
-        "mar" => 3,
-        "apr" => 4,
-        "may" => 5,
-        "jun" => 6,
-        "jul" => 7,
-        "aug" => 8,
-        "sep" => 9,
-        "oct" => 10,
-        "nov" => 11,
-        "dec" => 12,
-        _ => return None,
-    };
+    let month = month_number(parts.next()?)?;
     let year: i64 = parts.next()?.parse().ok()?;
-    let mut hms = parts.next()?.split(':');
-    let hour: i64 = hms.next()?.parse().ok()?;
-    let min: i64 = hms.next()?.parse().ok()?;
-    let sec: i64 = hms.next().and_then(|v| v.parse().ok()).unwrap_or(0);
-    let tz_offset_secs: i64 = match parts.next() {
-        Some(tz) if tz.len() == 5 && (tz.starts_with('+') || tz.starts_with('-')) => {
-            let sign = if tz.starts_with('-') { -1 } else { 1 };
-            let h: i64 = tz[1..3].parse().ok()?;
-            let m: i64 = tz[3..5].parse().ok()?;
-            sign * (h * 3600 + m * 60)
-        }
-        Some("EST") => -5 * 3600,
-        Some("EDT") => -4 * 3600,
-        Some("CST") => -6 * 3600,
-        Some("CDT") => -5 * 3600,
-        Some("PST") => -8 * 3600,
-        Some("PDT") => -7 * 3600,
+    let time = seconds_of_day(parts.next()?)?;
+    let offset = tz_offset_secs(parts.next())?;
+    let secs = days_from_civil(year, month, day) * 86_400 + time - offset;
+    u64::try_from(secs).ok().map(|s| s * 1000)
+}
+
+fn month_number(name: &str) -> Option<i64> {
+    const MONTHS: [&str; 12] = [
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    ];
+    let name = name.to_ascii_lowercase();
+    MONTHS.iter().position(|m| *m == name).map(|i| i as i64 + 1)
+}
+
+fn seconds_of_day(hms: &str) -> Option<i64> {
+    let mut parts = hms.split(':');
+    let hour: i64 = parts.next()?.parse().ok()?;
+    let min: i64 = parts.next()?.parse().ok()?;
+    let sec: i64 = parts.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+    Some(hour * 3600 + min * 60 + sec)
+}
+
+fn tz_offset_secs(zone: Option<&str>) -> Option<i64> {
+    let hours = match zone {
+        Some(tz) if tz.len() == 5 && tz.starts_with(['+', '-']) => return numeric_offset(tz),
+        Some("EDT") => -4,
+        Some("EST" | "CDT") => -5,
+        Some("CST") => -6,
+        Some("PDT") => -7,
+        Some("PST") => -8,
         _ => 0,
     };
-    // Howard Hinnant's civil-to-days algorithm (days since 1970-01-01).
-    let y = if mon <= 2 { year - 1 } else { year };
+    Some(hours * 3600)
+}
+
+fn numeric_offset(tz: &str) -> Option<i64> {
+    let sign = if tz.starts_with('-') { -1 } else { 1 };
+    let h: i64 = tz.get(1..3)?.parse().ok()?;
+    let m: i64 = tz.get(3..5)?.parse().ok()?;
+    Some(sign * (h * 3600 + m * 60))
+}
+
+/// Days since 1970-01-01 (Howard Hinnant's civil-to-days algorithm).
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let y = if month <= 2 { year - 1 } else { year };
     let era = y.div_euclid(400);
     let yoe = y.rem_euclid(400);
-    let doy = (153 * (mon + if mon > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
+    let doy = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146_097 + doe - 719_468;
-    let secs = days * 86_400 + hour * 3600 + min * 60 + sec - tz_offset_secs;
-    u64::try_from(secs).ok().map(|s| s * 1000)
+    era * 146_097 + doe - 719_468
 }
 
 fn hash_id(link: &str) -> String {
@@ -798,130 +796,122 @@ fn normalize_title_key(title: &str) -> String {
         .collect()
 }
 
-#[expect(clippy::cognitive_complexity)]
+#[derive(Default)]
+struct RssItem {
+    tag: String,
+    title: String,
+    link: String,
+    source: String,
+    pub_date: String,
+}
+
+impl RssItem {
+    fn push(&mut self, text: &str) {
+        match self.tag.as_str() {
+            "title" => self.title.push_str(text),
+            "link" => self.link.push_str(text),
+            "source" => self.source.push_str(text),
+            "pubdate" => self.pub_date.push_str(text),
+            _ => {}
+        }
+    }
+
+    fn headline(&self, feed: &RssFeed<'_>) -> Option<(Headline, String)> {
+        let link = self.link.trim().to_string();
+        let title = strip_html(&self.title);
+        if !link.starts_with("https://") || title.is_empty() {
+            return None;
+        }
+        let (symbol, market) =
+            tag_symbol(&title, feed.pins).or_else(|| feed.symbol.map(|s| (s.to_string(), MarketKind::Stock)))?;
+        let headline = Headline {
+            id: hash_id(&link),
+            symbol,
+            market,
+            source: self.source_or(feed.source),
+            published_at: parse_rfc2822_ms(&self.pub_date).unwrap_or(feed.now),
+            title,
+        };
+        Some((headline, link))
+    }
+
+    fn source_or(&self, fallback: &str) -> String {
+        if self.source.trim().is_empty() {
+            fallback.to_string()
+        } else {
+            strip_html(&self.source)
+        }
+    }
+}
+
+struct RssFeed<'a> {
+    symbol: Option<&'a str>,
+    pins: &'a [String],
+    source: &'a str,
+    now: u64,
+}
+
 pub fn parse_rss(
     xml: &str,
     feed_symbol: Option<&str>,
     pins: &[String],
     fallback_source: &str,
 ) -> Vec<(Headline, String)> {
+    let feed = RssFeed {
+        symbol: feed_symbol,
+        pins,
+        source: fallback_source,
+        now: now_ms(),
+    };
     let mut reader = Reader::from_str(xml);
-    let mut in_item = false;
-    let mut current_tag = String::new();
-    let mut title = String::new();
-    let mut link = String::new();
-    let mut source = String::new();
-    let mut pub_date = String::new();
+    let mut item: Option<RssItem> = None;
     let mut out = Vec::new();
-    let now = now_ms();
-
-    let push_field =
-        |tag: &str, text: &str, title: &mut String, link: &mut String, source: &mut String, pub_date: &mut String| {
-            match tag {
-                "title" => title.push_str(text),
-                "link" => link.push_str(text),
-                "source" => source.push_str(text),
-                "pubdate" => pub_date.push_str(text),
-                _ => {}
-            }
-        };
-
     loop {
         match reader.read_event() {
-            Ok(Event::Start(e)) => {
-                let name = e.name().as_ref().to_lowercase();
-                if name == "item" {
-                    in_item = true;
-                    title.clear();
-                    link.clear();
-                    source.clear();
-                    pub_date.clear();
-                } else if in_item {
-                    current_tag = name;
-                }
-            }
-            Ok(Event::End(e)) => {
-                let name = e.name().as_ref().to_lowercase();
-                if name == "item" && in_item {
-                    in_item = false;
-                    let clean_link = link.trim().to_string();
-                    let clean_title = strip_html(&title);
-                    let tag = tag_symbol(&clean_title, pins)
-                        .or_else(|| feed_symbol.map(|s| (s.to_string(), MarketKind::Stock)));
-                    if clean_link.starts_with("https://")
-                        && !clean_title.is_empty()
-                        && let Some((symbol, market)) = tag
-                    {
-                        let src = if source.trim().is_empty() {
-                            fallback_source.to_string()
-                        } else {
-                            strip_html(&source)
-                        };
-                        let published_at = parse_rfc2822_ms(&pub_date).unwrap_or(now);
-                        let id = hash_id(&clean_link);
-                        out.push((
-                            Headline {
-                                id,
-                                symbol,
-                                market,
-                                source: src,
-                                published_at,
-                                title: clean_title,
-                            },
-                            clean_link,
-                        ));
-                    }
-                } else if in_item {
-                    current_tag.clear();
-                }
-            }
-            Ok(Event::Text(e)) if in_item => {
-                push_field(
-                    &current_tag,
-                    e.as_ref(),
-                    &mut title,
-                    &mut link,
-                    &mut source,
-                    &mut pub_date,
-                );
-            }
-            Ok(Event::CData(e)) if in_item => {
-                push_field(
-                    &current_tag,
-                    e.as_ref(),
-                    &mut title,
-                    &mut link,
-                    &mut source,
-                    &mut pub_date,
-                );
-            }
-            Ok(Event::GeneralRef(e)) if in_item => {
-                if let Some(resolved) = quick_xml::escape::resolve_xml_entity(e.as_ref()) {
-                    push_field(
-                        &current_tag,
-                        resolved,
-                        &mut title,
-                        &mut link,
-                        &mut source,
-                        &mut pub_date,
-                    );
-                } else if let Ok(Some(ch)) = e.resolve_char_ref() {
-                    let mut buf = [0u8; 4];
-                    push_field(
-                        &current_tag,
-                        ch.encode_utf8(&mut buf),
-                        &mut title,
-                        &mut link,
-                        &mut source,
-                        &mut pub_date,
-                    );
-                }
-            }
+            Ok(Event::Start(e)) => open_tag(&mut item, e.name().as_ref().to_lowercase()),
+            Ok(Event::End(e)) => out.extend(close_tag(&mut item, &e.name().as_ref().to_lowercase(), &feed)),
             Ok(Event::Eof) | Err(_) => break,
-            _ => {}
+            Ok(event) => {
+                if let Some(item) = item.as_mut() {
+                    push_event(item, event);
+                }
+            }
         }
     }
     out
+}
+
+fn open_tag(item: &mut Option<RssItem>, name: String) {
+    if name == "item" {
+        *item = Some(RssItem::default());
+    } else if let Some(item) = item {
+        item.tag = name;
+    }
+}
+
+fn close_tag(item: &mut Option<RssItem>, name: &str, feed: &RssFeed<'_>) -> Option<(Headline, String)> {
+    if name == "item" {
+        return item.take()?.headline(feed);
+    }
+    if let Some(item) = item {
+        item.tag.clear();
+    }
+    None
+}
+
+fn push_event(item: &mut RssItem, event: Event<'_>) {
+    match event {
+        Event::Text(e) => item.push(e.as_ref()),
+        Event::CData(e) => item.push(e.as_ref()),
+        Event::GeneralRef(e) => {
+            if let Some(resolved) = quick_xml::escape::resolve_xml_entity(e.as_ref()) {
+                item.push(resolved);
+            } else if let Ok(Some(ch)) = e.resolve_char_ref() {
+                item.push(ch.encode_utf8(&mut [0u8; 4]));
+            }
+        }
+        _ => {}
+    }
 }
 
 pub fn dedupe_headlines(items: Vec<(Headline, String)>, limit: usize) -> Vec<(Headline, String)> {
@@ -1094,7 +1084,83 @@ async fn fetch_spark_batch(
     Ok(all)
 }
 
-#[expect(clippy::cognitive_complexity)]
+type WsRequest = tokio_tungstenite::tungstenite::handshake::client::Request;
+type Ws = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+async fn connect_ws(req: WsRequest) -> Result<Ws, String> {
+    match tokio::time::timeout(WS_CONNECT_TIMEOUT, tokio_tungstenite::connect_async(req)).await {
+        Ok(Ok((ws, _))) => Ok(ws),
+        Ok(Err(e)) => Err(e.to_string()),
+        Err(_) => Err("connect timed out".to_string()),
+    }
+}
+
+async fn open_ws(req: WsRequest, sub_messages: &[String]) -> Result<Ws, (&'static str, String)> {
+    let mut ws = connect_ws(req).await.map_err(|e| ("connect_failed", e))?;
+    for msg in sub_messages {
+        ws.send(Message::Text(msg.clone().into()))
+            .await
+            .map_err(|e| ("subscribe_failed", e.to_string()))?;
+    }
+    Ok(ws)
+}
+
+/// Returns false once the stream is told to stop.
+async fn pause(wait_s: u64, stop: &mut watch::Receiver<bool>) -> bool {
+    tokio::select! {
+        _ = tokio::time::sleep(Duration::from_secs(wait_s)) => true,
+        _ = stop.changed() => false,
+    }
+}
+
+/// Handles one frame; `Some` is why the connection ended.
+async fn on_frame<FMsg: FnMut(&str)>(
+    ws: &mut Ws,
+    msg: Option<Result<Message, tokio_tungstenite::tungstenite::Error>>,
+    on_text: &mut FMsg,
+) -> Option<String> {
+    match msg {
+        Some(Ok(Message::Text(txt))) => on_text(&txt),
+        Some(Ok(Message::Ping(p))) => {
+            let _ = ws.send(Message::Pong(p)).await;
+        }
+        Some(Ok(Message::Close(_))) => return Some("closed by peer".to_string()),
+        Some(Err(e)) => return Some(e.to_string()),
+        None => return Some("stream ended".to_string()),
+        _ => {}
+    }
+    None
+}
+
+async fn ping_if_first(ws: &mut Ws, ping_sent: &mut bool) -> Option<String> {
+    if std::mem::replace(ping_sent, true) {
+        return Some("idle timeout".to_string());
+    }
+    ws.send(Message::Ping(Vec::new().into()))
+        .await
+        .err()
+        .map(|e| e.to_string())
+}
+
+/// Reads until the connection drops (its reason) or the stream is told to stop (`None`).
+async fn pump<FMsg: FnMut(&str)>(ws: &mut Ws, on_text: &mut FMsg, stop: &mut watch::Receiver<bool>) -> Option<String> {
+    let mut ping_sent = false;
+    loop {
+        let limit = if ping_sent { WS_PING_TIMEOUT } else { WS_IDLE_TIMEOUT };
+        let ended = tokio::select! {
+            _ = stop.changed() => return None,
+            _ = tokio::time::sleep(limit) => ping_if_first(ws, &mut ping_sent).await,
+            msg = ws.next() => {
+                ping_sent = false;
+                on_frame(ws, msg, on_text).await
+            }
+        };
+        if ended.is_some() {
+            return ended;
+        }
+    }
+}
+
 async fn run_ws_stream<FBuild, FMsg>(
     service: &'static str,
     mut make_req: FBuild,
@@ -1102,154 +1168,50 @@ async fn run_ws_stream<FBuild, FMsg>(
     mut on_text: FMsg,
     mut stop: watch::Receiver<bool>,
 ) where
-    FBuild: FnMut() -> Option<tokio_tungstenite::tungstenite::handshake::client::Request>,
+    FBuild: FnMut() -> Option<WsRequest>,
     FMsg: FnMut(&str),
 {
     let mut attempt = 0u32;
-    loop {
-        if *stop.borrow() {
-            return;
-        }
+    let log = |event, detail: Option<&str>, attempt, wait_s, warn| {
+        crate::logging::ws_event("finance", service, event, detail, attempt, wait_s, warn);
+    };
+    while !*stop.borrow() {
         let Some(req) = make_req() else {
             return;
         };
-        let mut ws = match tokio::time::timeout(WS_CONNECT_TIMEOUT, tokio_tungstenite::connect_async(req)).await {
-            Ok(Ok((ws, _))) => ws,
-            Ok(Err(e)) => {
-                let wait_s = backoff_secs(attempt);
-                let err_str = e.to_string();
-                crate::logging::ws_event(
-                    "finance",
-                    service,
-                    "connect_failed",
-                    Some(&err_str),
-                    Some(attempt),
-                    Some(wait_s),
-                    true,
-                );
-                attempt = attempt.saturating_add(1);
-                tokio::select! {
-                    _ = tokio::time::sleep(Duration::from_secs(wait_s)) => {}
-                    _ = stop.changed() => return,
-                }
-                continue;
-            }
-            Err(_) => {
-                let wait_s = backoff_secs(attempt);
-                crate::logging::ws_event(
-                    "finance",
-                    service,
-                    "connect_failed",
-                    Some("connect timed out"),
-                    Some(attempt),
-                    Some(wait_s),
-                    true,
-                );
-                attempt = attempt.saturating_add(1);
-                tokio::select! {
-                    _ = tokio::time::sleep(Duration::from_secs(wait_s)) => {}
-                    _ = stop.changed() => return,
-                }
-                continue;
-            }
-        };
-        let mut send_err: Option<String> = None;
-        for msg in &sub_messages {
-            if let Err(e) = ws.send(Message::Text(msg.clone().into())).await {
-                send_err = Some(e.to_string());
-                break;
-            }
-        }
-        if let Some(err_str) = send_err {
-            let wait_s = backoff_secs(attempt);
-            crate::logging::ws_event(
-                "finance",
-                service,
-                "subscribe_failed",
-                Some(&err_str),
-                Some(attempt),
-                Some(wait_s),
-                true,
-            );
-            attempt = attempt.saturating_add(1);
-            tokio::select! {
-                _ = tokio::time::sleep(Duration::from_secs(wait_s)) => {}
-                _ = stop.changed() => return,
-            }
-            continue;
-        }
-        crate::logging::ws_event(
-            "finance",
-            service,
-            "connected",
-            None,
-            (attempt > 0).then_some(attempt),
-            None,
-            false,
-        );
-        let connected_at = Instant::now();
-        let mut ping_sent = false;
-        let disconnect_detail = loop {
-            let idle = tokio::time::sleep(if ping_sent { WS_PING_TIMEOUT } else { WS_IDLE_TIMEOUT });
-            tokio::pin!(idle);
-            tokio::select! {
-                _ = stop.changed() => {
+        let wait_s = match open_ws(req, &sub_messages).await {
+            Ok(mut ws) => {
+                log("connected", None, (attempt > 0).then_some(attempt), None, false);
+                let connected_at = Instant::now();
+                let Some(detail) = pump(&mut ws, &mut on_text, &mut stop).await else {
                     let _ = ws.close(None).await;
-                    crate::logging::ws_event("finance", service, "disconnected", Some("stopped"), None, None, false);
+                    log("disconnected", Some("stopped"), None, None, false);
                     return;
+                };
+                let stable = connected_at.elapsed() >= WS_STABLE_WINDOW;
+                if stable {
+                    attempt = 0;
                 }
-                _ = &mut idle => {
-                    if ping_sent {
-                        break Some("idle timeout".to_string());
-                    }
-                    ping_sent = true;
-                    if let Err(e) = ws.send(Message::Ping(Vec::new().into())).await {
-                        break Some(e.to_string());
-                    }
-                }
-                msg = ws.next() => {
-                    ping_sent = false;
-                    match msg {
-                        Some(Ok(Message::Text(txt))) => {
-                            on_text(&txt);
-                        }
-                        Some(Ok(Message::Ping(p))) => {
-                            let _ = ws.send(Message::Pong(p)).await;
-                        }
-                        Some(Ok(Message::Close(_))) => {
-                            break Some("closed by peer".to_string());
-                        }
-                        Some(Err(e)) => {
-                            break Some(e.to_string());
-                        }
-                        None => {
-                            break Some("stream ended".to_string());
-                        }
-                        _ => {}
-                    }
-                }
+                let wait_s = backoff_secs(attempt);
+                log(
+                    "disconnected",
+                    Some(&detail),
+                    (!stable).then_some(attempt),
+                    Some(wait_s),
+                    true,
+                );
+                attempt = attempt.saturating_add(u32::from(!stable));
+                wait_s
+            }
+            Err((event, detail)) => {
+                let wait_s = backoff_secs(attempt);
+                log(event, Some(&detail), Some(attempt), Some(wait_s), true);
+                attempt = attempt.saturating_add(1);
+                wait_s
             }
         };
-        let stable = connected_at.elapsed() >= WS_STABLE_WINDOW;
-        if stable {
-            attempt = 0;
-        }
-        let wait_s = backoff_secs(attempt);
-        crate::logging::ws_event(
-            "finance",
-            service,
-            "disconnected",
-            disconnect_detail.as_deref(),
-            (!stable).then_some(attempt),
-            Some(wait_s),
-            true,
-        );
-        if !stable {
-            attempt = attempt.saturating_add(1);
-        }
-        tokio::select! {
-            _ = tokio::time::sleep(Duration::from_secs(wait_s)) => {}
-            _ = stop.changed() => return,
+        if !pause(wait_s, &mut stop).await {
+            return;
         }
     }
 }
@@ -1369,241 +1331,334 @@ async fn run_yahoo_stream(symbols: Vec<String>, tick_tx: mpsc::UnboundedSender<T
     .await;
 }
 
-#[expect(clippy::cognitive_complexity)]
+#[derive(Default)]
+struct Feed {
+    quotes: HashMap<String, Quote>,
+    fx: HashMap<String, f64>,
+    fetched_at: Option<u64>,
+    last_tick_at: Option<u64>,
+    tick_at: HashMap<String, u64>,
+    failures: u32,
+    last_error: Option<String>,
+    dirty_quotes: HashMap<String, Quote>,
+    dirty_ticks: HashMap<String, f64>,
+}
+
+fn major_currency(code: &str) -> &str {
+    match code {
+        "GBp" | "GBX" => "GBP",
+        "ZAc" => "ZAR",
+        "ILA" => "ILS",
+        other => other,
+    }
+}
+
+impl Feed {
+    fn retain(&mut self, symbols: &[String]) {
+        let keep: HashSet<&str> = symbols.iter().map(String::as_str).collect();
+        self.quotes.retain(|sym, _| keep.contains(sym.as_str()));
+        self.tick_at.retain(|sym, _| keep.contains(sym.as_str()));
+        self.dirty_quotes.retain(|sym, _| keep.contains(sym.as_str()));
+        self.dirty_ticks.retain(|sym, _| keep.contains(sym.as_str()));
+    }
+
+    fn tick(&mut self, tick: Tick) {
+        if !tick.regular {
+            return;
+        }
+        let now = now_ms();
+        self.tick_at.insert(tick.symbol.clone(), now);
+        self.last_tick_at = Some(now);
+        self.fetched_at = Some(now);
+        self.last_error = None;
+        if let Some(q) = self.quotes.get_mut(&tick.symbol) {
+            q.price = tick.price;
+            self.dirty_ticks.insert(tick.symbol, tick.price);
+        }
+    }
+
+    /// The watched symbols plus the FX pairs needed to show them in `currency`.
+    fn batch(&self, cfg: &WatchConfig) -> Vec<String> {
+        let mut batch = cfg.symbols.clone();
+        if !cfg.currency.is_empty() && cfg.currency != "USD" {
+            batch.push(format!("USD{}=X", cfg.currency));
+        }
+        for q in self.quotes.values() {
+            let base = major_currency(&q.currency);
+            if !base.is_empty() && base != cfg.currency {
+                let pair = format!("{base}{}=X", cfg.currency);
+                if !batch.contains(&pair) {
+                    batch.push(pair);
+                }
+            }
+        }
+        batch
+    }
+
+    fn take_quote(&mut self, mut q: Quote) {
+        if q.symbol.ends_with("=X") {
+            self.fx.insert(q.symbol, q.price);
+            return;
+        }
+        // The socket's price is newer than REST's, and for crypto it's the exchange's own.
+        let streaming = self
+            .tick_at
+            .get(&q.symbol)
+            .is_some_and(|t| now_ms().saturating_sub(*t) <= LIVE_TICK_WINDOW_MS);
+        if streaming && let Some(old) = self.quotes.get(&q.symbol) {
+            q.price = old.price;
+        }
+        self.dirty_quotes.insert(q.symbol.clone(), q.clone());
+        self.quotes.insert(q.symbol.clone(), q);
+    }
+
+    /// Fetches the batch and returns how long to wait before the next one.
+    async fn poll(&mut self, http: &reqwest::Client, cfg: &WatchConfig) -> u64 {
+        match fetch_spark_batch(http, &self.batch(cfg), now_secs()).await {
+            Ok(list) => {
+                self.failures = 0;
+                self.last_error = None;
+                self.fetched_at = Some(now_ms());
+                for q in list {
+                    self.take_quote(q);
+                }
+                60
+            }
+            Err((kind, retry_after)) => {
+                self.failures = self.failures.saturating_add(1);
+                self.last_error = Some(kind.to_string());
+                retry_after.unwrap_or_else(|| rest_backoff_secs(self.failures))
+            }
+        }
+    }
+
+    fn emit_status(&self, app: &AppHandle) {
+        let live = self
+            .last_tick_at
+            .is_some_and(|t| now_ms().saturating_sub(t) <= LIVE_TICK_WINDOW_MS);
+        let _ = app.emit(
+            "finance:status",
+            StatusPayload {
+                live,
+                fetched_at: self.fetched_at,
+                error: self.last_error.clone().filter(|_| self.failures >= 3),
+            },
+        );
+    }
+
+    fn flush(&mut self, app: &AppHandle) {
+        if self.dirty_quotes.is_empty() && self.dirty_ticks.is_empty() {
+            return;
+        }
+        if !self.dirty_quotes.is_empty() {
+            let payload = QuotesPayload {
+                quotes: std::mem::take(&mut self.dirty_quotes),
+                fx: self.fx.clone(),
+            };
+            let _ = app.emit("finance:quotes", payload);
+        }
+        if !self.dirty_ticks.is_empty() {
+            let _ = app.emit("finance:ticks", std::mem::take(&mut self.dirty_ticks));
+        }
+        self.emit_status(app);
+    }
+}
+
+struct Streams {
+    stop: Option<watch::Sender<bool>>,
+    tick_tx: mpsc::UnboundedSender<Tick>,
+    cb_rejected: mpsc::UnboundedSender<Vec<String>>,
+    kraken_rejected: mpsc::UnboundedSender<String>,
+}
+
+impl Streams {
+    fn stop(&mut self) {
+        if let Some(prev) = self.stop.take() {
+            let _ = prev.send(true);
+        }
+    }
+
+    fn restart(&mut self, symbols: &[String]) {
+        self.stop();
+        if symbols.is_empty() {
+            return;
+        }
+        let (stop_tx, stop_rx) = watch::channel(false);
+        self.stop = Some(stop_tx);
+        let (crypto, other): (Vec<String>, Vec<String>) = symbols.iter().cloned().partition(|s| s.ends_with("-USD"));
+        if !crypto.is_empty() {
+            tauri::async_runtime::spawn(run_coinbase_stream(
+                crypto,
+                self.tick_tx.clone(),
+                self.cb_rejected.clone(),
+                stop_rx.clone(),
+            ));
+        }
+        if !other.is_empty() {
+            tauri::async_runtime::spawn(run_yahoo_stream(other, self.tick_tx.clone(), stop_rx));
+        }
+    }
+
+    fn kraken(&self, symbols: Vec<String>) {
+        if let Some(stop) = &self.stop {
+            tauri::async_runtime::spawn(run_kraken_stream(
+                symbols,
+                self.tick_tx.clone(),
+                self.kraken_rejected.clone(),
+                stop.subscribe(),
+            ));
+        }
+    }
+
+    fn yahoo(&self, symbol: String) {
+        if let Some(stop) = &self.stop {
+            tauri::async_runtime::spawn(run_yahoo_stream(vec![symbol], self.tick_tx.clone(), stop.subscribe()));
+        }
+    }
+}
+
+struct Watch {
+    feed: Feed,
+    streams: Streams,
+    current: WatchConfig,
+    next_poll: tokio::time::Instant,
+    grace_deadline: Option<tokio::time::Instant>,
+}
+
+impl Watch {
+    fn poll_in(&mut self, secs: u64) {
+        self.next_poll = tokio::time::Instant::now() + Duration::from_secs(secs);
+    }
+
+    fn reconfigure(&mut self, next: WatchConfig) {
+        if next.symbols.is_empty() {
+            self.grace_deadline = Some(tokio::time::Instant::now() + Duration::from_secs(GRACE_STOP_SECS));
+            return;
+        }
+        self.grace_deadline = None;
+        let symbols_changed = next.symbols != self.current.symbols;
+        let currency_changed = next.currency != self.current.currency;
+        self.current = next;
+        if symbols_changed {
+            self.feed.retain(&self.current.symbols);
+            self.streams.restart(&self.current.symbols);
+        }
+        if symbols_changed || currency_changed || self.feed.fetched_at.is_none() {
+            self.poll_in(0);
+        }
+    }
+
+    fn receive(&mut self, message: Inbound) {
+        match message {
+            Inbound::Tick(tick) => self.feed.tick(tick),
+            Inbound::CoinbaseRejected(symbols) => self.streams.kraken(symbols),
+            Inbound::KrakenRejected(symbol) => self.streams.yahoo(symbol),
+            Inbound::Retry => self.retry(),
+        }
+    }
+
+    fn end_grace(&mut self) {
+        self.grace_deadline = None;
+        self.current.symbols.clear();
+        self.streams.stop();
+        self.poll_in(3600);
+    }
+
+    fn retry(&mut self) {
+        self.feed.failures = 0;
+        if !self.current.symbols.is_empty() {
+            self.streams.restart(&self.current.symbols);
+        }
+        self.poll_in(0);
+    }
+
+    async fn poll(&mut self, app: &AppHandle, http: &reqwest::Client) {
+        if self.current.symbols.is_empty() {
+            self.poll_in(3600);
+            return;
+        }
+        let wait = self.feed.poll(http, &self.current).await;
+        self.poll_in(wait);
+        self.feed.emit_status(app);
+    }
+}
+
+enum Inbound {
+    Tick(Tick),
+    CoinbaseRejected(Vec<String>),
+    KrakenRejected(String),
+    Retry,
+}
+
+struct Inbox {
+    ticks: mpsc::UnboundedReceiver<Tick>,
+    coinbase: mpsc::UnboundedReceiver<Vec<String>>,
+    kraken: mpsc::UnboundedReceiver<String>,
+    retry: Arc<Notify>,
+}
+
+impl Inbox {
+    async fn next(&mut self) -> Option<Inbound> {
+        tokio::select! {
+            tick = self.ticks.recv() => tick.map(Inbound::Tick),
+            symbols = self.coinbase.recv() => symbols.map(Inbound::CoinbaseRejected),
+            symbol = self.kraken.recv() => symbol.map(Inbound::KrakenRejected),
+            () = self.retry.notified() => Some(Inbound::Retry),
+        }
+    }
+}
+
+async fn sleep_until_some(deadline: Option<tokio::time::Instant>) {
+    match deadline {
+        Some(deadline) => tokio::time::sleep_until(deadline).await,
+        None => std::future::pending().await,
+    }
+}
+
 async fn watch_loop(
     app: AppHandle,
     http: reqwest::Client,
     mut cfg_rx: watch::Receiver<WatchConfig>,
     retry: Arc<Notify>,
 ) {
-    let mut quotes: HashMap<String, Quote> = HashMap::new();
-    let mut fx: HashMap<String, f64> = HashMap::new();
-    let mut fetched_at: Option<u64> = None;
-    let mut last_tick_at: Option<u64> = None;
-    let mut tick_at: HashMap<String, u64> = HashMap::new();
-    let mut failures = 0u32;
-    let mut last_error: Option<String> = None;
-    let mut dirty_quotes: HashMap<String, Quote> = HashMap::new();
-    let mut dirty_ticks: HashMap<String, f64> = HashMap::new();
-
-    let (tick_tx, mut tick_rx) = mpsc::unbounded_channel::<Tick>();
-    let (cb_rej_tx, mut cb_rej_rx) = mpsc::unbounded_channel::<Vec<String>>();
-    let (kr_rej_tx, mut kr_rej_rx) = mpsc::unbounded_channel::<String>();
-
-    let mut stream_stop: Option<watch::Sender<bool>> = None;
+    let (tick_tx, ticks) = mpsc::unbounded_channel::<Tick>();
+    let (cb_rejected, coinbase) = mpsc::unbounded_channel::<Vec<String>>();
+    let (kraken_rejected, kraken) = mpsc::unbounded_channel::<String>();
+    let mut inbox = Inbox {
+        ticks,
+        coinbase,
+        kraken,
+        retry,
+    };
     let mut emit_interval = tokio::time::interval(Duration::from_secs(1));
     emit_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
-    let mut next_poll = tokio::time::Instant::now();
-    let mut grace_deadline: Option<tokio::time::Instant> = None;
-
-    let spawn_streams = |symbols: &[String],
-                         stream_stop: &mut Option<watch::Sender<bool>>,
-                         tick_tx: &mpsc::UnboundedSender<Tick>,
-                         cb_rej_tx: &mpsc::UnboundedSender<Vec<String>>| {
-        if let Some(prev) = stream_stop.take() {
-            let _ = prev.send(true);
-        }
-        if symbols.is_empty() {
-            return;
-        }
-        let (stop_tx, stop_rx) = watch::channel(false);
-        *stream_stop = Some(stop_tx);
-        let crypto: Vec<String> = symbols.iter().filter(|s| s.ends_with("-USD")).cloned().collect();
-        let other: Vec<String> = symbols.iter().filter(|s| !s.ends_with("-USD")).cloned().collect();
-        if !crypto.is_empty() {
-            tauri::async_runtime::spawn(run_coinbase_stream(
-                crypto,
-                tick_tx.clone(),
-                cb_rej_tx.clone(),
-                stop_rx.clone(),
-            ));
-        }
-        if !other.is_empty() {
-            tauri::async_runtime::spawn(run_yahoo_stream(other, tick_tx.clone(), stop_rx));
-        }
+    let current = cfg_rx.borrow().clone();
+    let mut watch = Watch {
+        feed: Feed::default(),
+        streams: Streams {
+            stop: None,
+            tick_tx,
+            cb_rejected,
+            kraken_rejected,
+        },
+        current,
+        next_poll: tokio::time::Instant::now(),
+        grace_deadline: None,
     };
-
-    let mut current = cfg_rx.borrow().clone();
-    spawn_streams(&current.symbols, &mut stream_stop, &tick_tx, &cb_rej_tx);
+    watch.streams.restart(&watch.current.symbols);
 
     loop {
-        let poll_sleep = tokio::time::sleep_until(next_poll);
-        tokio::pin!(poll_sleep);
-
-        let grace_copy = grace_deadline;
-        let grace_sleep = async move {
-            if let Some(deadline) = grace_copy {
-                tokio::time::sleep_until(deadline).await;
-            } else {
-                std::future::pending::<()>().await;
-            }
-        };
-        tokio::pin!(grace_sleep);
-
         tokio::select! {
-            changed = cfg_rx.changed() => {
-                if changed.is_err() {
-                    if let Some(stop) = stream_stop.take() {
-                        let _ = stop.send(true);
-                    }
-                    return;
-                }
-                let next = cfg_rx.borrow().clone();
-                if next.symbols.is_empty() {
-                    grace_deadline = Some(tokio::time::Instant::now() + Duration::from_secs(GRACE_STOP_SECS));
-                } else {
-                    grace_deadline = None;
-                    let symbols_changed = next.symbols != current.symbols;
-                    let currency_changed = next.currency != current.currency;
-                    current = next;
-                    if symbols_changed {
-                        let keep: HashSet<&str> = current.symbols.iter().map(String::as_str).collect();
-                        quotes.retain(|sym, _| keep.contains(sym.as_str()));
-                        tick_at.retain(|sym, _| keep.contains(sym.as_str()));
-                        dirty_quotes.retain(|sym, _| keep.contains(sym.as_str()));
-                        dirty_ticks.retain(|sym, _| keep.contains(sym.as_str()));
-                        spawn_streams(&current.symbols, &mut stream_stop, &tick_tx, &cb_rej_tx);
-                    }
-                    if symbols_changed || currency_changed || fetched_at.is_none() {
-                        next_poll = tokio::time::Instant::now();
-                    }
-                }
-            }
-            _ = &mut grace_sleep => {
-                grace_deadline = None;
-                current.symbols.clear();
-                if let Some(stop) = stream_stop.take() {
-                    let _ = stop.send(true);
-                }
-                next_poll = tokio::time::Instant::now() + Duration::from_secs(3600);
-            }
-            _ = retry.notified() => {
-                failures = 0;
-                if !current.symbols.is_empty() {
-                    spawn_streams(&current.symbols, &mut stream_stop, &tick_tx, &cb_rej_tx);
-                }
-                next_poll = tokio::time::Instant::now();
-            }
-            Some(missing) = cb_rej_rx.recv() => {
-                if let Some(stop) = &stream_stop {
-                    tauri::async_runtime::spawn(run_kraken_stream(
-                        missing,
-                        tick_tx.clone(),
-                        kr_rej_tx.clone(),
-                        stop.subscribe(),
-                    ));
-                }
-            }
-            Some(kr_rejected) = kr_rej_rx.recv() => {
-                if let Some(stop) = &stream_stop {
-                    tauri::async_runtime::spawn(run_yahoo_stream(
-                        vec![kr_rejected],
-                        tick_tx.clone(),
-                        stop.subscribe(),
-                    ));
-                }
-            }
-            Some(tick) = tick_rx.recv() => {
-                if !tick.regular {
-                    continue;
-                }
-                let now = now_ms();
-                tick_at.insert(tick.symbol.clone(), now);
-                last_tick_at = Some(now);
-                fetched_at = Some(now);
-                last_error = None;
-                if let Some(q) = quotes.get_mut(&tick.symbol) {
-                    q.price = tick.price;
-                    dirty_ticks.insert(tick.symbol, tick.price);
-                }
-            }
-            _ = &mut poll_sleep => {
-                if current.symbols.is_empty() {
-                    next_poll = tokio::time::Instant::now() + Duration::from_secs(3600);
-                    continue;
-                }
-                let mut batch = current.symbols.clone();
-                if !current.currency.is_empty() && current.currency != "USD" {
-                    batch.push(format!("USD{}=X", current.currency));
-                }
-                for q in quotes.values() {
-                    let base = match q.currency.as_str() {
-                        "GBp" | "GBX" => "GBP",
-                        "ZAc" => "ZAR",
-                        "ILA" => "ILS",
-                        other => other,
-                    };
-                    if !base.is_empty() && base != current.currency {
-                        let pair = format!("{base}{}=X", current.currency);
-                        if !batch.contains(&pair) {
-                            batch.push(pair);
-                        }
-                    }
-                }
-                match fetch_spark_batch(&http, &batch, now_secs()).await {
-                    Ok(list) => {
-                        failures = 0;
-                        last_error = None;
-                        fetched_at = Some(now_ms());
-                        let now = now_ms();
-                        for mut q in list {
-                            if q.symbol.ends_with("=X") {
-                                fx.insert(q.symbol, q.price);
-                            } else {
-                                // The socket's price is newer than REST's, and for crypto it's the exchange's own.
-                                let streaming = tick_at
-                                    .get(&q.symbol)
-                                    .is_some_and(|t| now.saturating_sub(*t) <= LIVE_TICK_WINDOW_MS);
-                                if streaming && let Some(old) = quotes.get(&q.symbol) {
-                                    q.price = old.price;
-                                }
-                                dirty_quotes.insert(q.symbol.clone(), q.clone());
-                                quotes.insert(q.symbol.clone(), q);
-                            }
-                        }
-                        next_poll = tokio::time::Instant::now() + Duration::from_secs(60);
-                    }
-                    Err((kind, retry_after)) => {
-                        failures = failures.saturating_add(1);
-                        last_error = Some(kind.to_string());
-                        let wait = retry_after.unwrap_or_else(|| rest_backoff_secs(failures));
-                        next_poll = tokio::time::Instant::now() + Duration::from_secs(wait);
-                    }
-                }
-                let live = last_tick_at.is_some_and(|t| now_ms().saturating_sub(t) <= LIVE_TICK_WINDOW_MS);
-                let _ = app.emit(
-                    "finance:status",
-                    StatusPayload {
-                        live,
-                        fetched_at,
-                        error: if failures >= 3 { last_error.clone() } else { None },
-                    },
-                );
-            }
-            _ = emit_interval.tick() => {
-                if !dirty_quotes.is_empty() || !dirty_ticks.is_empty() {
-                    if !dirty_quotes.is_empty() {
-                        let payload = QuotesPayload {
-                            quotes: std::mem::take(&mut dirty_quotes),
-                            fx: fx.clone(),
-                        };
-                        let _ = app.emit("finance:quotes", payload);
-                    }
-                    if !dirty_ticks.is_empty() {
-                        let _ = app.emit("finance:ticks", std::mem::take(&mut dirty_ticks));
-                    }
-                    let live = last_tick_at.is_some_and(|t| now_ms().saturating_sub(t) <= LIVE_TICK_WINDOW_MS);
-                    let _ = app.emit(
-                        "finance:status",
-                        StatusPayload {
-                            live,
-                            fetched_at,
-                            error: if failures >= 3 { last_error.clone() } else { None },
-                        },
-                    );
-                }
-            }
+            changed = cfg_rx.changed() => if changed.is_ok() {
+                watch.reconfigure(cfg_rx.borrow().clone());
+            } else {
+                return watch.streams.stop();
+            },
+            () = sleep_until_some(watch.grace_deadline) => watch.end_grace(),
+            Some(message) = inbox.next() => watch.receive(message),
+            () = tokio::time::sleep_until(watch.next_poll) => watch.poll(&app, &http).await,
+            _ = emit_interval.tick() => watch.feed.flush(&app),
         }
     }
 }
