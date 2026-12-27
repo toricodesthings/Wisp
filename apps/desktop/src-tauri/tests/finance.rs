@@ -6,35 +6,41 @@ use wisp_lib::finance::{
     yahoo_rss_url,
 };
 
-#[test]
-#[expect(clippy::cognitive_complexity)]
-fn spark_parses_equities_crypto_yields_and_minor_currency() {
-    let body = include_str!("fixtures/finance/spark.json");
-    let quotes = parse_spark(body, 1_796_014_000);
+fn spark_quote(now: i64, symbol: &str) -> wisp_lib::finance::Quote {
+    let quotes = parse_spark(include_str!("fixtures/finance/spark.json"), now);
     assert_eq!(quotes.len(), 4);
+    quotes.into_iter().find(|q| q.symbol == symbol).unwrap()
+}
 
-    let aapl = quotes.iter().find(|q| q.symbol == "AAPL").unwrap();
+#[test]
+fn spark_parses_equity_prices_and_session() {
+    let aapl = spark_quote(1_796_014_000, "AAPL");
     assert_eq!(aapl.currency, "USD");
     assert!((aapl.price - 234.18).abs() < 1e-6);
     assert!((aapl.prev_close - 232.23).abs() < 1e-6);
     assert_eq!(aapl.spark.len(), 3);
     assert!(aapl.open);
-    assert_eq!(aapl.day_high, Some(235.0));
-    assert_eq!(aapl.day_low, Some(231.9));
-    assert_eq!(aapl.volume, Some(41_000_000.0));
+    assert!(!spark_quote(1_796_030_000, "AAPL").open);
+}
 
-    let after_close = parse_spark(body, 1_796_030_000);
-    assert!(!after_close.iter().find(|q| q.symbol == "AAPL").unwrap().open);
+#[test]
+fn spark_parses_equity_day_range_and_volume() {
+    let aapl = spark_quote(1_796_014_000, "AAPL");
+    assert_eq!(
+        (aapl.day_high, aapl.day_low, aapl.volume),
+        (Some(235.0), Some(231.9), Some(41_000_000.0))
+    );
+}
 
-    let btc = quotes.iter().find(|q| q.symbol == "BTC-USD").unwrap();
-    assert_eq!(btc.kind, MarketKind::Crypto);
-    assert!(btc.open);
-
-    let tnx = quotes.iter().find(|q| q.symbol == "^TNX").unwrap();
+#[test]
+fn spark_parses_crypto_yields_and_minor_currency() {
+    let quote = |symbol| spark_quote(1_796_014_000, symbol);
+    let btc = quote("BTC-USD");
+    assert_eq!((btc.kind, btc.open), (MarketKind::Crypto, true));
+    let tnx = quote("^TNX");
     assert_eq!(tnx.kind, MarketKind::Bond);
     assert!((tnx.price - 4.936).abs() < 1e-6);
-
-    let vod = quotes.iter().find(|q| q.symbol == "VOD.L").unwrap();
+    let vod = quote("VOD.L");
     assert_eq!(vod.currency, "GBp");
     assert!((vod.price - 103.95).abs() < 1e-6);
 }
@@ -132,30 +138,34 @@ fn yahoo_frame_flags_only_regular_session_stock_ticks() {
 }
 
 #[test]
-#[expect(clippy::cognitive_complexity)]
-fn coinbase_kraken_paprika_and_routing_work() {
-    let cb_ticks = parse_coinbase(include_str!("fixtures/finance/coinbase_ticker.json"));
-    assert_eq!(cb_ticks.len(), 2);
-    assert_eq!(cb_ticks[0].symbol, "BTC-USD");
-    assert!((cb_ticks[0].price - 96428.50).abs() < 1e-6);
+fn coinbase_ticks_and_acks_parse() {
+    let ticks = parse_coinbase(include_str!("fixtures/finance/coinbase_ticker.json"));
+    assert_eq!(ticks.len(), 2);
+    assert_eq!(ticks[0].symbol, "BTC-USD");
+    assert!((ticks[0].price - 96428.50).abs() < 1e-6);
 
     let ack = parse_coinbase_ack(include_str!("fixtures/finance/coinbase_ack.json")).unwrap();
     assert_eq!(ack, vec!["BTC-USD", "ETH-USD"]);
+}
 
+#[test]
+fn kraken_frames_parse_or_reject() {
     let kr = parse_kraken(include_str!("fixtures/finance/kraken_ticker.json"));
     assert!(matches!(kr, KrakenFrame::Ticks(ref t) if t[0].symbol == "XMR-USD" && (t[0].price - 192.45).abs() < 1e-6));
 
     let kr_err = parse_kraken(include_str!("fixtures/finance/kraken_error.json"));
     assert_eq!(kr_err, KrakenFrame::Rejected("FOOBAR-USD".to_string()));
     assert_eq!(parse_kraken(r#"{"channel":"heartbeat"}"#), KrakenFrame::Ignore);
+}
 
+#[test]
+fn paprika_dominance_parses() {
     let dom = parse_paprika(include_str!("fixtures/finance/paprika_global.json")).unwrap();
     assert!((dom - 56.18).abs() < 1e-6);
 }
 
 #[test]
-#[expect(clippy::cognitive_complexity)]
-fn backoff_and_symbol_validation_match_spec() {
+fn backoff_matches_spec() {
     assert_eq!(
         (0..7).map(backoff_secs).collect::<Vec<_>>(),
         vec![1, 2, 4, 8, 16, 30, 30]
@@ -164,46 +174,66 @@ fn backoff_and_symbol_validation_match_spec() {
         (1..=5).map(rest_backoff_secs).collect::<Vec<_>>(),
         vec![15, 30, 60, 120, 120]
     );
-    assert!(valid_chart_symbol("BTC-USD"));
-    assert!(valid_chart_symbol("^TNX"));
-    assert!(valid_chart_symbol("GC=F"));
-    assert!(valid_chart_symbol("VOD.L"));
-    assert!(!valid_chart_symbol("../v1/search"));
-    assert!(!valid_chart_symbol("AAPL?x=1"));
+}
+
+#[test]
+fn symbol_and_currency_validation_rejects_injection() {
+    for symbol in ["BTC-USD", "^TNX", "GC=F", "VOD.L"] {
+        assert!(valid_chart_symbol(symbol), "{symbol}");
+    }
+    for symbol in ["../v1/search", "AAPL?x=1"] {
+        assert!(!valid_chart_symbol(symbol), "{symbol}");
+    }
+    assert_eq!(
+        ["USD", "GBP", "usd", "USD?x=1"].map(valid_currency),
+        [true, true, false, false]
+    );
+}
+
+#[test]
+fn yahoo_rss_url_encodes_the_symbol() {
     assert_eq!(
         yahoo_rss_url("^TNX").as_deref(),
         Some("https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5ETNX&region=US&lang=en-US")
     );
     assert_eq!(yahoo_rss_url("AAPL&region=GB"), None);
-    assert!(valid_currency("USD"));
-    assert!(valid_currency("GBP"));
-    assert!(!valid_currency("usd"));
-    assert!(!valid_currency("USD?x=1"));
 }
 
 #[test]
-#[expect(clippy::cognitive_complexity)]
-fn rss_fng_and_headline_lookup_enforce_security_and_dedupe() {
-    let fng = parse_fng(include_str!("fixtures/finance/fng.json"));
-    assert_eq!(fng, vec![74, 68]);
+fn fng_parses_today_and_yesterday() {
+    assert_eq!(parse_fng(include_str!("fixtures/finance/fng.json")), vec![74, 68]);
+}
 
-    let pins = ["NVDA".to_string(), "BTC".to_string()];
-    let raw = parse_rss(include_str!("fixtures/finance/rss.xml"), Some("NVDA"), &pins, "Feed");
-    let deduped = dedupe_headlines(raw, 12);
+#[test]
+fn rss_dedupes_and_tags_headlines() {
+    let deduped = fixture_headlines();
     assert_eq!(deduped.len(), 2);
     assert_eq!(deduped[0].0.symbol, "NVDA");
     assert_eq!(deduped[0].0.title, "AI data-center demand lifts NVIDIA outlook");
     assert_eq!(deduped[1].0.symbol, "BTC");
     assert_eq!(deduped[1].0.market, MarketKind::Crypto);
+}
 
+fn fixture_headlines() -> Vec<(wisp_lib::finance::Headline, String)> {
+    let pins = ["NVDA".to_string(), "BTC".to_string()];
+    let raw = parse_rss(include_str!("fixtures/finance/rss.xml"), Some("NVDA"), &pins, "Feed");
+    dedupe_headlines(raw, 12)
+}
+
+#[test]
+fn headline_lookup_only_returns_known_urls() {
+    let (headline, url) = fixture_headlines().remove(0);
     let state = FinanceState::default();
-    state.insert_headline_url(deduped[0].0.id.clone(), deduped[0].1.clone());
+    state.insert_headline_url(headline.id.clone(), url);
     assert_eq!(
-        state.lookup_headline_url(&deduped[0].0.id).as_deref(),
+        state.lookup_headline_url(&headline.id).as_deref(),
         Some("https://example.com/nvda-outlook")
     );
     assert_eq!(state.lookup_headline_url("unknown-id"), None);
+}
 
+#[test]
+fn rss_resolves_entities_and_dates() {
     let entities_xml = r#"<?xml version="1.0"?><rss><channel><item>
         <title>Goldman Sachs lifts S&amp;P 500&#39;s target</title>
         <link>https://example.com/gs?a=1&amp;b=2</link>

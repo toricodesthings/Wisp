@@ -5,78 +5,90 @@ use wisp_lib::logging::{
     redact_field, redact_text, sanitize_url,
 };
 
-#[test]
-#[expect(clippy::cognitive_complexity)]
-fn sanitize_url_redacts_secrets_and_coordinates_while_keeping_safe_params() {
-    let oauth = sanitize_url(
-        "https://user:pass@accounts.spotify.com/authorize?code=abc123&code_verifier=xyz&state=s1&client_id=pub",
-    );
-    assert!(!oauth.contains("user"));
-    assert!(!oauth.contains("pass"));
-    assert!(!oauth.contains("abc123"));
-    assert!(!oauth.contains("xyz"));
-    assert!(!oauth.contains("s1"));
-    assert!(oauth.contains("accounts.spotify.com/authorize"));
-    assert!(oauth.contains("code=[redacted]"));
-    assert!(oauth.contains("code_verifier=[redacted]"));
-    assert!(oauth.contains("state=[redacted]"));
-    assert!(oauth.contains("client_id=pub"));
-
-    let yahoo = sanitize_url(
-        "https://query1.finance.yahoo.com/v8/finance/spark?symbols=AAPL,BTC-USD&range=1d&access_token=secret_tok_99&refresh_token=secret_ref_99",
-    );
-    assert!(yahoo.contains("query1.finance.yahoo.com/v8/finance/spark"));
-    assert!(yahoo.contains("symbols=AAPL"));
-    assert!(yahoo.contains("range=1d"));
-    assert!(!yahoo.contains("secret_tok_99"));
-    assert!(!yahoo.contains("secret_ref_99"));
-    assert!(yahoo.contains("access_token=[redacted]"));
-    assert!(yahoo.contains("refresh_token=[redacted]"));
-
-    let meteo = sanitize_url(
-        "https://api.open-meteo.com/v1/forecast?latitude=40.7128&longitude=-74.0060&current=temperature_2m",
-    );
-    assert!(meteo.contains("api.open-meteo.com/v1/forecast"));
-    assert!(!meteo.contains("40.7128"));
-    assert!(!meteo.contains("-74.0060"));
-    assert!(meteo.contains("latitude=[redacted]"));
-    assert!(meteo.contains("longitude=[redacted]"));
-    assert!(meteo.contains("current=temperature_2m"));
+fn assert_scrubbed(url: &str, kept: &[&str], gone: &[&str]) {
+    let clean = sanitize_url(url);
+    for part in kept {
+        assert!(clean.contains(part), "{part} missing from {clean}");
+    }
+    for part in gone {
+        assert!(!clean.contains(part), "{part} leaked in {clean}");
+    }
 }
 
 #[test]
-#[expect(clippy::cognitive_complexity)]
-fn redact_text_and_fields_scrub_bearer_and_sensitive_keys() {
+fn sanitize_url_redacts_oauth_secrets() {
+    assert_scrubbed(
+        "https://user:pass@accounts.spotify.com/authorize?code=abc123&code_verifier=xyz&state=s1&client_id=pub",
+        &[
+            "accounts.spotify.com/authorize",
+            "code=[redacted]",
+            "code_verifier=[redacted]",
+            "state=[redacted]",
+            "client_id=pub",
+        ],
+        &["user", "pass", "abc123", "xyz", "s1"],
+    );
+}
+
+#[test]
+fn sanitize_url_redacts_tokens_and_keeps_safe_params() {
+    assert_scrubbed(
+        "https://query1.finance.yahoo.com/v8/finance/spark?symbols=AAPL,BTC-USD&range=1d&access_token=secret_tok_99&refresh_token=secret_ref_99",
+        &[
+            "query1.finance.yahoo.com/v8/finance/spark",
+            "symbols=AAPL",
+            "range=1d",
+            "access_token=[redacted]",
+            "refresh_token=[redacted]",
+        ],
+        &["secret_tok_99", "secret_ref_99"],
+    );
+}
+
+#[test]
+fn sanitize_url_redacts_coordinates() {
+    assert_scrubbed(
+        "https://api.open-meteo.com/v1/forecast?latitude=40.7128&longitude=-74.0060&current=temperature_2m",
+        &[
+            "api.open-meteo.com/v1/forecast",
+            "latitude=[redacted]",
+            "longitude=[redacted]",
+            "current=temperature_2m",
+        ],
+        &["40.7128", "-74.0060"],
+    );
+}
+
+#[test]
+fn redact_text_scrubs_bearer_tokens() {
     let scrubbed = redact_text("Authorization failed: Bearer eyJhbGciOi.secret.sig retrying");
     assert_eq!(scrubbed, "Authorization failed: Bearer [redacted] retrying");
-    assert!(!scrubbed.contains("eyJhbGciOi"));
+    assert_eq!(redact_text("header bearer tok_12345"), "header Bearer [redacted]");
+}
 
-    let lower = redact_text("header bearer tok_12345");
-    assert_eq!(lower, "header Bearer [redacted]");
+#[test]
+fn sensitive_keys_are_recognised() {
+    for key in ["access_token", "Authorization", "client_secret", "code", "state"] {
+        assert!(is_sensitive_key(key), "{key}");
+    }
+    for key in ["status", "service"] {
+        assert!(!is_sensitive_key(key), "{key}");
+    }
+}
 
-    assert!(is_sensitive_key("access_token"));
-    assert!(is_sensitive_key("Authorization"));
-    assert!(is_sensitive_key("client_secret"));
-    assert!(is_sensitive_key("code"));
-    assert!(is_sensitive_key("state"));
-    assert!(!is_sensitive_key("status"));
-    assert!(!is_sensitive_key("service"));
-
-    assert_eq!(
-        redact_field("refresh_token", serde_json::json!("raw-secret")),
-        serde_json::json!("[redacted]")
-    );
-    assert_eq!(
-        redact_field("err", serde_json::json!("bad header Bearer secret123")),
-        serde_json::json!("bad header Bearer [redacted]")
-    );
-    assert_eq!(
-        redact_field(
+#[test]
+fn redact_field_scrubs_keys_messages_and_urls() {
+    for (key, value, want) in [
+        ("refresh_token", "raw-secret", "[redacted]"),
+        ("err", "bad header Bearer secret123", "bad header Bearer [redacted]"),
+        (
             "url",
-            serde_json::json!("https://api.spotify.com/v1/me?access_token=abc&market=US")
+            "https://api.spotify.com/v1/me?access_token=abc&market=US",
+            "https://api.spotify.com/v1/me?access_token=[redacted]&market=US",
         ),
-        serde_json::json!("https://api.spotify.com/v1/me?access_token=[redacted]&market=US")
-    );
+    ] {
+        assert_eq!(redact_field(key, serde_json::json!(value)), serde_json::json!(want));
+    }
 }
 
 #[test]
@@ -106,9 +118,7 @@ fn ring_buffer_evicts_oldest_and_clears() {
     assert!(ring.snapshot().is_empty());
 }
 
-#[test]
-#[expect(clippy::cognitive_complexity)]
-fn wisp_layer_noise_gate_location_and_redaction() {
+fn gated_entries() -> Vec<LogEntry> {
     let sink = Arc::new(DevSink::new());
     let subscriber = tracing_subscriber::registry()
         .with(default_filter())
@@ -129,12 +139,26 @@ fn wisp_layer_noise_gate_location_and_redaction() {
         tracing::error!(target: "wisp_lib::speedtest", kind = "http", "transport failed");
     });
 
-    let entries = sink.snapshot();
-    assert_eq!(entries.len(), 3);
+    sink.snapshot()
+}
 
-    assert_eq!(entries[0].level, LogLevel::Ext);
-    assert_eq!(entries[0].kind, Some(LogKind::Http));
-    assert_eq!(entries[0].scope, "spotify");
+#[test]
+fn wisp_layer_drops_noise_and_classifies_entries() {
+    let entries = gated_entries();
+    let seen: Vec<_> = entries.iter().map(|e| (e.level, e.kind, e.scope.as_str())).collect();
+    assert_eq!(
+        seen,
+        [
+            (LogLevel::Ext, Some(LogKind::Http), "spotify"),
+            (LogLevel::Warn, None, "lyrics"),
+            (LogLevel::Error, Some(LogKind::Http), "speedtest"),
+        ]
+    );
+}
+
+#[test]
+fn wisp_layer_records_location_and_redacts() {
+    let entries = gated_entries();
     assert!(entries[0].location.as_deref().unwrap().starts_with("logging.rs:"));
     let fields = entries[0].fields.as_ref().unwrap();
     assert_eq!(fields.get("access_token"), Some(&serde_json::json!("[redacted]")));
@@ -144,14 +168,7 @@ fn wisp_layer_noise_gate_location_and_redaction() {
             "https://api.spotify.com/v1/me?access_token=[redacted]"
         ))
     );
-
-    assert_eq!(entries[1].level, LogLevel::Warn);
-    assert_eq!(entries[1].scope, "lyrics");
     assert_eq!(entries[1].message, "Bearer [redacted] rate limited");
-
-    assert_eq!(entries[2].level, LogLevel::Error);
-    assert_eq!(entries[2].kind, Some(LogKind::Http));
-    assert_eq!(entries[2].scope, "speedtest");
 }
 
 #[test]

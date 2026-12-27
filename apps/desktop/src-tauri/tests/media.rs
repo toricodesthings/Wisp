@@ -9,24 +9,21 @@ fn clamps_fraction_and_handles_zero_duration() {
 }
 
 #[test]
-#[expect(clippy::cognitive_complexity)]
 fn maps_known_source_apps_and_falls_back() {
-    assert_eq!(
-        friendly_source("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
-        "Spotify"
-    );
-    assert_eq!(friendly_source("Spotify.exe"), "Spotify");
-    assert_eq!(friendly_source("Brave.Q2QWMSZVYIYG73"), "Brave");
-    assert_eq!(friendly_source("MSEdge"), "Edge");
-    assert_eq!(friendly_source("Chrome.exe"), "Chrome");
-    assert_eq!(friendly_source("Firefox"), "Firefox");
-    assert_eq!(
-        friendly_source("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App"),
-        "Apple Music"
-    );
-    assert_eq!(friendly_source("vlc.exe"), "VLC");
-    assert_eq!(friendly_source("SomeUnknownPlayer.exe"), "Windows Media");
-    assert_eq!(friendly_source(""), "Windows Media");
+    for (app, name) in [
+        ("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "Spotify"),
+        ("Spotify.exe", "Spotify"),
+        ("Brave.Q2QWMSZVYIYG73", "Brave"),
+        ("MSEdge", "Edge"),
+        ("Chrome.exe", "Chrome"),
+        ("Firefox", "Firefox"),
+        ("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "Apple Music"),
+        ("vlc.exe", "VLC"),
+        ("SomeUnknownPlayer.exe", "Windows Media"),
+        ("", "Windows Media"),
+    ] {
+        assert_eq!(friendly_source(app), name, "{app}");
+    }
 }
 
 #[test]

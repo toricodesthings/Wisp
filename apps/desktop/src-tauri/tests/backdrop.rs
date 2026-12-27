@@ -17,21 +17,27 @@ fn wcag_luminance(rgb: &[u8]) -> f64 {
 }
 
 #[test]
-#[expect(clippy::cognitive_complexity)]
 fn crop_rect_maps_top_center_across_fits_and_dpi() {
-    assert_eq!(
-        crop_rect(1920, 1080, 1920, 1080, 1.0, WallpaperFit::Fill),
-        (520, 0, 880, 560)
-    );
-    assert_eq!(
-        crop_rect(1920, 1080, 1920, 1080, 1.25, WallpaperFit::Fill),
-        (410, 0, 1100, 700)
-    );
+    for (img, scale, fit, want) in [
+        ((1920, 1080), 1.0, WallpaperFit::Fill, (520, 0, 880, 560)),
+        ((1920, 1080), 1.25, WallpaperFit::Fill, (410, 0, 1100, 700)),
+        ((960, 1080), 1.0, WallpaperFit::Stretch, (260, 0, 440, 560)),
+        ((1920, 1080), 1.0, WallpaperFit::Center, (520, 0, 880, 560)),
+    ] {
+        assert_eq!(
+            crop_rect(img.0, img.1, 1920, 1080, scale, fit),
+            want,
+            "{fit:?} @{scale}"
+        );
+    }
     assert_eq!(
         crop_rect(3840, 2160, 3840, 2160, 1.5, WallpaperFit::Fill),
         (1260, 0, 1320, 840)
     );
+}
 
+#[test]
+fn crop_rect_stays_inside_the_image() {
     for fit in [
         WallpaperFit::Fill,
         WallpaperFit::Fit,
@@ -40,24 +46,18 @@ fn crop_rect_maps_top_center_across_fits_and_dpi() {
         WallpaperFit::Center,
         WallpaperFit::Span,
     ] {
-        for &(img_w, img_h) in &[(3840, 2160), (1920, 1080), (800, 600), (400, 300)] {
-            for &scale in &[1.0, 1.25, 1.5] {
-                let (x, y, w, h) = crop_rect(img_w, img_h, 1920, 1080, scale, fit);
-                assert!(w >= 1 && h >= 1, "{fit:?} {img_w}x{img_h}@{scale}");
-                assert!(x + w <= img_w, "{fit:?} x+w={} > {img_w}", x + w);
-                assert!(y + h <= img_h, "{fit:?} y+h={} > {img_h}", y + h);
-            }
+        for img in [(3840, 2160), (1920, 1080), (800, 600), (400, 300)] {
+            assert_crop_inside(img, fit);
         }
     }
+}
 
-    assert_eq!(
-        crop_rect(960, 1080, 1920, 1080, 1.0, WallpaperFit::Stretch),
-        (260, 0, 440, 560)
-    );
-    assert_eq!(
-        crop_rect(1920, 1080, 1920, 1080, 1.0, WallpaperFit::Center),
-        (520, 0, 880, 560)
-    );
+fn assert_crop_inside((img_w, img_h): (u32, u32), fit: WallpaperFit) {
+    for scale in [1.0, 1.25, 1.5] {
+        let (x, y, w, h) = crop_rect(img_w, img_h, 1920, 1080, scale, fit);
+        let inside = w >= 1 && h >= 1 && x + w <= img_w && y + h <= img_h;
+        assert!(inside, "{fit:?} {img_w}x{img_h}@{scale}: {x},{y} {w}x{h}");
+    }
 }
 
 #[test]
@@ -133,47 +133,51 @@ fn solid_mica_and_live_wallpaper_exe_detection() {
     assert!(!is_live_wallpaper_exe("wallpaper.exe"));
 }
 
-#[test]
-#[expect(clippy::cognitive_complexity)]
-fn encode_rgb_png_emits_valid_structure_within_budget() {
+fn flat_png() -> Vec<u8> {
     let rgb = vec![120u8; MICA_TEX_W * MICA_TEX_H * 3];
-    let png = encode_rgb_png(&rgb, MICA_TEX_W as u32, MICA_TEX_H as u32);
-
-    assert!(png.starts_with(&[137, 80, 78, 71, 13, 10, 26, 10]));
-    assert!(png.len() < 24_000, "PNG too large: {} bytes", png.len());
-
-    assert_eq!(&png[8..12], &13u32.to_be_bytes());
-    assert_eq!(&png[12..16], b"IHDR");
-    assert_eq!(&png[16..20], &(MICA_TEX_W as u32).to_be_bytes());
-    assert_eq!(&png[20..24], &(MICA_TEX_H as u32).to_be_bytes());
-
-    let idat_len = u32::from_be_bytes(png[33..37].try_into().unwrap()) as usize;
-    assert_eq!(&png[37..41], b"IDAT");
-
-    let iend_pos = 33 + 4 + 4 + idat_len + 4;
-    assert_eq!(&png[iend_pos..iend_pos + 4], &0u32.to_be_bytes());
-    assert_eq!(&png[iend_pos + 4..iend_pos + 8], b"IEND");
-    assert_eq!(iend_pos + 12, png.len());
-
-    let url = to_data_url(&png);
-    assert!(url.starts_with("data:image/png;base64,iVBORw0KGgo"));
+    encode_rgb_png(&rgb, MICA_TEX_W as u32, MICA_TEX_H as u32)
 }
 
 #[test]
-#[expect(clippy::cognitive_complexity)]
-fn live_blur_clip_radius_and_spring_curves_are_well_formed() {
+fn encode_rgb_png_opens_with_signature_and_header_within_budget() {
+    let png = flat_png();
+    assert!(png.starts_with(&[137, 80, 78, 71, 13, 10, 26, 10]));
+    assert!(png.len() < 24_000, "PNG too large: {} bytes", png.len());
+    let size = [(MICA_TEX_W as u32).to_be_bytes(), (MICA_TEX_H as u32).to_be_bytes()].concat();
+    assert_eq!(&png[8..16], [&13u32.to_be_bytes()[..], b"IHDR"].concat());
+    assert_eq!(&png[16..24], size);
+    assert!(to_data_url(&png).starts_with("data:image/png;base64,iVBORw0KGgo"));
+}
+
+#[test]
+fn encode_rgb_png_closes_its_chunks() {
+    let png = flat_png();
+    let idat_len = u32::from_be_bytes(png[33..37].try_into().unwrap()) as usize;
+    let iend = 33 + 4 + 4 + idat_len + 4;
+    assert_eq!(&png[37..41], b"IDAT");
+    assert_eq!(&png[iend..iend + 8], [&0u32.to_be_bytes()[..], b"IEND"].concat());
+    assert_eq!(iend + 12, png.len());
+}
+
+#[test]
+fn clip_radius_and_blur_sigma_scale_with_dpi() {
     assert!((squircle_clip_radius(34.0, 1.0) - 27.2).abs() < 0.05);
     assert!((squircle_clip_radius(18.0, 1.5) - 21.6).abs() < 0.05);
     assert_eq!(squircle_clip_radius(-5.0, 1.0), 0.0);
-    assert_eq!(blur_sigma(1.0), 30.0);
-    assert_eq!(blur_sigma(1.5), 45.0);
-    assert_eq!(blur_sigma(3.0), 64.0);
+    assert_eq!([1.0, 1.5, 3.0].map(blur_sigma), [30.0, 45.0, 64.0]);
+}
+
+#[test]
+fn backdrop_shows_only_when_enabled_visible_and_not_hidden() {
     assert!(should_show_backdrop(true, true, false));
     assert!(!should_show_backdrop(false, true, false));
     assert!(!should_show_backdrop(true, false, false));
     assert!(!should_show_backdrop(true, true, true));
-    assert_eq!(UNFOLD_CURVE[0], 0.0);
-    assert_eq!(*UNFOLD_CURVE.last().unwrap(), 1.0);
-    assert_eq!(FOLD_CURVE[0], 0.0);
-    assert_eq!(*FOLD_CURVE.last().unwrap(), 1.0);
+}
+
+#[test]
+fn spring_curves_run_from_zero_to_one() {
+    for curve in [&UNFOLD_CURVE[..], &FOLD_CURVE[..]] {
+        assert_eq!((curve.first(), curve.last()), (Some(&0.0), Some(&1.0)));
+    }
 }

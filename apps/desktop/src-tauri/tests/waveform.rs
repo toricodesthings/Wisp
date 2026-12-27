@@ -229,51 +229,56 @@ fn stereo_packets_become_a_capped_mono_ring() {
     assert_eq!(mono.len(), FFT_SIZE);
 }
 
-#[test]
-#[expect(clippy::cognitive_complexity)]
-fn backfilled_timeline_upgrades_zero_duration_smtc_hint_and_survives_zero_duration_updates() {
-    let base = wisp_lib::media::track_hash("Paper Lanterns", "Aoi Mori", 0);
-    let full = wisp_lib::media::track_hash("Paper Lanterns", "Aoi Mori", 250_400);
+fn lantern_hash(duration_ms: u64) -> u64 {
+    wisp_lib::media::track_hash("Paper Lanterns", "Aoi Mori", duration_ms)
+}
+
+fn zero_duration_hint(playing: bool, updated_at_ms: u64) -> MediaHint {
+    MediaHint {
+        playing,
+        base_hash: lantern_hash(0),
+        track_hash: lantern_hash(0),
+        position_ms: 0,
+        duration_ms: 0,
+        updated_at_ms,
+        source_app: "Spotify.exe".into(),
+    }
+}
+
+fn backfilled_hint() -> MediaHint {
     let mut cur = MediaHint::default();
-
-    apply_media_hint(
-        &mut cur,
-        MediaHint {
-            playing: true,
-            base_hash: base,
-            track_hash: base,
-            position_ms: 0,
-            duration_ms: 0,
-            updated_at_ms: 1_000,
-            source_app: "Spotify.exe".into(),
-        },
-    );
-    assert_eq!(cur.duration_ms, 0);
-
+    apply_media_hint(&mut cur, zero_duration_hint(true, 1_000));
     assert!(apply_timeline_backfill(
-        &mut cur, base, full, 40_000, 250_400, true, 2_000
-    ));
-    assert_eq!(cur.track_hash, full);
-    assert_eq!(cur.duration_ms, 250_400);
-    assert_eq!(cur.position_ms, 40_000);
-
-    let (track_changed, stopped) = apply_media_hint(
         &mut cur,
-        MediaHint {
-            playing: false,
-            base_hash: base,
-            track_hash: base,
-            position_ms: 0,
-            duration_ms: 0,
-            updated_at_ms: 7_000,
-            source_app: "Spotify.exe".into(),
-        },
+        lantern_hash(0),
+        lantern_hash(250_400),
+        40_000,
+        250_400,
+        true,
+        2_000
+    ));
+    cur
+}
+
+#[test]
+fn backfilled_timeline_upgrades_zero_duration_smtc_hint() {
+    let cur = backfilled_hint();
+    assert_eq!(
+        (cur.track_hash, cur.duration_ms, cur.position_ms),
+        (lantern_hash(250_400), 250_400, 40_000)
     );
+}
+
+#[test]
+fn backfilled_timeline_survives_zero_duration_updates() {
+    let mut cur = backfilled_hint();
+    let (track_changed, stopped) = apply_media_hint(&mut cur, zero_duration_hint(false, 7_000));
     assert!(!track_changed);
     assert!(stopped);
-    assert_eq!(cur.track_hash, full);
-    assert_eq!(cur.duration_ms, 250_400);
-    assert_eq!(cur.position_ms, 45_000);
+    assert_eq!(
+        (cur.track_hash, cur.duration_ms, cur.position_ms),
+        (lantern_hash(250_400), 250_400, 45_000)
+    );
 }
 
 #[test]
