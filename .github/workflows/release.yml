@@ -1,0 +1,85 @@
+name: Release
+
+on:
+    push:
+        tags: ["v*"]
+
+permissions:
+    contents: write
+
+concurrency:
+    group: release-${{ github.ref }}
+
+jobs:
+    draft:
+        runs-on: ubuntu-latest
+        outputs:
+            id: ${{ steps.release.outputs.id }}
+        env:
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - id: release
+              run: |
+                  awk -v heading="## [${GITHUB_REF_NAME#v}]" 'index($0, heading) == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
+                  gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+                      gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Wisp $GITHUB_REF_NAME" --notes-file notes.md
+                  echo "id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)" >> "$GITHUB_OUTPUT"
+
+    build:
+        needs: draft
+        strategy:
+            fail-fast: false
+            # Both jobs write latest.json, so they take turns.
+            max-parallel: 1
+            matrix:
+                os: [windows-latest, ubuntu-22.04]
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 26
+                  cache: pnpm
+
+            - name: Install Tauri Linux dependencies
+              if: runner.os == 'Linux'
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: apps/desktop/src-tauri
+
+            - run: pnpm install --frozen-lockfile
+
+            - run: node apps/desktop/scripts/fetch-pawnio.mjs
+
+            - uses: tauri-apps/tauri-action@v1
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+              with:
+                  projectPath: apps/desktop
+                  args: --config src-tauri/tauri.release.conf.json
+                  releaseId: ${{ needs.draft.outputs.id }}
+                  tagName: ${{ github.ref_name }}
+                  releaseDraft: true
+                  updaterJsonPreferNsis: true
+
+    publish:
+        needs: build
+        runs-on: ubuntu-latest
+        env:
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            # Published only once both installers and latest.json are attached.
+            - run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest

@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Wisp now installs like any app and can update itself.
+
+### Added
+
+- Release installers for Windows and Linux, published with each version.
+- Updates in Settings → About: checks when Wisp opens, installs on click, or automatically if you turn it on.
+
 ## [1.3.0] - 2026-12-11
 
 ### Changed
