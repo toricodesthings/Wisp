@@ -18,6 +18,7 @@ pub mod sensors;
 pub mod speedtest;
 pub mod spotify;
 pub mod system;
+pub mod update;
 pub mod waveform;
 
 pub(crate) fn now_ms() -> u64 {
@@ -117,6 +118,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -204,6 +206,8 @@ pub fn run() {
             notes::note_purge,
             notes::notes_search,
             export::export_note,
+            update::update_check,
+            update::update_install,
         ])
         .setup(move |app| {
             logging::attach_app(app.handle().clone());

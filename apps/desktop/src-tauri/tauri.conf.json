@@ -25,5 +25,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM2OUZDQzZENDU2NDI2QzEKUldUQkptUkZiY3lmeG1YcVpPdnZpUlhIRnU1cjRjS1prMzZrY1V1QjVZQUNZMWFxR1RuUjlKdTYK",
+      "endpoints": [
+        "https://github.com/toricodesthings/Wisp/releases/latest/download/latest.json"
+      ]
+    }
   }
 }
