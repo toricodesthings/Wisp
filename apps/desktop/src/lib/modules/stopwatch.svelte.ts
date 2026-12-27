@@ -31,9 +31,7 @@ function commit(next: StopwatchState) {
     });
     try {
         if (typeof localStorage !== "undefined") localStorage.setItem(STOPWATCH_KEY, snapshot);
-    } catch {
-        // Storage may be unavailable.
-    }
+    } catch {}
     expireUndo(state.undo?.expiresAt);
 }
 

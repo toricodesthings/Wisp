@@ -44,7 +44,6 @@ pub fn stage_offset_x(hwnd_w: i32, stage_w: i32) -> i32 {
     (hwnd_w - stage_w) / 2
 }
 
-// Roughly ten seconds of an unmoved cursor, then the sampler slows down until it moves again.
 pub fn cursor_poll_ms(stationary_ticks: u32) -> u64 {
     if stationary_ticks >= CURSOR_STILL_TICKS {
         CURSOR_IDLE_MS
@@ -572,7 +571,6 @@ fn notification_state() -> i32 {
 #[cfg(windows)]
 static STAGE_WINDOW: std::sync::OnceLock<WebviewWindow> = std::sync::OnceLock::new();
 
-// Moves WRY_WEBVIEW to the stage's centred offset; returns whether the parent fits inside the fixed stage.
 #[cfg(windows)]
 fn centre_stage(hwnd: windows::Win32::Foundation::HWND) -> bool {
     use windows::Win32::Foundation::RECT;
@@ -726,7 +724,6 @@ pub fn create(app: &App) -> tauri::Result<WebviewWindow> {
     Ok(window)
 }
 
-// True when something moved or buried the window since the last placement; cheap enough to ask every poll.
 #[cfg(windows)]
 fn needs_reassert(window: &WebviewWindow, width: u32) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GWL_EXSTYLE, GetWindow, GetWindowLongW, WS_EX_TOPMOST};

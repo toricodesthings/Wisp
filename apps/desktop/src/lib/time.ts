@@ -3,7 +3,6 @@ export type ClockFormat = "auto" | HourFormat;
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-/** One formatter per locale and options; building one costs far more than formatting with it. */
 export function formatter(locale: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
     const key = `${locale ?? ""}|${JSON.stringify(options)}`;
     let f = formatters.get(key);

@@ -60,11 +60,8 @@ test("predictDropSlot uses velocity lead and 20% hysteresis without flickering o
         { x: 208, y: 0, w: 200, h: 44 },
         { x: 416, y: 0, w: 200, h: 44 },
     ];
-    // Barely past the boundary (<20% of 200 = 40px) stays on slot 0
     assert.equal(predictDropSlot({ x: 220, y: 22 }, { vx: 0, vy: 0 }, rects, 0), 0);
-    // Past 20% penetration switches to slot 1
     assert.equal(predictDropSlot({ x: 260, y: 22 }, { vx: 0, vy: 0 }, rects, 0), 1);
-    // Positive velocity projects forward 45ms and crosses hysteresis
     assert.equal(predictDropSlot({ x: 210, y: 22 }, { vx: 1.0, vy: 0 }, rects, 0), 1);
 });
 
@@ -279,7 +276,6 @@ test("displaySymbolFor, formatRelativeTime, sentimentLabel, and vertical drop sl
     assert.equal(sentimentLabel(50), "Neutral");
     assert.equal(sentimentLabel(80), "Greed");
 
-    // Vertical row drop slot with hysteresis
     const grid = [
         { x: 0, y: 0, w: 100, h: 100 },
         { x: 0, y: 120, w: 100, h: 100 },

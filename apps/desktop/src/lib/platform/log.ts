@@ -15,9 +15,7 @@ export async function logClear(): Promise<void> {
     if (!isTauri()) return;
     try {
         await invoke("log_clear");
-    } catch {
-        // Best-effort clear of dev ring buffer.
-    }
+    } catch {}
 }
 
 export function onRustLog(handler: (entry: LogEntry) => void): (() => void) | undefined {

@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use tauri::{App, State};
 
-static MASTER_VOLUME: AtomicU32 = AtomicU32::new(0x3f80_0000); // 1.0f32
+static MASTER_VOLUME: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
 static DEVICE_GEN: AtomicU64 = AtomicU64::new(0);
 
 pub fn master_volume() -> f32 {

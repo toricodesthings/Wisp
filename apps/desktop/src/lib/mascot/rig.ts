@@ -25,7 +25,6 @@ export const RANGES: Record<Param, [number, number]> = {
   browLift: [-1, 1.5], browTilt: [-1.5, 1.5], browArch: [-1, 2], browSkew: [-1, 1], headTilt: [-12, 12],
 };
 
-// Each emotion only overrides Neutral. Transitional ones are stops on the way between two others.
 export const EMOTIONS: Record<EmotionName, Emotion> = {
   neutral: { label: 'Neutral', params: {} },
   happy: { label: 'Happy', params: { open: 0, smile: 1, lidTilt: 0, browLift: 0.85, browArch: 1.35, glow: 0.9, track: 0.5 } },
@@ -33,7 +32,6 @@ export const EMOTIONS: Record<EmotionName, Emotion> = {
   blush: { label: 'Blush', params: { open: 0.66, smile: 0.75, lowerLift: 0.3, pupil: 1.08, spark: 1.15, blush: 1, browLift: 0.6, browTilt: 0.5, gazeX: -0.32, gazeY: 0.42, track: 0.15, headTilt: -4 } },
   surprised: { label: 'Surprised', params: { open: 1, lidArch: 1.1, lidTilt: 0.1, pupil: 0.94, spark: 1.25, glow: 1.15, browLift: 1.45, browArch: 1.6, track: 0 } },
   curious: { label: 'Curious', params: { open: 0.94, lidTilt: 0.3, pupil: 1.16, spark: 1.15, browLift: 0.62, browArch: 1.2, browSkew: -0.45, headTilt: 8, track: 1 } },
-  // idle: poses a live view alternates between every 1.8–3.2 s while the emotion holds (never under calm).
   thinking: { label: 'Thinking', params: { open: 0.72, lowerLift: 0.15, pupil: 0.94, gazeX: 0.55, gazeY: -0.62, track: 0, browLift: 0.5, browArch: 1.15, browSkew: 0.95, think: 1, headTilt: -3 },
     idle: [{ gazeX: 0.2, gazeY: -0.5, browSkew: 0.65, browLift: 0.62, headTilt: -1.5 }, { gazeX: 0.55, gazeY: -0.62, browSkew: 0.95, browLift: 0.5, headTilt: -3 }] },
   focused: { label: 'Focused', params: { open: 0.64, lidArch: 0.55, lowerLift: 0.2, pupil: 0.94, spark: 1.05, glow: 0.88, browLift: 0.1, browArch: 0.5, gazeY: 0.6, track: 0.2 } },
@@ -46,7 +44,6 @@ export const EMOTIONS: Record<EmotionName, Emotion> = {
   puzzled: { label: 'Puzzled', transitional: true, hold: 380, params: { open: 0.9, pupil: 0.92, browSkew: -0.5, browTilt: 0.2, headTilt: 4, track: 0.5 } },
 };
 
-// The stops between two emotions: wake before anything else, doze before sleep, puzzle before the swirl, a soft smile before ^ ^.
 export function route(from: EmotionName, to: EmotionName): EmotionName[] {
   const stops: EmotionName[] = [];
   if (from === 'asleep' && to !== 'asleep') stops.push('waking');
@@ -129,7 +126,6 @@ const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 const mix = (a: string, b: string, t: number) => '#' + rgb(a).map((v, i) => Math.round(lerp(v, rgb(b)[i], t)).toString(16).padStart(2, '0')).join('');
 const pt = (q: Pt) => `${f(q[0])} ${f(q[1])}`;
 
-// Catmull-Rom spline through the points, as cubic Béziers.
 function smooth(pts: Pt[], closed: boolean) {
   const n = pts.length, at = (i: number) => pts[closed ? (i + n) % n : clamp(i, 0, n - 1)];
   let d = `M${pt(pts[0])}`;
@@ -140,7 +136,6 @@ function smooth(pts: Pt[], closed: boolean) {
   return closed ? d + 'Z' : d;
 }
 
-// Unit normals of a polyline, all pointing up (−y).
 function normalsUp(pts: Pt[]): Pt[] {
   return pts.map((_, i) => {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
@@ -151,7 +146,6 @@ function normalsUp(pts: Pt[]): Pt[] {
   });
 }
 
-// A filled stroke reaching hi[i] above and lo[i] below the line: reads as one brush mark, not a uniform vector line.
 function ribbon(line: Pt[], hi: number[], lo: number[]) {
   const nrm = normalsUp(line), a: Pt[] = [], b: Pt[] = [];
   line.forEach((q, i) => {
@@ -162,17 +156,14 @@ function ribbon(line: Pt[], hi: number[], lo: number[]) {
 }
 
 const us = Array.from({ length: N }, (_, i) => -Math.cos(Math.PI * i / (N - 1)));
-// Squircle-bean outline: rounder dome, fuller cheeks.
 const hTop = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 2.1), 1 / 2.1));
 const hBot = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 2.05), 1 / 2.05));
 
 type Eye = { cx: number; open: number; top: Pt[]; bot: Pt[]; aperture: string };
 
-// side: -1 left eye, +1 right eye. Local u runs -1 (inner, nose side) to +1 (outer).
 export function eyeShape(p: Params, side: number): Eye {
   const cx = side * EYE_X;
   const open = clamp(p.open * (1 - p.blink), 0, 1);
-  // smile bends the closed lid: + into ^ so the lash itself becomes the happy arc, − into a deeper sleeping ‿.
   const yC = lerp(lerp(0.35 * RY, -0.25 * RY, p.smile), -RY - 1.5, open);
   const arch = lerp(lerp(-0.18 * RY, 0.62 * RY, p.smile), 0.72 * RY * p.lidArch, open);
   const yL = lerp(RY + 3, 0.2 * RY, p.lowerLift);
@@ -188,11 +179,9 @@ export function eyeShape(p: Params, side: number): Eye {
   return { cx, open, top, bot, aperture: smooth(top.concat(bot.slice(1, -1).reverse()), true) };
 }
 
-// The upper lash. Its belly hangs inside the eye to hood the iris, and its outer tail sweeps past the corner into a wing.
 function lashShape(e: Eye, side: number, weight: number) {
   const idx = us.map((_, i) => i).filter((i) => Math.abs(us[i]) <= 0.97);
   const line = idx.map((i) => e.top[i]);
-  // The belly hoods the iris; past Neutral's 0.85 it thins away, so a wide-open eye reads as surprise.
   const hood = ss(0.15, 0.7, e.open) * (1 - 0.7 * ss(0.86, 1, e.open));
   const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.4 + 1.9 * Math.pow(t, 1.3) * Math.sqrt(1 - t) / 0.345); });
   const lo = idx.map((i) => 2.7 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.5));
@@ -216,7 +205,6 @@ function lashShape(e: Eye, side: number, weight: number) {
   return { d: r.d, tufts, rim: smooth(r.upper, false), edge: r.lower.slice(0, idx.length) };
 }
 
-// The soft outer-lower cradle: a tapered hairline under the outer corner, instead of radial ticks.
 function cradlePath(e: Eye) {
   const bi = us.map((_, i) => i).filter((i) => us[i] >= 0.4 && us[i] <= 0.96);
   const line = bi.map((i): Pt => [e.bot[i][0], e.bot[i][1] + 0.7]);
@@ -227,8 +215,6 @@ function cradlePath(e: Eye) {
 function browPath(p: Params, side: number, weight: number) {
   const cx = side * EYE_X, line: Pt[] = [], w: number[] = [];
   const by = -RY - 5.8 - p.browLift * 3.5 + p.blink * 0.7 - side * p.browSkew * 2.4;
-  // A raised brow also arches, a lowered one flattens, so the asymmetry still reads at Rest size.
-  // The lowered one also knits its inner end a little: a "hmm", never a frown, because the other brow stays up.
   const arch = p.browArch * (1 + 0.4 * side * p.browSkew);
   const tilt = p.browTilt - 0.35 * Math.max(0, -side * p.browSkew);
   for (let i = 0; i < 16; i++) {
@@ -239,7 +225,6 @@ function browPath(p: Params, side: number, weight: number) {
   return ribbon(line, w, w).d;
 }
 
-// @.@: an Archimedean swirl centred in the eye, mirrored per side.
 function swirlPath(cx: number, side: number) {
   const pts: Pt[] = [];
   for (let i = 0; i <= 48; i++) {
@@ -249,7 +234,6 @@ function swirlPath(cx: number, side: number) {
   return smooth(pts, false);
 }
 
-// The z's rise along one path from beside the right brow, growing as they go; the thought dots climb the same way.
 const Z_FROM = [41, -15], Z_TO = [52, -31], Z_SIZE = 5.5, Z_PERIOD = 4.2;
 const Z_POSES = [0.15, 0.5, 0.85];
 const DOTS = [[40.5, -21, 0.9], [45, -26.5, 1.25], [50.5, -32, 1.65]];
@@ -308,7 +292,6 @@ export function render(params: Partial<Params>, opts?: RenderOptions) {
   const lashInk = mix(c.irisTop, c.pupil, dark ? 0.45 : 0.55), pupilInk = mix(c.irisTop, c.pupil, 0.72);
   const blushInk = mix('#ff8f9e', c.glow, 0.3), blushCore = mix('#ff6f88', c.glow, dark ? 0.12 : 0.05);
   const blush = clamp(p.blush, 0, 1);
-  // A flush warms the eye's own light too, not just the cheeks.
   const glowInk = blush > 0.01 ? mix(c.glow, blushInk, 0.45 * blush) : c.glow;
 
   let defs = `<linearGradient id="${id}-dome" gradientUnits="userSpaceOnUse" x1="0" y1="${-RY}" x2="0" y2="${RY}">`
@@ -329,12 +312,10 @@ export function render(params: Partial<Params>, opts?: RenderOptions) {
       + `<clipPath id="${id}-cl-${name}"><path d="${e.aperture}"/><path d="${lash.d}"/></clipPath>`;
 
     let eye = '';
-    // The bloom tightens and settles behind a closed eye, so a smile keeps a hint of light without a halo.
     if (show('glow')) {
       const g = ss(0, 0.6, e.open);
       eye += `<ellipse data-part="glow" cx="${e.cx}" cy="${f(lerp(0.5, 4, g))}" rx="${f(RX * lerp(1.15, 1.5, g))}" ry="${f(RY * lerp(0.75, 1.3, g))}" fill="${glowInk}" opacity="${f(c.glowOpacity * p.glow * (0.1 + 0.9 * Math.max(e.open, 0.16 * p.smile)))}" filter="url(#${id}-bloom)"/>`;
     }
-    // A wide wash tucked under the eye, a deeper core on the cheekbone, and anime strokes at full size.
     if (show('blush') && blush > 0.01) {
       const bx = e.cx + side * 2.2, by = RY + 1.6;
       let hatch = '';
@@ -354,7 +335,6 @@ export function render(params: Partial<Params>, opts?: RenderOptions) {
         + `<ellipse cx="${e.cx}" cy="9.5" rx="6.5" ry="3.5" fill="url(#${id}-iglow)" ${mv(1.5, 1)}/></g>`;
     }
     // The pupil carries the gaze. Upward gaze is capped at 0.62 by the caller, which keeps its top under the lash belly.
-    // At Rest it is a touch larger, so its offset from the catchlight still reads at 12 px.
     if (show('pupil') && calm > 0.01) {
       const ps = p.pupil * (rest ? 1.1 : 1);
       inner += `<ellipse data-part="pupil" cx="${e.cx}" cy="-0.8" rx="${f(3.9 * ps)}" ry="${f(4.8 * ps)}" fill="url(#${id}-pupil)"${calm < 1 ? ` opacity="${f(calm)}"` : ''} ${mv(3.8, 3.4)}/>`;
@@ -374,13 +354,11 @@ export function render(params: Partial<Params>, opts?: RenderOptions) {
         + '</g>';
     }
 
-    // Crisp, drawn over the lash edge so it reads as a reflection on glass; it fades as it shrinks so a small one never reads as a second pupil.
     if (show('catchlights') && p.spark > 0.01) {
       const s = p.spark * (rest ? 1.1 : 1), mx = e.cx - 3.4, my = -4.4;
       const op = ss(0.2, 0.7, s) * ss(0.35, 0.7, e.open);
       eye += `<g data-part="catchlights" fill="${m.catch}" opacity="${f(op)}" clip-path="url(#${id}-cl-${name})"><g ${mv(0.5, 0.4)}>`
         + `<ellipse cx="${f(mx)}" cy="${f(my)}" rx="${f(3.4 * s)}" ry="${f(2.7 * s)}" transform="rotate(-20 ${f(mx)} ${f(my)})"/>`
-        // The second, lower sparkle stays at Rest: a double catchlight is what keeps a 12 px eye looking wet.
         + `<circle cx="${f(e.cx + 3.6)}" cy="4.6" r="${f((rest ? 1.35 : 1.2) * s)}" opacity=".85"/>`
         + (rest ? '' : `<circle cx="${f(e.cx - 2.4)}" cy="8.6" r="${f(0.5 * s)}"/>`
           + `<circle cx="${f(e.cx + 0.8)}" cy="9.8" r="${f(0.38 * s)}"/>`)
@@ -393,7 +371,6 @@ export function render(params: Partial<Params>, opts?: RenderOptions) {
     }
   }
 
-  // Stills (exports, thumbnails) draw the z's and dots in place; a live view sets ambient: 'none' and overlays ambient().
   let still = '';
   if (o.ambient === 'still' && show('ambient')) {
     const ink = ambientInk(o), a = ambientOpacity(p);
@@ -416,7 +393,5 @@ export function gazeFor(dx: number, dy: number): [number, number] {
   return [nx * k, ny * k * (ny < 0 ? 0.62 : 1)];
 }
 
-// How much a still pointer still holds the gaze: the eyes notice movement, then relax instead of staring.
 export const ATTENTION = { settle: 2400, held: 0.35 };
-// "The light comes on": added to the held pose when the pointer enters the island, then glides back after ms.
 export const PERK = { open: 0.06, pupil: 0.08, spark: 0.2, ms: 600 };

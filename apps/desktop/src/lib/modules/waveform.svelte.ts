@@ -26,7 +26,6 @@ function syncChannel() {
 
 const same = <T>(a: readonly T[], b: readonly T[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-// Assigns only when a bucket changed, so an unchanged poll wakes nothing downstream.
 function replace(nextPeaks: readonly number[], nextObserved: readonly boolean[]) {
     if (!same(peaks, nextPeaks)) peaks = [...nextPeaks];
     if (!same(observed, nextObserved)) observed = [...nextObserved];
@@ -42,7 +41,6 @@ export const waveform = {
     get loadedHash() {
         return loadedHash;
     },
-    /** Direct frame subscription for compositor-only updates (zero Svelte re-renders). */
     subscribe(fn: FrameListener): () => void {
         listeners.add(fn);
         syncChannel();
@@ -60,7 +58,6 @@ export const waveform = {
             stopped = true;
             clearInterval(id);
         };
-        // A sealed track can't change any more, so polling ends once all 78 buckets are observed.
         void first.then((sealed) => {
             if (sealed || stopped) return;
             id = window.setInterval(() => void this.loadTrack(hash).then((done) => done && stop()), 150);

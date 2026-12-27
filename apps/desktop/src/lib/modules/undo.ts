@@ -1,4 +1,3 @@
-// A new undo window replaces the pending expiry.
 export function undoTimer(expire: () => void) {
     let id = 0;
     return (expiresAt: number | undefined) => {

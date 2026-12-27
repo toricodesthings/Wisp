@@ -167,13 +167,11 @@ test("pomodoroEndsAt, pomodoroProgress, and cadence action cover remaining branc
     assert.equal(custom.cadence.focusMin, 50);
     assert.equal(custom.endsAt, undefined);
 
-    // No-op pause/resume/reset/undo on ready state
     assert.equal(reducePomodoro(ready, { type: "pause", now: 1000 }).pausedLeft, undefined);
     assert.equal(reducePomodoro(ready, { type: "resume", now: 1000 }).endsAt, undefined);
     assert.equal(reducePomodoro(ready, { type: "reset", now: 1000 }).undo, undefined);
     assert.equal(reducePomodoro(ready, { type: "undo", now: 1000 }).undo, undefined);
 
-    // Pause right at expiry delegates to tick
     const atEnd = reducePomodoro(running, { type: "pause", now: running.endsAt! });
     assert.equal(atEnd.phase, "shortBreak");
 });

@@ -40,7 +40,6 @@ test("HoverPlate fades in on first enter, enables glide on next frame, slides be
         flush();
         assert.equal(hp.glide, true);
 
-        // Second enter while already shown slides immediately without re-queuing rAF
         hp.enter({ currentTarget: { offsetLeft: 70, offsetTop: 4, offsetWidth: 60, offsetHeight: 28 } });
         flush();
         assert.deepEqual(hp.plate, { x: 70, y: 4, w: 60, h: 28 });

@@ -96,7 +96,6 @@
         animRaf = maxDiff >= 0.0008 ? requestAnimationFrame(tickSmooth) : 0;
     }
 
-    // Glides newly observed loudness buckets into place at 60fps without snapping, sleeping at 0% CPU once settled.
     function syncSmoothEnv() {
         const goal = targetEnv;
         const key = trackKey;

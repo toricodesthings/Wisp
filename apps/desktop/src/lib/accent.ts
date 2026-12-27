@@ -27,7 +27,6 @@ function pickInk(accent: string, preferred: string): string {
     return contrast(accent, "#000000") >= contrast(accent, "#ffffff") ? "#000000" : "#ffffff";
 }
 
-// Starts from the tint's own colour and walks it away from the ground until the text and lit fills stay readable.
 export function accentFor(tint: TintName, mode: Mode): { accent: string; ink: string } {
     const set = TINTS[tint][mode];
     const ground = GROUND[mode];

@@ -18,7 +18,6 @@ test("buildFixtureCandles produces OHLC points across timeframes and flat series
         assert.ok(c.h >= Math.max(c.o, c.c));
         assert.ok(c.l <= Math.min(c.o, c.c));
     }
-    // Flat series hits span === 0 fallback
     const flat = buildFixtureCandles([50, 50], 50, "1H");
     assert.ok(flat[0].h > 50);
     assert.ok(flat[0].l < 50);
@@ -51,7 +50,6 @@ test("createFixtureSource emits snapshots, pulses ticks, and serves chart/search
         assert.equal(statusEvents[0], true);
         assert.ok(tickFn);
 
-        // Pulse tick updates one quote and notifies handlers
         for (let i = 0; i < 6; i++) tickFn!();
         assert.ok(quoteEvents.length >= 2);
 

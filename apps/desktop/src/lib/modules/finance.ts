@@ -272,7 +272,6 @@ export function applyQuoteTicks(
     return next;
 }
 
-/** Folds a dense series into at most `maxBuckets` exact OHLC candles. */
 export function downsampleCandles(candles: readonly OhlcPoint[], maxBuckets = 120): OhlcPoint[] {
     if (candles.length <= maxBuckets) return [...candles];
     const out: OhlcPoint[] = [];
@@ -558,7 +557,6 @@ export type AssetMeta = Pick<
     "symbol" | "yahooSymbol" | "name" | "market" | "exchange" | "instrumentType" | "currency" | "delayed"
 >;
 
-// What the app knows about each popular asset before (or without) live data: the names shown and the add-tray suggestions.
 export const ASSET_META: readonly AssetMeta[] = [
     {
         symbol: "NVDA",

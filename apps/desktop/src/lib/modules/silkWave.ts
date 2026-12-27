@@ -60,10 +60,6 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
     return t * t * (3 - 2 * t);
 }
 
-/**
- * Maps observed K-weighted dBFS buckets (1..=255 => -80..0 dB) onto the track's own loudness range
- * (percentile-calibrated) and C1-tapers unobserved future buckets into a calm 0.16 horizon.
- */
 export function resolveEnvelope(
     peaks: readonly number[],
     observed: readonly boolean[],
@@ -83,8 +79,6 @@ export function resolveEnvelope(
     }
     seen.sort((x, y) => x - y);
     const at = (q: number) => seen[Math.round(q * (seen.length - 1))] ?? 0;
-    // Recalibrate per track: the 8th..95th percentile of what was heard spans the envelope, so a limited master
-    // still moves and one stray transient cannot flatten the rest. A minimum span keeps near-constant tracks calm.
     let lo = at(0.08);
     let hi = at(0.95);
     if (hi - lo < MIN_SPAN) {
@@ -96,7 +90,6 @@ export function resolveEnvelope(
     const bucketEnv = Array.from({ length: len }, (_, i) => {
         if (observed[i]) {
             const v = Number.isFinite(peaks[i]) ? Math.max(1, peaks[i]) : 1;
-            // Power curve pushes mid levels down so the loud parts stand clear of the quiet ones.
             return 0.12 + 0.88 * clamp01((v - lo) / (hi - lo)) ** CONTRAST;
         }
         return -1;
@@ -136,7 +129,6 @@ export function resolveEnvelope(
     });
 }
 
-/** Sculptural center-outward live spectrum envelope (0.16..1) used when a source reports no track duration. */
 export function liveEnvelope(bars16: readonly number[], samples: number): number[] {
     const count = Math.max(2, Math.floor(samples));
     const REST = 0.16;
@@ -222,7 +214,6 @@ export type SilkWaveBarBucket = {
 
 const BAR_TIERS = [0.8, 0.88, 0.96] as const;
 
-/** Groups equal-width pill bars into three opacity-tiered SVG stroke paths (3 DOM nodes instead of 78 rects). */
 export function barPathBuckets(bars: readonly SilkWaveBar[]): SilkWaveBarBucket[] {
     if (bars.length === 0) return [];
     const w = bars[0].w;

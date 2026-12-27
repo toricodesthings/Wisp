@@ -5,9 +5,7 @@
     const SPEED = 32;
     let box = $state(0);
     let inner = $state(0);
-    // The 8px padding each side lets the fade sit outside the text at rest.
     const over = $derived(inner > box - 16 + 1);
-    // 70% of each loop scrolls, the rest rests at the start so the title can be read.
     const seconds = $derived((inner + GAP) / SPEED / 0.7);
 </script>
 

@@ -192,7 +192,6 @@ function createTauriSource(): FinanceDataSource {
     };
 }
 
-// Fixtures exist only for the browser preview; the define lets a Tauri build drop them with the import.
 export const previewFixtures = __WISP_PREVIEW__ && !isTauri() ? await import("../modules/financeFixtures.ts") : null;
 
 export const createFinanceSource = (): FinanceDataSource =>

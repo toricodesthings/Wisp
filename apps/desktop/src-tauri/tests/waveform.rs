@@ -70,7 +70,6 @@ fn quiet_intro_before_loud_drop_never_inverts_and_preserves_db_spacing() {
     let measure = |scale: f32| {
         let mut rec = EnvelopeRecord::new(42);
         let mut open = Listen::default();
-        // Play quiet intro FIRST (the exact order that broke causal crest trackers), then the loud drop.
         for b_ms in [0u64, 5_000, 10_000] {
             for _ in 0..10 {
                 record_bucket(&mut rec, b_ms, dur, intro_rms * scale, &mut open);
@@ -172,7 +171,6 @@ fn sealed_buckets_and_silence_never_overwrite_a_recorded_envelope() {
 
 #[test]
 fn lookup_tables_leave_the_spectrum_frames_unchanged() {
-    // Recorded from the per-frame powf/powi implementation the lookup tables replaced.
     type Golden = ([f32; FFT_SIZE], [u8; 5], [u8; 16], f32);
     let cases: [Golden; 3] = [
         (
@@ -259,7 +257,6 @@ fn backfilled_timeline_upgrades_zero_duration_smtc_hint_and_survives_zero_durati
     assert_eq!(cur.duration_ms, 250_400);
     assert_eq!(cur.position_ms, 40_000);
 
-    // A pause event from SMTC still reports duration 0; the backfilled duration and advanced position stay intact.
     let (track_changed, stopped) = apply_media_hint(
         &mut cur,
         MediaHint {
@@ -294,7 +291,6 @@ fn a_listen_at_lower_player_volume_writes_on_the_first_listens_scale() {
     }
     let verse_level = rec.peaks[1];
 
-    // Night volume: everything 30 dB quieter. Re-hearing the verse sets the offset before the chorus is new.
     let night = 10.0f32.powf(-30.0 / 20.0);
     let mut second = Listen::default();
     for b_ms in [0u64, 1_000, 2_000, 3_000, 40_000, 41_000] {

@@ -72,9 +72,7 @@ async function fetchForecast(lat: number, lon: number, key: string) {
             if (typeof localStorage !== "undefined") {
                 localStorage.setItem(CACHE_KEY, JSON.stringify({ data: json, fetchedAt, key }));
             }
-        } catch {
-            // Storage may be unavailable.
-        }
+        } catch {}
     } catch (err) {
         const ms = Math.round(performance.now() - started);
         log.error("Open-Meteo forecast request failed", err, { service: "open-meteo", ms });

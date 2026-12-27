@@ -329,9 +329,7 @@ export class NotesEngine {
             this.indexDirty = false;
             try {
                 await this.backend.saveIndex(this.index, true);
-            } catch {
-                // Keep index in memory; next save retries.
-            }
+            } catch {}
         }
     }
 

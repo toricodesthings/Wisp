@@ -52,9 +52,7 @@ function save(next: PomodoroState) {
                 }),
             );
         }
-    } catch {
-        // Storage may be unavailable.
-    }
+    } catch {}
     clearTimeout(phaseTimeout);
     if (state.endsAt !== undefined) {
         const ends = state.endsAt;

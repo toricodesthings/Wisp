@@ -17,7 +17,6 @@
     const jitterShown = $derived(testing ? speed.jitter : (last?.jitter ?? 0));
     const target = $derived(testing ? speed.live : (last?.down ?? 0));
     const still = new MediaQuery("(prefers-reduced-motion: reduce)");
-    // Live readings arrive ten times a second; the needle eases between them instead of jumping.
     const needle = Spring.of(() => target, { stiffness: 0.08, damping: 0.9 });
     const shown = $derived(still.current || document.documentElement.dataset.calm === "true" ? target : needle.current);
     const upShown = $derived(testing ? (speed.phase > 1 ? shown : null) : (last?.up ?? null));

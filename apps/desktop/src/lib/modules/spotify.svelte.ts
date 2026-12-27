@@ -16,9 +16,7 @@ function readSort(): PlaylistSort {
     try {
         const v = typeof localStorage === "undefined" ? null : localStorage.getItem(SORT_KEY);
         if (v === "recent" || v === "name" || v === "size") return v;
-    } catch {
-        // Storage may be unavailable.
-    }
+    } catch {}
     return "recent";
 }
 
@@ -27,18 +25,14 @@ function readShelf(): { playlists: SpotifyCard[]; recent: SpotifyCard[] } {
         const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(SHELF_KEY);
         const v = raw ? JSON.parse(raw) : null;
         if (v && Array.isArray(v.playlists) && Array.isArray(v.recent)) return v;
-    } catch {
-        // Storage may be unavailable or hold stale data.
-    }
+    } catch {}
     return { playlists: [], recent: [] };
 }
 
 function writeShelf() {
     try {
         if (typeof localStorage !== "undefined") localStorage.setItem(SHELF_KEY, JSON.stringify({ playlists, recent }));
-    } catch {
-        // Storage may be unavailable.
-    }
+    } catch {}
 }
 
 const cached = readShelf();
@@ -142,9 +136,7 @@ export const spotify = {
         sort = next;
         try {
             if (typeof localStorage !== "undefined") localStorage.setItem(SORT_KEY, next);
-        } catch {
-            // Storage may be unavailable.
-        }
+        } catch {}
     },
     get list() {
         return list;

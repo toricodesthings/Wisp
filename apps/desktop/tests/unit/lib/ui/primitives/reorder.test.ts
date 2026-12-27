@@ -102,11 +102,9 @@ test("startReorderDrag waits for threshold, tracks nearest slot, drops on move, 
             onEnd: () => ends++,
         });
 
-        // Sub-threshold move does nothing
         listeners.get("pointermove")!({ clientX: 22, clientY: 20 } as PointerEvent);
         assert.deepEqual(drags, []);
 
-        // Past threshold moves to slot 1
         listeners.get("pointermove")!({ clientX: 80, clientY: 20 } as PointerEvent);
         assert.deepEqual(drags, [1]);
 
@@ -115,7 +113,6 @@ test("startReorderDrag waits for threshold, tracks nearest slot, drops on move, 
         assert.equal(ends, 1);
         assert.equal(listeners.size, 0);
 
-        // Up without moving past threshold does not drop
         startReorderDrag({
             event: { button: 0, clientX: 20, clientY: 20, target: { closest: () => null } } as unknown as PointerEvent,
             container,

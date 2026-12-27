@@ -56,7 +56,6 @@
         css: (t: number) => `opacity: ${t}; scale: ${0.97 + 0.03 * t}`,
     });
 
-    // Picks the roomier side and caps height to the nearest clipping ancestor once, on open.
     function fit(el: HTMLDivElement) {
         let clip: HTMLElement = document.documentElement;
         for (let p = el.parentElement; p; p = p.parentElement) {
@@ -81,7 +80,6 @@
         el.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: "nearest" });
     }
 
-    // Dismisses on outside pointer and Escape, and moves focus between items with the arrow keys.
     function dismiss(el: HTMLDivElement) {
         const triggerEl = trigger ?? el.parentElement?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
         const onPointer = (e: PointerEvent) => {

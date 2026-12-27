@@ -87,7 +87,6 @@ export const dedupeRecentCards = (items: readonly SpotifyCard[]) => unique(items
 export const quickResumeCards = (playlists: readonly SpotifyCard[], recent: readonly SpotifyCard[]) =>
     unique([...playlists, ...recent], 3);
 
-/** One calm sentence for a failed sign-in, or null when the user cancelled it themselves. */
 export function connectFailure(error: string): string | null {
     if (!error || error === "cancelled") return null;
     if (error.includes("timed out")) return "Sign-in timed out. Local controls still work.";
@@ -108,7 +107,6 @@ export function sortPlaylists(cards: readonly SpotifyCard[], sort: PlaylistSort)
     return [...cards.filter((c) => c.uri === LIKED), ...rest];
 }
 
-/** Tracks whose title, artist or album contain the query, ignoring case and accents. */
 export function filterTracks(tracks: readonly SpotifyCard[], query: string): SpotifyCard[] {
     const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const q = fold(query.trim());
@@ -116,5 +114,4 @@ export function filterTracks(tracks: readonly SpotifyCard[], query: string): Spo
     return tracks.filter((t) => fold(`${t.name} ${t.subline} ${t.album}`).includes(q));
 }
 
-/** Playlists (and Liked Songs) open into a track list; everything else just plays. */
 export const opensList = (uri: string) => uri.startsWith("spotify:playlist:") || uri === LIKED;

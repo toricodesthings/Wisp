@@ -1,6 +1,5 @@
 use std::hash::{DefaultHasher, Hasher};
 
-// Fingerprints what goes into the sensor service, so Wisp can tell when the installed copy is outdated.
 const SENSOR_INPUTS: [&str; 4] = [
     "src/sensors.rs",
     "src/sensors/service.rs",

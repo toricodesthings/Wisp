@@ -99,7 +99,6 @@ impl LyricsCache {
         cache_get(entries, key, crate::now_ms())
     }
 
-    // Rapid skips bump the generation, so only the last one writes the file.
     fn schedule_save(&self) {
         let Some(path) = self.path.get().cloned() else {
             return;
@@ -181,7 +180,6 @@ fn strip_groups(text: &str) -> String {
     out
 }
 
-/// Strips edition noise from `title`, drops YouTube's "- Topic" artist suffix and keeps the primary artist.
 pub fn clean_track_query(title: &str, artist: &str, album: &str) -> (String, String, String) {
     let mut title = strip_groups(title);
     if let Some((head, tail)) = title.split_once(" - ")
@@ -326,7 +324,6 @@ fn rank(kind: Kind) -> u8 {
     }
 }
 
-/// A later provider's answer replaces the held one only when it ranks higher.
 pub fn better(held: LyricsPayload, found: LyricsPayload) -> LyricsPayload {
     if rank(found.kind) > rank(held.kind) {
         found

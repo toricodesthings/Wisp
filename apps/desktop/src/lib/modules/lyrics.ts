@@ -74,7 +74,6 @@ const NON_MUSIC_SOURCES = [
 
 const MAX_SONG_MS = 20 * 60_000;
 
-/** Browsers and video players only qualify when metadata carries an album (e.g. YouTube Music / Spotify Web). */
 export function canFetchLyrics(track: {
     title: string;
     artist: string;

@@ -19,23 +19,19 @@ fn wcag_luminance(rgb: &[u8]) -> f64 {
 #[test]
 #[expect(clippy::cognitive_complexity)]
 fn crop_rect_maps_top_center_across_fits_and_dpi() {
-    // 1920x1080 wallpaper on 1920x1080 monitor at 1.0 DPI -> centered 880x560 at top.
     assert_eq!(
         crop_rect(1920, 1080, 1920, 1080, 1.0, WallpaperFit::Fill),
         (520, 0, 880, 560)
     );
-    // 1.25 DPI -> 1100x700 physical strip centered on 1920 -> x=410..1510, y=0..700.
     assert_eq!(
         crop_rect(1920, 1080, 1920, 1080, 1.25, WallpaperFit::Fill),
         (410, 0, 1100, 700)
     );
-    // 1.5 DPI on 3840x2160 monitor with 3840x2160 image -> 1320x840 physical strip.
     assert_eq!(
         crop_rect(3840, 2160, 3840, 2160, 1.5, WallpaperFit::Fill),
         (1260, 0, 1320, 840)
     );
 
-    // Never exceeds image bounds across every fit mode and small/odd dimensions.
     for fit in [
         WallpaperFit::Fill,
         WallpaperFit::Fit,
@@ -54,12 +50,10 @@ fn crop_rect_maps_top_center_across_fits_and_dpi() {
         }
     }
 
-    // Stretch maps non-uniformly from monitor to image aspect ratio.
     assert_eq!(
         crop_rect(960, 1080, 1920, 1080, 1.0, WallpaperFit::Stretch),
         (260, 0, 440, 560)
     );
-    // Center maps 1:1 image pixels centered on monitor.
     assert_eq!(
         crop_rect(1920, 1080, 1920, 1080, 1.0, WallpaperFit::Center),
         (520, 0, 880, 560)
@@ -148,17 +142,14 @@ fn encode_rgb_png_emits_valid_structure_within_budget() {
     assert!(png.starts_with(&[137, 80, 78, 71, 13, 10, 26, 10]));
     assert!(png.len() < 24_000, "PNG too large: {} bytes", png.len());
 
-    // IHDR chunk at byte 8: length=13, type="IHDR", width=96, height=64.
     assert_eq!(&png[8..12], &13u32.to_be_bytes());
     assert_eq!(&png[12..16], b"IHDR");
     assert_eq!(&png[16..20], &(MICA_TEX_W as u32).to_be_bytes());
     assert_eq!(&png[20..24], &(MICA_TEX_H as u32).to_be_bytes());
 
-    // IDAT chunk starts right after IHDR (8 + 4 + 4 + 13 + 4 = 33).
     let idat_len = u32::from_be_bytes(png[33..37].try_into().unwrap()) as usize;
     assert_eq!(&png[37..41], b"IDAT");
 
-    // IEND chunk follows IDAT.
     let iend_pos = 33 + 4 + 4 + idat_len + 4;
     assert_eq!(&png[iend_pos..iend_pos + 4], &0u32.to_be_bytes());
     assert_eq!(&png[iend_pos + 4..iend_pos + 8], b"IEND");

@@ -125,7 +125,6 @@ impl Nvml {
             (init() == 0 && by_index(0, &mut device) == 0).then(|| Self {
                 power,
                 device,
-                // The slowdown threshold is fixed for a card, so it is read once.
                 tmax: {
                     let mut t = 0u32;
                     (threshold(device, 3, &mut t) == 0 && t > 0).then_some(t as f64)

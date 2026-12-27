@@ -129,7 +129,6 @@
 
     void autostart().then((v) => (startWithWindows = v));
 
-    // Focus and search belong to the field, so they live on it: they start when it mounts and stop when it goes.
     function focusOnMount(el: HTMLInputElement) {
         holdFocus(true);
         el.focus();

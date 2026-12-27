@@ -68,7 +68,6 @@ test("first touch writes immediately, coalesces in-flight touches, and reads laz
     assert.equal(writes.length, 1);
     assert.equal(writes[0].value, "a");
 
-    // Several touches while write 1 is in flight only mark dirty, never calling read()
     doc = "ab";
     saver.touch();
     doc = "abc";
@@ -77,7 +76,6 @@ test("first touch writes immediately, coalesces in-flight touches, and reads laz
     saver.touch();
     assert.equal(reads, 1);
 
-    // Finish write 1 at t=0 (cost 0 -> gap 0 -> follow-up starts immediately)
     releaseFirst();
     await Promise.resolve();
     await Promise.resolve();
@@ -108,7 +106,6 @@ test("adaptive gap grows with write cost and caps at 200ms", async () => {
     });
 
     saver.touch();
-    // Simulate an 80ms slow write -> 4 * 80 = 320 -> capped at 200ms
     clock.advance(80);
     doc = "2";
     saver.touch();
@@ -211,7 +208,6 @@ test("createSaver handles read() errors, dirty(), destroy(), and default timers"
     assert.equal(saver.failed(), false);
     assert.equal(saver.dirty(), false);
 
-    // Destroy clears pending gap timer and ignores subsequent touches
     let writes = 0;
     const saver2 = createSaver({
         read: () => "v",
@@ -234,7 +230,6 @@ test("createSaver handles read() errors, dirty(), destroy(), and default timers"
     await Promise.resolve();
     assert.equal(writes, 1);
 
-    // Default clock/timer options work without overrides
     const saverDefault = createSaver({
         read: () => "def",
         write: async () => {},

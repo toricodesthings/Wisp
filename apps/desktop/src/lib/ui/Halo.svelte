@@ -20,7 +20,6 @@
         transition: color 450ms ease-out;
     }
 
-    /* The halo spills past the orb so the icon reads as lit sky, not a boxed badge. */
     .halo::before {
         content: "";
         position: absolute;

@@ -53,9 +53,7 @@ function saveJson(key: string, value: unknown) {
     if (typeof localStorage === "undefined") return;
     try {
         localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Ignore storage quota errors.
-    }
+    } catch {}
 }
 
 const EMPTY_SENTIMENT: SentimentSnapshot = {
@@ -253,7 +251,6 @@ class FinanceStore {
         }
     }
 
-    // Streamed ticks arrive every second; the cache they feed only matters across restarts.
     private schedulePersist() {
         if (this.persistTimer) return;
         this.persistTimer = window.setTimeout(() => this.flushPersist(), PERSIST_DELAY_MS);
@@ -285,7 +282,6 @@ class FinanceStore {
                 this.quotes = withSessionOpen(this.quotes, symbol, series.open);
             }
         } catch {
-            // Keep cached or fixture chart.
         } finally {
             this.loadingCharts.delete(key);
         }

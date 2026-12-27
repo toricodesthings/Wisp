@@ -32,7 +32,6 @@ async fn singleflight_coalesces_concurrent_same_key_and_runs_distinct_keys_indep
             .await
     });
 
-    // Different key runs immediately without waiting for "same"
     let other = sf.run("other", async { 42 }).await;
     assert_eq!(other, 42);
 
@@ -44,7 +43,6 @@ async fn singleflight_coalesces_concurrent_same_key_and_runs_distinct_keys_indep
     assert_eq!(r2.ok(), Some(1));
     assert_eq!(calls.load(Ordering::SeqCst), 1);
 
-    // After completion, the key is removed so a subsequent call runs fresh work
     let next = sf.run("same", async { 99 }).await;
     assert_eq!(next, 99);
 }

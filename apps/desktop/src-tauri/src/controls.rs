@@ -61,7 +61,6 @@ pub fn hotkey(app: &App) {
 }
 
 pub fn autostart_on_first_run(app: &App) -> tauri::Result<()> {
-    // Dev builds would register the debug binary to launch at login.
     if cfg!(debug_assertions) {
         return Ok(());
     }

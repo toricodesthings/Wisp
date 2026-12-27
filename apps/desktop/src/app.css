@@ -398,7 +398,6 @@ kbd {
     }
 }
 
-/* Things arrive the way the island does: on the unfold spring, one after another by --i. */
 @utility settle {
     animation: settle 460ms var(--ease-unfold) backwards;
     animation-delay: calc(min(var(--i, 0), 8) * 30ms);
@@ -489,7 +488,6 @@ input:focus-visible,
     outline-offset: 2px;
 }
 
-/* A text field's ring wraps the whole pill instead of hugging the bare input; Search.svelte animates it. */
 label:has(> input:is([type="search"], [type="text"], :not([type]))) {
     outline: 2px solid transparent;
     outline-offset: -2px;

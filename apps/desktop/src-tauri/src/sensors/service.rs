@@ -568,7 +568,6 @@ unsafe extern "system" fn service_main(_: u32, _: *mut PWSTR) {
     report(SERVICE_STOPPED);
 }
 
-/// Entry point when the service control manager starts the binary.
 pub fn run() -> i32 {
     let mut name = wide(SERVICE);
     let table = [

@@ -13,7 +13,6 @@ test("buildSeededNotes produces a consistent index and body map for every seeded
         assert.ok(meta.title.length > 0);
         assert.ok(meta.updated <= now);
     }
-    // Default timestamp branch
     const fresh = buildSeededNotes();
     assert.equal(fresh.index.notes.length, index.notes.length);
 });

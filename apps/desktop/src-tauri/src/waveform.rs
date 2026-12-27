@@ -94,7 +94,6 @@ fn hann_window() -> &'static [f32; FFT_SIZE] {
     })
 }
 
-// Per-bin weights and the 16 bar ranges depend only on the sample rate, so they are built once.
 struct SpectrumLut {
     tilt: [f32; FFT_SIZE / 2],
     k_weight: [f32; FFT_SIZE / 2],
@@ -130,7 +129,6 @@ fn spectrum_lut() -> &'static SpectrumLut {
     })
 }
 
-/// Mono samples from interleaved little-endian f32 stereo, keeping the newest `FFT_SIZE`.
 pub fn push_stereo_f32(raw: &[u8], mono: &mut VecDeque<f32>) {
     for frame in raw.as_chunks::<8>().0 {
         let l = f32::from_le_bytes([frame[0], frame[1], frame[2], frame[3]]);
@@ -214,7 +212,6 @@ pub fn compute_spectrum_frame(samples: &[f32; FFT_SIZE], prev: &mut SmoothState)
     }
     let perceived_rms = (k_weighted_sq / 3.0).sqrt();
 
-    // 5 perceptually calibrated bands: Kick, Kick/Snare body, Vocals (center), Presence, Air/Hats.
     const BANDS5: [(usize, usize, f32, f32); 5] = [
         (1, 3, 0.78, 1.85),
         (3, 11, 0.55, 1.45),
@@ -232,7 +229,6 @@ pub fn compute_spectrum_frame(samples: &[f32; FFT_SIZE], prev: &mut SmoothState)
         hit[i] = (level[i] - prev.avg5[i]).max(0.0);
         prev.avg5[i] += (level[i] - prev.avg5[i]) * 0.06;
     }
-    // A snare's crack lives in the presence band but its body lands in the second bar.
     hit[1] += 0.9 * hit[3];
     hit[1] += 0.35 * hit[0];
     let mut bands5 = [0u8; 5];
@@ -243,7 +239,6 @@ pub fn compute_spectrum_frame(samples: &[f32; FFT_SIZE], prev: &mut SmoothState)
         bands5[i] = (next * 255.0).round() as u8;
     }
 
-    // 16 perceptual bands (ISO 226 / equal-loudness balance + slow-average transient contrast for limited masters).
     const GAIN16: [f32; 16] = [
         1.75, 1.55, 1.35, 1.20, 1.15, 1.25, 1.40, 1.55, 1.70, 1.85, 1.95, 2.05, 2.15, 2.30, 2.45, 2.60,
     ];
@@ -288,7 +283,6 @@ pub fn decay_frame(prev: &mut SmoothState) -> VisualizerFrame {
 const SILENCE_RMS: f32 = 1e-4;
 const FLOOR_DB: f32 = -80.0;
 
-/// One visit to a track: the bucket being filled, and how this visit's volume compares with the recording.
 #[derive(Default)]
 pub struct Listen {
     open: Option<usize>,
@@ -664,7 +658,6 @@ mod imp {
         Some((client, cap, ev, CaptureKind::Endpoint))
     }
 
-    // Drains every queued packet into the mono ring; true when at least one non-silent packet arrived.
     fn capture_available(cap: &wasapi::AudioCaptureClient, raw: &mut VecDeque<u8>, mono: &mut VecDeque<f32>) -> bool {
         let mut got_signal = false;
         for _ in 0..64 {
@@ -763,7 +756,6 @@ mod imp {
                         last_track_hash = cur_hint.track_hash;
                     }
 
-                    // A fully recorded track with nothing drawing bars needs no capture at all; wait for a change.
                     if sealed && !has_subs {
                         if running {
                             let _ = client.stop_stream();
@@ -811,7 +803,6 @@ mod imp {
                         }
                         if cur_hint.track_hash != 0 && cur_hint.duration_ms >= 5_000 {
                             let sq = rms * rms;
-                            // ~120 ms time constant whatever the emit cadence, so the bar follows what is playing now.
                             let alpha = 1.0 - (-last_frame.elapsed().as_secs_f32() / 0.12).exp();
                             let mom_sq = match momentary_sq {
                                 Some(prev) => prev + (sq - prev) * alpha,

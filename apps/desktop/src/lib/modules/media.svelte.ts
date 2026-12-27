@@ -23,9 +23,7 @@ function readEver(): boolean {
 function writeEver() {
     try {
         if (typeof localStorage !== "undefined") localStorage.setItem(EVER_KEY, "1");
-    } catch {
-        // Storage may be unavailable.
-    }
+    } catch {}
 }
 
 let session = $state<MediaPayload | null>(null);

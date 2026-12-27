@@ -14,11 +14,9 @@ const CLOUD = "M7.5 17.5a4 4 0 1 1 .9-7.9A5.2 5.2 0 0 1 18 11a3.3 3.3 0 0 1-.5 6
 const CLOUD_HI = "M7.5 15a3.8 3.8 0 1 1 .9-7.5A5 5 0 0 1 17.6 9a3 3 0 0 1-.6 6z";
 const PUFF = "M9 19.5a3.5 3.5 0 1 1 .8-6.9 4.6 4.6 0 0 1 8.6.9 3 3 0 0 1-.4 6z";
 
-// `{i}` becomes a per-instance id, so every glyph's gradients and masks stay its own.
 const fade = (id: string, top: string, low: string) =>
     `<linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(${top})"/><stop offset="1" stop-color="var(${low})"/></linearGradient>`;
 const SUN = `${fade("{i}s", "--wx-sun-top", "--wx-sun-low")}<radialGradient id="{i}a"><stop offset=".4" stop-color="var(--wx-sun)" stop-opacity=".3"/><stop offset="1" stop-color="var(--wx-sun)" stop-opacity="0"/></radialGradient>`;
-// A front shape cuts a real gap out of whatever sits behind it: no outline colour to clash with the surface.
 const cut = (d: string) =>
     `<mask id="{i}m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="white"/><path d="${d}" fill="black" stroke="black" stroke-width="2.6"/></mask>`;
 const horizon = (arrow: string) =>

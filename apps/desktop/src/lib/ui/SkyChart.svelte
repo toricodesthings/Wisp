@@ -77,7 +77,6 @@
         });
     }
 
-    // A sun mark steps aside only when its measured box actually meets the readout or day label.
     function declutter(svg: SVGSVGElement) {
         const active = scrub !== null && hours.length > 0;
         const picked = day ?? "";

@@ -63,7 +63,6 @@
 
     const log = createLogger("island");
 
-    // Pages load on demand so a cold start only evaluates the Rest shell.
     const LOADERS = {
         home: () => import("../pages/Home.svelte"),
         clock: () => import("../pages/Clock.svelte"),
@@ -101,7 +100,6 @@
 
     setContext(warmKey, (id: Page) => void preloadPage(id));
 
-    // Home and the display font are warm right after the Rest pill paints, so the first Open unfolds without a swap.
     function warmFirstOpen() {
         const id = requestIdleCallback(
             () => {
@@ -568,7 +566,6 @@
         if ((prev === "confused" || prev === "thinking") && loaded) cue(REACTIONS.relief());
     }
 
-    // A new mood waits out the dwell; the cleanup cancels a wait that the next mood supersedes.
     function settleMood() {
         const m = baseMood;
         untrack(() => {
@@ -607,7 +604,6 @@
             ((EMOTIONS[emotion].params.track ?? NEUTRAL.track) > 0 || idleS >= sleepTimes.drowsy),
     );
 
-    // After a minute of the sleep animation the Zs settle still, so an unattended screen stops redrawing.
     const dozed = $derived(emotion === "asleep" && (idleS >= sleepTimes.asleep + DOZE_AFTER_S || !displayOn));
     const peekData = $derived(islandState === "peek" ? peekRight(activity) : null);
 
@@ -858,7 +854,6 @@
         onfocusout={onIslandFocusOut}
         ontransitionend={settle}
     >
-        <!-- One persistent Wisp instance across Rest, Peek, Glance and Open -->
         <button
             type="button"
             class={["wisp-anchor", islandState === "open" && "is-open"]}
@@ -961,7 +956,6 @@
 </main>
 
 <style>
-    /* Width leads and height follows on the way out; height leads on the way back, so the glass pours open and drains shut. */
     .island {
         contain: layout style;
         corner-shape: superellipse(1.3);

@@ -121,7 +121,6 @@ export function mbps(v: number): string {
 export const unit = (v: number) => (v >= 1000 ? "Gb/s" : "Mb/s");
 export const rate = (v: number) => `${mbps(v)} ${unit(v)}`;
 
-// Log scale: 1 Mb/s sits at 0 %, 1 Gb/s at 100 %.
 export const sweep = (v: number) => Math.min(100, (Math.log10(Math.max(v, 1)) / 3) * 100);
 
 export function ring(pct: number, size: number, stroke: number) {
@@ -136,7 +135,6 @@ export function reachState(net: Net): "online" | "reachable" | "offline" {
     return net.internet === "none" ? "offline" : net.internet === "reachable" ? "reachable" : "online";
 }
 
-// Deterministic stand-in minute until the sampler lands; ends exactly on `end`.
 export function minute(seed: number, end: number, swing = 14, n = 40): number[] {
     return Array.from({ length: n }, (_, i) => {
         const k = i / (n - 1);
@@ -148,7 +146,6 @@ export function minute(seed: number, end: number, swing = 14, n = 40): number[] 
     });
 }
 
-// Quadratic-smoothed polyline through the points, shared by every trace.
 export function smooth(pts: readonly (readonly [number, number])[]): string {
     if (pts.length === 0) return "";
     const d = pts.reduce((acc, [x, y], i) => {
@@ -160,11 +157,9 @@ export function smooth(pts: readonly (readonly [number, number])[]): string {
     return `${d} L${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
 }
 
-// Seconds before "now" of sample `i` in a minute-long series of `n`.
 export const ago = (i: number, n: number) => Math.round(((n - 1 - i) / (n - 1)) * 60);
 export const agoLabel = (i: number, n: number) => (i === n - 1 ? "now" : `${ago(i, n)} s ago`);
 
-// Sample under the pointer for a trace drawn from `left` for `span` SVG units.
 export function scrubAt(e: PointerEvent, svg: SVGSVGElement, left: number, span: number, n: number): number {
     const r = svg.getBoundingClientRect();
     const k = r.width / svg.viewBox.baseVal.width;

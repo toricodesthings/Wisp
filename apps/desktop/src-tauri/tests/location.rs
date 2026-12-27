@@ -14,18 +14,15 @@ fn location_cache_reuses_coords_until_ttl_and_logs_only_on_status_change() {
     assert_eq!(cache.cached(t0 - Duration::from_secs(1)), None);
     assert_eq!(cache.cached(t0 + CACHE_TTL), None);
 
-    // Repeating Granted after expiry updates coords without re-logging a transition.
     let t1 = t0 + CACHE_TTL;
     assert!(!cache.record(LocationStatus::Granted, Some((43.66, -79.39)), t1));
     assert_eq!(cache.cached(t1 + Duration::from_secs(60)), Some((43.66, -79.39)));
 
-    // Revoking permission clears cached coordinates and logs once.
     let t2 = t1 + Duration::from_secs(120);
     assert!(cache.record(LocationStatus::Denied, None, t2));
     assert_eq!(cache.cached(t2), None);
     assert!(!cache.record(LocationStatus::Denied, None, t2 + Duration::from_secs(60)));
 
-    // Recovering from Denied logs Granted again.
     assert!(cache.record(
         LocationStatus::Granted,
         Some((43.66, -79.39)),

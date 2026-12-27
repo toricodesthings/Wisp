@@ -6,13 +6,11 @@
     const step = $derived(sensors.sheet);
     const pawnio = $derived(sensors.status.pawnio);
 
-    // Focus goes back to whatever opened the sheet (Allow) when it closes.
     function trap() {
         const before = document.activeElement as HTMLElement | null;
         return () => before?.focus();
     }
 
-    // Each step brings its own buttons; focus lands on the step's main one.
     function focusLast(el: HTMLDivElement) {
         el.querySelector<HTMLButtonElement>("button:last-child")?.focus();
     }

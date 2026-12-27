@@ -54,7 +54,6 @@ pub fn median(values: &[f64]) -> f64 {
     }
 }
 
-/// Mean absolute difference of consecutive samples.
 pub fn jitter(values: &[f64]) -> f64 {
     if values.len() < 2 {
         return 0.0;
@@ -78,7 +77,6 @@ fn mbps(bytes: u64, secs: f64) -> f64 {
     }
 }
 
-/// One rolling window per phase, so request boundaries don't restart the reading.
 #[derive(Default)]
 pub struct Meter {
     window: VecDeque<(Instant, u64)>,
@@ -178,7 +176,6 @@ async fn download(client: &reqwest::Client, bytes: u64, cancel: &AtomicBool, mov
 
 static ZEROS: [u8; 64 * 1024] = [0; 64 * 1024];
 
-// The body is streamed in 64 KiB chunks so progress can be read while the request is in flight.
 async fn upload(client: &reqwest::Client, bytes: u64, cancel: &AtomicBool, moved: impl Fn(u64)) -> Result<f64, Stop> {
     let sent = Arc::new(AtomicU64::new(0));
     let counter = sent.clone();

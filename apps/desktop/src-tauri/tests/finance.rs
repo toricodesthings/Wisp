@@ -85,22 +85,17 @@ fn push_varint(buf: &mut Vec<u8>, mut v: u64) {
 #[test]
 fn yahoo_v2_protobuf_frame_decodes_and_skips_unknown_fields() {
     let mut pb = Vec::new();
-    // field 1 (string): "BTC-USD"
     push_varint(&mut pb, (1 << 3) | 2);
     push_varint(&mut pb, 7);
     pb.extend_from_slice(b"BTC-USD");
-    // field 2 (fixed32 f32): 60255.01
     push_varint(&mut pb, (2 << 3) | 5);
     pb.extend_from_slice(&60255.01_f32.to_le_bytes());
-    // field 3 (zigzag sint64): 1796014177000
     let ts: i64 = 1_796_014_177_000;
     let zz = ((ts << 1) ^ (ts >> 63)) as u64;
     push_varint(&mut pb, 3 << 3);
     push_varint(&mut pb, zz);
-    // unknown field 99 (varint) to verify skipping
     push_varint(&mut pb, 99 << 3);
     push_varint(&mut pb, 42);
-    // field 4 (string): "USD"
     push_varint(&mut pb, (4 << 3) | 2);
     push_varint(&mut pb, 3);
     pb.extend_from_slice(b"USD");

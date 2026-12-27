@@ -37,7 +37,6 @@
         timer = window.setTimeout(() => (drawer = open), ms);
     };
 
-    // The hover timer outlives no component: clear it on teardown.
     const hold = () => () => clearTimeout(timer);
 
     function toggle(e: MouseEvent) {

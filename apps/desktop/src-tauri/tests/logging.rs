@@ -115,11 +115,8 @@ fn wisp_layer_noise_gate_location_and_redaction() {
         .with(WispLayer::with_sink(sink.clone()));
 
     tracing::subscriber::with_default(subscriber, || {
-        // Untagged info in wisp target is dropped by WispLayer noise gate.
         tracing::info!(target: "wisp_lib::finance", "internal tick");
-        // Third-party info is dropped by EnvFilter even if tagged.
         tracing::info!(target: "reqwest::connect", kind = "http", "third-party info");
-        // Tagged info in wisp target is kept as Ext.
         tracing::info!(
             target: "wisp_lib::spotify",
             kind = "http",
@@ -128,7 +125,6 @@ fn wisp_layer_noise_gate_location_and_redaction() {
             access_token = "secret-val",
             "GET spotify-api (200, 12ms)"
         );
-        // Warn and error are always kept.
         tracing::warn!(target: "wisp_lib::lyrics", "Bearer abc123 rate limited");
         tracing::error!(target: "wisp_lib::speedtest", kind = "http", "transport failed");
     });

@@ -12,7 +12,6 @@ import { settings } from "../settings.svelte.ts";
 import { minute, peak, pushSample, ratedMax, speedResult, type SystemFrame, type Wire } from "./system.ts";
 import type { SceneName } from "./systemFixtures.ts";
 
-// Browser-preview scenes; a Tauri build drops them with the import.
 const fixtures = __WISP_PREVIEW__ && !hasSampler() ? await import("./systemFixtures.ts") : null;
 
 export type SpeedMode = "ready" | "testing" | "result" | "stopped";
@@ -25,9 +24,7 @@ class Sensors {
     status = $state<SensorStatus>({ service: false, pawnio: false, pawnioByWisp: false, outdated: false });
     sheet = $state<SheetStep | null>(null);
     reason = $state("");
-    /** Allowed, and the first reading hasn't landed yet. */
     awaiting = $state(false);
-    /** The first reading just landed: the page rings it once. */
     fresh = $state(false);
     private run = 0;
     private updated = false;
@@ -42,7 +39,6 @@ class Sensors {
         this.awaiting = true;
     }
 
-    // Once the service is installed Wisp never asks again; Allow only turns the reading back on.
     ask() {
         if (this.status.service) this.on();
         else this.sheet = "ask";
@@ -53,7 +49,6 @@ class Sensors {
         this.sheet = null;
     }
 
-    // A newer Wisp brought a changed service: swap it in once per session; declining keeps the old one running.
     async update() {
         if (!this.status.outdated || this.updated) return;
         this.updated = true;
@@ -64,7 +59,6 @@ class Sensors {
         const run = ++this.run;
         this.sheet = "waiting";
         const failed = await runSensors("allow");
-        // Cancel only closes the sheet; an approval that still went through counts.
         if (failed === null) {
             this.on();
             void this.refresh();

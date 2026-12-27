@@ -12,7 +12,6 @@ const RAMPS = { dark: ["#8fb6e6", "#c9d6c8", "#ffc98a"], day: ["#2b6cb0", "#6f8a
 
 export type Mode = keyof typeof RAMPS;
 
-// Fritsch–Carlson monotone cubic: no overshoot between samples, so flat stretches stay flat.
 export function monotone(pts: [number, number][]): string {
     const n = pts.length;
     const d = pts.slice(1).map((p, i) => (p[1] - pts[i][1]) / (p[0] - pts[i][0]));
@@ -48,14 +47,12 @@ const mix = (a: string, b: string, t: number) =>
         .map((v, i) => Math.round(v + (rgb(b)[i] - v) * t))
         .join(" ")})`;
 
-// One cool-to-warm ramp across the whole week, so a bar or a line segment says where it sits.
 export function ramp(c: number, min: number, max: number, mode: Mode): string {
     const t = Math.min(1, Math.max(0, pct(c, min, max) / 100));
     const [a, b, z] = RAMPS[mode];
     return t < 0.5 ? mix(a, b, t * 2) : mix(b, z, (t - 0.5) * 2);
 }
 
-// Kept under the line when rain falls on a cold stretch, and above the axis either way.
 export const veilLabelY = (veilY: number, lineY: number) => Math.min(HZ - 6, Math.max(veilY - 9, lineY + 18));
 
 function seeded(seed: number) {
@@ -86,7 +83,6 @@ export function chartGeometry(hours: Hour[], events: SunEvent[]) {
 
     const t0 = new Date(hours[0].time).getTime();
     const sun = events.map((e) => ({ ...e, h: (e.at - t0) / HOUR_MS })).filter((e) => e.h >= -4 && e.h <= n + 3);
-    // A label that would run past the right edge flips to the left of its icon, so a late sunset never clips.
     const sunMarks = sun
         .filter((e) => e.h >= 0 && e.h <= n - 1)
         .map((e) => ({

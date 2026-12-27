@@ -60,7 +60,6 @@ export function mood(input: MoodInput): EmotionName {
     return "neutral";
 }
 
-// What the wisp feels about the hour under the scrub; null leaves the mood showing.
 export function skyMood(h: SkyHour): EmotionName | null {
     if (h.night) return "drowsy";
     if (h.sunrise) return "waking";
@@ -70,7 +69,6 @@ export function skyMood(h: SkyHour): EmotionName | null {
     return null;
 }
 
-// Permanent held expression for the Finance sentiment view (0 = extreme fear, 100 = extreme greed).
 export function sentimentMood(score: number): EmotionName {
     if (score < 25) return "concerned";
     if (score < 45) return "puzzled";
@@ -79,7 +77,6 @@ export function sentimentMood(score: number): EmotionName {
     return "delighted";
 }
 
-// Held expression on the Finance page: connection/load states first, then permanent sentiment on that view.
 export function financeMood(input: FinanceMoodInput): EmotionName | null {
     if (input.error === "offline") return "confused";
     if (input.error === "unavailable") return "puzzled";
@@ -92,7 +89,6 @@ export function financeMood(input: FinanceMoodInput): EmotionName | null {
     return null;
 }
 
-// Held expression on the System page: focused while anything runs hot or a speed test runs.
 const SHEET_MOOD = { ask: "curious", waiting: "thinking", declined: "content", error: "content" } as const;
 
 /** The consent sheet is something the person is doing right now, so it outranks heat and the speed test. */
@@ -105,7 +101,6 @@ export function systemMood(input: {
     return input.hot || input.testing ? "focused" : null;
 }
 
-// Each takes the gap since its last relevant event (null = never); repeats soften or vanish so they never feel canned.
 export const REACTIONS = {
     open: (gapMs: number | null): Reaction | null =>
         gapMs === null || gapMs >= 120_000

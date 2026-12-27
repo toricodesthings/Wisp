@@ -187,7 +187,6 @@ pub const PLAYLIST_ITEMS_FIELDS: &str =
 
 const PLAYER_EXTRAS_TTL: Duration = Duration::from_secs(45);
 
-/// Liked state and queue of the playing track, reused while the track stays the same.
 #[derive(Default)]
 pub struct PlayerExtras {
     track_uri: String,

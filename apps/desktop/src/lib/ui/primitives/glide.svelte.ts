@@ -28,7 +28,6 @@ export class Glide<T extends string> {
         if (mark) resting.set(this.#key(), mark);
     };
 
-    // Attach to the container: re-measures whenever the active id changes.
     attach = () => this.measure();
 
     track = (id: T) => (el: HTMLElement) => {

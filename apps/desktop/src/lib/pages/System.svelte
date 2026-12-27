@@ -38,7 +38,6 @@
     };
     let { onnavigate, onclose, onlook, onfeel, oncue }: Props = $props();
 
-    // Another window takes over, so Wisp steps aside instead of covering it.
     function handOff(open: () => void) {
         open();
         onclose();
@@ -85,7 +84,6 @@
         };
     }
 
-    // Pings and Wi-Fi lookups run only while the Network tab is the visible tab.
     function watchNetwork() {
         watchNetworkDetail(tab === "net");
     }
@@ -102,7 +100,6 @@
         untrack(() => onfeel?.(next));
     }
 
-    // The first reading after Allow lights the wisp up once.
     function cheerFirstReading() {
         if (sensors.fresh) untrack(() => oncue?.({ emotion: "happy", ms: 1500 }));
     }

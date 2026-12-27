@@ -285,7 +285,6 @@
         gap: 8px;
     }
 
-    /* The chip overhangs the line so going offline never moves the page. */
     .status :global(.btn) {
         margin-block: -7px;
     }

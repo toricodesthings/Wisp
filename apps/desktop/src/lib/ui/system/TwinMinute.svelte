@@ -9,7 +9,6 @@
     const W = 392;
     const H = 160;
     const mid = H / 2;
-    // Each half has its own scale and peak, so a quiet upload stays readable beside a busy download.
     const half = (a: readonly number[], dir: 1 | -1) => {
         const max = Math.max(...a, 0.1) * 1.15;
         return a.map((v, i): [number, number] => [

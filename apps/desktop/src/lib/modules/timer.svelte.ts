@@ -46,9 +46,7 @@ function commit(next: TimerState) {
     });
     try {
         if (typeof localStorage !== "undefined") localStorage.setItem(TIMER_KEY, snapshot);
-    } catch {
-        // Storage may be unavailable.
-    }
+    } catch {}
     clearTimeout(doneId);
     if (state.endsAt !== undefined) {
         const durationMinutes = Math.max(1, Math.round(state.durationMs / 60_000));

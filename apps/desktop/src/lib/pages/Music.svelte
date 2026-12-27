@@ -247,7 +247,6 @@
     let morphing = $state(false);
     const vt = (name: string) => (morphing ? name : null);
 
-    // Views that share pieces (art, title, transport, a playlist cover) morph them into place instead of cutting.
     function morph(update: () => void) {
         const calm = still.current || document.documentElement.dataset.calm === "true";
         if (calm || !document.startViewTransition) return update();
@@ -279,7 +278,6 @@
         });
     }
 
-    // Keeps the sung line centred; the first placement lands instantly, later ones glide.
     function follow(index: number) {
         return (track: HTMLElement) => {
             const line = track.children[Math.max(0, index)] as HTMLElement | undefined;
@@ -1611,7 +1609,6 @@
         transition: translate 680ms var(--ease-lyric);
     }
 
-    /* Every line is set at the sung size and scaled down, so a line grows into place instead of reflowing its neighbours. */
     .lyric {
         min-height: 20px;
         font: 500 var(--t-lg)/1.22 var(--font-display);
@@ -2287,7 +2284,6 @@
         animation-duration: 260ms;
     }
 
-    /* Text keeps its proportions while it travels; the waveform stretches to its new size. */
     :global(::view-transition-old(music-title)),
     :global(::view-transition-new(music-title)),
     :global(::view-transition-old(pl-name)),

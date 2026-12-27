@@ -132,9 +132,7 @@ export async function searchNotes(query: string): Promise<SearchHit[]> {
             const text = toPlain(JSON.parse(raw) as ProseDoc);
             const snippet = snippetAround(text, qLower);
             if (snippet) hits.push({ id: meta.id, snippet });
-        } catch {
-            // Skip unreadable local body.
-        }
+        } catch {}
     }
     return hits;
 }

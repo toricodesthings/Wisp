@@ -16,9 +16,7 @@ $effect.root(() => {
         const snapshot = JSON.stringify(settings);
         try {
             if (typeof localStorage !== "undefined") localStorage.setItem(SETTINGS_KEY, snapshot);
-        } catch {
-            // Storage may be unavailable in restricted contexts.
-        }
+        } catch {}
     });
 });
 

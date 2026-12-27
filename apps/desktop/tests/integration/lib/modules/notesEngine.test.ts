@@ -74,20 +74,17 @@ test("new blank note is not saved until non-blank and is discarded on switch", a
     assert.equal(snap.index.notes.length, 0);
     assert.equal(db.bodies.size, 0);
 
-    // Still blank -> not saved
     engine.change(() => emptyDoc());
     await engine.flush();
     assert.equal(snap.index.notes.length, 0);
     assert.equal(db.bodies.size, 0);
 
-    // Now type something -> promoted and saved
     engine.change(() => docOf("First note", "Hello"));
     await engine.flush();
     assert.equal(snap.index.notes.length, 1);
     assert.equal(snap.index.notes[0].title, "First note");
     assert.equal(db.bodies.size, 1);
 
-    // Create a second blank draft, then switch back -> draft discarded
     await engine.create();
     assert.equal(snap.draft?.id, "id-2");
     await engine.open("id-1");
@@ -114,13 +111,11 @@ test("delete + undo restores position; delete + next action purges; duplicate in
     engine.change(() => docOf("Three"));
     await engine.flush();
 
-    // Order is [Three, Two, One]
     assert.deepEqual(
         snap.index.notes.map((n) => n.title),
         ["Three", "Two", "One"],
     );
 
-    // Delete middle ("Two"), then undo -> restored at index 1
     const twoId = snap.index.notes[1].id;
     await engine.remove(twoId);
     assert.deepEqual(
@@ -137,7 +132,6 @@ test("delete + undo restores position; delete + next action purges; duplicate in
     );
     assert.equal(snap.toast, null);
 
-    // Delete again, then take another action (nameInk) -> purges immediately
     await engine.remove(twoId);
     engine.nameInk("blue", "Work");
     assert.deepEqual(db.purged, [twoId]);
@@ -145,7 +139,6 @@ test("delete + undo restores position; delete + next action purges; duplicate in
     engine.nameInk("blue", "   ");
     assert.equal(snap.index.inks.blue, undefined);
 
-    // Duplicate "Three" -> inserted directly after "Three", unpinned
     const threeId = snap.index.notes[0].id;
     engine.pin(threeId);
     const copyId = await engine.duplicate(threeId);
@@ -173,7 +166,6 @@ test("failed save keeps text in memory and retries; stale search answers are dro
     assert.equal(snap.saveStatus, "saved");
     assert.equal(db.bodies.has("id-1"), true);
 
-    // Stale search answer dropped
     let resolveFirst!: (hits: SearchHit[]) => void;
     let resolveSecond!: (hits: SearchHit[]) => void;
     let call = 0;

@@ -102,12 +102,12 @@
 
 {#snippet bottomBar()}
     {@const slot = media.slotFor(layout)}
-    {#if settings.pagesOff.includes("music")}
-        <!-- Music is turned off in Settings -->
-    {:else if slot === "music"}
-        <MusicBar {layout} onopenmusic={() => onnavigate("music")} />
-    {:else if slot === "sound"}
-        <SoundBar {layout} onopenmusic={() => onnavigate("music")} />
+    {#if !settings.pagesOff.includes("music")}
+        {#if slot === "music"}
+            <MusicBar {layout} onopenmusic={() => onnavigate("music")} />
+        {:else if slot === "sound"}
+            <SoundBar {layout} onopenmusic={() => onnavigate("music")} />
+        {/if}
     {/if}
 {/snippet}
 

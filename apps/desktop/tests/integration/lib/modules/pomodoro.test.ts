@@ -46,7 +46,6 @@ test("pomodoro store persists to localStorage and fires completion callbacks", a
         assert.equal(pomodoro.status(), "running");
         assert.ok(storage.getItem(POMODORO_KEY)?.includes('"focusMin":20'));
 
-        // Pause -> reset -> undo
         pomodoro.toggle();
         assert.equal(pomodoro.status(), "paused");
         pomodoro.reset();
@@ -54,7 +53,6 @@ test("pomodoro store persists to localStorage and fires completion callbacks", a
         pomodoro.undo();
         assert.equal(pomodoro.status(), "paused");
 
-        // Skip advances to shortBreak
         pomodoro.skip();
         assert.equal(JSON.parse(storage.getItem(POMODORO_KEY) ?? "{}").phase, "shortBreak");
 

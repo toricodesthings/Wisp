@@ -63,7 +63,6 @@ test("copyAs writes Markdown, plain text, and rich payloads to clipboard", async
 
     const richMsg = await copyAs("rich", DOC, "<p>Hi</p>", fakeClipboard);
     assert.equal(richMsg, "Copied with formatting");
-    // In Node without ClipboardItem global, rich falls back to writeText; with ClipboardItem it calls write.
     assert.ok(richWrites.length === 1 || texts.length === 3);
 });
 

@@ -224,7 +224,6 @@ fn sampler(shared: Arc<Shared>) {
             } else if tick.is_multiple_of(TEMP_EVERY) {
                 match crate::sensors::client::query() {
                     Some(reply) if reply.cpu.is_some() => cpu_temp = reply.cpu,
-                    // Another tool held the PCI lock this time; keep the last reading.
                     Some(reply) if reply.reason.as_deref() == Some("busy") => {}
                     _ => cpu_temp = None,
                 }
@@ -286,7 +285,6 @@ pub fn watch_network_detail(on: bool, state: State<'_, SystemState>) {
     state.shared.detail.store(on, Ordering::Relaxed);
 }
 
-/// Whether the sampler asks the sensor service; the page sets it from `settings.cpuTemperature`.
 #[tauri::command]
 pub fn cpu_temperature(on: bool, state: State<'_, SystemState>) {
     state.shared.temps.store(on, Ordering::Relaxed);

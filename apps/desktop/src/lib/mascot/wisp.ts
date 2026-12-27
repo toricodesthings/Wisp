@@ -17,7 +17,6 @@ export type WispOptions = {
 
 // Cursor feeds and island morphs move the wisp for ~520 ms; a rect older than that is measured again.
 const RECT_TTL_MS = 520;
-// Below this lid opening the eyes are shut, so there is nothing to blink.
 const SHUT = 0.12;
 
 // Copies b's attributes onto the live tree a; false when the shapes differ and a must be replaced.
@@ -30,10 +29,8 @@ export function syncNode(a: Element, b: Element): boolean {
 }
 
 export const lodFor = (height: number): Lod => ((height * 24) / 62 <= 16 ? "rest" : "full");
-// The frame keeps headroom above the brows for raised expressions; at rest the brow-to-lid box centres on y = -4.8.
 export const restLift = (height: number) => ((-4.8 - (-38 + 62 / 2)) * height) / 62;
 
-// Tori house springs as stiffness and damping for a unit mass.
 const spring = (response: number, ratio: number): Spring => {
     const w = (2 * Math.PI) / response;
     return { k: w * w, c: 2 * ratio * w };
@@ -41,7 +38,6 @@ const spring = (response: number, ratio: number): Spring => {
 export const SNAP = spring(0.2, 0.88),
     GLIDE = spring(0.32, 0.93);
 
-// Brows, head and gaze lead, lids follow, then the eye itself.
 const GROUPS: { keys: Param[]; delay: number }[] = [
     { keys: ["browLift", "browTilt", "browArch", "browSkew", "headTilt", "gazeX", "gazeY", "track"], delay: 0 },
     { keys: ["open", "lidTilt", "lidArch", "lowerLift", "smile"], delay: 40 },
@@ -171,7 +167,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         }
     }
 
-    // Walks the route one stop at a time; a new pick cancels whatever is still queued and starts from the pose reached so far.
     function setEmotion(name: EmotionName, via = true) {
         timers.forEach(clearTimeout);
         timers.clear();
@@ -193,7 +188,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             }, at);
             at += EMOTIONS[stop].hold ?? 0;
         }
-        // People blink at the seam between expressions, and always once a stretch of focus ends.
         if (name !== from && !stops.includes("waking") && !isCalm() && (from === "focused" || Math.random() < 0.3))
             later(() => canBlink() && blink(), at + 120);
     }
@@ -246,7 +240,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             ((isCalm() ? 7000 : 2600) + Math.random() * 3400) * (current === "focused" ? 1.6 : 1),
         );
     }
-    // Shut eyes (asleep, happy) and a paused wisp have nothing to blink, so no timer runs for them.
     function syncBlink() {
         if (blinks() && !blinkTimer) scheduleBlink();
         else if (!blinks() && blinkTimer) {
@@ -255,7 +248,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         }
     }
 
-    // An emotion with idle poses (Thinking) drifts between them while it holds, so the brows keep pondering.
     function scheduleIdle() {
         idleTimer = window.setTimeout(
             () => {
@@ -280,7 +272,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         }
     }
 
-    // "The light comes on" when the pointer enters the island: a choice the user made, so it never fires on its own.
     function perk() {
         if (isCalm() || perkTimer || state.sleep.t > 0.1 || state.open.t < 0.25) return;
         const bumped: Partial<Record<Param, number>> = {};
@@ -292,7 +283,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         perkTimer = window.setTimeout(() => {
             perkTimer = 0;
             const rest = pose(opts.base, EMOTIONS[current].params);
-            // Only undo what the perk set; an emotion picked meanwhile keeps its own targets.
             for (const [k, v] of Object.entries(bumped) as [Param, number][])
                 if (state[k].t === v) state[k].t = rest[k];
             kick();
@@ -330,7 +320,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             c.style.opacity = String(a.opacity[c.dataset.amb as "z" | "dots"]);
     }
 
-    // Pointer moves only re-translate the gaze groups; paths are rebuilt only while the expression or a blink is moving.
     function applyGaze() {
         const [gx, gy] = [gaze[0].x, gaze[1].x];
         for (const node of svgHost.querySelectorAll<SVGElement>("[data-gaze]")) {
@@ -368,8 +357,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
 
     const onMove = (e: PointerEvent) => look(e.clientX, e.clientY);
     const onLeave = () => look(null);
-    // Also the hook for a cursor position from outside this window, e.g. a global cursor event from the shell.
-    // A moving pointer is noticed; once it has been still for ATTENTION.settle ms the gaze relaxes instead of staring.
     function look(x: number | null, y = 0) {
         pointer = x === null ? null : [x, y];
         relaxed = false;

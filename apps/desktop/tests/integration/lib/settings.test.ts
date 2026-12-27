@@ -31,7 +31,6 @@ test("settings store hydrates from localStorage, persists mutations, and support
         const persisted = JSON.parse(storage.getItem(SETTINGS_KEY) ?? "{}");
         assert.equal(persisted.currency, "CAD");
 
-        // Reset restores defaults while keeping lastSpeedTest, and returns an undo callback
         const undo = mod.reset();
         flush();
         assert.equal(mod.settings.layout, DEFAULTS.layout);

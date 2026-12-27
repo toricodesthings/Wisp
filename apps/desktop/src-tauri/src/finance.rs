@@ -1384,7 +1384,6 @@ async fn watch_loop(
     let mut failures = 0u32;
     let mut last_error: Option<String> = None;
     let mut dirty_quotes: HashMap<String, Quote> = HashMap::new();
-    // A trade only moves the price; the rest of the quote changes on REST refreshes.
     let mut dirty_ticks: HashMap<String, f64> = HashMap::new();
 
     let (tick_tx, mut tick_rx) = mpsc::unbounded_channel::<Tick>();

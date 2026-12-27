@@ -43,7 +43,6 @@ function strings(node, out = []) {
 const tokens = (text) => text.split(/\s+/).filter(Boolean);
 const utility = (token) => token.slice(token.lastIndexOf(":") + 1).replace(/^!/, "");
 
-// Calls check(finding) for markup, CSS and class tokens; each finding carries a file offset.
 function svelteRule(messages, check) {
     return {
         meta: { type: "suggestion", messages },

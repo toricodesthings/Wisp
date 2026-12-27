@@ -214,7 +214,6 @@ test("createWisp drives emotions, blinking, perk, gaze, idle poses, calm mode, a
         assert.equal(host.dataset.dozed, "true");
         env.stepRaf(16);
 
-        // Gaze move, settle, and leave
         env.winListeners.get("pointermove")?.({ clientX: 200, clientY: 50 });
         env.stepRaf(16);
         env.flushTimers(2000);
@@ -223,19 +222,16 @@ test("createWisp drives emotions, blinking, perk, gaze, idle poses, calm mode, a
         env.triggerResize();
         env.triggerReduce();
 
-        // Blink curve across open -> closed -> open -> done
         w.blink();
         env.stepRaf(40);
         env.stepRaf(50);
         env.stepRaf(80);
         env.stepRaf(120);
 
-        // Perk and its undo timer
         w.perk();
         env.flushTimers(400);
         env.stepRaf(16);
 
-        // Emotion routing: asleep -> waking -> neutral, plus thinking idle poses
         w.setEmotion("asleep", false);
         env.flushTimers(200);
         env.stepRaf(16);
@@ -247,14 +243,12 @@ test("createWisp drives emotions, blinking, perk, gaze, idle poses, calm mode, a
         env.flushTimers(4000);
         env.stepRaf(16);
 
-        // Calm mode, dozed toggle, base change, paused
         w.set({ calm: true, dozed: false, base: { smile: 0.4 }, paused: true });
         assert.equal(host.dataset.dozed, undefined);
         w.setEmotion("focused", false);
         env.flushTimers(200);
         env.stepRaf(16);
 
-        // Scheduled blink firing in normal mode
         w.set({ calm: false, paused: false });
         env.flushTimers(10_000);
         env.stepRaf(16);

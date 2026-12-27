@@ -2,7 +2,7 @@ use wisp_lib::sensors::{CpuTemp, DECLINED, Reply, amd_tdie, intel_temp, intel_tj
 
 #[test]
 fn amd_reading_applies_the_range_flag_and_model_offsets() {
-    let raw = |deg: u32| (deg * 8) << 21; // 0.125 °C steps
+    let raw = |deg: u32| (deg * 8) << 21;
     assert_eq!(amd_tdie(raw(58), "AMD Ryzen 7 7800X3D 8-Core Processor"), 58.0);
     assert_eq!(amd_tdie(raw(107) | 0x80000, "AMD Ryzen 7 7800X3D"), 58.0);
     assert_eq!(amd_tdie(raw(107) | 0x30000, "AMD Ryzen 9 5950X"), 58.0);

@@ -88,14 +88,12 @@ test("alignShelf aligns horizon wings, skips non-horizon or missing anchors, and
         assert.equal(line1.style.marginTop, "6px");
         assert.ok(wing2.style.top.endsWith("px"));
 
-        // Non-horizon and missing-anchor early returns
         const compact = makeEl({ top: 0, bottom: 100 });
         compact.dataset.layout = "vertical";
         alignShelf(compact as never)();
         const empty = makeEl({ top: 0, bottom: 100 });
         alignShelf(empty as never)();
 
-        // Fallback ascent when canvas context is null or returns 0
         measuredAscent = -1;
         alignShelf(root as never)();
         measuredAscent = 0;

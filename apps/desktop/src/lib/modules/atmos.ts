@@ -14,7 +14,6 @@ export function seeded(seed: number): Rand {
 const between = (r: Rand, [a, b]: [number, number]) => a + r() * (b - a);
 const count = (n: number) => Math.max(1, Math.round(n));
 
-// A hair of blur softens every edge without the halo that made flakes read as dust.
 function svgUrl(w: number, body: string, blur: number): string {
     const svg =
         `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${TILE}" viewBox="0 0 ${w} ${TILE}" preserveAspectRatio="none">` +
@@ -59,7 +58,6 @@ const specks = (r: Rand, n: number, size: [number, number]) =>
         return `<circle cx="${between(r, [a, TILE - a]).toFixed(1)}" cy="${between(r, [a, TILE - a]).toFixed(1)}" r="${a.toFixed(1)}" fill="#fff" fill-opacity="${between(r, [0.6, 1]).toFixed(2)}"/>`;
     }).join("");
 
-// Each bank is drawn three times, a tile apart, so the sideways drift never shows a seam.
 const banks = (r: Rand, n: number) =>
     `<defs><radialGradient id="h"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="#fff" stop-opacity=".45"/><stop offset=".75" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
     Array.from({ length: n }, () => {
@@ -68,7 +66,6 @@ const banks = (r: Rand, n: number) =>
         return [0, -2 * TILE, 2 * TILE].map((d) => `<ellipse cx="${(cx + d).toFixed(0)}" ${e}/>`).join("");
     }).join("");
 
-// [tile body, seconds per tile, sway px]; near planes first. Counts are per tile at moderate strength.
 const PLANES: Record<NonNullable<Sky>["kind"], (r: Rand, k: number) => [string, number, number?][]> = {
     rain: (r, k) => [
         [streaks(r, 3 * k, [26, 38], 1.4), 0.55],
