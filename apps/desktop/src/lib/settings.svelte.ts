@@ -10,7 +10,6 @@ function load(): Settings {
 
 export const settings = $state<Settings>(load());
 
-// Settings are mutated in place from many places, so persistence follows the store, not one setter.
 $effect.root(() => {
     $effect(() => {
         const snapshot = JSON.stringify(settings);

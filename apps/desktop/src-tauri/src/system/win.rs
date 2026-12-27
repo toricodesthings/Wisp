@@ -39,6 +39,8 @@ fn from_wide(buf: &[u16]) -> String {
     String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(buf.len())])
 }
 
+const DRIVE_FIXED: u32 = 3;
+
 struct Query {
     handle: PDH_HQUERY,
 }
@@ -478,8 +480,7 @@ impl Collector {
             }
             let letter = (b'A' + i as u8) as char;
             let root = wide(&format!("{letter}:\\"));
-            // DRIVE_FIXED
-            if unsafe { GetDriveTypeW(PCWSTR(root.as_ptr())) } != 3 {
+            if unsafe { GetDriveTypeW(PCWSTR(root.as_ptr())) } != DRIVE_FIXED {
                 continue;
             }
             let (mut free, mut total) = (0u64, 0u64);

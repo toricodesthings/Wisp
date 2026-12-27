@@ -22,7 +22,6 @@ const cut = (d: string) =>
 const horizon = (arrow: string) =>
     `<path d="M7.5 15.5a4.5 4.5 0 0 1 9 0z" fill="var(--wx-sun)"/><path d="M4 15.5h16M7.5 19h9" stroke="var(--ink-soft)" stroke-width="1.6" fill="none"/><path d="${arrow}" stroke="var(--ink-soft)" stroke-width="2.1" fill="none"/>`;
 
-// Each condition keeps its own silhouette, so colour is never the only difference.
 export const GLYPHS = {
     sun: `<defs>${SUN}</defs><circle cx="12" cy="12" r="10" fill="url(#{i}a)"/><path d="${rays(12, 12, 6.7, 8.6)}" stroke="var(--wx-ray)" stroke-width="1.7" fill="none"/><circle cx="12" cy="12" r="4.4" fill="url(#{i}s)"/>`,
     moon: `<path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8z" fill="var(--wx-moon)"/>`,

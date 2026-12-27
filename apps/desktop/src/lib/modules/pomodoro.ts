@@ -268,7 +268,6 @@ export function reducePomodoro(state: PomodoroState, action: PomodoroAction): Po
         }
         case "tick": {
             if (state.endsAt !== undefined && action.now >= state.endsAt) {
-                // Focus completion starts Break automatically; Break completion rests in ready so Focus never burns unattended.
                 return enterNext(state.cadence, nextStep(state), action.now, state.phase === "focus");
             }
             return state.undo && !cleanUndo ? { ...state, undo: undefined } : state;

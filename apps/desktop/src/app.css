@@ -421,7 +421,6 @@ kbd {
     }
 }
 
-/* Twin keyframes alternate by `data-tick`, so each sample restarts the slide on the same nodes. */
 @utility feed {
     &[data-tick="0"] {
         animation: feed-a 1s linear;

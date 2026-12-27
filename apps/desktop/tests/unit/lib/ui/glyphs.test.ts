@@ -10,3 +10,8 @@ test("GLYPHS maps every weather glyph name to a non-empty SVG fragment", () => {
         assert.ok(svg.includes("<"), `${name} should contain SVG markup`);
     }
 });
+
+test("each glyph keeps its own silhouette, so colour is never the only difference", () => {
+    const shape = (svg: string) => svg.replaceAll(/var\([^)]*\)|url\([^)]*\)/g, "");
+    assert.equal(new Set(Object.values(GLYPHS).map(shape)).size, Object.keys(GLYPHS).length);
+});

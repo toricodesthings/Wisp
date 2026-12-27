@@ -106,3 +106,8 @@ test("chrome tokens are neutral: every hex and rgb() has equal channels", () => 
         }
     }
 });
+
+test("the feed keyframes stay twins, so alternating data-tick restarts the same slide", () => {
+    const body = (name: string) => css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`))![1];
+    assert.equal(body("feed-a"), body("feed-b"));
+});

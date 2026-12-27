@@ -19,7 +19,6 @@ export function updater(state: UpdateState, io: UpdateIo) {
         state.phase = "installing";
         try {
             if (!downloaded) await io.download();
-            // The island may have opened during the download.
             if (unattended && io.busy()) state.phase = "ready";
             else await io.apply();
         } catch {
@@ -32,7 +31,6 @@ export function updater(state: UpdateState, io: UpdateIo) {
     }
 
     async function look() {
-        // A found update stays on screen while it is checked again.
         const found = state.phase === "available";
         if (!found) state.phase = "checking";
         try {

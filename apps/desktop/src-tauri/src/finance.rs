@@ -1400,7 +1400,6 @@ impl Feed {
             self.fx.insert(q.symbol, q.price);
             return;
         }
-        // The socket's price is newer than REST's, and for crypto it's the exchange's own.
         let streaming = self
             .tick_at
             .get(&q.symbol)

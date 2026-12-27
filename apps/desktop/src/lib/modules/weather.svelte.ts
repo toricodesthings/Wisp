@@ -104,7 +104,6 @@ async function refreshWeather(force = false) {
     }
 }
 
-// Settings can change from reset and undo too, so refresh follows the store rather than one handler.
 $effect.root(() => {
     $effect(() => {
         const mode = settings.weather;

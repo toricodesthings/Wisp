@@ -64,12 +64,15 @@ pub fn to_local(cursor: Point, origin: Point, scale: f64) -> (f64, f64) {
     )
 }
 
+#[cfg(windows)]
+const DISPLAY_OFF: u32 = 0;
+const QUNS_BUSY: i32 = 2;
+const QUNS_PRESENTATION_MODE: i32 = 4;
+
 pub fn should_hide(state: i32, enabled: bool) -> bool {
-    // QUNS_BUSY (2), QUNS_RUNNING_D3D_FULL_SCREEN (3), QUNS_PRESENTATION_MODE (4).
-    enabled && matches!(state, 2..=4)
+    enabled && (QUNS_BUSY..=QUNS_PRESENTATION_MODE).contains(&state)
 }
 
-// Matches text-entry virtual keys only (letters, digits, punctuation, space/edit keys); never logs or emits the key.
 pub fn is_typing_key(vk: u32) -> bool {
     matches!(
         vk,
@@ -653,8 +656,7 @@ unsafe extern "system" fn stage_subclass_proc(
         WM_POWERBROADCAST if wparam.0 as u32 == PBT_POWERSETTINGCHANGE => {
             let setting = unsafe { &*(lparam.0 as *const POWERBROADCAST_SETTING) };
             if setting.PowerSetting == GUID_CONSOLE_DISPLAY_STATE && setting.DataLength >= 4 {
-                // 0 off, 1 on, 2 dimmed.
-                let on = unsafe { std::ptr::read_unaligned(setting.Data.as_ptr().cast::<u32>()) } != 0;
+                let on = unsafe { std::ptr::read_unaligned(setting.Data.as_ptr().cast::<u32>()) } != DISPLAY_OFF;
                 DISPLAY_ON.store(on, Ordering::Relaxed);
                 wake_cursor();
                 if let Some(window) = STAGE_WINDOW.get() {
