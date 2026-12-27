@@ -1,4 +1,3 @@
-// @ts-expect-error type error without @types/node package
 import { readFileSync } from "node:fs";
 
 const MAX_BULLET_LENGTH = 120;
