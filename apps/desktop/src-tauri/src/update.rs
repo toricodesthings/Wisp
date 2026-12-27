@@ -1,6 +1,11 @@
+use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
+
+/// A downloaded update waiting to be applied, so the UI can hold the restart until Wisp is closed.
+#[derive(Default)]
+pub struct Downloaded(Mutex<Option<(Update, Vec<u8>)>>);
 
 fn failed(error: tauri_plugin_updater::Error) -> String {
     tracing::warn!(scope = "update", err = %error, "update failed");
@@ -16,7 +21,7 @@ fn flush_notes(app: &AppHandle) {
 async fn find(app: &AppHandle) -> Result<Option<Update>, String> {
     let exiting = app.clone();
     app.updater_builder()
-        .timeout(Duration::from_secs(600))
+        .timeout(Duration::from_secs(30))
         // Replaces the plugin's own hook, so the Tauri cleanup has to run here too.
         .on_before_exit(move || {
             flush_notes(&exiting);
@@ -35,14 +40,27 @@ pub async fn update_check(app: AppHandle) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
-pub async fn update_install(app: AppHandle) -> Result<(), String> {
+pub async fn update_download(app: AppHandle, downloaded: State<'_, Downloaded>) -> Result<(), String> {
     if cfg!(debug_assertions) {
         return Err("development builds don't update".into());
     }
-    let Some(update) = find(&app).await? else {
+    let Some(mut update) = find(&app).await? else {
         return Err("no update to install".into());
     };
-    update.download_and_install(|_, _| {}, || {}).await.map_err(failed)?;
+    // The plugin drops the builder's timeout from the download, so a stalled one would never end.
+    update.timeout = Some(Duration::from_secs(600));
+    let bytes = update.download(|_, _| {}, || {}).await.map_err(failed)?;
+    *downloaded.0.lock().map_err(|e| e.to_string())? = Some((update, bytes));
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn update_apply(app: AppHandle, downloaded: State<'_, Downloaded>) -> Result<(), String> {
+    let ready = downloaded.0.lock().map_err(|e| e.to_string())?.take();
+    let Some((update, bytes)) = ready else {
+        return Err("no update downloaded".into());
+    };
+    update.install(bytes).map_err(failed)?;
     // Windows exits inside the install above; Linux has to restart itself.
     flush_notes(&app);
     app.restart()

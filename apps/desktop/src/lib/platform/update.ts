@@ -13,12 +13,15 @@ export async function checkUpdate(): Promise<string | null> {
     }
 }
 
-export async function installUpdate(): Promise<void> {
+async function run(cmd: "update_download" | "update_apply"): Promise<void> {
     if (!isTauri()) return;
     try {
-        await invoke("update_install");
+        await invoke(cmd);
     } catch (err) {
-        log.warn("IPC update_install failed", { kind: "ipc", cmd: "update_install" }, err);
+        log.warn(`IPC ${cmd} failed`, { kind: "ipc", cmd }, err);
         throw err;
     }
 }
+
+export const downloadUpdate = () => run("update_download");
+export const applyUpdate = () => run("update_apply");

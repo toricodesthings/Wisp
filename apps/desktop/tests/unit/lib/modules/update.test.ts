@@ -7,7 +7,8 @@ function setup(io: Partial<UpdateIo> = {}) {
     let installs = 0;
     const actions = updater(state, {
         check: async () => "1.4.0",
-        install: async () => {
+        download: async () => {},
+        apply: async () => {
             installs++;
         },
         auto: () => false,
@@ -56,7 +57,7 @@ test("no update, a failed check and a failed install are all told apart", async 
     assert.equal(offline.state.phase, "failed");
 
     const broken = setup({
-        install: async () => {
+        download: async () => {
             throw new Error("bad signature");
         },
     });
@@ -75,4 +76,40 @@ test("overlapping checks ask once", async () => {
     });
     await Promise.all([actions.check(), actions.check()]);
     assert.equal(calls, 1);
+});
+
+test("an automatic install waits if the island opens mid-download", async () => {
+    let open = false;
+    let downloads = 0;
+    const { state, actions, installs } = setup({
+        auto: () => true,
+        busy: () => open,
+        download: async () => {
+            downloads++;
+            open = true;
+        },
+    });
+    await actions.check();
+    assert.equal(state.phase, "ready");
+    assert.equal(installs(), 0);
+    open = false;
+    await actions.autoInstall();
+    assert.equal(installs(), 1);
+    assert.equal(downloads, 1);
+});
+
+test("checking again keeps a found update, even offline", async () => {
+    let offline = false;
+    const { state, actions } = setup({
+        check: async () => {
+            if (offline) throw new Error("offline");
+            return "1.4.0";
+        },
+    });
+    await actions.check();
+    offline = true;
+    const again = actions.check();
+    assert.equal(state.phase, "available");
+    await again;
+    assert.equal(state.phase, "available");
 });

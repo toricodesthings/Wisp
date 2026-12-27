@@ -1,4 +1,4 @@
-import { checkUpdate, installUpdate } from "../platform/update.ts";
+import { applyUpdate, checkUpdate, downloadUpdate } from "../platform/update.ts";
 import { settings } from "../settings.svelte.ts";
 import { updater, type UpdateState } from "./update.ts";
 
@@ -7,7 +7,8 @@ let open = false;
 
 const actions = updater(state, {
     check: checkUpdate,
-    install: installUpdate,
+    download: downloadUpdate,
+    apply: applyUpdate,
     auto: () => settings.autoUpdate,
     busy: () => open,
 });

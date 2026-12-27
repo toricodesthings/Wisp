@@ -137,6 +137,7 @@ pub fn run() {
         .manage(speedtest::SpeedState::default())
         .manage(notes::NotesState::default())
         .manage(export::ExportState::default())
+        .manage(update::Downloaded::default())
         .invoke_handler(tauri::generate_handler![
             island::fit,
             island::focus,
@@ -207,7 +208,8 @@ pub fn run() {
             notes::notes_search,
             export::export_note,
             update::update_check,
-            update::update_install,
+            update::update_download,
+            update::update_apply,
         ])
         .setup(move |app| {
             logging::attach_app(app.handle().clone());

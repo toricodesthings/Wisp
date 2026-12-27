@@ -263,6 +263,7 @@
         current: "Wisp is up to date",
         available: "A new version is ready",
         installing: "Downloading, then Wisp restarts",
+        ready: "A new version is ready",
         failed: "Couldn't update just now",
     };
 
@@ -721,12 +722,12 @@
                         <div class="min-w-0">
                             <div class="t">Updates</div>
                             <div class="s" role="status">
-                                {updates.phase === "available"
+                                {updates.phase === "available" || updates.phase === "ready"
                                     ? `Version ${updates.version} is ready`
                                     : UPDATE_NOTES[updates.phase]}
                             </div>
                         </div>
-                        {#if updates.phase === "available"}
+                        {#if updates.phase === "available" || updates.phase === "ready"}
                             <Button size="chip" variant="lit" onclick={updates.install}>Install update</Button>
                         {:else}
                             <Button
