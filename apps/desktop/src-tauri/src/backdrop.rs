@@ -884,16 +884,26 @@ mod win {
         let _ = live.geom.StartAnimation(h!("CornerRadius"), anim);
     }
 
-    pub(super) fn update_live(
-        wisp_hwnd: HWND,
-        w: f32,
-        h: f32,
-        r: f32,
-        scale: f64,
-        unfold: bool,
-        instant: bool,
-        active: bool,
-    ) {
+    pub(super) struct Shape {
+        pub w: f32,
+        pub h: f32,
+        pub r: f32,
+        pub scale: f64,
+        pub unfold: bool,
+        pub instant: bool,
+        pub active: bool,
+    }
+
+    pub(super) fn update_live(wisp_hwnd: HWND, shape: Shape) {
+        let Shape {
+            w,
+            h,
+            r,
+            scale,
+            unfold,
+            instant,
+            active,
+        } = shape;
         BACKDROP_ACTIVE.store(active, Ordering::Relaxed);
         LIVE.with(|cell| {
             let mut guard = cell.borrow_mut();
@@ -1460,7 +1470,18 @@ pub fn backdrop_update(
             let w = (width * scale).round() as f32;
             let h = (height * scale).round() as f32;
             let r = squircle_clip_radius(radius, scale);
-            win::update_live(hwnd, w, h, r, scale, unfold, instant, active);
+            win::update_live(
+                hwnd,
+                win::Shape {
+                    w,
+                    h,
+                    r,
+                    scale,
+                    unfold,
+                    instant,
+                    active,
+                },
+            );
         });
     }
     #[cfg(not(windows))]

@@ -108,7 +108,7 @@ pub fn pawnio_by_wisp() -> bool {
     err.0 == 0 && value == 1
 }
 
-struct Scm(SC_HANDLE);
+pub(crate) struct Scm(SC_HANDLE);
 
 impl Drop for Scm {
     fn drop(&mut self) {
@@ -116,15 +116,11 @@ impl Drop for Scm {
     }
 }
 
-fn open_service(access: u32, manager_access: u32) -> Option<(Scm, Scm)> {
+pub(crate) fn open_service(access: u32, manager_access: u32) -> Option<(Scm, Scm)> {
     let manager = Scm(unsafe { OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), manager_access) }.ok()?);
     let name = wide(SERVICE);
     let service = Scm(unsafe { OpenServiceW(manager.0, PCWSTR(name.as_ptr()), access) }.ok()?);
     Some((manager, service))
-}
-
-pub fn service_installed() -> bool {
-    open_service(SERVICE_QUERY_STATUS, SC_MANAGER_CONNECT).is_some()
 }
 
 fn remove_service() {
@@ -463,6 +459,47 @@ fn wait_overlapped(
     }
 }
 
+/// Reads one request from a connected client and replies to a well-formed one.
+fn answer(pipe: HANDLE, io_event: HANDLE, stop_event: HANDLE, sensor: &mut Sensor) {
+    const IO_TIMEOUT_MS: u32 = 200;
+    let _ = unsafe { ResetEvent(io_event) };
+    let mut ov = OVERLAPPED {
+        hEvent: io_event,
+        ..Default::default()
+    };
+    let mut req = [0u8; 1];
+    let got = match unsafe { ReadFile(pipe, Some(&mut req), None, Some(&mut ov)) } {
+        Ok(()) => {
+            let mut n = 0u32;
+            unsafe { GetOverlappedResult(pipe, &ov, &mut n, false) }
+                .ok()
+                .map(|()| n)
+        }
+        Err(_) if unsafe { GetLastError() } == ERROR_IO_PENDING => {
+            wait_overlapped(pipe, io_event, stop_event, IO_TIMEOUT_MS, &mut ov)
+        }
+        Err(_) => None,
+    };
+    if got == Some(1) && req[0] == ASK && !STOP.load(Ordering::SeqCst) {
+        let reply = serde_json::to_vec(&sensor.read()).unwrap_or_default();
+        let _ = unsafe { ResetEvent(io_event) };
+        let mut ov = OVERLAPPED {
+            hEvent: io_event,
+            ..Default::default()
+        };
+        let wrote = match unsafe { WriteFile(pipe, Some(&reply), None, Some(&mut ov)) } {
+            Ok(()) => true,
+            Err(_) if unsafe { GetLastError() } == ERROR_IO_PENDING => {
+                wait_overlapped(pipe, io_event, stop_event, IO_TIMEOUT_MS, &mut ov).is_some()
+            }
+            Err(_) => false,
+        };
+        if wrote {
+            let _ = unsafe { FlushFileBuffers(pipe) };
+        }
+    }
+}
+
 fn serve(stop_event: HANDLE) {
     // Interactive users may read and write the pipe; SYSTEM owns it. Nobody else, and never over the network.
     let Some(sd) = SecDesc::from_sddl(w!("D:(A;;GRGW;;;IU)(A;;GA;;;SY)")) else {
@@ -474,7 +511,6 @@ fn serve(stop_event: HANDLE) {
     let attrs = sd.attrs();
     let name = wide(PIPE);
     let mut sensor = Sensor::new();
-    const IO_TIMEOUT_MS: u32 = 200;
 
     while !STOP.load(Ordering::SeqCst) {
         let pipe = unsafe {
@@ -507,42 +543,7 @@ fn serve(stop_event: HANDLE) {
             },
         };
         if connected && !STOP.load(Ordering::SeqCst) {
-            let _ = unsafe { ResetEvent(io_event) };
-            let mut ov = OVERLAPPED {
-                hEvent: io_event,
-                ..Default::default()
-            };
-            let mut req = [0u8; 1];
-            let got = match unsafe { ReadFile(pipe, Some(&mut req), None, Some(&mut ov)) } {
-                Ok(()) => {
-                    let mut n = 0u32;
-                    unsafe { GetOverlappedResult(pipe, &ov, &mut n, false) }
-                        .ok()
-                        .map(|()| n)
-                }
-                Err(_) if unsafe { GetLastError() } == ERROR_IO_PENDING => {
-                    wait_overlapped(pipe, io_event, stop_event, IO_TIMEOUT_MS, &mut ov)
-                }
-                Err(_) => None,
-            };
-            if got == Some(1) && req[0] == ASK && !STOP.load(Ordering::SeqCst) {
-                let reply = serde_json::to_vec(&sensor.read()).unwrap_or_default();
-                let _ = unsafe { ResetEvent(io_event) };
-                let mut ov = OVERLAPPED {
-                    hEvent: io_event,
-                    ..Default::default()
-                };
-                let wrote = match unsafe { WriteFile(pipe, Some(&reply), None, Some(&mut ov)) } {
-                    Ok(()) => true,
-                    Err(_) if unsafe { GetLastError() } == ERROR_IO_PENDING => {
-                        wait_overlapped(pipe, io_event, stop_event, IO_TIMEOUT_MS, &mut ov).is_some()
-                    }
-                    Err(_) => false,
-                };
-                if wrote {
-                    let _ = unsafe { FlushFileBuffers(pipe) };
-                }
-            }
+            answer(pipe, io_event, stop_event, &mut sensor);
         }
         let _ = unsafe { DisconnectNamedPipe(pipe) };
         let _ = unsafe { CloseHandle(pipe) };

@@ -1,4 +1,5 @@
-use wisp_lib::sensors::{CpuTemp, DECLINED, Reply, amd_tdie, intel_temp, intel_tjmax, outcome, pawn_input};
+use wisp_lib::sensor_app::{DECLINED, outcome};
+use wisp_lib::sensors::{CpuTemp, Reply, amd_tdie, intel_temp, intel_tjmax, pawn_input};
 
 #[test]
 fn amd_reading_applies_the_range_flag_and_model_offsets() {

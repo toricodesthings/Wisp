@@ -1,9 +1,12 @@
-use super::{ASK, DECLINED, FILES_MISSING, OK, Reply};
+use super::DECLINED;
+use crate::sensors::service::open_service;
+use crate::sensors::{ASK, FILES_MISSING, OK, Reply};
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED};
 use windows::Win32::System::Pipes::CallNamedPipeW;
+use windows::Win32::System::Services::{SC_MANAGER_CONNECT, SERVICE_QUERY_STATUS};
 use windows::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
 use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
@@ -65,7 +68,7 @@ pub fn elevate(verb: &str) -> i32 {
         return FILES_MISSING;
     };
     let file: Vec<u16> = exe.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
-    let args = super::wide(verb);
+    let args = crate::sensors::wide(verb);
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOCLOSEPROCESS,
@@ -129,4 +132,8 @@ pub fn elevate(verb: &str) -> i32 {
         );
     }
     exit
+}
+
+pub fn service_installed() -> bool {
+    open_service(SERVICE_QUERY_STATUS, SC_MANAGER_CONNECT).is_some()
 }

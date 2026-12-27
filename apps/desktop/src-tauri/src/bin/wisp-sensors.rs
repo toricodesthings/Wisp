@@ -1,7 +1,6 @@
 #![windows_subsystem = "windows"]
 
 #[cfg(windows)]
-#[allow(dead_code)]
 #[path = "../sensors.rs"]
 mod sensors;
 

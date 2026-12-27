@@ -14,6 +14,7 @@ pub mod lyrics;
 pub mod media;
 pub mod network;
 pub mod notes;
+pub mod sensor_app;
 pub mod sensors;
 pub mod speedtest;
 pub mod spotify;

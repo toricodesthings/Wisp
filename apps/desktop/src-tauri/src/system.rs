@@ -227,7 +227,7 @@ fn sampler(shared: Arc<Shared>) {
             if !shared.temps.load(Ordering::Relaxed) {
                 cpu_temp = None;
             } else if tick.is_multiple_of(TEMP_EVERY) {
-                match crate::sensors::client::query() {
+                match crate::sensor_app::client::query() {
                     Some(reply) if reply.cpu.is_some() => cpu_temp = reply.cpu,
                     Some(reply) if reply.reason.as_deref() == Some("busy") => {}
                     _ => cpu_temp = None,
@@ -309,8 +309,9 @@ pub async fn sensors_status() -> SensorStatus {
     #[cfg(windows)]
     {
         tauri::async_runtime::spawn_blocking(|| {
-            use crate::sensors::{BUILD, client, service};
-            let service = service::service_installed();
+            use crate::sensor_app::client;
+            use crate::sensors::{BUILD, service};
+            let service = client::service_installed();
             SensorStatus {
                 service,
                 pawnio: service::pawnio_installed(),
@@ -328,10 +329,10 @@ pub async fn sensors_status() -> SensorStatus {
 async fn elevated(verb: &'static str) -> Result<(), String> {
     #[cfg(windows)]
     {
-        let code = tauri::async_runtime::spawn_blocking(move || crate::sensors::client::elevate(verb))
+        let code = tauri::async_runtime::spawn_blocking(move || crate::sensor_app::client::elevate(verb))
             .await
             .map_err(|e| e.to_string())?;
-        crate::sensors::outcome(code).map_err(String::from)
+        crate::sensor_app::outcome(code).map_err(String::from)
     }
     #[cfg(not(windows))]
     {

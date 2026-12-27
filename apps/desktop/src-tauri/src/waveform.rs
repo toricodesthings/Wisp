@@ -675,174 +675,262 @@ mod imp {
         got_signal
     }
 
+    /// Loudness state that outlives one capture stream.
+    struct Meter {
+        smooth: SmoothState,
+        momentary_sq: Option<f32>,
+        last_track_hash: u64,
+        last_frame: Instant,
+    }
+
+    impl Meter {
+        fn follow(&mut self, track_hash: u64) -> bool {
+            let changed = track_hash != self.last_track_hash;
+            if changed {
+                self.momentary_sq = None;
+                self.last_track_hash = track_hash;
+            }
+            changed
+        }
+
+        fn record(&mut self, lock: &Mutex<Shared>, hint: &MediaHint, rms: f32, listen: &mut Listen) {
+            if hint.track_hash == 0 || hint.duration_ms < 5_000 {
+                return;
+            }
+            let sq = rms * rms;
+            let alpha = 1.0 - (-self.last_frame.elapsed().as_secs_f32() / 0.12).exp();
+            let mom_sq = self.momentary_sq.map_or(sq, |prev| prev + (sq - prev) * alpha);
+            self.momentary_sq = Some(mom_sq);
+            self.last_frame = Instant::now();
+            let elapsed = crate::now_ms().saturating_sub(hint.updated_at_ms);
+            let pos_ms = hint.position_ms.saturating_add(elapsed).min(hint.duration_ms);
+            if let Ok(mut guard) = lock.lock() {
+                let rec = guard.get_or_insert(hint.track_hash);
+                record_bucket(rec, pos_ms, hint.duration_ms, mom_sq.max(0.0).sqrt(), listen);
+                guard.dirty = true;
+            }
+        }
+    }
+
+    struct Capture {
+        client: AudioClient,
+        cap: wasapi::AudioCaptureClient,
+        ev: wasapi::Handle,
+        kind: CaptureKind,
+        start_gen: u64,
+        listen: Listen,
+        mono: VecDeque<f32>,
+        raw: VecDeque<u8>,
+        last_emit: Instant,
+        last_audible: Instant,
+        had_audio: bool,
+        running: bool,
+    }
+
+    impl Capture {
+        fn open(source_app: &str, allow_process: bool) -> Option<Self> {
+            let (client, cap, ev, kind) = open_capture(source_app, allow_process)?;
+            Some(Self {
+                client,
+                cap,
+                ev,
+                kind,
+                start_gen: crate::audio::device_generation(),
+                listen: Listen::default(),
+                mono: VecDeque::new(),
+                raw: VecDeque::new(),
+                last_emit: Instant::now(),
+                last_audible: Instant::now(),
+                had_audio: false,
+                running: true,
+            })
+        }
+
+        fn outdated(&self, now: &MediaHint, source_app: &str) -> bool {
+            !now.playing
+                || now.source_app != source_app
+                || (matches!(self.kind, CaptureKind::Endpoint) && crate::audio::device_generation() != self.start_gen)
+        }
+
+        fn pause(&mut self, meter: &mut Meter) {
+            if !self.running {
+                return;
+            }
+            let _ = self.client.stop_stream();
+            self.running = false;
+            self.mono.clear();
+            meter.momentary_sq = None;
+            self.had_audio = false;
+        }
+
+        fn resume(&mut self, meter: &mut Meter) -> bool {
+            if self.running {
+                return true;
+            }
+            if self.client.start_stream().is_err() {
+                return false;
+            }
+            self.running = true;
+            meter.last_frame = Instant::now();
+            self.last_audible = Instant::now();
+            true
+        }
+
+        fn read(&mut self) {
+            self.had_audio |=
+                self.ev.wait_for_event(20).is_ok() && capture_available(&self.cap, &mut self.raw, &mut self.mono);
+        }
+
+        /// `None` when the process stream has gone silent while the device is still audible.
+        fn frame(&mut self, meter: &mut Meter, lock: &Mutex<Shared>, hint: &MediaHint) -> Option<VisualizerFrame> {
+            if std::mem::take(&mut self.had_audio) {
+                return Some(self.audible_frame(meter, lock, hint));
+            }
+            let muted = matches!(self.kind, CaptureKind::Process)
+                && self.last_audible.elapsed() >= Duration::from_secs(2)
+                && endpoint_is_audible();
+            (!muted).then(|| decay_frame(&mut meter.smooth))
+        }
+
+        fn audible_frame(&mut self, meter: &mut Meter, lock: &Mutex<Shared>, hint: &MediaHint) -> VisualizerFrame {
+            let ordered = latest_window(&self.mono);
+            let (bands5, bars16, mut rms) = compute_spectrum_frame(&ordered, &mut meter.smooth);
+            if matches!(self.kind, CaptureKind::Endpoint) {
+                rms /= crate::audio::master_volume().max(0.06);
+            }
+            if rms >= SILENCE_RMS {
+                self.last_audible = Instant::now();
+            }
+            meter.record(lock, hint, rms, &mut self.listen);
+            VisualizerFrame { bands5, bars16, rms }
+        }
+    }
+
+    struct Tick {
+        hint: MediaHint,
+        has_subs: bool,
+        sealed: bool,
+    }
+
+    fn next_tick(lock: &Mutex<Shared>) -> Option<Tick> {
+        let guard = lock.lock().ok()?;
+        Some(Tick {
+            hint: guard.hint.clone(),
+            has_subs: !guard.subscribers.is_empty(),
+            sealed: guard.hint.duration_ms >= 5_000 && guard.is_track_sealed(guard.hint.track_hash),
+        })
+    }
+
+    /// Blocks until something is playing; `None` once the shared state is poisoned.
+    fn wait_for_playing(lock: &Mutex<Shared>, cvar: &Condvar) -> Option<MediaHint> {
+        let mut guard = lock.lock().ok()?;
+        while !guard.hint.playing {
+            guard.persist_if_dirty();
+            guard = cvar.wait(guard).ok()?;
+        }
+        Some(guard.hint.clone())
+    }
+
+    fn broadcast(shared: &Shared, frame: &VisualizerFrame) {
+        for ch in shared.subscribers.values() {
+            let _ = ch.send(frame.clone());
+        }
+    }
+
+    struct Worker {
+        shared: Arc<(Mutex<Shared>, Condvar)>,
+        meter: Meter,
+        allow_process: bool,
+        source_app: String,
+    }
+
+    impl Worker {
+        fn run(mut self) {
+            while let Some(hint) = wait_for_playing(&self.shared.0, &self.shared.1) {
+                self.listen_to(&hint);
+            }
+        }
+
+        fn listen_to(&mut self, hint: &MediaHint) {
+            if hint.source_app != self.source_app {
+                self.allow_process = true;
+                self.source_app.clone_from(&hint.source_app);
+            }
+            self.meter.follow(hint.track_hash);
+            let Some(mut capture) = Capture::open(&hint.source_app, self.allow_process) else {
+                std::thread::sleep(Duration::from_millis(250));
+                return;
+            };
+            while self.step(&mut capture).is_some() {}
+            let _ = capture.client.stop_stream();
+            if let Ok(mut guard) = self.shared.0.lock() {
+                guard.persist_if_dirty();
+                broadcast(&guard, &decay_frame(&mut self.meter.smooth));
+            }
+        }
+
+        /// One pass over an open stream; `None` means it must be reopened.
+        fn step(&mut self, capture: &mut Capture) -> Option<()> {
+            let tick = next_tick(&self.shared.0)?;
+            if capture.outdated(&tick.hint, &self.source_app) {
+                return None;
+            }
+            if self.meter.follow(tick.hint.track_hash) {
+                capture.listen = Listen::default();
+            }
+            if tick.sealed && !tick.has_subs {
+                capture.pause(&mut self.meter);
+                self.nap();
+                return Some(());
+            }
+            if !capture.resume(&mut self.meter) {
+                return None;
+            }
+            capture.read();
+            self.emit(capture, &tick)
+        }
+
+        fn nap(&self) {
+            let (lock, cvar) = &*self.shared;
+            if let Ok(guard) = lock.lock() {
+                drop(cvar.wait_timeout(guard, Duration::from_millis(250)));
+            }
+        }
+
+        fn emit(&mut self, capture: &mut Capture, tick: &Tick) -> Option<()> {
+            let cadence = Duration::from_millis(if tick.has_subs { 20 } else { 100 });
+            if capture.last_emit.elapsed() < cadence {
+                return Some(());
+            }
+            capture.last_emit = Instant::now();
+            let Some(frame) = capture.frame(&mut self.meter, &self.shared.0, &tick.hint) else {
+                self.allow_process = false;
+                return None;
+            };
+            if tick.has_subs
+                && let Ok(guard) = self.shared.0.lock()
+            {
+                broadcast(&guard, &frame);
+            }
+            Some(())
+        }
+    }
+
     pub fn spawn_worker(shared: Arc<(Mutex<Shared>, Condvar)>) {
         std::thread::spawn(move || {
             let _ = initialize_mta();
-            let (lock, cvar) = &*shared;
-            let mut smooth = SmoothState::default();
-            let mut momentary_sq: Option<f32> = None;
-            let mut last_track_hash = 0u64;
-            let mut last_frame = Instant::now();
-            let mut allow_process = true;
-            let mut last_source_app = String::new();
-
-            loop {
-                let hint: MediaHint = {
-                    let mut guard = match lock.lock() {
-                        Ok(g) => g,
-                        Err(_) => return,
-                    };
-                    while !guard.hint.playing {
-                        guard.persist_if_dirty();
-                        guard = match cvar.wait(guard) {
-                            Ok(g) => g,
-                            Err(_) => return,
-                        };
-                    }
-                    guard.hint.clone()
-                };
-
-                if hint.source_app != last_source_app {
-                    allow_process = true;
-                    last_source_app = hint.source_app.clone();
-                }
-                if hint.track_hash != last_track_hash {
-                    momentary_sq = None;
-                    last_track_hash = hint.track_hash;
-                }
-
-                let Some((client, cap, ev, kind)) = open_capture(&hint.source_app, allow_process) else {
-                    std::thread::sleep(Duration::from_millis(250));
-                    continue;
-                };
-
-                let mut listen = Listen::default();
-                let start_gen = crate::audio::device_generation();
-                let mut mono = VecDeque::<f32>::new();
-                let mut raw = VecDeque::<u8>::new();
-                let mut last_emit = Instant::now();
-                let mut last_audible = Instant::now();
-                let mut had_audio = false;
-                let mut running = true;
-
-                loop {
-                    let (playing, cur_hint, has_subs, sealed) = {
-                        let Ok(guard) = lock.lock() else {
-                            break;
-                        };
-                        (
-                            guard.hint.playing,
-                            guard.hint.clone(),
-                            !guard.subscribers.is_empty(),
-                            guard.hint.duration_ms >= 5_000 && guard.is_track_sealed(guard.hint.track_hash),
-                        )
-                    };
-                    if !playing {
-                        break;
-                    }
-                    if cur_hint.source_app != hint.source_app {
-                        break;
-                    }
-                    if matches!(kind, CaptureKind::Endpoint) && crate::audio::device_generation() != start_gen {
-                        break;
-                    }
-                    if cur_hint.track_hash != last_track_hash {
-                        momentary_sq = None;
-                        listen = Listen::default();
-                        last_track_hash = cur_hint.track_hash;
-                    }
-
-                    if sealed && !has_subs {
-                        if running {
-                            let _ = client.stop_stream();
-                            running = false;
-                            mono.clear();
-                            momentary_sq = None;
-                            had_audio = false;
-                        }
-                        if let Ok(guard) = lock.lock() {
-                            drop(cvar.wait_timeout(guard, Duration::from_millis(250)));
-                        }
-                        continue;
-                    }
-                    if !running {
-                        if client.start_stream().is_err() {
-                            break;
-                        }
-                        running = true;
-                        last_frame = Instant::now();
-                        last_audible = Instant::now();
-                    }
-
-                    let read_any = ev.wait_for_event(20).is_ok() && capture_available(&cap, &mut raw, &mut mono);
-                    had_audio |= read_any;
-
-                    let cadence = if has_subs {
-                        Duration::from_millis(20)
-                    } else {
-                        Duration::from_millis(100)
-                    };
-                    if last_emit.elapsed() < cadence {
-                        continue;
-                    }
-                    last_emit = Instant::now();
-                    let active_audio = std::mem::take(&mut had_audio);
-
-                    let frame = if active_audio {
-                        let ordered = latest_window(&mono);
-                        let (bands5, bars16, mut rms) = compute_spectrum_frame(&ordered, &mut smooth);
-                        if matches!(kind, CaptureKind::Endpoint) {
-                            rms /= crate::audio::master_volume().max(0.06);
-                        }
-                        if rms >= SILENCE_RMS {
-                            last_audible = Instant::now();
-                        }
-                        if cur_hint.track_hash != 0 && cur_hint.duration_ms >= 5_000 {
-                            let sq = rms * rms;
-                            let alpha = 1.0 - (-last_frame.elapsed().as_secs_f32() / 0.12).exp();
-                            let mom_sq = match momentary_sq {
-                                Some(prev) => prev + (sq - prev) * alpha,
-                                None => sq,
-                            };
-                            momentary_sq = Some(mom_sq);
-                            last_frame = Instant::now();
-                            let momentary_rms = mom_sq.max(0.0).sqrt();
-                            let elapsed = crate::now_ms().saturating_sub(cur_hint.updated_at_ms);
-                            let pos_ms = cur_hint.position_ms.saturating_add(elapsed).min(cur_hint.duration_ms);
-                            if let Ok(mut guard) = lock.lock() {
-                                let rec = guard.get_or_insert(cur_hint.track_hash);
-                                record_bucket(rec, pos_ms, cur_hint.duration_ms, momentary_rms, &mut listen);
-                                guard.dirty = true;
-                            }
-                        }
-                        VisualizerFrame { bands5, bars16, rms }
-                    } else {
-                        if matches!(kind, CaptureKind::Process)
-                            && last_audible.elapsed() >= Duration::from_secs(2)
-                            && endpoint_is_audible()
-                        {
-                            allow_process = false;
-                            break;
-                        }
-                        decay_frame(&mut smooth)
-                    };
-
-                    if has_subs && let Ok(guard) = lock.lock() {
-                        for ch in guard.subscribers.values() {
-                            let _ = ch.send(frame.clone());
-                        }
-                    }
-                }
-
-                let _ = client.stop_stream();
-                if let Ok(mut guard) = lock.lock() {
-                    guard.persist_if_dirty();
-                    let zero = decay_frame(&mut smooth);
-                    for ch in guard.subscribers.values() {
-                        let _ = ch.send(zero.clone());
-                    }
-                }
+            Worker {
+                shared,
+                meter: Meter {
+                    smooth: SmoothState::default(),
+                    momentary_sq: None,
+                    last_track_hash: 0,
+                    last_frame: Instant::now(),
+                },
+                allow_process: true,
+                source_app: String::new(),
             }
+            .run();
         });
     }
 }
