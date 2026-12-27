@@ -44,20 +44,25 @@ export function sleepAt(night: boolean, playing: boolean): { drowsy: number; asl
     return night ? { drowsy: 60 * k, asleep: 300 * k } : { drowsy: 180 * k, asleep: 480 * k };
 }
 
+function dozing(input: MoodInput): EmotionName | null {
+    if (!input.sleepWhenIdle) return null;
+    const at = sleepAt(input.night, input.playing);
+    if (input.idleS >= at.asleep) return "asleep";
+    return input.idleS >= at.drowsy ? "drowsy" : null;
+}
+
+function busy(input: MoodInput): EmotionName {
+    if (input.desktopTyping) return "focused";
+    if (input.loadingMs !== null && input.loadingMs >= 1000) return input.loadingMs > 8000 ? "thinking" : "confused";
+    return input.stopwatchRunning ? "focused" : "neutral";
+}
+
 export function mood(input: MoodInput): EmotionName {
     if (!input.expressions) return "neutral";
     if (input.glance) return "happy";
     if (input.timerRunning || input.pomodoroPhase === "focus") return "focused";
     if (input.pomodoroPhase === "break") return "content";
-    if (input.sleepWhenIdle) {
-        const at = sleepAt(input.night, input.playing);
-        if (input.idleS >= at.asleep) return "asleep";
-        if (input.idleS >= at.drowsy) return "drowsy";
-    }
-    if (input.desktopTyping) return "focused";
-    if (input.loadingMs !== null && input.loadingMs >= 1000) return input.loadingMs > 8000 ? "thinking" : "confused";
-    if (input.stopwatchRunning) return "focused";
-    return "neutral";
+    return dozing(input) ?? busy(input);
 }
 
 export function skyMood(h: SkyHour): EmotionName | null {
@@ -101,6 +106,14 @@ export function systemMood(input: {
     return input.hot || input.testing ? "focused" : null;
 }
 
+const MOVE_REACTIONS: [(pct: number) => boolean, Reaction][] = [
+    [(pct) => pct >= 5, { emotion: "happy", ms: 1500 }],
+    [(pct) => pct >= 1.5, { emotion: "delighted", ms: 1400 }],
+    [(pct) => pct >= 0.15, { emotion: "content", ms: 1100 }],
+    [(pct) => pct <= -5, { emotion: "surprised", ms: 1400 }],
+    [(pct) => pct <= -0.15, { emotion: "concerned", ms: 1300 }],
+];
+
 export const REACTIONS = {
     open: (gapMs: number | null): Reaction | null =>
         gapMs === null || gapMs >= 120_000
@@ -120,12 +133,8 @@ export const REACTIONS = {
     financePick: (pctChange: number | null, gapMs: number | null, sameSymbol: boolean): Reaction | null => {
         if (pctChange === null || !Number.isFinite(pctChange)) return null;
         if (sameSymbol && gapMs !== null && gapMs < 15_000) return null;
-        if (pctChange >= 5) return { emotion: "happy", ms: 1500 };
-        if (pctChange >= 1.5) return { emotion: "delighted", ms: 1400 };
-        if (pctChange >= 0.15) return { emotion: "content", ms: 1100 };
-        if (pctChange <= -5) return { emotion: "surprised", ms: 1400 };
-        if (pctChange <= -0.15) return { emotion: "concerned", ms: 1300 };
-        return null;
+        const move = MOVE_REACTIONS.find(([moved]) => moved(pctChange));
+        return move ? { ...move[1] } : null;
     },
     wake: (): Reaction => ({ emotion: "content", ms: 1700 }),
     relief: (): Reaction => ({ emotion: "content", ms: 600 }),

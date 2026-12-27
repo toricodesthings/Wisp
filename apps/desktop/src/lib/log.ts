@@ -49,24 +49,28 @@ export function setDevSink(sink: DevSink): void {
     }
 }
 
-function record(
-    level: LogLevel,
-    scope: string,
-    message: string,
-    opts?: { kind?: LogKind; fields?: LogFields; err?: unknown },
-): void {
-    const errInfo = opts?.err !== undefined ? normalizeError(opts.err) : undefined;
-    const fieldsInput: LogFields | undefined = opts?.fields ? { ...opts.fields } : undefined;
+type RecordOptions = { kind?: LogKind; fields?: LogFields; err?: unknown };
+
+/** A `kind` passed inside the fields names the entry's kind rather than staying a field. */
+function liftKind(opts: RecordOptions | undefined): { kind?: LogKind; fields?: LogFields } {
+    const fields: LogFields | undefined = opts?.fields ? { ...opts.fields } : undefined;
     let kind = opts?.kind;
-    if (fieldsInput && "kind" in fieldsInput) {
-        if (!kind && typeof fieldsInput.kind === "string") {
-            kind = fieldsInput.kind as LogKind;
-        }
-        delete fieldsInput.kind;
+    if (fields && "kind" in fields) {
+        if (!kind && typeof fields.kind === "string") kind = fields.kind as LogKind;
+        delete fields.kind;
     }
-    const mergedFields =
-        errInfo && (!fieldsInput || !("err" in fieldsInput)) ? { ...fieldsInput, err: errInfo.message } : fieldsInput;
-    const entry: LogEntry = {
+    return { kind, fields };
+}
+
+function withError(fields: LogFields | undefined, message: string | undefined): LogFields | undefined {
+    if (message === undefined || (fields && "err" in fields)) return fields;
+    return { ...fields, err: message };
+}
+
+function record(level: LogLevel, scope: string, message: string, opts?: RecordOptions): void {
+    const errInfo = opts?.err !== undefined ? normalizeError(opts.err) : undefined;
+    const { kind, fields } = liftKind(opts);
+    dispatch({
         id: `u-${++seq}`,
         ts: Date.now(),
         level,
@@ -74,11 +78,10 @@ function record(
         scope,
         kind,
         message: redactText(message),
-        fields: redactFields(mergedFields),
+        fields: redactFields(withError(fields, errInfo?.message)),
         location: errInfo?.location,
         stack: errInfo?.stack,
-    };
-    dispatch(entry);
+    });
 }
 
 function dispatch(entry: LogEntry): void {

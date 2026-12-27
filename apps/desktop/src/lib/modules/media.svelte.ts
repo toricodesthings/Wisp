@@ -68,23 +68,23 @@ async function refreshCover(id: number) {
     extractColor(nextUrl);
 }
 
+function notePlayback(next: MediaPayload, wasPlaying: boolean) {
+    if (!everPlayed) {
+        everPlayed = true;
+        writeEver();
+    }
+    if (next.playing && !wasPlaying) {
+        startGapMs = stoppedAt === null ? null : Date.now() - stoppedAt;
+        startedAt = Date.now();
+    }
+}
+
 function applyMedia(next: MediaPayload | null) {
     const wasPlaying = session?.playing ?? false;
     if (wasPlaying && !next?.playing) stoppedAt = Date.now();
     session = next;
-    if (next) {
-        if (!everPlayed) {
-            everPlayed = true;
-            writeEver();
-        }
-        if (next.playing && !wasPlaying) {
-            startGapMs = stoppedAt === null ? null : Date.now() - stoppedAt;
-            startedAt = Date.now();
-        }
-        void refreshCover(next.coverId);
-    } else {
-        void refreshCover(0);
-    }
+    if (next) notePlayback(next, wasPlaying);
+    void refreshCover(next?.coverId ?? 0);
 }
 
 onMedia(applyMedia);

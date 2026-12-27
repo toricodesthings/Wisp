@@ -28,7 +28,7 @@ export type NoteCollectionProps = {
     ondelete: (id: string) => void;
 };
 
-export function handleNoteKey(opts: {
+type NoteKeyOptions = {
     event: KeyboardEvent;
     note: NoteMeta;
     index: number;
@@ -39,22 +39,30 @@ export function handleNoteKey(opts: {
     onopen: (id: string) => void;
     onmove: (id: string, toIndex: number) => void;
     ondelete: (id: string) => void;
-}): void {
-    const { event, note, index, cols, displayed, allNotes, container, onopen, onmove, ondelete } = opts;
+};
+
+/** A single column wraps around; a grid stops at its edges. */
+function neighbour(index: number, delta: number, cols: number, count: number): number {
+    return cols === 1 ? (index + delta + count) % count : Math.max(0, Math.min(count - 1, index + delta));
+}
+
+function arrowNote(opts: NoteKeyOptions, delta: number): void {
+    const { event, note, index, cols, displayed, allNotes, container, onmove } = opts;
+    if (event.altKey) {
+        const at = allNotes.findIndex((n) => n.id === note.id);
+        if (at !== -1) onmove(note.id, at + delta);
+        return;
+    }
+    const target = displayed[neighbour(index, delta, cols, displayed.length)];
+    if (target) container?.querySelector<HTMLElement>(`[data-note-id="${target.id}"]`)?.focus();
+}
+
+export function handleNoteKey(opts: NoteKeyOptions): void {
+    const { event, note, cols, onopen, ondelete } = opts;
     const delta = gridArrowDelta(event.key, cols);
     if (delta !== 0) {
         event.preventDefault();
-        if (event.altKey) {
-            const rawIdx = allNotes.findIndex((n) => n.id === note.id);
-            if (rawIdx !== -1) onmove(note.id, rawIdx + delta);
-        } else {
-            const nextIdx =
-                cols === 1
-                    ? (index + delta + displayed.length) % displayed.length
-                    : Math.max(0, Math.min(displayed.length - 1, index + delta));
-            const target = displayed[nextIdx];
-            if (target) container?.querySelector<HTMLElement>(`[data-note-id="${target.id}"]`)?.focus();
-        }
+        arrowNote(opts, delta);
         return;
     }
     if (event.key === "Enter" || (cols > 1 && event.key === " ")) {

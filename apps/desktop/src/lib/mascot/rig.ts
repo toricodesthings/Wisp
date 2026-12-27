@@ -44,12 +44,18 @@ export const EMOTIONS: Record<EmotionName, Emotion> = {
   puzzled: { label: 'Puzzled', transitional: true, hold: 380, params: { open: 0.9, pupil: 0.92, browSkew: -0.5, browTilt: 0.2, headTilt: 4, track: 0.5 } },
 };
 
+// Some changes pass through an in-between face first.
+const STOPOVERS: [EmotionName, (from: EmotionName) => boolean, EmotionName][] = [
+  ['asleep', (from) => from !== 'drowsy' && from !== 'asleep', 'drowsy'],
+  ['confused', (from) => from !== 'puzzled' && from !== 'confused', 'puzzled'],
+  ['happy', (from) => from !== 'content' && from !== 'happy', 'content'],
+];
+
 export function route(from: EmotionName, to: EmotionName): EmotionName[] {
   const stops: EmotionName[] = [];
   if (from === 'asleep' && to !== 'asleep') stops.push('waking');
-  if (to === 'asleep' && from !== 'drowsy' && from !== 'asleep') stops.push('drowsy');
-  if (to === 'confused' && from !== 'puzzled' && from !== 'confused') stops.push('puzzled');
-  if (to === 'happy' && from !== 'content' && from !== 'happy') stops.push('content');
+  const via = STOPOVERS.find(([target, applies]) => to === target && applies(from));
+  if (via) stops.push(via[2]);
   if (stops[stops.length - 1] !== to) stops.push(to);
   return stops;
 }
@@ -281,20 +287,45 @@ export const STYLE = '.wisp{position:relative;aspect-ratio:120/62}'
   + `@media (prefers-reduced-motion:reduce){.wisp-z{animation:none;${zPose}}.wisp-dot{animation:none;opacity:.75}}`
   + `:root:is([data-motion=reduced],[data-calm=true]) .wisp-z,.wisp[data-dozed=true] .wisp-z{animation:none;${zPose}}:root:is([data-motion=reduced],[data-calm=true]) .wisp-dot{animation:none;opacity:.75}`;
 
-export function render(params: Partial<Params>, opts?: RenderOptions) {
-  const p: Params = Object.assign({}, NEUTRAL, params);
-  const o = Object.assign({ mode: 'dark' as Mode, tint: 'lantern' as TintName, lod: 'full' as Lod, id: 'wisp', only: null as Layer | null, ambient: 'still' }, opts);
-  const m = MODES[o.mode], c: TintColors = TINTS[o.tint][o.mode], id = o.id, rest = o.lod === 'rest', dark = o.mode === 'dark';
-  const show = (layer: Layer) => !o.only || o.only === layer;
-  const gx = p.gazeX, gy = p.gazeY;
-  // Gaze is only ever a translate on these groups, so a live view can move them without rebuilding a path.
-  const mv = (fx: number, fy: number) => `data-gaze="${fx} ${fy}" transform="translate(${f(gx * fx)} ${f(gy * fy)})"`;
-  const lashInk = mix(c.irisTop, c.pupil, dark ? 0.45 : 0.55), pupilInk = mix(c.irisTop, c.pupil, 0.72);
-  const blushInk = mix('#ff8f9e', c.glow, 0.3), blushCore = mix('#ff6f88', c.glow, dark ? 0.12 : 0.05);
-  const blush = clamp(p.blush, 0, 1);
-  const glowInk = blush > 0.01 ? mix(c.glow, blushInk, 0.45 * blush) : c.glow;
+type Paint = {
+  p: Params;
+  c: TintColors;
+  id: string;
+  rest: boolean;
+  dark: boolean;
+  catchInk: string;
+  lashInk: string;
+  pupilInk: string;
+  blush: number;
+  blushInk: string;
+  blushCore: string;
+  glowInk: string;
+  show: (layer: Layer) => boolean;
+  mv: (fx: number, fy: number) => string;
+};
 
-  let defs = `<linearGradient id="${id}-dome" gradientUnits="userSpaceOnUse" x1="0" y1="${-RY}" x2="0" y2="${RY}">`
+type EyeSide = { e: Eye; side: number; name: 'left' | 'right'; lash: ReturnType<typeof lashShape> };
+
+function paint(p: Params, o: { mode: Mode; tint: TintName; lod: Lod; id: string; only: Layer | null }): Paint {
+  const c: TintColors = TINTS[o.tint][o.mode], dark = o.mode === 'dark';
+  const blush = clamp(p.blush, 0, 1), blushInk = mix('#ff8f9e', c.glow, 0.3);
+  return {
+    p, c, dark, blush, blushInk,
+    id: o.id,
+    rest: o.lod === 'rest',
+    catchInk: MODES[o.mode].catch,
+    lashInk: mix(c.irisTop, c.pupil, dark ? 0.45 : 0.55),
+    pupilInk: mix(c.irisTop, c.pupil, 0.72),
+    blushCore: mix('#ff6f88', c.glow, dark ? 0.12 : 0.05),
+    glowInk: blush > 0.01 ? mix(c.glow, blushInk, 0.45 * blush) : c.glow,
+    show: (layer) => !o.only || o.only === layer,
+    mv: (fx, fy) => `data-gaze="${fx} ${fy}" transform="translate(${f(p.gazeX * fx)} ${f(p.gazeY * fy)})"`,
+  };
+}
+
+function gradientDefs({ p, c, id, pupilInk, blush }: Paint) {
+  const gy = p.gazeY;
+  return `<linearGradient id="${id}-dome" gradientUnits="userSpaceOnUse" x1="0" y1="${-RY}" x2="0" y2="${RY}">`
     + `<stop offset=".2" stop-color="${c.irisTop}"/><stop offset=".55" stop-color="${mix(c.irisTop, c.irisMid, 0.62)}"/></linearGradient>`
     + `<linearGradient id="${id}-crescent" gradientUnits="userSpaceOnUse" x1="0" y1="-2" x2="0" y2="${RY}" data-gaze="0 -1" gradientTransform="translate(0 ${f(-gy)})">`
     + `<stop offset="0" stop-color="${mix(c.irisMid, c.irisBottom, 0.15)}"/><stop offset=".85" stop-color="${c.irisBottom}"/></linearGradient>`
@@ -303,81 +334,105 @@ export function render(params: Partial<Params>, opts?: RenderOptions) {
     + `<filter id="${id}-bloom" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter>`
     + `<filter id="${id}-soft" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="1.4"/></filter>`
     + (blush > 0.01 ? `<filter id="${id}-flush" x="-.6" y="-1" width="2.2" height="3"><feGaussianBlur stdDeviation="2.4"/></filter>` : '');
+}
 
-  let eyes = '', brows = '';
+function glowLayer({ p, c, id, glowInk, show }: Paint, { e }: EyeSide) {
+  if (!show('glow')) return '';
+    const g = ss(0, 0.6, e.open);
+    return `<ellipse data-part="glow" cx="${e.cx}" cy="${f(lerp(0.5, 4, g))}" rx="${f(RX * lerp(1.15, 1.5, g))}" ry="${f(RY * lerp(0.75, 1.3, g))}" fill="${glowInk}" opacity="${f(c.glowOpacity * p.glow * (0.1 + 0.9 * Math.max(e.open, 0.16 * p.smile)))}" filter="url(#${id}-bloom)"/>`;
+}
+
+function blushLayer({ id, rest, dark, blush, blushInk, blushCore, show }: Paint, { e, side }: EyeSide) {
+  if (!show('blush') || blush <= 0.01) return '';
+    const bx = e.cx + side * 2.2, by = RY + 1.6;
+    let hatch = '';
+    for (let i = 0; i < 3; i++) hatch += `M${f(bx - 2.9 + i * 2.2)} ${f(by + 1.2)}l1.2 -2.1`;
+    return `<g data-part="blush" opacity="${f(blush * (dark ? 0.8 : 0.68) * (rest ? 1.15 : 1))}">`
+      + `<ellipse cx="${f(bx)}" cy="${f(by - 0.4)}" rx="8.6" ry="3.8" fill="${blushInk}" opacity=".6" filter="url(#${id}-flush)"/>`
+      + `<ellipse cx="${f(bx)}" cy="${f(by)}" rx="${rest ? 5.6 : 5}" ry="${rest ? 2.4 : 2.1}" fill="${blushCore}" filter="url(#${id}-soft)"/>`
+      + (rest ? '' : `<path d="${hatch}" stroke="${mix(blushInk, '#fffdf9', 0.4)}" stroke-width=".55" stroke-linecap="round" opacity=".85"/>`)
+      + '</g>';
+}
+
+function irisLayer({ p, id, show, mv }: Paint, { e }: EyeSide) {
+  if (!show('iris')) return '';
+    return `<g data-part="iris"><rect x="${e.cx - RX - 1}" y="${-RY - 1}" width="${2 * RX + 2}" height="${2 * RY + 2}" fill="url(#${id}-dome)"/>`
+      + `<path d="M${f(e.cx - RX + 1)} 5.8Q${e.cx} -8.2 ${f(e.cx + RX - 1)} 5.8Q${e.cx} ${RY + 6} ${f(e.cx - RX + 1)} 5.8Z" fill="url(#${id}-crescent)" opacity="${f(1 - 0.8 * p.swirl)}" ${mv(1.2, 1)}/>`
+      + `<ellipse cx="${e.cx}" cy="9.5" rx="6.5" ry="3.5" fill="url(#${id}-iglow)" ${mv(1.5, 1)}/></g>`;
+}
+
+// The caller caps upward gaze at 0.62, which keeps the pupil's top under the lash belly.
+function pupilLayer({ p, id, rest, show, mv }: Paint, { e }: EyeSide) {
+  const calm = 1 - ss(0.05, 0.5, p.swirl);
+  if (!show('pupil') || calm <= 0.01) return '';
+    const ps = p.pupil * (rest ? 1.1 : 1);
+    return `<ellipse data-part="pupil" cx="${e.cx}" cy="-0.8" rx="${f(3.9 * ps)}" ry="${f(4.8 * ps)}" fill="url(#${id}-pupil)"${calm < 1 ? ` opacity="${f(calm)}"` : ''} ${mv(3.8, 3.4)}/>`;
+}
+
+function swirlLayer({ p, c, rest, show }: Paint, { e, side }: EyeSide) {
+  if (!show('pupil') || p.swirl <= 0.01) return '';
+    return `<path data-part="swirl" d="${swirlPath(e.cx, side)}" fill="none" stroke="${c.irisBottom}" stroke-width="${rest ? 1.5 : 1.1}" stroke-linecap="round" opacity="${f(ss(0.15, 0.7, p.swirl))}" transform="rotate(${f(side * 300 * p.swirl)} ${e.cx} 0.6)"/>`;
+}
+
+function lidShadeLayer({ c, id, rest, show }: Paint, { lash }: EyeSide) {
+  if (!show('lidShade') || rest) return '';
+    return `<path data-part="lid-shade" d="${smooth(lash.edge, false)}" transform="translate(0 1.3)" fill="none" stroke="${c.lidShade}" stroke-width="3.6" opacity=".5" filter="url(#${id}-soft)"/>`;
+}
+
+function lashLayer({ c, rest, dark, lashInk, show }: Paint, { e, lash }: EyeSide) {
+  if (!show('lash')) return '';
+    return `<g data-part="lash"><path d="${lash.d}${rest ? '' : lash.tufts}" fill="${lashInk}" stroke="${lashInk}" stroke-width=".4" stroke-linejoin="round"/>`
+      + (rest ? '' : `<path d="${cradlePath(e)}" fill="${dark ? c.line : lashInk}" opacity="${f((dark ? 0.35 : 0.3) * ss(0.3, 0.8, e.open))}"/>`)
+      + (dark ? `<path d="${lash.rim}" fill="none" stroke="${c.line}" stroke-width="${rest ? 1.1 : 0.8}" stroke-linecap="round" opacity="${f(lerp(0.95, 0.6, ss(0, 0.5, e.open)))}"/>` : '')
+      + '</g>';
+}
+
+function catchlightLayer({ p, id, rest, catchInk, show, mv }: Paint, { e, name }: EyeSide) {
+  if (!show('catchlights') || p.spark <= 0.01) return '';
+    const s = p.spark * (rest ? 1.1 : 1), mx = e.cx - 3.4, my = -4.4;
+    const op = ss(0.2, 0.7, s) * ss(0.35, 0.7, e.open);
+    return `<g data-part="catchlights" fill="${catchInk}" opacity="${f(op)}" clip-path="url(#${id}-cl-${name})"><g ${mv(0.5, 0.4)}>`
+      + `<ellipse cx="${f(mx)}" cy="${f(my)}" rx="${f(3.4 * s)}" ry="${f(2.7 * s)}" transform="rotate(-20 ${f(mx)} ${f(my)})"/>`
+      + `<circle cx="${f(e.cx + 3.6)}" cy="4.6" r="${f((rest ? 1.35 : 1.2) * s)}" opacity=".85"/>`
+      + (rest ? '' : `<circle cx="${f(e.cx - 2.4)}" cy="8.6" r="${f(0.5 * s)}"/>`
+        + `<circle cx="${f(e.cx + 0.8)}" cy="9.8" r="${f(0.38 * s)}"/>`)
+      + '</g></g>';
+}
+
+function eyeMarkup(ink: Paint, eye: EyeSide) {
+  const inner = irisLayer(ink, eye) + pupilLayer(ink, eye) + swirlLayer(ink, eye) + lidShadeLayer(ink, eye);
+  const clipped = inner ? `<g clip-path="url(#${ink.id}-ap-${eye.name})">${inner}</g>` : '';
+  return `<g data-part="eye-${eye.name}">`
+    + glowLayer(ink, eye) + blushLayer(ink, eye) + clipped + lashLayer(ink, eye) + catchlightLayer(ink, eye)
+    + '</g>';
+}
+
+function stillAmbient(p: Params, o: { mode: Mode; tint: TintName }, rest: boolean) {
+  const ink = ambientInk(o), a = ambientOpacity(p);
+  let still = '';
+  if (a.z > 0.01) still += `<g opacity="${f(a.z)}">` + Z_POSES.map((t) => { const [x, y, s] = zAt(t); return zGlyph(x, y, s * (rest ? 1.35 : 1), ink, rest ? 1.5 : 0.95); }).join('') + '</g>';
+  if (a.dots > 0.01) still += `<g opacity="${f(a.dots)}" fill="${ink}">` + DOTS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${f(r * (rest ? 1.25 : 1))}"/>`).join('') + '</g>';
+  return still && `<g data-part="ambient">${still}</g>`;
+}
+
+export function render(params: Partial<Params>, opts?: RenderOptions) {
+  const p: Params = Object.assign({}, NEUTRAL, params);
+  const o = Object.assign({ mode: 'dark' as Mode, tint: 'lantern' as TintName, lod: 'full' as Lod, id: 'wisp', only: null as Layer | null, ambient: 'still' }, opts);
+  const ink = paint(p, o), m = MODES[o.mode], { id, rest, show, mv } = ink;
+
+  let defs = gradientDefs(ink), eyes = '', brows = '';
   for (const side of [-1, 1]) {
     const e = eyeShape(p, side), name = side < 0 ? 'left' : 'right';
     const lash = lashShape(e, side, rest ? 1.25 : 1);
     defs += `<clipPath id="${id}-ap-${name}"><path d="${e.aperture}"/></clipPath>`
       + `<clipPath id="${id}-cl-${name}"><path d="${e.aperture}"/><path d="${lash.d}"/></clipPath>`;
-
-    let eye = '';
-    if (show('glow')) {
-      const g = ss(0, 0.6, e.open);
-      eye += `<ellipse data-part="glow" cx="${e.cx}" cy="${f(lerp(0.5, 4, g))}" rx="${f(RX * lerp(1.15, 1.5, g))}" ry="${f(RY * lerp(0.75, 1.3, g))}" fill="${glowInk}" opacity="${f(c.glowOpacity * p.glow * (0.1 + 0.9 * Math.max(e.open, 0.16 * p.smile)))}" filter="url(#${id}-bloom)"/>`;
-    }
-    if (show('blush') && blush > 0.01) {
-      const bx = e.cx + side * 2.2, by = RY + 1.6;
-      let hatch = '';
-      for (let i = 0; i < 3; i++) hatch += `M${f(bx - 2.9 + i * 2.2)} ${f(by + 1.2)}l1.2 -2.1`;
-      eye += `<g data-part="blush" opacity="${f(blush * (dark ? 0.8 : 0.68) * (rest ? 1.15 : 1))}">`
-        + `<ellipse cx="${f(bx)}" cy="${f(by - 0.4)}" rx="8.6" ry="3.8" fill="${blushInk}" opacity=".6" filter="url(#${id}-flush)"/>`
-        + `<ellipse cx="${f(bx)}" cy="${f(by)}" rx="${rest ? 5.6 : 5}" ry="${rest ? 2.4 : 2.1}" fill="${blushCore}" filter="url(#${id}-soft)"/>`
-        + (rest ? '' : `<path d="${hatch}" stroke="${mix(blushInk, '#fffdf9', 0.4)}" stroke-width=".55" stroke-linecap="round" opacity=".85"/>`)
-        + '</g>';
-    }
-
-    let inner = '';
-    const calm = 1 - ss(0.05, 0.5, p.swirl);
-    if (show('iris')) {
-      inner += `<g data-part="iris"><rect x="${e.cx - RX - 1}" y="${-RY - 1}" width="${2 * RX + 2}" height="${2 * RY + 2}" fill="url(#${id}-dome)"/>`
-        + `<path d="M${f(e.cx - RX + 1)} 5.8Q${e.cx} -8.2 ${f(e.cx + RX - 1)} 5.8Q${e.cx} ${RY + 6} ${f(e.cx - RX + 1)} 5.8Z" fill="url(#${id}-crescent)" opacity="${f(1 - 0.8 * p.swirl)}" ${mv(1.2, 1)}/>`
-        + `<ellipse cx="${e.cx}" cy="9.5" rx="6.5" ry="3.5" fill="url(#${id}-iglow)" ${mv(1.5, 1)}/></g>`;
-    }
-    // The pupil carries the gaze. Upward gaze is capped at 0.62 by the caller, which keeps its top under the lash belly.
-    if (show('pupil') && calm > 0.01) {
-      const ps = p.pupil * (rest ? 1.1 : 1);
-      inner += `<ellipse data-part="pupil" cx="${e.cx}" cy="-0.8" rx="${f(3.9 * ps)}" ry="${f(4.8 * ps)}" fill="url(#${id}-pupil)"${calm < 1 ? ` opacity="${f(calm)}"` : ''} ${mv(3.8, 3.4)}/>`;
-    }
-    if (show('pupil') && p.swirl > 0.01) {
-      inner += `<path data-part="swirl" d="${swirlPath(e.cx, side)}" fill="none" stroke="${c.irisBottom}" stroke-width="${rest ? 1.5 : 1.1}" stroke-linecap="round" opacity="${f(ss(0.15, 0.7, p.swirl))}" transform="rotate(${f(side * 300 * p.swirl)} ${e.cx} 0.6)"/>`;
-    }
-    if (show('lidShade') && !rest) {
-      inner += `<path data-part="lid-shade" d="${smooth(lash.edge, false)}" transform="translate(0 1.3)" fill="none" stroke="${c.lidShade}" stroke-width="3.6" opacity=".5" filter="url(#${id}-soft)"/>`;
-    }
-    if (inner) eye += `<g clip-path="url(#${id}-ap-${name})">${inner}</g>`;
-
-    if (show('lash')) {
-      eye += `<g data-part="lash"><path d="${lash.d}${rest ? '' : lash.tufts}" fill="${lashInk}" stroke="${lashInk}" stroke-width=".4" stroke-linejoin="round"/>`
-        + (rest ? '' : `<path d="${cradlePath(e)}" fill="${dark ? c.line : lashInk}" opacity="${f((dark ? 0.35 : 0.3) * ss(0.3, 0.8, e.open))}"/>`)
-        + (dark ? `<path d="${lash.rim}" fill="none" stroke="${c.line}" stroke-width="${rest ? 1.1 : 0.8}" stroke-linecap="round" opacity="${f(lerp(0.95, 0.6, ss(0, 0.5, e.open)))}"/>` : '')
-        + '</g>';
-    }
-
-    if (show('catchlights') && p.spark > 0.01) {
-      const s = p.spark * (rest ? 1.1 : 1), mx = e.cx - 3.4, my = -4.4;
-      const op = ss(0.2, 0.7, s) * ss(0.35, 0.7, e.open);
-      eye += `<g data-part="catchlights" fill="${m.catch}" opacity="${f(op)}" clip-path="url(#${id}-cl-${name})"><g ${mv(0.5, 0.4)}>`
-        + `<ellipse cx="${f(mx)}" cy="${f(my)}" rx="${f(3.4 * s)}" ry="${f(2.7 * s)}" transform="rotate(-20 ${f(mx)} ${f(my)})"/>`
-        + `<circle cx="${f(e.cx + 3.6)}" cy="4.6" r="${f((rest ? 1.35 : 1.2) * s)}" opacity=".85"/>`
-        + (rest ? '' : `<circle cx="${f(e.cx - 2.4)}" cy="8.6" r="${f(0.5 * s)}"/>`
-          + `<circle cx="${f(e.cx + 0.8)}" cy="9.8" r="${f(0.38 * s)}"/>`)
-        + '</g></g>';
-    }
-    eyes += `<g data-part="eye-${name}">${eye}</g>`;
-
+    eyes += eyeMarkup(ink, { e, side, name, lash });
     if (show('brow')) {
       brows += `<path data-part="brow-${name}" d="${browPath(p, side, rest ? 1.5 : 1)}" fill="${m.ink}" opacity="${m.inkOpacity}"/>`;
     }
   }
 
-  let still = '';
-  if (o.ambient === 'still' && show('ambient')) {
-    const ink = ambientInk(o), a = ambientOpacity(p);
-    if (a.z > 0.01) still += `<g opacity="${f(a.z)}">` + Z_POSES.map((t) => { const [x, y, s] = zAt(t); return zGlyph(x, y, s * (rest ? 1.35 : 1), ink, rest ? 1.5 : 0.95); }).join('') + '</g>';
-    if (a.dots > 0.01) still += `<g opacity="${f(a.dots)}" fill="${ink}">` + DOTS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${f(r * (rest ? 1.25 : 1))}"/>`).join('') + '</g>';
-    if (still) still = `<g data-part="ambient">${still}</g>`;
-  }
+  const still = o.ambient === 'still' && show('ambient') ? stillAmbient(p, o, rest) : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEWBOX}" overflow="visible" role="img" aria-label="Wisp">`
     + `<defs>${defs}</defs>`

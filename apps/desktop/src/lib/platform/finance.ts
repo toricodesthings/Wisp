@@ -4,6 +4,7 @@ import { createLogger } from "../log.ts";
 import {
     displaySymbolFor,
     metaFor,
+    type AssetMeta,
     type AssetQuote,
     type FinanceDataSource,
     type FinanceStatus,
@@ -65,22 +66,29 @@ type RustHeadline = {
     title: string;
 };
 
+function descriptors(raw: RustQuote, display: string) {
+    const meta = metaFor(display);
+    const known: Partial<AssetMeta> = meta ?? {};
+    return {
+        name: known.name ?? raw.name ?? display,
+        exchange: raw.exchange ?? known.exchange ?? "",
+        instrumentType: raw.instrumentType ?? known.instrumentType,
+        delayed: raw.delayed || known.delayed,
+    };
+}
+
 function mapRustQuote(raw: RustQuote): AssetQuote {
     const display = displaySymbolFor(raw.symbol);
-    const meta = metaFor(display);
     return {
         symbol: display,
         yahooSymbol: raw.symbol,
-        name: meta?.name ?? raw.name ?? display,
+        ...descriptors(raw, display),
         market: raw.kind,
-        exchange: raw.exchange ?? meta?.exchange ?? "",
-        instrumentType: raw.instrumentType ?? meta?.instrumentType,
         price: raw.price,
         prevClose: raw.prevClose,
         currency: raw.currency,
         marketTime: raw.marketTime,
         open: raw.open ?? raw.kind === "crypto",
-        delayed: raw.delayed || meta?.delayed,
         spark: raw.spark,
         dayHigh: raw.dayHigh ?? undefined,
         dayLow: raw.dayLow ?? undefined,

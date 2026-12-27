@@ -16,6 +16,7 @@ import {
     parseCache,
     recordRecent,
     applyQuoteTicks,
+    type AssetMeta,
     type AssetQuote,
     type ChartSeries,
     type FinanceDataSource,
@@ -67,22 +68,47 @@ const EMPTY_SENTIMENT: SentimentSnapshot = {
     fetchedAt: 0,
 };
 
+function placeholderMeta(symbol: string): AssetMeta {
+    return (
+        metaFor(symbol) ?? {
+            symbol,
+            yahooSymbol: yahooSymbolFor(symbol),
+            name: symbol,
+            market: "stock",
+            exchange: "",
+            currency: "USD",
+        }
+    );
+}
+
 function placeholderQuote(symbol: string): AssetQuote {
-    const meta = metaFor(symbol);
     return {
+        ...placeholderMeta(symbol),
         symbol,
-        yahooSymbol: meta?.yahooSymbol ?? yahooSymbolFor(symbol),
-        name: meta?.name ?? symbol,
-        market: meta?.market ?? "stock",
-        exchange: meta?.exchange ?? "",
-        instrumentType: meta?.instrumentType,
         price: Number.NaN,
         prevClose: Number.NaN,
-        currency: meta?.currency ?? "USD",
         marketTime: 0,
         open: false,
-        delayed: meta?.delayed,
         spark: [],
+    };
+}
+
+function sentimentFrom(raw: NonNullable<Awaited<ReturnType<FinanceDataSource["sentiment"]>>>) {
+    const eq = computeEquitiesSentiment(raw.spy, raw.vix);
+    const fng = (daysAgo: number): number | null => raw.fng[daysAgo] ?? null;
+    const combined = combineSentiment(eq?.score ?? null, fng(0));
+    if (!combined) return null;
+    const earlier = (equities: number | null | undefined, daysAgo: number) =>
+        combineSentiment(equities ?? null, fng(daysAgo))?.score ?? null;
+    return {
+        score: combined.score,
+        partial: combined.partial,
+        equities: eq?.score ?? null,
+        crypto: fng(0),
+        yesterday: earlier(eq?.yesterday, 1),
+        lastWeek: earlier(eq?.lastWeek, 7),
+        vix: eq?.vix ?? null,
+        fetchedAt: raw.fetchedAt,
     };
 }
 
@@ -305,25 +331,8 @@ class FinanceStore {
 
     private async loadSentiment() {
         const raw = await this.source.sentiment();
-        if (!raw) return;
-        const eq = computeEquitiesSentiment(raw.spy, raw.vix);
-        const cryptoToday = raw.fng.length > 0 ? raw.fng[0] : null;
-        const cryptoYesterday = raw.fng.length > 1 ? raw.fng[1] : null;
-        const cryptoLastWeek = raw.fng.length > 7 ? raw.fng[7] : null;
-        const combined = combineSentiment(eq?.score ?? null, cryptoToday);
-        if (!combined) return;
-        const yCombined = combineSentiment(eq?.yesterday ?? null, cryptoYesterday);
-        const wCombined = combineSentiment(eq?.lastWeek ?? null, cryptoLastWeek);
-        this.sentiment = {
-            score: combined.score,
-            partial: combined.partial,
-            equities: eq?.score ?? null,
-            crypto: cryptoToday,
-            yesterday: yCombined?.score ?? null,
-            lastWeek: wCombined?.score ?? null,
-            vix: eq?.vix ?? null,
-            fetchedAt: raw.fetchedAt,
-        };
+        const next = raw && sentimentFrom(raw);
+        if (next) this.sentiment = next;
     }
 
     async refreshNews() {

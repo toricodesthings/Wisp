@@ -71,24 +71,14 @@
         {
             "files": [
                 "apps/desktop/src/lib/island/Island.svelte",
-                "apps/desktop/src/lib/island/peek.ts",
-                "apps/desktop/src/lib/island/state.ts",
                 "apps/desktop/src/lib/log.ts",
-                "apps/desktop/src/lib/logCore.ts",
-                "apps/desktop/src/lib/mascot/mood.ts",
-                "apps/desktop/src/lib/mascot/rig.ts",
-                "apps/desktop/src/lib/mascot/wisp.ts",
-                "apps/desktop/src/lib/modules/finance.svelte.ts",
-                "apps/desktop/src/lib/modules/media.svelte.ts",
                 "apps/desktop/src/lib/modules/notesEngine.ts",
                 "apps/desktop/src/lib/modules/spotify.svelte.ts",
                 "apps/desktop/src/lib/pages/Clock.svelte",
                 "apps/desktop/src/lib/pages/Finance.svelte",
                 "apps/desktop/src/lib/pages/Notes.svelte",
-                "apps/desktop/src/lib/platform/finance.ts",
                 "apps/desktop/src/lib/ui/MusicBar.svelte",
                 "apps/desktop/src/lib/ui/finance/MarketCustomizer.svelte",
-                "apps/desktop/src/lib/ui/notes/noteCollection.ts",
                 "tools/oxlint-wisp.mjs"
             ],
             "rules": {

@@ -331,22 +331,36 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         }
     }
 
-    function tick(now: number) {
-        const dt = Math.min((now - last) / 1000, 1 / 30);
-        last = now;
-        let shape = dirty,
-            gazeMoved = false,
+    function stepShapes(dt: number) {
+        let changed = false,
             moving = false;
         for (const k of KEYS) {
             const x = state[k].x;
             moving = step(state[k], GLIDE, dt) || moving;
-            if (state[k].x !== x) shape = true;
+            changed ||= state[k].x !== x;
         }
+        return { changed, moving };
+    }
+
+    function stepGaze(dt: number) {
+        let changed = false,
+            moving = false;
         for (const g of gaze) {
             const x = g.x;
             moving = step(g, SNAP, dt) || moving;
-            if (g.x !== x) gazeMoved = true;
+            changed ||= g.x !== x;
         }
+        return { changed, moving };
+    }
+
+    function tick(now: number) {
+        const dt = Math.min((now - last) / 1000, 1 / 30);
+        last = now;
+        const shapes = stepShapes(dt);
+        const eyes = stepGaze(dt);
+        const shape = dirty || shapes.changed;
+        const moving = shapes.moving || eyes.moving;
+        const gazeMoved = eyes.changed;
         const blinking = blinkStart >= 0,
             b = blinkValue(now);
         if (shape || blinking) draw(b);

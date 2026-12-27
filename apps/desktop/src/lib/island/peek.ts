@@ -23,23 +23,19 @@ const pomoDisplay = (p: { leftMs: number; phase: PomodoroPhase }) => ({
     tone: (isBreakPhase(p.phase) ? "lunar" : "accent") as "lunar" | "accent",
 });
 
-export function peekRight(input: PeekInput): PeekRight {
-    if (input.timer?.active) {
-        return { text: clockText(input.timer.leftMs).main, tone: "accent" };
-    }
-    if (input.pomodoro?.active) {
-        return pomoDisplay(input.pomodoro);
-    }
-    if (input.stopwatch?.running) {
-        return { text: clockText(input.stopwatch.elapsedMs).main, tone: "ink" };
-    }
+function ambientRight(input: PeekInput): PeekRight {
     if (input.media?.playing && input.media.title) {
         return { text: input.media.title, tone: "soft", truncate: true };
     }
-    if (input.weather) {
-        return { text: `${Math.round(input.weather.temp)}°`, tone: "ink" };
-    }
+    if (input.weather) return { text: `${Math.round(input.weather.temp)}°`, tone: "ink" };
     return { text: shortDate(input.now, input.locale), tone: "soft" };
+}
+
+export function peekRight(input: PeekInput): PeekRight {
+    if (input.timer?.active) return { text: clockText(input.timer.leftMs).main, tone: "accent" };
+    if (input.pomodoro?.active) return pomoDisplay(input.pomodoro);
+    if (input.stopwatch?.running) return { text: clockText(input.stopwatch.elapsedMs).main, tone: "ink" };
+    return ambientRight(input);
 }
 
 export type Live = { icon: IconName; art?: string; text: string | null; tone: "accent" | "lunar" | "ink" };
