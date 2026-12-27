@@ -10,6 +10,17 @@
         "typescript/no-explicit-any": "error",
         "eslint/no-alert": "error",
         "import/no-cycle": "error",
+        "eslint/no-restricted-imports": [
+            "error",
+            {
+                "patterns": [
+                    {
+                        "regex": "^(bits-ui|melt-ui|@melt-ui/|@ark-ui/|@zag-js/)",
+                        "message": "Headless bases are wrapped in src/lib/ui/primitives/."
+                    }
+                ]
+            }
+        ],
         "eslint/complexity": ["error", { "max": 10 }],
         "eslint/max-depth": ["error", { "max": 3 }],
         "eslint/max-params": ["error", { "max": 7 }],
@@ -28,6 +39,10 @@
                             {
                                 "regex": "^@tauri-apps/",
                                 "message": "Tauri lives behind src/lib/platform/."
+                            },
+                            {
+                                "regex": "^(bits-ui|melt-ui|@melt-ui/|@ark-ui/|@zag-js/)",
+                                "message": "Headless bases are wrapped in src/lib/ui/primitives/."
                             }
                         ]
                     }
@@ -64,6 +79,7 @@
         {
             "files": ["apps/desktop/src/lib/ui/primitives/**"],
             "rules": {
+                "eslint/no-restricted-imports": ["error", { "patterns": [{ "regex": "^@tauri-apps/" }] }],
                 "wisp/primitives": "off",
                 "wisp/raw-controls": "off"
             }
