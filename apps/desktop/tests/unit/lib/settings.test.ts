@@ -157,3 +157,9 @@ test("parse accepts every valid enum option and speed fallback where", () => {
     assert.equal(s2.tempUnit, "celsius");
     assert.equal(s2.timerPreset, DEFAULTS.timerPreset);
 });
+
+test("autoUpdate defaults off and keeps only a boolean", () => {
+    assert.equal(parse(null).autoUpdate, false);
+    assert.equal(parse(JSON.stringify({ autoUpdate: true })).autoUpdate, true);
+    assert.equal(parse(JSON.stringify({ autoUpdate: "yes" })).autoUpdate, false);
+});

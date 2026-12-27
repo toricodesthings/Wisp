@@ -42,6 +42,7 @@
         watchTyping,
     } from "../platform/window.ts";
     import { settings } from "../settings.svelte.ts";
+    import { updates } from "../modules/update.svelte.ts";
     import type { PreviewKind, SettingsSection } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
     import { GLANCE, LIVE, NOTCH, PEEK, RADIUS, WISP_OPEN, openWidth } from "./notch.ts";
@@ -615,6 +616,7 @@
         if (nextState === prev) return;
         islandState = nextState;
         if (prev === "open" && nextState !== "open") {
+            updates.setOpen(false);
             closedAt = Date.now();
             clearTimeout(openRefreshTimer);
             openMeasured = false;
@@ -629,6 +631,7 @@
             if (page === "settings") leaveSettings();
         }
         if (nextState === "open") {
+            updates.setOpen(true);
             clearTimeout(closeUnmountTimer);
             const wasClosing = closingOpen;
             closingOpen = false;
@@ -644,6 +647,8 @@
         }
         playQueuedGlance();
     }
+
+    updates.check();
 
     async function handleToggle(keyboard: boolean) {
         clearTimeout(hoverTimer);

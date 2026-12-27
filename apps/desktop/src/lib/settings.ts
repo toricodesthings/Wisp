@@ -44,6 +44,7 @@ export type Settings = {
     lastSpeedTest: StoredSpeed | null;
     cpuTemperature: boolean;
     notesShelf: boolean;
+    autoUpdate: boolean;
 };
 
 export const SETTINGS_KEY = "wisp.settings";
@@ -73,6 +74,7 @@ export const DEFAULTS: Settings = {
     lastSpeedTest: null,
     cpuTemperature: true,
     notesShelf: true,
+    autoUpdate: false,
 };
 
 function parsePlace(value: unknown): Place | null {
@@ -151,6 +153,7 @@ export function parse(raw: string | null): Settings {
         lastSpeedTest: parseSpeed(r.lastSpeedTest),
         cpuTemperature: typeof r.cpuTemperature === "boolean" ? r.cpuTemperature : DEFAULTS.cpuTemperature,
         notesShelf: typeof r.notesShelf === "boolean" ? r.notesShelf : DEFAULTS.notesShelf,
+        autoUpdate: typeof r.autoUpdate === "boolean" ? r.autoUpdate : DEFAULTS.autoUpdate,
         face: parseFace(r.face),
         tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
     };

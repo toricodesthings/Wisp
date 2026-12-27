@@ -10,6 +10,8 @@
     import type { TempUnit } from "../modules/weather.ts";
     import { spotify } from "../modules/spotify.svelte.ts";
     import { sensors } from "../modules/system.svelte.ts";
+    import type { UpdatePhase } from "../modules/update.ts";
+    import { updates } from "../modules/update.svelte.ts";
     import { weather } from "../modules/weather.svelte.ts";
     import { autostart, holdFocus, quitApp } from "../platform/window.ts";
     import {
@@ -254,6 +256,15 @@
                 : [...settings.pagesOff, id];
         }
     }
+
+    const UPDATE_NOTES: Record<UpdatePhase, string> = {
+        idle: "Checks GitHub whenever Wisp opens",
+        checking: "Checking GitHub",
+        current: "Wisp is up to date",
+        available: "A new version is ready",
+        installing: "Downloading, then Wisp restarts",
+        failed: "Couldn't update just now",
+    };
 
     const CALM_LABELS: Record<Calm, string> = {
         system: "Match Windows",
@@ -706,6 +717,33 @@
                         <div class="t">Version</div>
                         <span class="version">{__WISP_VERSION__}</span>
                     </div>
+                    <div class="row pref-row">
+                        <div class="min-w-0">
+                            <div class="t">Updates</div>
+                            <div class="s" role="status">
+                                {updates.phase === "available"
+                                    ? `Version ${updates.version} is ready`
+                                    : UPDATE_NOTES[updates.phase]}
+                            </div>
+                        </div>
+                        {#if updates.phase === "available"}
+                            <Button size="chip" variant="lit" onclick={updates.install}>Install update</Button>
+                        {:else}
+                            <Button
+                                size="chip"
+                                disabled={updates.phase === "checking" || updates.phase === "installing"}
+                                onclick={updates.check}
+                            >
+                                Check now
+                            </Button>
+                        {/if}
+                    </div>
+                    {@render toggleRow(
+                        "Update automatically",
+                        "Installs and restarts once Wisp is closed",
+                        settings.autoUpdate,
+                        () => (settings.autoUpdate = !settings.autoUpdate),
+                    )}
                     <PrefRow title="Quit Wisp" onclick={() => void quitApp()}>
                         <Icon name="chevron" size={16} />
                     </PrefRow>

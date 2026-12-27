@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { updater, type UpdateIo, type UpdateState } from "../../../../src/lib/modules/update.ts";
+
+function setup(io: Partial<UpdateIo> = {}) {
+    const state: UpdateState = { phase: "idle", version: null };
+    let installs = 0;
+    const actions = updater(state, {
+        check: async () => "1.4.0",
+        install: async () => {
+            installs++;
+        },
+        auto: () => false,
+        busy: () => false,
+        ...io,
+    });
+    return { state, actions, installs: () => installs };
+}
+
+test("a found update waits for the user by default", async () => {
+    const { state, actions, installs } = setup();
+    await actions.check();
+    assert.deepEqual(state, { phase: "available", version: "1.4.0" });
+    assert.equal(installs(), 0);
+    await actions.install();
+    assert.equal(state.phase, "installing");
+    assert.equal(installs(), 1);
+});
+
+test("automatic updates install only once the island is free", async () => {
+    let open = true;
+    const { actions, installs } = setup({ auto: () => true, busy: () => open });
+    await actions.check();
+    assert.equal(installs(), 0);
+    open = false;
+    await actions.autoInstall();
+    assert.equal(installs(), 1);
+    await actions.check();
+    await actions.autoInstall();
+    assert.equal(installs(), 1);
+});
+
+test("no update, a failed check and a failed install are all told apart", async () => {
+    const none = setup({ check: async () => null });
+    await none.actions.check();
+    assert.equal(none.state.phase, "current");
+    await none.actions.install();
+    assert.equal(none.installs(), 0);
+
+    const offline = setup({
+        check: async () => {
+            throw new Error("offline");
+        },
+    });
+    await offline.actions.check();
+    assert.equal(offline.state.phase, "failed");
+
+    const broken = setup({
+        install: async () => {
+            throw new Error("bad signature");
+        },
+    });
+    await broken.actions.check();
+    await broken.actions.install();
+    assert.equal(broken.state.phase, "failed");
+});
+
+test("overlapping checks ask once", async () => {
+    let calls = 0;
+    const { actions } = setup({
+        check: async () => {
+            calls++;
+            return null;
+        },
+    });
+    await Promise.all([actions.check(), actions.check()]);
+    assert.equal(calls, 1);
+});
