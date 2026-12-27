@@ -172,24 +172,28 @@
         }
     }
 
+    /** A drop just outside the grid still counts; a missing point means a keyboard drop. */
+    function droppedInside(stage: HTMLElement, x?: number, y?: number): boolean {
+        if (x === undefined || y === undefined) return true;
+        const r = stage.getBoundingClientRect();
+        return x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 16 && y <= r.bottom + 16;
+    }
+
+    function moveTile(from: number, to: number) {
+        const sym = items[from]?.symbol ?? "";
+        onreorder(from, to);
+        announcement = `Moved ${sym} to position ${to + 1} of ${items.length}`;
+    }
+
+    function drop(clientX?: number, clientY?: number) {
+        if (dragIndex === null || targetIndex === null || !stageEl || dragIndex === targetIndex) return;
+        if (droppedInside(stageEl, clientX, clientY)) moveTile(dragIndex, targetIndex);
+    }
+
     function finishDrag(commit: boolean, clientX?: number, clientY?: number) {
         cancelAnimationFrame(rafId);
         edgeScroll = null;
-        if (commit && dragIndex !== null && targetIndex !== null && stageEl) {
-            const r = stageEl.getBoundingClientRect();
-            const inside =
-                clientX === undefined ||
-                clientY === undefined ||
-                (clientX >= r.left - 16 &&
-                    clientX <= r.right + 16 &&
-                    clientY >= r.top - 16 &&
-                    clientY <= r.bottom + 16);
-            if (inside && dragIndex !== targetIndex) {
-                const sym = items[dragIndex]?.symbol ?? "";
-                onreorder(dragIndex, targetIndex);
-                announcement = `Moved ${sym} to position ${targetIndex + 1} of ${items.length}`;
-            }
-        }
+        if (commit) drop(clientX, clientY);
         dragIndex = null;
         targetIndex = null;
         pendingIndex = null;
@@ -219,29 +223,26 @@
         return () => window.removeEventListener("keydown", onKey, true);
     }
 
+    /** Arrow keys move by one tile, or by a row of three. */
+    const TILE_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 };
+
     function onTileKeyDown(e: KeyboardEvent, index: number) {
         if (e.key === " " || e.key === "Enter") {
             e.preventDefault();
             grabbedIndex = grabbedIndex === index ? null : index;
             return;
         }
-        if (grabbedIndex !== index) return;
-        let next = index;
-        if (e.key === "ArrowLeft") next = Math.max(0, index - 1);
-        else if (e.key === "ArrowRight") next = Math.min(items.length - 1, index + 1);
-        else if (e.key === "ArrowUp") next = Math.max(0, index - 3);
-        else if (e.key === "ArrowDown") next = Math.min(items.length - 1, index + 3);
-        else return;
+        const step = TILE_STEPS[e.key];
+        if (grabbedIndex !== index || step === undefined) return;
         e.preventDefault();
-        if (next !== index) {
-            const sym = items[index]?.symbol ?? "";
-            onreorder(index, next);
-            grabbedIndex = next;
-            announcement = `Moved ${sym} to position ${next + 1} of ${items.length}`;
-            void tick().then(() => {
-                gridEl?.querySelector<HTMLElement>(`[data-sym="${sym}"]`)?.focus();
-            });
-        }
+        const next = Math.max(0, Math.min(items.length - 1, index + step));
+        if (next === index) return;
+        const sym = items[index]?.symbol ?? "";
+        moveTile(index, next);
+        grabbedIndex = next;
+        void tick().then(() => {
+            gridEl?.querySelector<HTMLElement>(`[data-sym="${sym}"]`)?.focus();
+        });
     }
 </script>
 

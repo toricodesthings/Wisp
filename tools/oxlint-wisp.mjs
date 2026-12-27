@@ -19,13 +19,16 @@ function svelte(context) {
 
 const lineOf = (source, offset) => source.slice(0, offset).split("\n").length;
 
+const isObject = (value) => Boolean(value) && typeof value === "object";
+const SKIPPED = new Set(["parent", "metadata"]);
+
 function walk(node, visit, parent = null) {
-    if (!node || typeof node !== "object") return;
+    if (!isObject(node)) return;
     if (Array.isArray(node)) return node.forEach((n) => walk(n, visit, parent));
-    if (typeof node.type === "string") visit(node, parent);
+    const typed = typeof node.type === "string";
+    if (typed) visit(node, parent);
     for (const key in node) {
-        if (key !== "parent" && key !== "metadata" && node[key] && typeof node[key] === "object")
-            walk(node[key], visit, typeof node.type === "string" ? node : parent);
+        if (!SKIPPED.has(key) && isObject(node[key])) walk(node[key], visit, typed ? node : parent);
     }
 }
 
@@ -70,12 +73,14 @@ function elements(ast, visit) {
 
 const attr = (el, name) => el.attributes.find((a) => a.type === "Attribute" && a.name === name);
 
+const isClassAttribute = (a) => a.type === "Attribute" && a.name === "class" && a.value !== true;
+
 function classTokens(ast, visit) {
     elements(ast, (el) => {
         for (const a of el.attributes) {
-            if (a.type === "Attribute" && a.name === "class" && a.value !== true)
-                for (const text of strings(a.value)) for (const t of tokens(text)) visit(utility(t), a.start, t);
             if (a.type === "ClassDirective") visit(a.name, a.start);
+            if (!isClassAttribute(a)) continue;
+            for (const t of strings(a.value).flatMap(tokens)) visit(utility(t), a.start, t);
         }
     });
 }

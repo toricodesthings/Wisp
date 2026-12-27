@@ -49,30 +49,32 @@
         else if (spotify.connected) void spotify.transport({ type: "seek", ms: rounded });
     }
 
+    /** Spotify's SMTC often lacks a duration; ask the Web API once per track. */
+    function scheduleBackfill(): number {
+        if (!isSpotify || (session?.durationMs ?? 0) > 0) return 0;
+        const smtcHash = session?.trackHash ?? 0;
+        spotify.ensureStatus();
+        if (!spotify.connected || smtcHash === lastBackfillHash) return 0;
+        lastBackfillHash = smtcHash;
+        return window.setTimeout(() => void spotify.sync(true), 500);
+    }
+
+    function startClock(): number {
+        if (!(session?.playing ?? false) || durationMs <= 0) return 0;
+        clockMs = Date.now();
+        return window.setInterval(() => (clockMs = Date.now()), 200);
+    }
+
     function syncRibbon() {
         if (!horizon) return;
-        const playing = session?.playing ?? false;
         const hash = waveHash;
         const followOn = wavePlaying;
-        const smtcHash = session?.trackHash ?? 0;
-        const needsBackfill = isSpotify && (session?.durationMs ?? 0) <= 0;
         const stopFollow = untrack(() => waveform.follow(hash, followOn));
-        let backfillTimer = 0;
-        if (needsBackfill) {
-            spotify.ensureStatus();
-            if (spotify.connected && smtcHash !== lastBackfillHash) {
-                lastBackfillHash = smtcHash;
-                backfillTimer = window.setTimeout(() => void spotify.sync(true), 500);
-            }
-        }
-        let clock = 0;
-        if (playing && durationMs > 0) {
-            clockMs = Date.now();
-            clock = window.setInterval(() => (clockMs = Date.now()), 200);
-        }
+        const backfillTimer = scheduleBackfill();
+        const clock = startClock();
         return () => {
-            if (backfillTimer) clearTimeout(backfillTimer);
-            if (clock) clearInterval(clock);
+            clearTimeout(backfillTimer);
+            clearInterval(clock);
             stopFollow?.();
         };
     }

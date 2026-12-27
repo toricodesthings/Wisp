@@ -185,97 +185,77 @@
         return String(n).padStart(2, "0");
     }
 
+    const segCount = () => (editShowH ? 3 : 2);
+    /** 0 hours, 1 minutes, 2 seconds. */
+    const editKind = () => (editShowH ? editIdx : editIdx + 1);
+
+    function selectSegment(idx: number) {
+        editIdx = idx;
+        editFresh = true;
+    }
+
+    function commitSegments() {
+        editFresh = true;
+        syncEditToTimer();
+    }
+
+    function shiftSegments() {
+        if (editShowH || editIdx !== 1) {
+            editIdx = Math.min(segCount() - 1, editIdx + 1);
+        } else {
+            editH = Math.min(3, editM);
+            editM = Math.min(59, editS);
+            editS = 0;
+            editShowH = true;
+            editIdx = 2;
+        }
+        commitSegments();
+    }
+
+    function nudgeSegment(delta: number) {
+        const kind = editKind();
+        if (kind === 0) editH = Math.max(0, Math.min(3, editH + delta));
+        else if (kind === 1) editM = (editM + delta + 60) % 60;
+        else editS = (editS + delta + 60) % 60;
+        commitSegments();
+    }
+
+    function clearSegment() {
+        const kind = editKind();
+        if (kind === 0) editH = 0;
+        else if (kind === 1) editM = 0;
+        else editS = 0;
+        commitSegments();
+    }
+
+    function typeDigit(d: number) {
+        const kind = editKind();
+        const append = (value: number, max: number) => Math.min(max, editFresh ? d : (value % 10) * 10 + d);
+        if (kind === 0) editH = Math.min(3, editFresh ? d : editH * 10 + d);
+        else if (kind === 1) editM = append(editM, editShowH ? 59 : 99);
+        else editS = append(editS, 59);
+        editFresh = false;
+        syncEditToTimer();
+    }
+
+    const EDIT_KEYS: Record<string, (e: KeyboardEvent) => void> = {
+        Escape: () => cancelEdit(),
+        Enter: () => commitEdit(true),
+        Tab: (e) => selectSegment((editIdx + (e.shiftKey ? segCount() - 1 : 1)) % segCount()),
+        ":": () => shiftSegments(),
+        ArrowRight: () => selectSegment(Math.min(segCount() - 1, editIdx + 1)),
+        ArrowLeft: () => selectSegment(Math.max(0, editIdx - 1)),
+        ArrowUp: () => nudgeSegment(1),
+        ArrowDown: () => nudgeSegment(-1),
+        Backspace: () => clearSegment(),
+    };
+
     function onEditKeyDown(e: KeyboardEvent) {
-        const segCount = editShowH ? 3 : 2;
-        if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            cancelEdit();
-            return;
-        }
-        if (e.key === "Enter") {
-            e.preventDefault();
-            e.stopPropagation();
-            commitEdit(true);
-            return;
-        }
-        if (e.key === "Tab") {
-            e.preventDefault();
-            e.stopPropagation();
-            editIdx = (editIdx + (e.shiftKey ? segCount - 1 : 1)) % segCount;
-            editFresh = true;
-            return;
-        }
-        if (e.key === ":") {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!editShowH && editIdx === 1) {
-                editH = Math.min(3, editM);
-                editM = Math.min(59, editS);
-                editS = 0;
-                editShowH = true;
-                editIdx = 2;
-            } else {
-                editIdx = Math.min(segCount - 1, editIdx + 1);
-            }
-            editFresh = true;
-            syncEditToTimer();
-            return;
-        }
-        if (e.key === "ArrowRight") {
-            e.preventDefault();
-            e.stopPropagation();
-            editIdx = Math.min(segCount - 1, editIdx + 1);
-            editFresh = true;
-            return;
-        }
-        if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            e.stopPropagation();
-            editIdx = Math.max(0, editIdx - 1);
-            editFresh = true;
-            return;
-        }
-        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-            e.preventDefault();
-            e.stopPropagation();
-            const delta = e.key === "ArrowUp" ? 1 : -1;
-            const kind = editShowH ? editIdx : editIdx + 1;
-            if (kind === 0) editH = Math.max(0, Math.min(3, editH + delta));
-            else if (kind === 1) editM = (editM + delta + 60) % 60;
-            else editS = (editS + delta + 60) % 60;
-            editFresh = true;
-            syncEditToTimer();
-            return;
-        }
-        if (e.key === "Backspace") {
-            e.preventDefault();
-            e.stopPropagation();
-            const kind = editShowH ? editIdx : editIdx + 1;
-            if (kind === 0) editH = 0;
-            else if (kind === 1) editM = 0;
-            else editS = 0;
-            editFresh = true;
-            syncEditToTimer();
-            return;
-        }
-        if (/^[0-9]$/.test(e.key)) {
-            e.preventDefault();
-            e.stopPropagation();
-            const d = Number(e.key);
-            const kind = editShowH ? editIdx : editIdx + 1;
-            if (kind === 0) {
-                editH = Math.min(3, editFresh ? d : editH * 10 + d);
-            } else if (kind === 1) {
-                const next = editFresh ? d : (editM % 10) * 10 + d;
-                editM = Math.min(editShowH ? 59 : 99, next);
-            } else {
-                const next = editFresh ? d : (editS % 10) * 10 + d;
-                editS = Math.min(59, next);
-            }
-            editFresh = false;
-            syncEditToTimer();
-        }
+        const action = EDIT_KEYS[e.key] ?? (/^[0-9]$/.test(e.key) ? () => typeDigit(Number(e.key)) : undefined);
+        if (!action) return;
+        e.preventDefault();
+        e.stopPropagation();
+        action(e);
     }
 
     const swElapsedMs = $derived(stopwatch.elapsed(swNow));
@@ -402,59 +382,39 @@
         stepPomoSlot(slotIdx, e.shiftKey && slotIdx < 3 ? dir * 5 : dir);
     }
 
+    function selectSlot(idx: number) {
+        pomoSlot = idx;
+        pomoFreshDigit = true;
+    }
+
+    function nudgeSlot(dir: number, fast: boolean) {
+        stepPomoSlot(pomoSlot, fast && pomoSlot < 3 ? dir * 5 : dir);
+        pomoFreshDigit = true;
+    }
+
+    function typeSlotDigit(d: number) {
+        const spec = POMO_SLOTS[pomoSlot];
+        const raw = pomoFreshDigit ? d : pomoDraft[spec.key] * 10 + d;
+        pomoDraft = { ...pomoDraft, [spec.key]: Math.min(spec.max, Math.max(spec.min, raw || spec.min)) };
+        pomoFreshDigit = false;
+    }
+
+    const POMO_KEYS: Record<string, (e: KeyboardEvent) => void> = {
+        Escape: () => cancelPomoCustom(),
+        Enter: () => commitPomoCustom(true),
+        Tab: (e) => selectSlot((pomoSlot + (e.shiftKey ? 3 : 1)) % 4),
+        ArrowRight: () => selectSlot(Math.min(3, pomoSlot + 1)),
+        ArrowLeft: () => selectSlot(Math.max(0, pomoSlot - 1)),
+        ArrowUp: (e) => nudgeSlot(1, e.shiftKey),
+        ArrowDown: (e) => nudgeSlot(-1, e.shiftKey),
+    };
+
     function onPomoEditKeyDown(e: KeyboardEvent) {
-        if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            cancelPomoCustom();
-            return;
-        }
-        if (e.key === "Enter") {
-            e.preventDefault();
-            e.stopPropagation();
-            commitPomoCustom(true);
-            return;
-        }
-        if (e.key === "Tab") {
-            e.preventDefault();
-            e.stopPropagation();
-            pomoSlot = (pomoSlot + (e.shiftKey ? 3 : 1)) % 4;
-            pomoFreshDigit = true;
-            return;
-        }
-        if (e.key === "ArrowRight") {
-            e.preventDefault();
-            e.stopPropagation();
-            pomoSlot = Math.min(3, pomoSlot + 1);
-            pomoFreshDigit = true;
-            return;
-        }
-        if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            e.stopPropagation();
-            pomoSlot = Math.max(0, pomoSlot - 1);
-            pomoFreshDigit = true;
-            return;
-        }
-        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-            e.preventDefault();
-            e.stopPropagation();
-            const dir = e.key === "ArrowUp" ? 1 : -1;
-            stepPomoSlot(pomoSlot, e.shiftKey && pomoSlot < 3 ? dir * 5 : dir);
-            pomoFreshDigit = true;
-            return;
-        }
-        if (/^[0-9]$/.test(e.key)) {
-            e.preventDefault();
-            e.stopPropagation();
-            const spec = POMO_SLOTS[pomoSlot];
-            const d = Number(e.key);
-            const cur = pomoDraft[spec.key];
-            const raw = pomoFreshDigit ? d : cur * 10 + d;
-            const clamped = Math.min(spec.max, Math.max(spec.min, raw || spec.min));
-            pomoDraft = { ...pomoDraft, [spec.key]: clamped };
-            pomoFreshDigit = false;
-        }
+        const action = POMO_KEYS[e.key] ?? (/^[0-9]$/.test(e.key) ? () => typeSlotDigit(Number(e.key)) : undefined);
+        if (!action) return;
+        e.preventDefault();
+        e.stopPropagation();
+        action(e);
     }
 
     const orbSize = 38;

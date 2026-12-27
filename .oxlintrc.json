@@ -69,18 +69,7 @@
             }
         },
         {
-            "files": [
-                "apps/desktop/src/lib/island/Island.svelte",
-                "apps/desktop/src/lib/log.ts",
-                "apps/desktop/src/lib/modules/notesEngine.ts",
-                "apps/desktop/src/lib/modules/spotify.svelte.ts",
-                "apps/desktop/src/lib/pages/Clock.svelte",
-                "apps/desktop/src/lib/pages/Finance.svelte",
-                "apps/desktop/src/lib/pages/Notes.svelte",
-                "apps/desktop/src/lib/ui/MusicBar.svelte",
-                "apps/desktop/src/lib/ui/finance/MarketCustomizer.svelte",
-                "tools/oxlint-wisp.mjs"
-            ],
+            "files": ["apps/desktop/src/lib/island/Island.svelte"],
             "rules": {
                 "eslint/complexity": "off",
                 "eslint/max-depth": "off"

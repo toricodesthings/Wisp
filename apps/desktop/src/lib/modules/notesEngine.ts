@@ -409,6 +409,28 @@ export class NotesEngine {
         return copyId;
     }
 
+    /** Saves and lets go of the open note, returning what was in the editor. */
+    private async releaseOpen(): Promise<ProseDoc | null> {
+        const live = this.currentReader ? this.currentReader() : this.doc;
+        await this.flush();
+        this.saver?.destroy();
+        this.saver = null;
+        this.openId = "";
+        return live;
+    }
+
+    private offerUndo(id: string, title: string): void {
+        this.clearTimer("messageTimer");
+        this.clearTimer("undoExpireTimer");
+        const expiresAt = this.now() + 15_000;
+        this.toast = { kind: "undo", id, title: title || "Untitled", expiresAt };
+        this.undoExpireTimer = this.after(() => {
+            this.undoExpireTimer = null;
+            this.commitPendingDelete();
+            this.emit();
+        }, 15_000);
+    }
+
     async remove(id: string): Promise<void> {
         this.commitPendingDelete();
         if (this.draft && this.draft.id === id) {
@@ -419,14 +441,7 @@ export class NotesEngine {
         const at = this.index.notes.findIndex((n) => n.id === id);
         if (at === -1) return;
         const isOpen = id === this.openId;
-        let live: ProseDoc | null = null;
-        if (isOpen) {
-            live = this.currentReader ? this.currentReader() : this.doc;
-            await this.flush();
-            this.saver?.destroy();
-            this.saver = null;
-            this.openId = "";
-        }
+        const live = isOpen ? await this.releaseOpen() : null;
         const meta = this.index.notes[at];
         const wasRecent = this.index.recent.includes(id);
         this.pendingDelete = { meta, at, wasRecent, body: isOpen ? live : (this.bodies.get(id) ?? null) };
@@ -436,24 +451,17 @@ export class NotesEngine {
         this.index = { ...this.index, notes, recent };
         this.scheduleIndexSave(true);
 
-        this.clearTimer("messageTimer");
-        this.clearTimer("undoExpireTimer");
-        const expiresAt = this.now() + 15_000;
-        this.toast = { kind: "undo", id, title: meta.title || "Untitled", expiresAt };
-        this.undoExpireTimer = this.after(() => {
-            this.undoExpireTimer = null;
-            this.commitPendingDelete();
-            this.emit();
-        }, 15_000);
+        this.offerUndo(id, meta.title);
 
-        if (isOpen) {
-            if (notes.length > 0) {
-                const nextId = recent[0] ?? ordered(notes)[0].id;
-                await this.open(nextId, false);
-                return;
-            }
-            this.startDraft();
-        }
+        if (isOpen) return this.openNext();
+        this.emit();
+    }
+
+    /** After the open note is deleted: the most recent one left, else a blank draft. */
+    private async openNext(): Promise<void> {
+        const { notes, recent } = this.index;
+        if (notes.length > 0) return this.open(recent[0] ?? ordered(notes)[0].id, false);
+        this.startDraft();
         this.emit();
     }
 

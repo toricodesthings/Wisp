@@ -164,6 +164,11 @@
         }
     }
 
+    function saveFailure(err: unknown, fmt: ExportFormat): string {
+        if (fmt === "pdf") return "Couldn't make the PDF";
+        return err instanceof Error && err.message === "busy" ? "Export already running" : "Couldn't save";
+    }
+
     async function runSave(id: string, fmt: ExportFormat) {
         closeMenus();
         try {
@@ -173,61 +178,43 @@
             const saved = await saveNoteAs(fmt, meta?.title ?? "", doc, html);
             if (saved) notes.showToast(`Saved ${saved}`);
         } catch (err) {
-            const text =
-                fmt === "pdf"
-                    ? "Couldn't make the PDF"
-                    : err instanceof Error && err.message === "busy"
-                      ? "Export already running"
-                      : "Couldn't save";
-            notes.showToast(text, "Try again", () => void runSave(id, fmt));
+            notes.showToast(saveFailure(err, fmt), "Try again", () => void runSave(id, fmt));
         }
     }
 
+    function findNotes() {
+        if (notes.view === "closed" && notes.index.notes.length > 0) notes.toggleShelf();
+        requestAnimationFrame(() =>
+            stageEl?.querySelector<HTMLInputElement>(".view:not([data-leaving]) .notes-search input")?.focus(),
+        );
+    }
+
+    const SHORTCUTS: Record<string, () => void> = {
+        n: () => {
+            closeMenus();
+            void notes.create();
+        },
+        f: findNotes,
+        "\\": () => notes.toggleShelf(),
+        s: () => void notes.flush(),
+    };
+
+    /** Escape backs out one layer at a time; with nothing left to close it saves and passes through. */
+    function escapeLayer(): (() => void) | undefined {
+        if (menuNoteId || exportNoteId || linkOpen) return closeMenus;
+        if (notes.query) return () => notes.search("");
+        if (notes.view === "board") return () => notes.setBoard(false);
+        return undefined;
+    }
+
     function onKeyDown(e: KeyboardEvent) {
-        const mod = e.ctrlKey || e.metaKey;
-        if (mod && !e.altKey) {
-            const k = e.key.toLowerCase();
-            if (k === "n") {
-                e.preventDefault();
-                closeMenus();
-                void notes.create();
-                return;
-            }
-            if (k === "f") {
-                e.preventDefault();
-                if (notes.view === "closed" && notes.index.notes.length > 0) notes.toggleShelf();
-                requestAnimationFrame(() =>
-                    stageEl?.querySelector<HTMLInputElement>(".view:not([data-leaving]) .notes-search input")?.focus(),
-                );
-                return;
-            }
-            if (k === "\\") {
-                e.preventDefault();
-                notes.toggleShelf();
-                return;
-            }
-            if (k === "s") {
-                e.preventDefault();
-                void notes.flush();
-                return;
-            }
-        }
-        if (e.key === "Escape") {
-            if (menuNoteId || exportNoteId || linkOpen) {
-                e.preventDefault();
-                closeMenus();
-                return;
-            }
-            if (notes.query) {
-                e.preventDefault();
-                notes.search("");
-                return;
-            }
-            if (notes.view === "board") {
-                e.preventDefault();
-                notes.setBoard(false);
-                return;
-            }
+        const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+        const shortcut = mod ? SHORTCUTS[e.key.toLowerCase()] : undefined;
+        const action = shortcut ?? (e.key === "Escape" ? escapeLayer() : undefined);
+        if (action) {
+            e.preventDefault();
+            action();
+        } else if (e.key === "Escape") {
             void notes.flush();
         }
     }

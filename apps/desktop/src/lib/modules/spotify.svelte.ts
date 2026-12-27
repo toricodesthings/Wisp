@@ -77,6 +77,11 @@ api.onSpotifyAuth(({ displayName, avatarUrl }) => {
     if (status) status = { ...status, connected: true, accountName: displayName, avatarUrl };
 });
 
+function cachedTracks(uri: string, snapshotId: string) {
+    const hit = listCache.get(uri);
+    return hit && hit.snapshotId === snapshotId && Date.now() - hit.at < TRACKS_TTL ? hit.tracks : null;
+}
+
 export const spotify = {
     /** Asks the backend for the sign-in state once, the first time a page that shows it mounts. */
     ensureStatus() {
@@ -143,9 +148,9 @@ export const spotify = {
     },
     /** A changed `snapshotId` means the playlist was edited since its tracks were cached. */
     async openList(uri: string, snapshotId = "") {
-        const hit = listCache.get(uri);
-        if (hit && hit.snapshotId === snapshotId && Date.now() - hit.at < TRACKS_TTL) {
-            list = { uri, tracks: hit.tracks, loading: false, failed: false };
+        const cached = cachedTracks(uri, snapshotId);
+        if (cached) {
+            list = { uri, tracks: cached, loading: false, failed: false };
             return;
         }
         list = { uri, tracks: [], loading: true, failed: false };

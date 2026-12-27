@@ -322,26 +322,33 @@
         holdFocus(false);
     }
 
+    /** What Escape closes first: list editing, then the detail view. */
+    function escapeTarget(): (() => void) | undefined {
+        if (editing) return () => setEditing(false);
+        if (!detail) return undefined;
+        return () => {
+            detail = false;
+            scrubPoint = null;
+        };
+    }
+
+    function focusSearch(e: KeyboardEvent) {
+        if (view === "sentiment" || detail || editing) return;
+        e.preventDefault();
+        holdFocus(true);
+        searchInputEl?.focus();
+    }
+
     function onWindowKeyDown(e: KeyboardEvent) {
         if (e.defaultPrevented) return;
         const tag = (e.target as HTMLElement | null)?.tagName;
-        const typing = tag === "INPUT" || tag === "TEXTAREA";
-        if (e.key === "/" && !typing && view !== "sentiment" && !detail && !editing) {
-            e.preventDefault();
-            holdFocus(true);
-            searchInputEl?.focus();
-        } else if (e.key === "Escape" && !typing) {
-            if (editing) {
-                e.preventDefault();
-                e.stopPropagation();
-                setEditing(false);
-            } else if (detail) {
-                e.preventDefault();
-                e.stopPropagation();
-                detail = false;
-                scrubPoint = null;
-            }
-        }
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        if (e.key === "/") return focusSearch(e);
+        const close = e.key === "Escape" ? escapeTarget() : undefined;
+        if (!close) return;
+        e.preventDefault();
+        e.stopPropagation();
+        close();
     }
 
     function watchKeys() {
