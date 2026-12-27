@@ -1,7 +1,11 @@
 {
-    "format": {
-        "*.{ts,js,mjs,svelte,css,json,html}": "pnpm exec oxfmt",
-        "*.rs": "rustfmt --edition 2024"
-    },
-    "push": ["pnpm lint", "pnpm typecheck"]
+  "format": {
+    "*.{ts,js,mjs,svelte,css,json,html}": "pnpm exec oxfmt",
+    "*.rs": "rustfmt --edition 2024",
+    "*.{md,svg,toml,yaml,yml,lock,xml,nsh}": null
+  },
+  "push": [
+    "pnpm lint",
+    "pnpm typecheck"
+  ]
 }
