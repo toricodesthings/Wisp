@@ -259,43 +259,60 @@
         fitSize(stage.width, stage.height);
     }
 
-    function syncBackdrop() {
-        if (typeof document === "undefined") return;
-        const root = document.documentElement;
-        const allowTransparency =
-            settings.glass === "mica" &&
-            backdrop.transparencyEnabled &&
-            !reducedTransparency.current &&
-            !forcedColors.current;
-        const liveActive = allowTransparency && backdrop.liveBlur;
-        const staticActive = allowTransparency && !backdrop.liveBlur && Boolean(backdrop.darkUrl && backdrop.lightUrl);
+    function applyWallpaper(root: HTMLElement, name: string, url: string | null | undefined) {
+        if (url) root.style.setProperty(name, `url("${url}")`);
+        else root.style.removeProperty(name);
+    }
+
+    function applyWallpapers(root: HTMLElement) {
         if (backdrop.darkUrl !== appliedDarkUrl) {
             appliedDarkUrl = backdrop.darkUrl;
-            if (backdrop.darkUrl) root.style.setProperty("--mica-dark", `url("${backdrop.darkUrl}")`);
-            else root.style.removeProperty("--mica-dark");
+            applyWallpaper(root, "--mica-dark", appliedDarkUrl);
         }
         if (backdrop.lightUrl !== appliedLightUrl) {
             appliedLightUrl = backdrop.lightUrl;
-            if (backdrop.lightUrl) root.style.setProperty("--mica-light", `url("${backdrop.lightUrl}")`);
-            else root.style.removeProperty("--mica-light");
+            applyWallpaper(root, "--mica-light", appliedLightUrl);
         }
-        const nextMica = liveActive ? "live" : staticActive ? "on" : "off";
+    }
+
+    function allowsTransparency(): boolean {
+        if (settings.glass !== "mica" || !backdrop.transparencyEnabled) return false;
+        return !reducedTransparency.current && !forcedColors.current;
+    }
+
+    function micaMode(allowed: boolean): "live" | "on" | "off" {
+        if (!allowed) return "off";
+        if (backdrop.liveBlur) return "live";
+        return backdrop.darkUrl && backdrop.lightUrl ? "on" : "off";
+    }
+
+    function isCalm(): boolean {
+        return settings.calm === "on" || (settings.calm === "system" && reducedMotion.current);
+    }
+
+    function syncLiveBlur(active: boolean) {
+        // Wait for measureOpen to report the mounted page's height in this flush so DWM starts one height animation.
+        if (islandState === "open" && !openMeasured && pages[page]) return;
+        const instant = !backdropSyncedOnce || isCalm();
+        backdropSyncedOnce = true;
+        updateBackdrop({
+            width: target.width,
+            height: target.height,
+            radius,
+            unfold: islandState === "open",
+            instant,
+            active,
+        });
+    }
+
+    function syncBackdrop() {
+        if (typeof document === "undefined") return;
+        const root = document.documentElement;
+        const allowed = allowsTransparency();
+        applyWallpapers(root);
+        const nextMica = micaMode(allowed);
         if (root.dataset.mica !== nextMica) root.dataset.mica = nextMica;
-        if (backdrop.liveBlur) {
-            // Wait for measureOpen to report the mounted page's height in this flush so DWM starts one height animation.
-            if (islandState === "open" && !openMeasured && pages[page]) return;
-            const instant =
-                !backdropSyncedOnce || settings.calm === "on" || (settings.calm === "system" && reducedMotion.current);
-            backdropSyncedOnce = true;
-            updateBackdrop({
-                width: target.width,
-                height: target.height,
-                radius,
-                unfold: islandState === "open",
-                instant,
-                active: liveActive,
-            });
-        }
+        if (backdrop.liveBlur) syncLiveBlur(allowed);
     }
 
     // Tauri event subscription; nothing reactive to derive it from.
@@ -559,10 +576,14 @@
         }),
     );
 
+    function cueWaking(prev: EmotionName, nextMood: EmotionName) {
+        if (idleS >= 60 || nextMood === "asleep") return;
+        if (prev === "asleep" && !reaction) cue(REACTIONS.wake());
+        else if (prev === "drowsy") wispRef?.blink();
+    }
+
     function onMoodChange(prev: EmotionName, nextMood: EmotionName) {
-        const back = idleS < 60;
-        if (prev === "asleep" && nextMood !== "asleep" && back && !reaction) cue(REACTIONS.wake());
-        else if (prev === "drowsy" && nextMood !== "asleep" && back) wispRef?.blink();
+        cueWaking(prev, nextMood);
         const loaded = weather.loadingSince === null && weather.fetchedAt >= weather.lastLoadStart;
         if ((prev === "confused" || prev === "thinking") && loaded) cue(REACTIONS.relief());
     }
@@ -588,10 +609,12 @@
         untrack(() => cue(REACTIONS.music(media.startGapMs)));
     }
 
+    const tuningWisp = $derived(
+        islandState === "open" && page === "settings" && (customizing || settingsSection === "wisp"),
+    );
     const emotion = $derived.by<EmotionName>(() => {
         if (previewEmotion) return previewEmotion;
-        if (islandState === "open" && page === "settings" && (customizing || settingsSection === "wisp"))
-            return "content";
+        if (tuningWisp) return "content";
         if (settings.expressions && typing) return "thinking";
         return reaction ?? (settings.expressions ? heldEmotion : null) ?? shownMood;
     });
@@ -791,31 +814,28 @@
         }
     }
 
+    /** Escape leaves the innermost view: eye customising, then settings, then the island. */
+    function escape() {
+        clearTyping();
+        if (page !== "settings") return dispatch("close");
+        if (customizing) {
+            customizing = false;
+            return;
+        }
+        leaveSettings();
+        openLocationSearch = false;
+    }
+
+    function jumpToPage(key: string) {
+        const targetPage = keyPages(shown)[Number(key) - 1];
+        if (targetPage) navigate(targetPage);
+    }
+
     function onKeyDown(e: KeyboardEvent) {
         if (islandState !== "open" || e.defaultPrevented) return;
-        const inField = isTextInput(e.target);
-        if (e.key === "Escape") {
-            clearTyping();
-            if (page === "settings" && customizing) {
-                customizing = false;
-            } else if (page === "settings") {
-                leaveSettings();
-                openLocationSearch = false;
-            } else {
-                dispatch("close");
-            }
-            return;
-        }
-        if (inField) {
-            if (e.key === "Enter") clearTyping();
-            return;
-        }
-        const idx = Number(e.key) - 1;
-        const pages = keyPages(shown);
-        if (idx >= 0 && idx < pages.length) {
-            const targetPage = pages[idx];
-            if (targetPage) navigate(targetPage);
-        }
+        if (e.key === "Escape") return escape();
+        if (!isTextInput(e.target)) jumpToPage(e.key);
+        else if (e.key === "Enter") clearTyping();
     }
 </script>
 

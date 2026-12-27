@@ -69,13 +69,6 @@
             }
         },
         {
-            "files": ["apps/desktop/src/lib/island/Island.svelte"],
-            "rules": {
-                "eslint/complexity": "off",
-                "eslint/max-depth": "off"
-            }
-        },
-        {
             "files": [
                 "apps/desktop/src/lib/dev/DevTab.svelte",
                 "apps/desktop/src/lib/island/Island.svelte",
