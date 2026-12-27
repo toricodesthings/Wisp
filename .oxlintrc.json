@@ -88,11 +88,8 @@
                 "apps/desktop/src/lib/modules/noteText.ts",
                 "apps/desktop/src/lib/modules/notes.ts",
                 "apps/desktop/src/lib/modules/notesEngine.ts",
-                "apps/desktop/src/lib/modules/pomodoro.ts",
                 "apps/desktop/src/lib/modules/spotify.svelte.ts",
                 "apps/desktop/src/lib/modules/spotify.ts",
-                "apps/desktop/src/lib/modules/stopwatch.ts",
-                "apps/desktop/src/lib/modules/timer.ts",
                 "apps/desktop/src/lib/modules/weather.ts",
                 "apps/desktop/src/lib/pages/Clock.svelte",
                 "apps/desktop/src/lib/pages/Finance.svelte",
@@ -106,8 +103,7 @@
             ],
             "rules": {
                 "eslint/complexity": "off",
-                "eslint/max-depth": "off",
-                "eslint/max-params": "off"
+                "eslint/max-depth": "off"
             }
         },
         {

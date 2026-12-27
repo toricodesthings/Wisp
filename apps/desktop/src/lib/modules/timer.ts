@@ -1,3 +1,5 @@
+import { finite, freshUndo, positive } from "./parse.ts";
+
 export const TIMER_KEY = "wisp.timer";
 export const UNDO_MS = 5000;
 export const PRESETS = [5, 15, 25] as const;
@@ -53,20 +55,13 @@ export function parseTimer(raw: string | null, fallbackPreset = 25): TimerState 
     if (!raw) return initialTimer(fallbackPreset);
     try {
         const d = JSON.parse(raw) as Record<string, unknown>;
-        const preset =
-            typeof d.preset === "number" && Number.isFinite(d.preset) && d.preset > 0
-                ? Math.round(d.preset)
-                : fallbackPreset;
-        const durationMs =
-            typeof d.durationMs === "number" && Number.isFinite(d.durationMs) && d.durationMs > 0
-                ? d.durationMs
-                : preset * 60_000;
-        const endsAt = typeof d.endsAt === "number" && Number.isFinite(d.endsAt) ? d.endsAt : undefined;
-        const pausedLeft =
-            typeof d.pausedLeft === "number" && Number.isFinite(d.pausedLeft) && d.pausedLeft > 0
-                ? d.pausedLeft
-                : undefined;
-        return { preset, durationMs, endsAt, pausedLeft };
+        const preset = Math.round(positive(d.preset) ?? fallbackPreset);
+        return {
+            preset,
+            durationMs: positive(d.durationMs) ?? preset * 60_000,
+            endsAt: finite(d.endsAt),
+            pausedLeft: positive(d.pausedLeft),
+        };
     } catch {
         return initialTimer(fallbackPreset);
     }
@@ -94,77 +89,90 @@ export function progress(state: TimerState, now: number): number {
     return Math.min(1, Math.max(0, left(state, now) / state.durationMs));
 }
 
+const started = (preset: number, durationMs: number, now: number): TimerState => ({
+    preset,
+    durationMs,
+    endsAt: now + durationMs,
+});
+
+const idle = (state: TimerState): boolean => state.endsAt === undefined && state.pausedLeft === undefined;
+
+function start({ preset, durationMs }: TimerState, now: number): TimerState {
+    return started(preset, durationMs > 0 ? durationMs : preset * 60_000, now);
+}
+
+function pause(state: TimerState, now: number, undo: TimerUndo | undefined): TimerState {
+    if (state.endsAt === undefined) return { ...state, undo };
+    const { preset, durationMs } = state;
+    const remaining = Math.max(0, state.endsAt - now);
+    return remaining === 0 ? { preset, durationMs } : { preset, durationMs, pausedLeft: remaining };
+}
+
+function resume(state: TimerState, now: number, undo: TimerUndo | undefined): TimerState {
+    if (state.pausedLeft === undefined) return { ...state, undo };
+    return { preset: state.preset, durationMs: state.durationMs, endsAt: now + state.pausedLeft };
+}
+
+function add5(state: TimerState): TimerState {
+    const add = 5 * 60_000;
+    if (idle(state)) {
+        const durationMs = Math.min(MAX_DURATION_MS, state.durationMs + add);
+        return { preset: durationMs % 60_000 === 0 ? durationMs / 60_000 : state.preset, durationMs };
+    }
+    const next = { ...state, durationMs: state.durationMs + add, undo: undefined };
+    if (state.endsAt !== undefined) return { ...next, endsAt: state.endsAt + add };
+    return { ...next, pausedLeft: (state.pausedLeft ?? 0) + add };
+}
+
+function reset(state: TimerState, now: number, undo: TimerUndo | undefined): TimerState {
+    if (idle(state)) return { ...state, undo };
+    const { preset, durationMs, endsAt, pausedLeft } = state;
+    return { preset, durationMs, undo: { preset, durationMs, endsAt, pausedLeft, expiresAt: now + UNDO_MS } };
+}
+
+function restore(state: TimerState, undo: TimerUndo | undefined): TimerState {
+    if (!undo) return { ...state, undo: undefined };
+    const { preset, durationMs, endsAt, pausedLeft } = undo;
+    return { preset, durationMs, endsAt, pausedLeft };
+}
+
+function pick(state: TimerState, minutes: number, now: number): TimerState {
+    const durationMs = minutes * 60_000;
+    return idle(state) ? { preset: minutes, durationMs } : started(minutes, durationMs, now);
+}
+
+function setDuration(state: TimerState, ms: number): TimerState {
+    const durationMs = Math.min(MAX_DURATION_MS, Math.max(MIN_DURATION_MS, Math.round(ms)));
+    return { preset: isPreset(durationMs) ?? state.preset, durationMs };
+}
+
+function expire(state: TimerState, now: number, undo: TimerUndo | undefined): TimerState {
+    if (state.endsAt !== undefined && now >= state.endsAt) {
+        return { preset: state.preset, durationMs: state.durationMs };
+    }
+    return state.undo && !undo ? { ...state, undo: undefined } : state;
+}
+
 export function reduceTimer(state: TimerState, action: TimerAction): TimerState {
-    const cleanUndo = state.undo && action.now <= state.undo.expiresAt ? state.undo : undefined;
+    const undo = freshUndo(state.undo, action.now);
     switch (action.type) {
-        case "start": {
-            const durationMs = state.durationMs > 0 ? state.durationMs : state.preset * 60_000;
-            return { preset: state.preset, durationMs, endsAt: action.now + durationMs };
-        }
-        case "pause": {
-            if (state.endsAt === undefined) return { ...state, undo: cleanUndo };
-            const remaining = Math.max(0, state.endsAt - action.now);
-            if (remaining === 0) return { preset: state.preset, durationMs: state.durationMs };
-            return { preset: state.preset, durationMs: state.durationMs, pausedLeft: remaining };
-        }
-        case "resume": {
-            if (state.pausedLeft === undefined) return { ...state, undo: cleanUndo };
-            return { preset: state.preset, durationMs: state.durationMs, endsAt: action.now + state.pausedLeft };
-        }
-        case "add5": {
-            const add = 5 * 60_000;
-            if (state.endsAt !== undefined) {
-                return { ...state, durationMs: state.durationMs + add, endsAt: state.endsAt + add, undo: undefined };
-            }
-            if (state.pausedLeft !== undefined) {
-                return {
-                    ...state,
-                    durationMs: state.durationMs + add,
-                    pausedLeft: state.pausedLeft + add,
-                    undo: undefined,
-                };
-            }
-            const nextMs = Math.min(MAX_DURATION_MS, state.durationMs + add);
-            const nextPreset = nextMs % 60_000 === 0 ? nextMs / 60_000 : state.preset;
-            return { preset: nextPreset, durationMs: nextMs };
-        }
-        case "reset": {
-            if (state.endsAt === undefined && state.pausedLeft === undefined) return { ...state, undo: cleanUndo };
-            const undo: TimerUndo = {
-                preset: state.preset,
-                durationMs: state.durationMs,
-                endsAt: state.endsAt,
-                pausedLeft: state.pausedLeft,
-                expiresAt: action.now + UNDO_MS,
-            };
-            return { preset: state.preset, durationMs: state.durationMs, undo };
-        }
-        case "undo": {
-            if (!cleanUndo) return { ...state, undo: undefined };
-            return {
-                preset: cleanUndo.preset,
-                durationMs: cleanUndo.durationMs,
-                endsAt: cleanUndo.endsAt,
-                pausedLeft: cleanUndo.pausedLeft,
-            };
-        }
-        case "preset": {
-            const durationMs = action.minutes * 60_000;
-            if (state.endsAt !== undefined || state.pausedLeft !== undefined) {
-                return { preset: action.minutes, durationMs, endsAt: action.now + durationMs };
-            }
-            return { preset: action.minutes, durationMs };
-        }
-        case "setDuration": {
-            const durationMs = Math.min(MAX_DURATION_MS, Math.max(MIN_DURATION_MS, Math.round(action.ms)));
-            const matched = isPreset(durationMs);
-            return { preset: matched ?? state.preset, durationMs };
-        }
-        case "tick": {
-            if (state.endsAt !== undefined && action.now >= state.endsAt) {
-                return { preset: state.preset, durationMs: state.durationMs };
-            }
-            return state.undo && !cleanUndo ? { ...state, undo: undefined } : state;
-        }
+        case "start":
+            return start(state, action.now);
+        case "pause":
+            return pause(state, action.now, undo);
+        case "resume":
+            return resume(state, action.now, undo);
+        case "add5":
+            return add5(state);
+        case "reset":
+            return reset(state, action.now, undo);
+        case "undo":
+            return restore(state, undo);
+        case "preset":
+            return pick(state, action.minutes, action.now);
+        case "setDuration":
+            return setDuration(state, action.ms);
+        case "tick":
+            return expire(state, action.now, undo);
     }
 }

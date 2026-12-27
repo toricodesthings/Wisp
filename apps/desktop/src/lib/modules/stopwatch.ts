@@ -1,3 +1,5 @@
+import { finite, freshUndo } from "./parse.ts";
+
 export const STOPWATCH_KEY = "wisp.stopwatch";
 const UNDO_MS = 5000;
 
@@ -31,19 +33,17 @@ export function parseStopwatch(raw: string | null): StopwatchState {
     if (!raw) return initialStopwatch();
     try {
         const d = JSON.parse(raw) as Record<string, unknown>;
-        const accumulated =
-            typeof d.accumulated === "number" && Number.isFinite(d.accumulated) && d.accumulated >= 0
-                ? d.accumulated
-                : 0;
-        const startedAt = typeof d.startedAt === "number" && Number.isFinite(d.startedAt) ? d.startedAt : undefined;
-        const laps = Array.isArray(d.laps)
-            ? d.laps.filter((x): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0)
-            : [];
-        return { accumulated, startedAt, laps };
+        return {
+            accumulated: Math.max(0, finite(d.accumulated) ?? 0),
+            startedAt: finite(d.startedAt),
+            laps: Array.isArray(d.laps) ? d.laps.filter(isLap) : [],
+        };
     } catch {
         return initialStopwatch();
     }
 }
+
+const isLap = (value: unknown): value is number => (finite(value) ?? -1) >= 0;
 
 export function elapsed(state: StopwatchState, now: number): number {
     return state.accumulated + (state.startedAt !== undefined ? Math.max(0, now - state.startedAt) : 0);
@@ -59,45 +59,45 @@ export function best(state: StopwatchState): number | null {
     return Math.min(...state.laps);
 }
 
+function start(state: StopwatchState, now: number, undo: StopwatchUndo | undefined): StopwatchState {
+    return state.startedAt !== undefined ? { ...state, undo } : { ...state, startedAt: now, undo: undefined };
+}
+
+function pause(state: StopwatchState, now: number, undo: StopwatchUndo | undefined): StopwatchState {
+    if (state.startedAt === undefined) return { ...state, undo };
+    return { accumulated: elapsed(state, now), laps: state.laps };
+}
+
+function reset(state: StopwatchState, now: number, undo: StopwatchUndo | undefined): StopwatchState {
+    const { startedAt, accumulated, laps } = state;
+    if (startedAt === undefined && accumulated === 0 && laps.length === 0) return { ...state, undo };
+    return {
+        accumulated: 0,
+        laps: [],
+        undo: { startedAt, accumulated, laps: [...laps], expiresAt: now + UNDO_MS },
+    };
+}
+
+function restore(state: StopwatchState, undo: StopwatchUndo | undefined): StopwatchState {
+    if (!undo) return { ...state, undo: undefined };
+    const { startedAt, accumulated, laps } = undo;
+    return { startedAt, accumulated, laps };
+}
+
 export function reduceStopwatch(state: StopwatchState, action: StopwatchAction): StopwatchState {
-    const cleanUndo = state.undo && action.now <= state.undo.expiresAt ? state.undo : undefined;
+    const undo = freshUndo(state.undo, action.now);
     switch (action.type) {
         case "start":
-            if (state.startedAt !== undefined) return { ...state, undo: cleanUndo };
-            return { ...state, startedAt: action.now, undo: undefined };
+            return start(state, action.now, undo);
         case "pause":
-            if (state.startedAt === undefined) return { ...state, undo: cleanUndo };
-            return {
-                accumulated: elapsed(state, action.now),
-                laps: state.laps,
-            };
-        case "lap": {
-            const lapMs = currentLap(state, action.now);
-            return { ...state, laps: [lapMs, ...state.laps], undo: undefined };
-        }
-        case "reset": {
-            if (state.startedAt === undefined && state.accumulated === 0 && state.laps.length === 0) {
-                return { ...state, undo: cleanUndo };
-            }
-            return {
-                accumulated: 0,
-                laps: [],
-                undo: {
-                    startedAt: state.startedAt,
-                    accumulated: state.accumulated,
-                    laps: [...state.laps],
-                    expiresAt: action.now + UNDO_MS,
-                },
-            };
-        }
+            return pause(state, action.now, undo);
+        case "lap":
+            return { ...state, laps: [currentLap(state, action.now), ...state.laps], undo: undefined };
+        case "reset":
+            return reset(state, action.now, undo);
         case "undo":
-            if (!cleanUndo) return { ...state, undo: undefined };
-            return {
-                startedAt: cleanUndo.startedAt,
-                accumulated: cleanUndo.accumulated,
-                laps: cleanUndo.laps,
-            };
+            return restore(state, undo);
         case "expireUndo":
-            return state.undo && !cleanUndo ? { ...state, undo: undefined } : state;
+            return state.undo && !undo ? { ...state, undo: undefined } : state;
     }
 }

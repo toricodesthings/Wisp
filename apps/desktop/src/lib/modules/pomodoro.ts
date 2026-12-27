@@ -1,3 +1,4 @@
+import { finite, freshUndo, positive } from "./parse.ts";
 import { TRACK_H, TRACK_X0, TRACK_X1 } from "./clock.ts";
 import { UNDO_MS, status as countdownStatus } from "./timer.ts";
 
@@ -119,22 +120,27 @@ export function initialPomodoro(cadence: PomodoroCadence = DEFAULT_CADENCE): Pom
     return { cadence: sanitizeCadence(cadence), phase: "focus", round: 1 };
 }
 
+const isPhase = (value: unknown): value is PomodoroPhase =>
+    value === "focus" || value === "shortBreak" || value === "longBreak";
+
+function parseCadence(value: unknown): PomodoroCadence {
+    return sanitizeCadence(value && typeof value === "object" ? (value as Partial<PomodoroCadence>) : undefined);
+}
+
 export function parsePomodoro(raw: string | null): PomodoroState {
     if (!raw) return initialPomodoro();
     try {
         const d = JSON.parse(raw) as Record<string, unknown>;
-        const cadence = sanitizeCadence(
-            d.cadence && typeof d.cadence === "object" ? (d.cadence as Partial<PomodoroCadence>) : undefined,
-        );
-        const phase: PomodoroPhase =
-            d.phase === "shortBreak" || d.phase === "longBreak" || d.phase === "focus" ? d.phase : "focus";
-        const round = clamp(typeof d.round === "number" ? d.round : 1, 1, cadence.rounds, 1);
-        const endsAt = typeof d.endsAt === "number" && Number.isFinite(d.endsAt) ? d.endsAt : undefined;
-        const pausedLeft =
-            typeof d.pausedLeft === "number" && Number.isFinite(d.pausedLeft) && d.pausedLeft > 0
-                ? Math.min(d.pausedLeft, phaseMinutes(cadence, phase) * 60_000)
-                : undefined;
-        return { cadence, phase, round, endsAt, pausedLeft };
+        const cadence = parseCadence(d.cadence);
+        const phase = isPhase(d.phase) ? d.phase : "focus";
+        const paused = positive(d.pausedLeft);
+        return {
+            cadence,
+            phase,
+            round: clamp(finite(d.round) ?? 1, 1, cadence.rounds, 1),
+            endsAt: finite(d.endsAt),
+            pausedLeft: paused && Math.min(paused, phaseMinutes(cadence, phase) * 60_000),
+        };
     } catch {
         return initialPomodoro();
     }
@@ -207,71 +213,71 @@ function enterNext(
     };
 }
 
+const bare = ({ cadence, phase, round }: PomodoroState): PomodoroState => ({ cadence, phase, round });
+
+function pause(state: PomodoroState, now: number, undo: PomodoroUndo | undefined): PomodoroState {
+    if (state.endsAt === undefined) return { ...state, undo };
+    const rem = Math.max(0, state.endsAt - now);
+    if (rem === 0) return reducePomodoro(state, { type: "tick", now });
+    return { ...bare(state), pausedLeft: rem };
+}
+
+function resume(state: PomodoroState, now: number, undo: PomodoroUndo | undefined): PomodoroState {
+    if (state.pausedLeft === undefined) return { ...state, undo };
+    return { ...bare(state), endsAt: now + state.pausedLeft };
+}
+
+function skip(state: PomodoroState, now: number): PomodoroState {
+    const next = nextStep(state);
+    return enterNext(state.cadence, next, now, !next.cycleDone && state.endsAt !== undefined);
+}
+
+const untouched = (state: PomodoroState): boolean =>
+    state.endsAt === undefined && state.pausedLeft === undefined && state.phase === "focus" && state.round === 1;
+
+function reset(state: PomodoroState, now: number, undo: PomodoroUndo | undefined): PomodoroState {
+    if (untouched(state)) return { ...state, undo };
+    const { phase, round, endsAt, pausedLeft } = state;
+    return {
+        cadence: state.cadence,
+        phase: "focus",
+        round: 1,
+        undo: { phase, round, endsAt, pausedLeft, expiresAt: now + UNDO_MS },
+    };
+}
+
+function restore(state: PomodoroState, undo: PomodoroUndo | undefined): PomodoroState {
+    if (!undo) return { ...state, undo: undefined };
+    const { phase, round, endsAt, pausedLeft } = undo;
+    return { cadence: state.cadence, phase, round, endsAt, pausedLeft };
+}
+
+function expire(state: PomodoroState, now: number, undo: PomodoroUndo | undefined): PomodoroState {
+    if (state.endsAt !== undefined && now >= state.endsAt) {
+        return enterNext(state.cadence, nextStep(state), now, state.phase === "focus");
+    }
+    return state.undo && !undo ? { ...state, undo: undefined } : state;
+}
+
 export function reducePomodoro(state: PomodoroState, action: PomodoroAction): PomodoroState {
-    const cleanUndo = state.undo && action.now <= state.undo.expiresAt ? state.undo : undefined;
+    const undo = freshUndo(state.undo, action.now);
     switch (action.type) {
-        case "start": {
-            const ms = phaseDurationMs(state);
-            return { cadence: state.cadence, phase: state.phase, round: state.round, endsAt: action.now + ms };
-        }
-        case "pause": {
-            if (state.endsAt === undefined) return { ...state, undo: cleanUndo };
-            const rem = Math.max(0, state.endsAt - action.now);
-            if (rem === 0) return reducePomodoro(state, { type: "tick", now: action.now });
-            return { cadence: state.cadence, phase: state.phase, round: state.round, pausedLeft: rem };
-        }
-        case "resume": {
-            if (state.pausedLeft === undefined) return { ...state, undo: cleanUndo };
-            return {
-                cadence: state.cadence,
-                phase: state.phase,
-                round: state.round,
-                endsAt: action.now + state.pausedLeft,
-            };
-        }
-        case "skip": {
-            const next = nextStep(state);
-            return enterNext(state.cadence, next, action.now, !next.cycleDone && state.endsAt !== undefined);
-        }
-        case "reset": {
-            const active =
-                state.endsAt !== undefined ||
-                state.pausedLeft !== undefined ||
-                state.phase !== "focus" ||
-                state.round !== 1;
-            if (!active) return { ...state, undo: cleanUndo };
-            return {
-                cadence: state.cadence,
-                phase: "focus",
-                round: 1,
-                undo: {
-                    phase: state.phase,
-                    round: state.round,
-                    endsAt: state.endsAt,
-                    pausedLeft: state.pausedLeft,
-                    expiresAt: action.now + UNDO_MS,
-                },
-            };
-        }
-        case "undo": {
-            if (!cleanUndo) return { ...state, undo: undefined };
-            return {
-                cadence: state.cadence,
-                phase: cleanUndo.phase,
-                round: cleanUndo.round,
-                endsAt: cleanUndo.endsAt,
-                pausedLeft: cleanUndo.pausedLeft,
-            };
-        }
-        case "cadence": {
+        case "start":
+            return { ...bare(state), endsAt: action.now + phaseDurationMs(state) };
+        case "pause":
+            return pause(state, action.now, undo);
+        case "resume":
+            return resume(state, action.now, undo);
+        case "skip":
+            return skip(state, action.now);
+        case "reset":
+            return reset(state, action.now, undo);
+        case "undo":
+            return restore(state, undo);
+        case "cadence":
             return initialPomodoro(action.cadence);
-        }
-        case "tick": {
-            if (state.endsAt !== undefined && action.now >= state.endsAt) {
-                return enterNext(state.cadence, nextStep(state), action.now, state.phase === "focus");
-            }
-            return state.undo && !cleanUndo ? { ...state, undo: undefined } : state;
-        }
+        case "tick":
+            return expire(state, action.now, undo);
     }
 }
 
@@ -293,65 +299,78 @@ export type ChainGeometry = {
     lanternLunar: boolean;
 };
 
-export function chainGeometry(state: PomodoroState, now: number, editing = false): ChainGeometry {
-    const { cadence, phase, round } = state;
-    const status = pomodoroStatus(state, now);
-    const unstarted = editing || (status === "ready" && phase === "focus" && round === 1);
+type ChainDef = { kind: PomodoroPhase; round: number; min: number };
 
-    const defs: { kind: PomodoroPhase; round: number; min: number }[] = [];
+function chainDefs(cadence: PomodoroCadence): ChainDef[] {
+    const defs: ChainDef[] = [];
     for (let r = 1; r <= cadence.rounds; r++) {
         defs.push({ kind: "focus", round: r, min: cadence.focusMin });
         if (r < cadence.rounds) defs.push({ kind: "shortBreak", round: r, min: cadence.breakMin });
     }
     defs.push({ kind: "longBreak", round: cadence.rounds, min: cadence.longMin });
+    return defs;
+}
 
+function isDone(d: ChainDef, { phase, round }: PomodoroState): boolean {
+    if (d.round !== round) return d.round < round;
+    if (phase === "shortBreak") return d.kind === "focus";
+    return phase === "longBreak" && d.kind !== "longBreak";
+}
+
+function liveState(d: ChainDef, state: PomodoroState): ChainSegment["state"] {
+    if (isDone(d, state)) return "done";
+    return d.kind === state.phase && d.round === state.round ? "active" : "upcoming";
+}
+
+const previewState = (index: number): ChainSegment["state"] => (index === 0 ? "previewFirst" : "preview");
+
+function chainLabel(d: ChainDef): string | null {
+    if (d.kind === "focus") return `${d.round}`;
+    return d.kind === "longBreak" ? `${d.min} min` : null;
+}
+
+function elapsedFraction(state: PomodoroState, now: number): number {
+    const total = phaseDurationMs(state);
+    if (total <= 0) return 0;
+    return Math.min(1, Math.max(0, (total - pomodoroLeft(state, now)) / total));
+}
+
+export function chainGeometry(state: PomodoroState, now: number, editing = false): ChainGeometry {
+    const { cadence, phase, round } = state;
+    const unstarted = editing || (pomodoroStatus(state, now) === "ready" && phase === "focus" && round === 1);
+    const defs = chainDefs(cadence);
     const totalMin = defs.reduce((sum, d) => sum + d.min, 0);
-    const span = TRACK_X1 - TRACK_X0;
     const gap = defs.length > 10 ? 4 : CHAIN_GAP;
-    const usable = span - gap * (defs.length - 1);
-
-    const totalMs = phaseDurationMs(state);
-    const leftMs = pomodoroLeft(state, now);
-    const elapsedFrac = totalMs > 0 ? Math.min(1, Math.max(0, (totalMs - leftMs) / totalMs)) : 0;
+    const usable = TRACK_X1 - TRACK_X0 - gap * (defs.length - 1);
+    const frac = elapsedFraction(state, now);
 
     let cursor = TRACK_X0;
     let lanternX = TRACK_X0;
     let lanternLunar = false;
     const segments: ChainSegment[] = [];
 
-    for (let i = 0; i < defs.length; i++) {
-        const d = defs[i];
+    for (const [i, d] of defs.entries()) {
         const w = Math.max(6, (d.min / totalMin) * usable);
         const x0 = +cursor.toFixed(2);
         const x1 = +(cursor + w).toFixed(2);
-        const mid = +((x0 + x1) / 2).toFixed(2);
-        const h = d.kind === "focus" ? 6 : 4;
-
-        let segState: ChainSegment["state"] = "upcoming";
+        const segState = unstarted ? previewState(i) : liveState(d, state);
         let remX = x0;
-
-        if (unstarted) {
-            segState = i === 0 ? "previewFirst" : "preview";
-            if (i === 0) lanternX = x0;
-        } else {
-            const isActive = d.kind === phase && d.round === round;
-            const isDone =
-                d.round < round ||
-                (d.round === round &&
-                    ((phase === "shortBreak" && d.kind === "focus") ||
-                        (phase === "longBreak" && d.kind !== "longBreak")));
-            if (isDone) {
-                segState = "done";
-            } else if (isActive) {
-                segState = "active";
-                remX = +(x0 + w * elapsedFrac).toFixed(2);
-                lanternX = remX;
-                lanternLunar = isBreakPhase(d.kind);
-            }
+        if (segState === "active") {
+            remX = +(x0 + w * frac).toFixed(2);
+            lanternX = remX;
+            lanternLunar = isBreakPhase(d.kind);
         }
-
-        const label = d.kind === "focus" ? `${d.round}` : d.kind === "longBreak" ? `${d.min} min` : null;
-        segments.push({ kind: d.kind, round: d.round, x0, x1, mid, h, state: segState, remX, label });
+        segments.push({
+            kind: d.kind,
+            round: d.round,
+            x0,
+            x1,
+            mid: +((x0 + x1) / 2).toFixed(2),
+            h: d.kind === "focus" ? 6 : 4,
+            state: segState,
+            remX,
+            label: chainLabel(d),
+        });
         cursor += w + gap;
     }
 
