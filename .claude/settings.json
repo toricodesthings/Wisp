@@ -1,6 +1,8 @@
 {
   "permissions": {
     "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
       "Bash(git * --hard*)",
       "Bash(git checkout -- *)",
       "Bash(git checkout .*)",
@@ -14,6 +16,11 @@
       "Bash(git push * -f*)",
       "Bash(gh pr merge*)",
       "Bash(gh api *merge*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git tag*)",
+      "Bash(pnpm release*)"
     ]
   },
   "enabledPlugins": {
