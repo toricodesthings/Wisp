@@ -13,6 +13,10 @@ Wisp now installs like any app and can update itself.
 - Release installers for Windows and Linux, published with each version.
 - Updates in Settings → About: checks when Wisp opens, installs on click, or automatically if you turn it on.
 
+### Fixed
+
+- Pressing Escape while editing the timer now restores the old time.
+
 ## [1.3.0] - 2026-12-11
 
 ### Changed

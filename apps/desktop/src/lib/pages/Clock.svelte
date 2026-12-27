@@ -163,6 +163,8 @@
     }
 
     function commitEdit(andStart: boolean) {
+        // Removing the focused input blurs it, so a cancelled edit lands here too.
+        if (!editing) return;
         const ms = ((editShowH ? editH : 0) * 3600 + editM * 60 + editS) * 1000;
         timer.setDuration(Math.max(1000, ms));
         editing = false;
