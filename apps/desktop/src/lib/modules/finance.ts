@@ -202,6 +202,21 @@ export function computeScrubIndex(clientX: number, rectLeft: number, rectWidth: 
     return Math.round(clamped * (count - 1));
 }
 
+const clampTo = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+
+function nearestRect(rects: readonly GridRect[], px: number, py: number, fallback: number) {
+    let index = fallback;
+    let distance = Infinity;
+    for (const [i, r] of rects.entries()) {
+        const d = (px - (r.x + r.w / 2)) ** 2 + (py - (r.y + r.h / 2)) ** 2;
+        if (d < distance) {
+            distance = d;
+            index = i;
+        }
+    }
+    return index;
+}
+
 export function predictDropSlot(
     point: { x: number; y: number },
     velocity: { vx: number; vy: number },
@@ -211,41 +226,24 @@ export function predictDropSlot(
     hysteresis = 0.2,
 ): number {
     if (rects.length === 0) return 0;
-    const clampedCurrent = Math.max(0, Math.min(rects.length - 1, currentIndex));
-    const vx = Math.max(-1.8, Math.min(1.8, velocity.vx));
-    const vy = Math.max(-1.8, Math.min(1.8, velocity.vy));
+    const clampedCurrent = clampTo(currentIndex, 0, rects.length - 1);
+    const vx = clampTo(velocity.vx, -1.8, 1.8);
+    const vy = clampTo(velocity.vy, -1.8, 1.8);
     const px = point.x + vx * leadMs;
     const py = point.y + vy * leadMs;
 
-    let bestIdx = clampedCurrent;
-    let bestDist = Infinity;
-    for (let i = 0; i < rects.length; i++) {
-        const r = rects[i];
-        const cx = r.x + r.w / 2;
-        const cy = r.y + r.h / 2;
-        const dx = px - cx;
-        const dy = py - cy;
-        const d = dx * dx + dy * dy;
-        if (d < bestDist) {
-            bestDist = d;
-            bestIdx = i;
-        }
-    }
+    const bestIdx = nearestRect(rects, px, py, clampedCurrent);
     if (bestIdx === clampedCurrent) return clampedCurrent;
+    const deep = penetration(rects[clampedCurrent], rects[bestIdx], px, py) >= hysteresis;
+    return deep ? bestIdx : clampedCurrent;
+}
 
-    const cur = rects[clampedCurrent];
-    const cand = rects[bestIdx];
-    const sameRow = Math.abs(cur.y - cand.y) < Math.max(cur.h, cand.h) * 0.5;
-    if (sameRow) {
-        const movingRight = cand.x > cur.x;
-        const penetration = movingRight ? (px - cand.x) / cand.w : (cand.x + cand.w - px) / cand.w;
-        if (penetration < hysteresis) return clampedCurrent;
-    } else {
-        const movingDown = cand.y > cur.y;
-        const penetration = movingDown ? (py - cand.y) / cand.h : (cand.y + cand.h - py) / cand.h;
-        if (penetration < hysteresis) return clampedCurrent;
+/** How far the predicted point has crossed into the candidate tile, as a fraction of its size. */
+function penetration(from: GridRect, to: GridRect, px: number, py: number): number {
+    if (Math.abs(from.y - to.y) < Math.max(from.h, to.h) * 0.5) {
+        return to.x > from.x ? (px - to.x) / to.w : (to.x + to.w - px) / to.w;
     }
-    return bestIdx;
+    return to.y > from.y ? (py - to.y) / to.h : (to.y + to.h - py) / to.h;
 }
 
 export function withSessionOpen(
@@ -292,45 +290,55 @@ export function downsampleCandles(candles: readonly OhlcPoint[], maxBuckets = 12
 }
 
 /** Largest-triangle-three-buckets on (t, close), always keeping the first, last, highest and lowest close. */
+function extremes(candles: readonly OhlcPoint[]): [number, number] {
+    let hi = 0;
+    let lo = 0;
+    for (let i = 1; i < candles.length; i++) {
+        if (candles[i].c > candles[hi].c) hi = i;
+        if (candles[i].c < candles[lo].c) lo = i;
+    }
+    return [hi, lo];
+}
+
+function centroid(candles: readonly OhlcPoint[], from: number, to: number): { t: number; c: number } {
+    const span = Math.max(1, to - from);
+    const bucket = candles.slice(from, from + span);
+    const sum = (pick: (p: OhlcPoint) => number) => bucket.reduce((total, p) => total + pick(p), 0);
+    return { t: sum((p) => p.t) / span, c: sum((p) => p.c) / span };
+}
+
+function widestTriangle(
+    candles: readonly OhlcPoint[],
+    from: number,
+    to: number,
+    a: OhlcPoint,
+    next: { t: number; c: number },
+): number {
+    let best = from;
+    let bestArea = -1;
+    for (let i = from; i < to; i++) {
+        const area = Math.abs((a.t - next.t) * (candles[i].c - a.c) - (a.t - candles[i].t) * (next.c - a.c));
+        if (area > bestArea) {
+            bestArea = area;
+            best = i;
+        }
+    }
+    return best;
+}
+
 export function downsamplePoints(candles: readonly OhlcPoint[], maxPoints = 240): OhlcPoint[] {
     const n = candles.length;
     if (n <= maxPoints) return [...candles];
     const keep = new Set<number>([0, n - 1]);
-    let hi = 0;
-    let lo = 0;
-    for (let i = 1; i < n; i++) {
-        if (candles[i].c > candles[hi].c) hi = i;
-        if (candles[i].c < candles[lo].c) lo = i;
-    }
+    const [hi, lo] = extremes(candles);
     keep.add(hi).add(lo);
     const step = (n - 2) / (maxPoints - 2);
     let prev = 0;
     for (let b = 0; b < maxPoints - 2; b++) {
         const from = Math.floor(b * step) + 1;
         const to = Math.min(n - 1, Math.floor((b + 1) * step) + 1);
-        const nextFrom = to;
         const nextTo = Math.min(n, Math.floor((b + 2) * step) + 1);
-        let ax = 0;
-        let ay = 0;
-        const span = Math.max(1, nextTo - nextFrom);
-        for (let i = nextFrom; i < nextFrom + span && i < n; i++) {
-            ax += candles[i].t;
-            ay += candles[i].c;
-        }
-        ax /= span;
-        ay /= span;
-        let best = from;
-        let bestArea = -1;
-        for (let i = from; i < to; i++) {
-            const area = Math.abs(
-                (candles[prev].t - ax) * (candles[i].c - candles[prev].c) -
-                    (candles[prev].t - candles[i].t) * (ay - candles[prev].c),
-            );
-            if (area > bestArea) {
-                bestArea = area;
-                best = i;
-            }
-        }
+        const best = widestTriangle(candles, from, to, candles[prev], centroid(candles, to, nextTo));
         keep.add(best);
         prev = best;
     }

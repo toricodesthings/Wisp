@@ -24,61 +24,57 @@ function escapeHtml(s: string): string {
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function renderHtmlMarks(text: string, marks: readonly ProseMark[] | undefined): string {
-    let out = escapeHtml(text);
-    if (!marks?.length) return out;
-    for (const m of marks) {
-        if (m.type === "bold") out = `<strong>${out}</strong>`;
-        else if (m.type === "italic") out = `<em>${out}</em>`;
-        else if (m.type === "underline") out = `<u>${out}</u>`;
-        else if (m.type === "strike") out = `<s>${out}</s>`;
-        else if (m.type === "highlight") out = `<mark>${out}</mark>`;
-        else if (m.type === "code") out = `<code>${out}</code>`;
-        else if (m.type === "link" && typeof m.attrs?.href === "string") {
-            const href = m.attrs.href;
-            if (/^(https?:|mailto:)/i.test(href)) {
-                out = `<a href="${escapeHtml(href)}">${out}</a>`;
-            }
-        }
-    }
-    return out;
+const tag = (name: string) => (inner: string) => `<${name}>${inner}</${name}>`;
+
+function anchor(inner: string, mark: ProseMark): string {
+    const href = mark.attrs?.href;
+    if (typeof href !== "string" || !/^(https?:|mailto:)/i.test(href)) return inner;
+    return `<a href="${escapeHtml(href)}">${inner}</a>`;
 }
 
+const HTML_MARKS = new Map<string, (inner: string, mark: ProseMark) => string>([
+    ["bold", tag("strong")],
+    ["italic", tag("em")],
+    ["underline", tag("u")],
+    ["strike", tag("s")],
+    ["highlight", tag("mark")],
+    ["code", tag("code")],
+    ["link", anchor],
+]);
+
+function renderHtmlMarks(text: string, marks: readonly ProseMark[] = []): string {
+    return marks.reduce((out, mark) => HTML_MARKS.get(mark.type)?.(out, mark) ?? out, escapeHtml(text));
+}
+
+const childHtml = (node: ProseNode): string => (node.content ?? []).map(renderHtmlNode).join("");
+const element = (name: string) => (node: ProseNode) => tag(name)(childHtml(node));
+
+function taskItem(node: ProseNode): string {
+    const checked = Boolean(node.attrs?.checked);
+    const box = checked ? `<input type="checkbox" checked>` : `<input type="checkbox">`;
+    return `<li data-type="taskItem" data-checked="${checked}"><label>${box}</label><div>${childHtml(node)}</div></li>`;
+}
+
+const HTML_NODES = new Map<string, (node: ProseNode) => string>([
+    ["text", (node) => renderHtmlMarks(node.text ?? "", node.marks)],
+    ["hardBreak", () => "<br>"],
+    ["heading", (node) => element(`h${Math.max(1, Math.min(6, Number(node.attrs?.level ?? 1)))}`)(node)],
+    ["paragraph", element("p")],
+    ["bulletList", element("ul")],
+    ["orderedList", element("ol")],
+    ["listItem", element("li")],
+    ["taskList", (node) => `<ul data-type="taskList">${childHtml(node)}</ul>`],
+    ["taskItem", taskItem],
+    ["blockquote", element("blockquote")],
+    [
+        "codeBlock",
+        (node) => `<pre><code>${escapeHtml((node.content ?? []).map((n) => n.text ?? "").join(""))}</code></pre>`,
+    ],
+    ["horizontalRule", () => "<hr>"],
+]);
+
 function renderHtmlNode(node: ProseNode): string {
-    const children = () => (node.content ?? []).map(renderHtmlNode).join("");
-    switch (node.type) {
-        case "text":
-            return renderHtmlMarks(node.text ?? "", node.marks);
-        case "hardBreak":
-            return "<br>";
-        case "heading": {
-            const lvl = Math.max(1, Math.min(6, Number(node.attrs?.level ?? 1)));
-            return `<h${lvl}>${children()}</h${lvl}>`;
-        }
-        case "paragraph":
-            return `<p>${children()}</p>`;
-        case "bulletList":
-            return `<ul>${children()}</ul>`;
-        case "orderedList":
-            return `<ol>${children()}</ol>`;
-        case "listItem":
-            return `<li>${children()}</li>`;
-        case "taskList":
-            return `<ul data-type="taskList">${children()}</ul>`;
-        case "taskItem": {
-            const checked = Boolean(node.attrs?.checked);
-            const box = checked ? `<input type="checkbox" checked>` : `<input type="checkbox">`;
-            return `<li data-type="taskItem" data-checked="${checked}"><label>${box}</label><div>${children()}</div></li>`;
-        }
-        case "blockquote":
-            return `<blockquote>${children()}</blockquote>`;
-        case "codeBlock":
-            return `<pre><code>${escapeHtml((node.content ?? []).map((n) => n.text ?? "").join(""))}</code></pre>`;
-        case "horizontalRule":
-            return "<hr>";
-        default:
-            return children();
-    }
+    return (HTML_NODES.get(node.type) ?? childHtml)(node);
 }
 
 export function docToHtml(doc: ProseDoc): string {

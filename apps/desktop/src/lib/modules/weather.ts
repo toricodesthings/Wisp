@@ -88,22 +88,28 @@ const rain = (strength: "light" | "moderate" | "heavy") => ({ kind: "rain", stre
 const freezing = (strength: "light" | "moderate" | "heavy") => ({ kind: "freezing", strength }) as const;
 const snow = (strength: "light" | "moderate" | "heavy") => ({ kind: "snow", strength }) as const;
 
+const WMO: readonly [number[], WmoInfo][] = [
+    [[0], info("Clear", "sun", 85)],
+    [[1, 2], info("Mostly clear", "partly", 70)],
+    [[3], info("Cloudy", "cloud", 35)],
+    [[45, 48], info("Fog", "cloud", 25, null, { kind: "fog", strength: "moderate" })],
+    [[51, 53, 55], info("Drizzle", "rain", 20, "rain", rain("light"))],
+    [[56], info("Freezing drizzle", "rain", 20, "rain", freezing("light"))],
+    [[57], info("Freezing drizzle", "rain", 20, "rain", freezing("moderate"))],
+    [[61, 80], info("Light rain", "rain", 20, "rain", rain("light"))],
+    [[63, 81], info("Rain", "rain", 15, "rain", rain("moderate"))],
+    [[65, 82], info("Heavy rain", "rain", 10, "rain", rain("heavy"))],
+    [[66], info("Freezing rain", "rain", 10, "rain", freezing("light"))],
+    [[67], info("Freezing rain", "rain", 10, "rain", freezing("heavy"))],
+    [[71, 77, 85], info("Light snow", "snow", 5, "snow", snow("light"))],
+    [[73], info("Snow", "snow", 5, "snow", snow("moderate"))],
+    [[75, 86], info("Heavy snow", "snow", 5, "snow", snow("heavy"))],
+];
+const BY_CODE = new Map(WMO.flatMap(([codes, entry]) => codes.map((code) => [code, entry] as const)));
+
 export function wmo(code: number): WmoInfo {
-    if (code === 0) return info("Clear", "sun", 85);
-    if (code === 1 || code === 2) return info("Mostly clear", "partly", 70);
-    if (code === 3) return info("Cloudy", "cloud", 35);
-    if (code === 45 || code === 48) return info("Fog", "cloud", 25, null, { kind: "fog", strength: "moderate" });
-    if (code === 51 || code === 53 || code === 55) return info("Drizzle", "rain", 20, "rain", rain("light"));
-    if (code === 56) return info("Freezing drizzle", "rain", 20, "rain", freezing("light"));
-    if (code === 57) return info("Freezing drizzle", "rain", 20, "rain", freezing("moderate"));
-    if (code === 61 || code === 80) return info("Light rain", "rain", 20, "rain", rain("light"));
-    if (code === 63 || code === 81) return info("Rain", "rain", 15, "rain", rain("moderate"));
-    if (code === 65 || code === 82) return info("Heavy rain", "rain", 10, "rain", rain("heavy"));
-    if (code === 66) return info("Freezing rain", "rain", 10, "rain", freezing("light"));
-    if (code === 67) return info("Freezing rain", "rain", 10, "rain", freezing("heavy"));
-    if (code === 71 || code === 77 || code === 85) return info("Light snow", "snow", 5, "snow", snow("light"));
-    if (code === 73) return info("Snow", "snow", 5, "snow", snow("moderate"));
-    if (code === 75 || code === 86) return info("Heavy snow", "snow", 5, "snow", snow("heavy"));
+    const known = BY_CODE.get(code);
+    if (known) return known;
     if (code >= 95) return info("Thunderstorm", "rain", 10, "rain", rain("heavy"));
     return info("Cloudy", "cloud", 35);
 }

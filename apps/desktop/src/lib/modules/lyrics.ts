@@ -4,6 +4,30 @@ const GAP_MS = 10_000;
 const TAG = /\[(\d+):(\d{2})(?:[.:](\d{1,3}))?\]/y;
 const FRACTION_SCALE = [1, 100, 10, 1];
 
+function parseStamped(line: string): { times: number[]; text: string } {
+    const times: number[] = [];
+    let end = 0;
+    TAG.lastIndex = 0;
+    for (let m = TAG.exec(line); m; m = TAG.exec(line)) {
+        const frac = m[3] ? Number(m[3]) * FRACTION_SCALE[m[3].length] : 0;
+        times.push(Number(m[1]) * 60_000 + Number(m[2]) * 1000 + frac);
+        end = TAG.lastIndex;
+    }
+    return { times, text: line.slice(end).trim() };
+}
+
+/** Marks long instrumental gaps, including the intro, with a note. */
+function markGaps(found: readonly LyricLine[]): LyricLine[] {
+    const lines: LyricLine[] = [];
+    for (const [i, line] of found.entries()) {
+        const next = found[i + 1];
+        if (line.text) lines.push(line);
+        else if (next && next.timeMs - line.timeMs > GAP_MS) lines.push({ timeMs: line.timeMs, text: "♪" });
+    }
+    if (lines.length > 0 && lines[0].timeMs > GAP_MS) lines.unshift({ timeMs: 0, text: "♪" });
+    return lines;
+}
+
 export function parseLrc(raw: string): LyricLine[] {
     let offset = 0;
     const found: LyricLine[] = [];
@@ -13,28 +37,11 @@ export function parseLrc(raw: string): LyricLine[] {
             offset = Number(meta[1]);
             continue;
         }
-        const times: number[] = [];
-        let end = 0;
-        TAG.lastIndex = 0;
-        for (let m = TAG.exec(line); m; m = TAG.exec(line)) {
-            const frac = m[3] ? Number(m[3]) * FRACTION_SCALE[m[3].length] : 0;
-            times.push(Number(m[1]) * 60_000 + Number(m[2]) * 1000 + frac);
-            end = TAG.lastIndex;
-        }
-        if (times.length === 0) continue;
-        const text = line.slice(end).trim();
+        const { times, text } = parseStamped(line);
         for (const t of times) found.push({ timeMs: Math.max(0, t - offset), text });
     }
     found.sort((a, b) => a.timeMs - b.timeMs);
-    const lines: LyricLine[] = [];
-    for (const [i, line] of found.entries()) {
-        if (line.text) lines.push(line);
-        else if ((found[i + 1]?.timeMs ?? Infinity) - line.timeMs > GAP_MS && found[i + 1]) {
-            lines.push({ timeMs: line.timeMs, text: "♪" });
-        }
-    }
-    if (lines.length > 0 && lines[0].timeMs > GAP_MS) lines.unshift({ timeMs: 0, text: "♪" });
-    return lines;
+    return markGaps(found);
 }
 
 /** Index of the line being sung at `posMs`, or -1 before the first line. */

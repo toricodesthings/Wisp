@@ -8,41 +8,35 @@ function escapeLeadingMd(line: string): string {
     return line.replace(/^([#>-])(\s)/, "\\$1$2");
 }
 
-function applyMdMarks(raw: string, marks: readonly ProseMark[] | undefined): string {
-    if (!marks?.length) return escapeMd(raw);
-    const hasCode = marks.some((m) => m.type === "code");
-    let out = hasCode ? raw : escapeMd(raw);
-    for (const mark of marks) {
-        switch (mark.type) {
-            case "code": {
-                const tick = out.includes("`") ? "``" : "`";
-                const pad = out.startsWith("`") || out.endsWith("`") ? " " : "";
-                out = `${tick}${pad}${out}${pad}${tick}`;
-                break;
-            }
-            case "bold":
-                out = `**${out}**`;
-                break;
-            case "italic":
-                out = `*${out}*`;
-                break;
-            case "strike":
-                out = `~~${out}~~`;
-                break;
-            case "highlight":
-                out = `==${out}==`;
-                break;
-            case "underline":
-                out = `<u>${out}</u>`;
-                break;
-            case "link": {
-                const href = typeof mark.attrs?.href === "string" ? mark.attrs.href : "";
-                out = href ? `[${out}](${href})` : out;
-                break;
-            }
-        }
-    }
-    return out;
+const wrap =
+    (open: string, close = open) =>
+    (text: string) =>
+        `${open}${text}${close}`;
+
+function codeSpan(text: string): string {
+    const tick = text.includes("`") ? "``" : "`";
+    const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+    return `${tick}${pad}${text}${pad}${tick}`;
+}
+
+function link(text: string, mark: ProseMark): string {
+    const href = typeof mark.attrs?.href === "string" ? mark.attrs.href : "";
+    return href ? `[${text}](${href})` : text;
+}
+
+const MD_MARKS = new Map<string, (text: string, mark: ProseMark) => string>([
+    ["code", codeSpan],
+    ["bold", wrap("**")],
+    ["italic", wrap("*")],
+    ["strike", wrap("~~")],
+    ["highlight", wrap("==")],
+    ["underline", wrap("<u>", "</u>")],
+    ["link", link],
+]);
+
+function applyMdMarks(raw: string, marks: readonly ProseMark[] = []): string {
+    const literal = marks.some((m) => m.type === "code");
+    return marks.reduce((out, mark) => MD_MARKS.get(mark.type)?.(out, mark) ?? out, literal ? raw : escapeMd(raw));
 }
 
 type FormatOps = {
@@ -103,35 +97,44 @@ const mdOps: FormatOps = {
         kind === "orderedList" ? `${i + 1}. ` : kind === "taskList" ? `- [${item.attrs?.checked ? "x" : " "}] ` : "- ",
 };
 
-function renderMdBlock(node: ProseNode, depth = 0): string {
-    switch (node.type) {
-        case "heading": {
+type Block = (node: ProseNode, depth: number) => string;
+
+const rawText = (node: ProseNode): string => (node.content ?? []).map((n) => n.text ?? "").join("");
+
+function quote(node: ProseNode, depth: number, render: Block, line: (l: string) => string): string {
+    return (node.content ?? [])
+        .map((c) => render(c, depth))
+        .join("\n\n")
+        .split("\n")
+        .map(line)
+        .join("\n");
+}
+
+const MD_BLOCKS = new Map<string, Block>([
+    [
+        "heading",
+        (node) => {
             const level = Math.max(1, Math.min(6, Number(node.attrs?.level ?? 1)));
             return `${"#".repeat(level)} ${renderMdInline(node.content)}`;
-        }
-        case "paragraph":
-            return escapeLeadingMd(renderMdInline(node.content));
-        case "bulletList":
-        case "orderedList":
-        case "taskList":
-            return renderList(node, depth, mdOps);
-        case "blockquote":
-            return (node.content ?? [])
-                .map((c) => renderMdBlock(c, depth))
-                .join("\n\n")
-                .split("\n")
-                .map((l) => (l ? `> ${l}` : ">"))
-                .join("\n");
-        case "codeBlock": {
+        },
+    ],
+    ["paragraph", (node) => escapeLeadingMd(renderMdInline(node.content))],
+    ["bulletList", (node, depth) => renderList(node, depth, mdOps)],
+    ["orderedList", (node, depth) => renderList(node, depth, mdOps)],
+    ["taskList", (node, depth) => renderList(node, depth, mdOps)],
+    ["blockquote", (node, depth) => quote(node, depth, renderMdBlock, (l) => (l ? `> ${l}` : ">"))],
+    [
+        "codeBlock",
+        (node) => {
             const lang = typeof node.attrs?.language === "string" ? node.attrs.language : "";
-            const code = (node.content ?? []).map((n) => n.text ?? "").join("");
-            return `\`\`\`${lang}\n${code}\n\`\`\``;
-        }
-        case "horizontalRule":
-            return "---";
-        default:
-            return renderMdInline(node.content);
-    }
+            return `\`\`\`${lang}\n${rawText(node)}\n\`\`\``;
+        },
+    ],
+    ["horizontalRule", () => "---"],
+]);
+
+function renderMdBlock(node: ProseNode, depth = 0): string {
+    return MD_BLOCKS.get(node.type)?.(node, depth) ?? renderMdInline(node.content);
 }
 
 export function toMarkdown(doc: ProseDoc | null | undefined): string {
@@ -152,29 +155,19 @@ const plainOps: FormatOps = {
         kind === "orderedList" ? `${i + 1}. ` : kind === "taskList" ? (item.attrs?.checked ? "☑ " : "☐ ") : "• ",
 };
 
+const plainText: Block = (node) => renderPlainInline(node.content);
+
+const PLAIN_BLOCKS = new Map<string, Block>([
+    ["bulletList", (node, depth) => renderList(node, depth, plainOps)],
+    ["orderedList", (node, depth) => renderList(node, depth, plainOps)],
+    ["taskList", (node, depth) => renderList(node, depth, plainOps)],
+    ["blockquote", (node, depth) => quote(node, depth, renderPlainBlock, (l) => `  ${l}`)],
+    ["codeBlock", rawText],
+    ["horizontalRule", () => "───"],
+]);
+
 function renderPlainBlock(node: ProseNode, depth = 0): string {
-    switch (node.type) {
-        case "heading":
-        case "paragraph":
-            return renderPlainInline(node.content);
-        case "bulletList":
-        case "orderedList":
-        case "taskList":
-            return renderList(node, depth, plainOps);
-        case "blockquote":
-            return (node.content ?? [])
-                .map((c) => renderPlainBlock(c, depth))
-                .join("\n\n")
-                .split("\n")
-                .map((l) => `  ${l}`)
-                .join("\n");
-        case "codeBlock":
-            return (node.content ?? []).map((n) => n.text ?? "").join("");
-        case "horizontalRule":
-            return "───";
-        default:
-            return renderPlainInline(node.content);
-    }
+    return (PLAIN_BLOCKS.get(node.type) ?? plainText)(node, depth);
 }
 
 export function toPlain(doc: ProseDoc | null | undefined): string {

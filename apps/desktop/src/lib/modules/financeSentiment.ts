@@ -79,29 +79,24 @@ const BEARISH_TERMS: readonly [RegExp, number][] = [
 
 const NEGATORS = /\b(not|fails? to|without|unlikely|never|fears? ease|ease[sd]? fears?)\b/i;
 
+const termScore = (title: string, terms: readonly [RegExp, number][]): number =>
+    terms.reduce((sum, [re, weight]) => (re.test(title) ? sum + weight : sum), 0);
+
+function percentScore(title: string): number {
+    const match = /([+-])\s*(\d+(?:\.\d+)?)\s*%/.exec(title);
+    if (!match) return 0;
+    const magnitude = Math.min(2.0, Number(match[2]) * 0.25);
+    return match[1] === "+" ? magnitude : -magnitude;
+}
+
+function negated(title: string, score: number): number {
+    if (!NEGATORS.test(title)) return score;
+    return /\bfears?\s+ease|ease[sd]?\s+fears?\b/i.test(title) ? Math.abs(score) : score * -0.75;
+}
+
 export function classifyHeadlineMood(title: string): MoodKind {
-    let score = 0;
-    for (const [re, weight] of BULLISH_TERMS) {
-        if (re.test(title)) score += weight;
-    }
-    for (const [re, weight] of BEARISH_TERMS) {
-        if (re.test(title)) score += weight;
-    }
-
-    const pctMatch = /([+-])\s*(\d+(?:\.\d+)?)\s*%/.exec(title);
-    if (pctMatch) {
-        const mag = Math.min(2.0, Number(pctMatch[2]) * 0.25);
-        score += pctMatch[1] === "+" ? mag : -mag;
-    }
-
-    if (NEGATORS.test(title)) {
-        if (/\bfears?\s+ease|ease[sd]?\s+fears?\b/i.test(title)) {
-            score = Math.abs(score);
-        } else {
-            score *= -0.75;
-        }
-    }
-
+    const raw = termScore(title, BULLISH_TERMS) + termScore(title, BEARISH_TERMS) + percentScore(title);
+    const score = negated(title, raw);
     if (score >= 1.5) return "up";
     if (score <= -1.5) return "down";
     return "flat";

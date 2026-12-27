@@ -174,6 +174,40 @@ export type FuseGeometry = {
     handleX: number;
 };
 
+type FuseMarks = { ticks: FuseTick[]; labels: FuseLabel[] };
+type FuseScale = { x: (min: number) => number; scaleMax: number; tick: number; label: number; steps: number };
+
+/** A timer not yet started counts minutes from zero. */
+function durationMarks({ x, tick, label, steps }: FuseScale): FuseMarks {
+    const marks: FuseMarks = { ticks: [], labels: [] };
+    for (let idx = 0; idx <= steps; idx++) {
+        const m = +(idx * tick).toFixed(4);
+        const onLabel = Math.abs(m % label) < 1e-3;
+        marks.ticks.push({ x: x(m), major: onLabel || idx === 0 || idx === steps });
+        if (onLabel) marks.labels.push({ x: x(m), text: m === 0 ? "0" : `${Math.round(m)}m` });
+    }
+    return marks;
+}
+
+/** A started timer shows wall-clock times. */
+function clockMarks(scale: FuseScale, startMin: number, locale?: string, format?: ClockFormat): FuseMarks {
+    const { x, scaleMax, tick, label, steps } = scale;
+    const marks: FuseMarks = { ticks: [], labels: [] };
+    for (let idx = 0; idx <= steps; idx++) {
+        const m = +(idx * tick).toFixed(4);
+        const mod = (((startMin + m) % label) + label) % label;
+        const onLabel = mod < 1e-3 || Math.abs(mod - label) < 1e-3;
+        marks.ticks.push({ x: x(m), major: onLabel || idx === 0 || idx === steps });
+    }
+    const firstLabel = Math.ceil(startMin / label) * label;
+    for (let absMin = firstLabel; absMin <= startMin + scaleMax + 1e-3; absMin += label) {
+        const mins = ((Math.round(absMin) % 1440) + 1440) % 1440;
+        const at = new Date(2026, 0, 1, Math.floor(mins / 60), mins % 60);
+        marks.labels.push({ x: x(absMin - startMin), text: parts(at, locale, format).main });
+    }
+    return marks;
+}
+
 export function fuseGeometry(opts: {
     totalMin: number;
     spentMin: number;
@@ -187,40 +221,11 @@ export function fuseGeometry(opts: {
     const x = (min: number) =>
         +(TRACK_X0 + (Math.min(scaleMax, Math.max(0, min)) / scaleMax) * (TRACK_X1 - TRACK_X0)).toFixed(2);
     const { tick, label } = fuseSteps(scaleMax);
-    const steps = Math.max(1, Math.round(scaleMax / tick));
-
-    const ticks: FuseTick[] = [];
-    const labels: FuseLabel[] = [];
-
-    if (unstarted) {
-        for (let idx = 0; idx <= steps; idx++) {
-            const m = +(idx * tick).toFixed(4);
-            const onLabel = Math.abs(m % label) < 1e-3;
-            ticks.push({ x: x(m), major: onLabel || idx === 0 || idx === steps });
-            if (onLabel) labels.push({ x: x(m), text: m === 0 ? "0" : `${Math.round(m)}m` });
-        }
-    } else {
-        for (let idx = 0; idx <= steps; idx++) {
-            const m = +(idx * tick).toFixed(4);
-            const absMin = startMin + m;
-            const mod = ((absMin % label) + label) % label;
-            const isMajor = mod < 1e-3 || Math.abs(mod - label) < 1e-3 || idx === 0 || idx === steps;
-            ticks.push({ x: x(m), major: isMajor });
-        }
-        const firstLabel = Math.ceil(startMin / label) * label;
-        for (let absMin = firstLabel; absMin <= startMin + scaleMax + 1e-3; absMin += label) {
-            const mins = ((Math.round(absMin) % 1440) + 1440) % 1440;
-            const h = Math.floor(mins / 60);
-            const m = mins % 60;
-            const text = parts(new Date(2026, 0, 1, h, m), locale, format).main;
-            labels.push({ x: x(absMin - startMin), text });
-        }
-    }
-
-    const litA = unstarted ? x(0) : x(spentMin);
+    const scale = { x, scaleMax, tick, label, steps: Math.max(1, Math.round(scaleMax / tick)) };
+    const { ticks, labels } = unstarted ? durationMarks(scale) : clockMarks(scale, startMin, locale, format);
     const litB = x(totalMin);
-    const handleX = unstarted ? litB : litA;
-    return { scaleMax, ticks, labels, litA, litB, handleX };
+    const litA = unstarted ? x(0) : x(spentMin);
+    return { scaleMax, ticks, labels, litA, litB, handleX: unstarted ? litB : litA };
 }
 
 export type RibbonSegment = {

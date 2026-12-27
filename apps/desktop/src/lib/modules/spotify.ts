@@ -15,57 +15,72 @@ export type Playback = Omit<MediaPayload, "coverId"> & {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** Local SMTC is the real-time clock when present; Spotify's snapshot adds extras and backfills missing SMTC timelines. */
-export function mergePlaybackSource(smtc: MediaPayload | null, remote: SpotifyPlayer | null): Playback | null {
-    if (smtc) {
-        const spotify = smtc.sourceLabel === "Spotify";
-        const extra = spotify && remote && same(remote.title, smtc.title) ? remote : null;
-        const useRemoteClock = smtc.durationMs <= 0 && extra !== null && extra.durationMs > 0;
-        const durationMs = useRemoteClock ? extra.durationMs : smtc.durationMs;
+function timeline(smtc: MediaPayload, extra: SpotifyPlayer | null) {
+    if (smtc.durationMs <= 0 && extra && extra.durationMs > 0) {
         return {
-            origin: "smtc",
-            isSpotify: spotify,
-            title: smtc.title,
-            artist: smtc.artist,
-            album: smtc.album || (extra?.album ?? ""),
-            sourceApp: smtc.sourceApp,
-            sourceLabel: smtc.sourceLabel,
-            playing: smtc.playing,
-            canSeek: smtc.canSeek || useRemoteClock,
-            positionMs: useRemoteClock ? extra.progressMs : smtc.positionMs,
-            durationMs,
-            updatedAt: useRemoteClock ? extra.timestamp : smtc.updatedAt,
-            trackHash: useRemoteClock ? trackHash(smtc.title, smtc.artist, durationMs) : smtc.trackHash,
-            coverUrl: "",
-            trackUri: extra?.trackUri ?? "",
-            liked: extra?.liked ?? false,
-            shuffle: extra?.shuffle ?? false,
-            repeat: extra?.repeat ?? "off",
-            queue: extra?.queue ?? [],
+            canSeek: true,
+            positionMs: extra.progressMs,
+            durationMs: extra.durationMs,
+            updatedAt: extra.timestamp,
+            trackHash: trackHash(smtc.title, smtc.artist, extra.durationMs),
         };
     }
-    if (!remote) return null;
+    const { canSeek, positionMs, durationMs, updatedAt, trackHash: hash } = smtc;
+    return { canSeek, positionMs, durationMs, updatedAt, trackHash: hash };
+}
+
+const NO_EXTRAS = { trackUri: "", liked: false, shuffle: false, repeat: "off", queue: [] } as const;
+
+function extras(extra: SpotifyPlayer | null) {
+    if (!extra) return { ...NO_EXTRAS, queue: [] };
+    const { trackUri, liked, shuffle, repeat, queue } = extra;
+    return { trackUri, liked, shuffle, repeat, queue };
+}
+
+function fromLocal(smtc: MediaPayload, remote: SpotifyPlayer | null): Playback {
+    const isSpotify = smtc.sourceLabel === "Spotify";
+    const extra = isSpotify && remote && same(remote.title, smtc.title) ? remote : null;
+    const { title, artist, sourceApp, sourceLabel, playing } = smtc;
+    return {
+        origin: "smtc",
+        isSpotify,
+        title,
+        artist,
+        album: smtc.album || (extra?.album ?? ""),
+        sourceApp,
+        sourceLabel,
+        playing,
+        coverUrl: "",
+        ...timeline(smtc, extra),
+        ...extras(extra),
+    };
+}
+
+function fromRemote(remote: SpotifyPlayer): Playback {
+    const { title, artist, album, playing, durationMs } = remote;
     return {
         origin: "spotify",
         isSpotify: true,
-        title: remote.title,
-        artist: remote.artist,
-        album: remote.album,
+        title,
+        artist,
+        album,
         sourceApp: "",
         sourceLabel: "Spotify",
-        playing: remote.playing,
+        playing,
         canSeek: true,
         positionMs: remote.progressMs,
-        durationMs: remote.durationMs,
+        durationMs,
         updatedAt: remote.timestamp,
-        trackHash: trackHash(remote.title, remote.artist, remote.durationMs),
+        trackHash: trackHash(title, artist, durationMs),
         coverUrl: remote.imageUrl,
-        trackUri: remote.trackUri,
-        liked: remote.liked,
-        shuffle: remote.shuffle,
-        repeat: remote.repeat,
-        queue: remote.queue,
+        ...extras(remote),
     };
+}
+
+/** Local SMTC is the real-time clock when present; Spotify's snapshot adds extras and backfills missing SMTC timelines. */
+export function mergePlaybackSource(smtc: MediaPayload | null, remote: SpotifyPlayer | null): Playback | null {
+    if (smtc) return fromLocal(smtc, remote);
+    return remote ? fromRemote(remote) : null;
 }
 
 function unique(cards: readonly SpotifyCard[], limit: number): SpotifyCard[] {
