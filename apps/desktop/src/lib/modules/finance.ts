@@ -1,3 +1,4 @@
+import { finite, flag, isRecord, jsonRecord, text } from "./parse.ts";
 import type { CurrencyCode } from "../settings.ts";
 
 export type MarketKind = "stock" | "crypto" | "metal" | "bond";
@@ -500,56 +501,51 @@ export type FinanceCache = {
     fetchedAt: number;
 };
 
-function finiteOrUndefined(v: unknown): number | undefined {
-    return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+const MARKETS = ["stock", "crypto", "metal", "bond"] as const;
+
+const optionalText = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
+
+function parseQuoteCore(q: Record<string, unknown>) {
+    const symbol = optionalText(q.symbol);
+    const price = finite(q.price);
+    const prevClose = finite(q.prevClose);
+    const currency = optionalText(q.currency);
+    const market = MARKETS.find((m) => m === q.market);
+    if (symbol === undefined || price === undefined || prevClose === undefined) return null;
+    if (currency === undefined || market === undefined) return null;
+    return { symbol, price, prevClose, currency, market };
+}
+
+function parseQuote(value: unknown): AssetQuote | null {
+    if (!isRecord(value)) return null;
+    const core = parseQuoteCore(value);
+    if (!core) return null;
+    return {
+        ...core,
+        yahooSymbol: optionalText(value.yahooSymbol) ?? yahooSymbolFor(core.symbol),
+        name: text(value.name, core.symbol),
+        exchange: text(value.exchange),
+        instrumentType: optionalText(value.instrumentType),
+        marketTime: finite(value.marketTime) ?? 0,
+        open: flag(value.open, false),
+        delayed: typeof value.delayed === "boolean" ? value.delayed : undefined,
+        spark: Array.isArray(value.spark) ? value.spark.filter((n): n is number => typeof n === "number") : [],
+        dayHigh: finite(value.dayHigh),
+        dayLow: finite(value.dayLow),
+        volume: finite(value.volume),
+    };
 }
 
 export function parseCache(raw: string | null): FinanceCache | null {
-    if (!raw) return null;
-    let data: unknown;
-    try {
-        data = JSON.parse(raw);
-    } catch {
-        return null;
-    }
-    if (!data || typeof data !== "object") return null;
-    const obj = data as Record<string, unknown>;
-    if (typeof obj.fetchedAt !== "number" || !Number.isFinite(obj.fetchedAt)) return null;
-    if (!obj.quotes || typeof obj.quotes !== "object" || Array.isArray(obj.quotes)) return null;
+    const data = jsonRecord(raw);
+    const fetchedAt = finite(data?.fetchedAt);
+    if (!data || fetchedAt === undefined || !isRecord(data.quotes) || Array.isArray(data.quotes)) return null;
     const quotes: Record<string, AssetQuote> = {};
-    for (const [key, val] of Object.entries(obj.quotes as Record<string, unknown>)) {
-        if (!val || typeof val !== "object") continue;
-        const q = val as Record<string, unknown>;
-        if (
-            typeof q.symbol === "string" &&
-            typeof q.price === "number" &&
-            Number.isFinite(q.price) &&
-            typeof q.prevClose === "number" &&
-            Number.isFinite(q.prevClose) &&
-            typeof q.currency === "string" &&
-            (q.market === "stock" || q.market === "crypto" || q.market === "metal" || q.market === "bond")
-        ) {
-            quotes[key] = {
-                symbol: q.symbol,
-                yahooSymbol: typeof q.yahooSymbol === "string" ? q.yahooSymbol : yahooSymbolFor(q.symbol),
-                name: typeof q.name === "string" ? q.name : q.symbol,
-                market: q.market,
-                exchange: typeof q.exchange === "string" ? q.exchange : "",
-                instrumentType: typeof q.instrumentType === "string" ? q.instrumentType : undefined,
-                price: q.price,
-                prevClose: q.prevClose,
-                currency: q.currency,
-                marketTime: typeof q.marketTime === "number" && Number.isFinite(q.marketTime) ? q.marketTime : 0,
-                open: typeof q.open === "boolean" ? q.open : false,
-                delayed: typeof q.delayed === "boolean" ? q.delayed : undefined,
-                spark: Array.isArray(q.spark) ? q.spark.filter((n): n is number => typeof n === "number") : [],
-                dayHigh: finiteOrUndefined(q.dayHigh),
-                dayLow: finiteOrUndefined(q.dayLow),
-                volume: finiteOrUndefined(q.volume),
-            };
-        }
+    for (const [key, value] of Object.entries(data.quotes)) {
+        const quote = parseQuote(value);
+        if (quote) quotes[key] = quote;
     }
-    return { quotes, fetchedAt: obj.fetchedAt };
+    return { quotes, fetchedAt };
 }
 
 export type AssetMeta = Pick<

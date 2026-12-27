@@ -1,3 +1,4 @@
+import { finite, isRecord, jsonRecord, text } from "./parse.ts";
 import { move } from "./order.ts";
 
 export const INKS = ["yellow", "orange", "pink", "green", "blue"] as const;
@@ -58,45 +59,43 @@ function isInk(value: unknown): value is Ink {
     return typeof value === "string" && (INKS as readonly string[]).includes(value);
 }
 
-export function parseIndex(raw: string | null): NotesIndex {
-    if (!raw) return emptyIndex();
-    let parsed: unknown;
-    try {
-        parsed = JSON.parse(raw);
-    } catch {
-        return emptyIndex();
-    }
-    if (!parsed || typeof parsed !== "object") return emptyIndex();
-    const r = parsed as Record<string, unknown>;
+function parseInks(value: unknown): Partial<Record<Ink, string>> {
     const inks: Partial<Record<Ink, string>> = {};
-    if (r.inks && typeof r.inks === "object") {
-        for (const k of INKS) {
-            const name = (r.inks as Record<string, unknown>)[k];
-            if (typeof name === "string" && name.trim()) inks[k] = name.trim();
-        }
+    if (!isRecord(value)) return inks;
+    for (const k of INKS) {
+        const name = text(value[k]).trim();
+        if (name) inks[k] = name;
     }
-    const notes: NoteMeta[] = [];
-    if (Array.isArray(r.notes)) {
-        for (const item of r.notes) {
-            if (!item || typeof item !== "object") continue;
-            const n = item as Record<string, unknown>;
-            if (typeof n.id !== "string" || !n.id) continue;
-            notes.push({
-                id: n.id,
-                ink: isInk(n.ink) ? n.ink : null,
-                pinned: Boolean(n.pinned),
-                created: typeof n.created === "number" && Number.isFinite(n.created) ? n.created : 0,
-                updated: typeof n.updated === "number" && Number.isFinite(n.updated) ? n.updated : 0,
-                title: typeof n.title === "string" ? n.title : "",
-                snippet: typeof n.snippet === "string" ? n.snippet : "",
-            });
-        }
-    }
+    return inks;
+}
+
+function parseNote(item: unknown): NoteMeta[] {
+    if (!isRecord(item) || typeof item.id !== "string" || !item.id) return [];
+    return [
+        {
+            id: item.id,
+            ink: isInk(item.ink) ? item.ink : null,
+            pinned: Boolean(item.pinned),
+            created: finite(item.created) ?? 0,
+            updated: finite(item.updated) ?? 0,
+            title: text(item.title),
+            snippet: text(item.snippet),
+        },
+    ];
+}
+
+function parseRecent(value: unknown, notes: NoteMeta[]): string[] {
+    if (!Array.isArray(value)) return [];
     const ids = new Set(notes.map((n) => n.id));
-    const recent = Array.isArray(r.recent)
-        ? [...new Set(r.recent.filter((id): id is string => typeof id === "string" && ids.has(id)))].slice(0, 3)
-        : [];
-    return { v: 1, inks, notes, recent };
+    const known = value.filter((id): id is string => typeof id === "string" && ids.has(id));
+    return [...new Set(known)].slice(0, 3);
+}
+
+export function parseIndex(raw: string | null): NotesIndex {
+    const r = jsonRecord(raw);
+    if (!r) return emptyIndex();
+    const notes = Array.isArray(r.notes) ? r.notes.flatMap(parseNote) : [];
+    return { v: 1, inks: parseInks(r.inks), notes, recent: parseRecent(r.recent, notes) };
 }
 
 function inlineText(node: ProseNode | undefined): string {

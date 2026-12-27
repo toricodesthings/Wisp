@@ -1,3 +1,4 @@
+import { finite, flag, isRecord, jsonRecord, oneOf, positive, text } from "./modules/parse.ts";
 import { parseFace, type Face } from "./mascot/face.ts";
 import { TINTS, type TintName } from "./mascot/rig.ts";
 import type { StoredSpeed } from "./modules/system.ts";
@@ -77,22 +78,27 @@ export const DEFAULTS: Settings = {
     autoUpdate: false,
 };
 
+const degrees = (value: unknown, limit: number): number | undefined => {
+    const n = finite(value);
+    return n !== undefined && Math.abs(n) <= limit ? n : undefined;
+};
+
 function parsePlace(value: unknown): Place | null {
-    if (!value || typeof value !== "object") return null;
-    const { name, lat, lon } = value as Record<string, unknown>;
-    if (typeof name !== "string" || !name.trim()) return null;
-    if (typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
-    if (typeof lon !== "number" || !Number.isFinite(lon) || lon < -180 || lon > 180) return null;
-    return { name: name.trim(), lat, lon };
+    if (!isRecord(value)) return null;
+    const name = text(value.name).trim();
+    const lat = degrees(value.lat, 90);
+    const lon = degrees(value.lon, 180);
+    return name && lat !== undefined && lon !== undefined ? { name, lat, lon } : null;
 }
 
 function parseSpeed(value: unknown): StoredSpeed | null {
-    if (!value || typeof value !== "object") return null;
-    const r = value as Record<string, unknown>;
-    const n = (k: string) => (typeof r[k] === "number" && Number.isFinite(r[k]) && r[k] >= 0 ? r[k] : null);
-    const [down, up, ping, jitter, at] = ["down", "up", "ping", "jitter", "at"].map(n);
+    if (!isRecord(value)) return null;
+    const [down, up, ping, jitter, at] = [value.down, value.up, value.ping, value.jitter, value.at].map((v) => {
+        const n = finite(v);
+        return n !== undefined && n >= 0 ? n : null;
+    });
     if (down === null || up === null || ping === null || jitter === null || at === null) return null;
-    return { down, up, ping, jitter, at, where: typeof r.where === "string" ? r.where : "Cloudflare" };
+    return { down, up, ping, jitter, at, where: text(value.where, "Cloudflare") };
 }
 
 function parseModules(value: unknown): ModuleId[] {
@@ -100,61 +106,58 @@ function parseModules(value: unknown): ModuleId[] {
     return [...new Set(known)];
 }
 
-export function parse(raw: string | null): Settings {
-    if (!raw) return { ...DEFAULTS };
-    let data: unknown;
-    try {
-        data = JSON.parse(raw);
-    } catch {
-        return { ...DEFAULTS };
-    }
-    if (!data || typeof data !== "object") return { ...DEFAULTS };
-    const r = data as Record<string, unknown>;
+function parsePageOrder(value: unknown): ModuleId[] {
+    const kept = parseModules(value);
+    return [...kept, ...MODULES.filter((id) => !kept.includes(id))];
+}
+
+const isTint = (value: string): value is TintName => Object.hasOwn(TINTS, value);
+
+function parseTint(value: unknown): TintName {
+    const name = text(value);
+    return isTint(name) ? name : DEFAULTS.tint;
+}
+
+function parseLook(r: Record<string, unknown>) {
     return {
-        layout: r.layout === "horizon" || r.layout === "vertical" ? r.layout : DEFAULTS.layout,
-        glass: r.glass === "mica" || r.glass === "solid" ? r.glass : DEFAULTS.glass,
-        clockFace: r.clockFace === "digital" || r.clockFace === "analog" ? r.clockFace : DEFAULTS.clockFace,
-        clockFormat:
-            r.clockFormat === "auto" || r.clockFormat === "12h" || r.clockFormat === "24h"
-                ? r.clockFormat
-                : DEFAULTS.clockFormat,
-        hideFullscreen: typeof r.hideFullscreen === "boolean" ? r.hideFullscreen : DEFAULTS.hideFullscreen,
-        follow: typeof r.follow === "boolean" ? r.follow : DEFAULTS.follow,
-        expressions: typeof r.expressions === "boolean" ? r.expressions : DEFAULTS.expressions,
-        sleepWhenIdle:
-            typeof r.sleepWhenIdle === "boolean"
-                ? r.sleepWhenIdle
-                : typeof r.sleepAtNight === "boolean"
-                  ? r.sleepAtNight
-                  : DEFAULTS.sleepWhenIdle,
-        calm: r.calm === "system" || r.calm === "on" || r.calm === "off" ? r.calm : DEFAULTS.calm,
-        weather: r.weather === "ask" || r.weather === "on" || r.weather === "off" ? r.weather : DEFAULTS.weather,
-        lyrics: r.lyrics === "ask" || r.lyrics === "on" || r.lyrics === "off" ? r.lyrics : DEFAULTS.lyrics,
+        layout: oneOf(r.layout, ["horizon", "vertical"], DEFAULTS.layout),
+        glass: oneOf(r.glass, ["mica", "solid"], DEFAULTS.glass),
+        clockFace: oneOf(r.clockFace, ["digital", "analog"], DEFAULTS.clockFace),
+        clockFormat: oneOf(r.clockFormat, ["auto", "12h", "24h"], DEFAULTS.clockFormat),
+        calm: oneOf(r.calm, ["system", "on", "off"], DEFAULTS.calm),
+        tempUnit: oneOf(r.tempUnit, ["auto", "celsius", "fahrenheit"], DEFAULTS.tempUnit),
+        currency: oneOf(r.currency, CURRENCIES, DEFAULTS.currency),
+        matchAccent: flag(r.matchAccent, DEFAULTS.matchAccent),
+        face: parseFace(r.face),
+        tint: parseTint(r.tint),
+    };
+}
+
+function parseModuleSettings(r: Record<string, unknown>) {
+    return {
+        weather: oneOf(r.weather, ["ask", "on", "off"], DEFAULTS.weather),
+        lyrics: oneOf(r.lyrics, ["ask", "on", "off"], DEFAULTS.lyrics),
         place: parsePlace(r.place),
-        timerPreset:
-            typeof r.timerPreset === "number" && Number.isFinite(r.timerPreset) && r.timerPreset > 0
-                ? Math.round(r.timerPreset)
-                : DEFAULTS.timerPreset,
-        live: typeof r.live === "boolean" ? r.live : DEFAULTS.live,
-        tempUnit:
-            r.tempUnit === "auto" || r.tempUnit === "celsius" || r.tempUnit === "fahrenheit"
-                ? r.tempUnit
-                : DEFAULTS.tempUnit,
-        currency:
-            typeof r.currency === "string" && (CURRENCIES as readonly string[]).includes(r.currency)
-                ? (r.currency as CurrencyCode)
-                : DEFAULTS.currency,
-        matchAccent: typeof r.matchAccent === "boolean" ? r.matchAccent : DEFAULTS.matchAccent,
-        pageOrder: (() => {
-            const kept = parseModules(r.pageOrder);
-            return [...kept, ...MODULES.filter((id) => !kept.includes(id))];
-        })(),
+        timerPreset: Math.round(positive(r.timerPreset) ?? DEFAULTS.timerPreset),
+        pageOrder: parsePageOrder(r.pageOrder),
         pagesOff: parseModules(r.pagesOff).filter((id) => id !== "clock" && id !== "weather"),
         lastSpeedTest: parseSpeed(r.lastSpeedTest),
-        cpuTemperature: typeof r.cpuTemperature === "boolean" ? r.cpuTemperature : DEFAULTS.cpuTemperature,
-        notesShelf: typeof r.notesShelf === "boolean" ? r.notesShelf : DEFAULTS.notesShelf,
-        autoUpdate: typeof r.autoUpdate === "boolean" ? r.autoUpdate : DEFAULTS.autoUpdate,
-        face: parseFace(r.face),
-        tint: typeof r.tint === "string" && Object.hasOwn(TINTS, r.tint) ? (r.tint as TintName) : DEFAULTS.tint,
+        cpuTemperature: flag(r.cpuTemperature, DEFAULTS.cpuTemperature),
+        notesShelf: flag(r.notesShelf, DEFAULTS.notesShelf),
+    };
+}
+
+export function parse(raw: string | null): Settings {
+    const r = jsonRecord(raw);
+    if (!r) return { ...DEFAULTS };
+    return {
+        ...parseLook(r),
+        ...parseModuleSettings(r),
+        hideFullscreen: flag(r.hideFullscreen, DEFAULTS.hideFullscreen),
+        follow: flag(r.follow, DEFAULTS.follow),
+        expressions: flag(r.expressions, DEFAULTS.expressions),
+        sleepWhenIdle: flag(r.sleepWhenIdle, flag(r.sleepAtNight, DEFAULTS.sleepWhenIdle)),
+        live: flag(r.live, DEFAULTS.live),
+        autoUpdate: flag(r.autoUpdate, DEFAULTS.autoUpdate),
     };
 }
