@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { on } from "svelte/events";
     import Shelf, { type Page } from "../island/Shelf.svelte";
     import type { ExportFormat } from "../platform/notes.ts";
     import { saveNoteAs } from "../platform/notes.ts";
@@ -77,14 +78,18 @@
         clearTimeout(typingTimer);
     }
 
-    function mountNotes() {
+    function mountNotes(stage: HTMLElement) {
         void notes.load();
+        const offKeys = on(stage, "keydown", onKeyDown);
+        const offMove = on(stage, "pointermove", clearTyping);
         const onVis = () => {
             if (document.hidden) void notes.flush();
         };
         document.addEventListener("visibilitychange", onVis);
         return () => {
             document.removeEventListener("visibilitychange", onVis);
+            offKeys();
+            offMove();
             clearTimeout(typingTimer);
             holdFocus(false);
             void notes.unmount();
@@ -300,16 +305,13 @@
 
 <Shelf layout="horizon" page="notes" wide compactBottom {onnavigate} {onlook}>
     {#snippet body()}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
             class="n-stage"
             data-typing={typing ? "true" : undefined}
             data-view={notes.view}
             bind:this={stageEl}
-            onkeydown={onKeyDown}
             onfocusin={onStageFocusIn}
             onfocusout={onStageFocusOut}
-            onpointermove={clearTyping}
             {@attach mountNotes}
         >
             {#if notes.view === "board"}

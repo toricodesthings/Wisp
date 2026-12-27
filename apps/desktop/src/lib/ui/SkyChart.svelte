@@ -129,12 +129,15 @@
 </script>
 
 <div class="chart">
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <svg
         class={["sky", scrub !== null && "scrubbing"]}
         viewBox="0 0 {W} {H}"
-        role="img"
+        role="slider"
         aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={hours.length - 1}
+        aria-valuenow={scrub ?? 0}
+        aria-valuetext={spoken || `${hourText(0)}, ${deg(hours[0].temp)}, ${say(0)}`}
         tabindex="0"
         {onpointermove}
         onpointerleave={() => scrub !== null && set(null)}
@@ -286,7 +289,6 @@
             <circle cx={sx} cy={sy} r="4.5" fill="var(--ink)" />
         {/if}
     </svg>
-    <div class="sr-only" aria-live="polite">{spoken}</div>
 </div>
 
 <style>

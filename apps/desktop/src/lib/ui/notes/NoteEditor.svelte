@@ -6,6 +6,7 @@
 <script lang="ts">
     import type { Editor } from "@tiptap/core";
     import { untrack } from "svelte";
+    import { on } from "svelte/events";
     import type { ProseDoc } from "../../modules/notes.ts";
     import { INITIAL_FORMAT, type BlockStyle, type FormatState, type NoteEditorHandle } from "./editorTypes.ts";
 
@@ -117,6 +118,7 @@
 
     function mountEditor(element: HTMLDivElement) {
         let destroyed = false;
+        const offKeys = on(element, "keydown", onkeydown);
         let editor: Editor | null = null;
         // untrack: the attachment must not re-run (and rebuild the editor) when the saved doc flows back in
         const mine = ++newest;
@@ -240,6 +242,7 @@
 
         return () => {
             destroyed = true;
+            offKeys();
             live = null;
             if (mine === newest) {
                 onready?.(null);
@@ -260,8 +263,7 @@
     }
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="doc-host" {onkeydown} {@attach mountEditor}></div>
+<div class="doc-host" {@attach mountEditor}></div>
 
 <style>
     .doc-host {

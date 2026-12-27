@@ -8,6 +8,7 @@
         splitRibbonGeometry,
         type RibbonSegment,
     } from "../modules/clock.ts";
+    import { clockText } from "../time.ts";
     import GlowFilters from "./GlowFilters.svelte";
 
     type Props = {
@@ -43,17 +44,29 @@
         e.stopPropagation();
         pick(nextIdx);
     }
+
+    const a11y = $derived.by(() => {
+        const lap = g.segments[scrubIdx ?? g.segments.length - 1];
+        if (!lap) return { role: "img", "aria-label": "Stopwatch progress" } as const;
+        const time = clockText(lap.ms, { centis: true });
+        return {
+            role: "slider",
+            tabindex: 0,
+            "aria-label": "Stopwatch lap splits",
+            "aria-valuemin": g.segments[0].lapNumber,
+            "aria-valuemax": g.segments[g.segments.length - 1].lapNumber,
+            "aria-valuenow": lap.lapNumber,
+            "aria-valuetext": `Lap ${lap.lapNumber}, ${time.main}${time.centis}${lap.best ? ", best" : ""}`,
+        } as const;
+    });
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <svg
     class="ribbon"
     viewBox="0 0 {W} {TRACK_H}"
     width={W}
     height={TRACK_H}
-    role={hasLaps ? "group" : "img"}
-    tabindex={hasLaps ? 0 : undefined}
-    aria-label={hasLaps ? "Stopwatch lap splits" : "Stopwatch progress"}
+    {...a11y}
     onpointerleave={() => scrubIdx !== null && pick(null)}
     onblur={() => scrubIdx !== null && pick(null)}
     {onkeydown}

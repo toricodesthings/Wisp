@@ -170,14 +170,17 @@
     }
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <svg
     bind:this={svgEl}
     class="fin-chart-svg"
     viewBox="0 0 {width} {height}"
     {height}
-    role="img"
+    role="slider"
     aria-label={label}
+    aria-valuemin={0}
+    aria-valuemax={pts.length - 1}
+    aria-valuenow={scrubIndex ?? pts.length - 1}
+    aria-valuetext={scrubbed ? `${formatAxisTime(scrubbed.t, timeframe)}, ${fmtAxis(scrubbed.c)}` : fmtAxis(lastClose)}
     tabindex="0"
     onpointermove={onPointerMove}
     onpointerleave={onPointerLeave}

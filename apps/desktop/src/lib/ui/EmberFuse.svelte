@@ -67,21 +67,28 @@
         e.stopPropagation();
         onchange(Math.max(60_000, Math.min(180 * 60_000, nextMs)));
     }
+
+    const a11y = $derived(
+        unstarted
+            ? ({
+                  role: "slider",
+                  tabindex: 0,
+                  "aria-label": "Timer duration",
+                  "aria-valuemin": 1,
+                  "aria-valuemax": 180,
+                  "aria-valuenow": Math.round(totalMs / 60_000),
+                  "aria-valuetext": duration(totalMs),
+              } as const)
+            : ({ role: "img", "aria-label": "Timer progress" } as const),
+    );
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <svg
     class={["fuse", unstarted && "interactive", dragging && "dragging"]}
     viewBox="0 0 {W} {TRACK_H}"
     width={W}
     height={TRACK_H}
-    role={unstarted ? "slider" : "img"}
-    tabindex={unstarted ? 0 : undefined}
-    aria-label={unstarted ? "Timer duration" : "Timer progress"}
-    aria-valuemin={unstarted ? 1 : undefined}
-    aria-valuemax={unstarted ? 180 : undefined}
-    aria-valuenow={unstarted ? Math.round(totalMs / 60_000) : undefined}
-    aria-valuetext={unstarted ? duration(totalMs) : undefined}
+    {...a11y}
     {onpointerdown}
     {onpointermove}
     {onpointerup}

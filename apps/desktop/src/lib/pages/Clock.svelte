@@ -585,10 +585,9 @@
                     <div class="hero-block">
                         <div class="hero-slot">
                             {#if editActive}
-                                <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
                                 <div
                                     class="display t hero-dial editing"
-                                    role="group"
+                                    role="toolbar"
                                     aria-label="Timer duration"
                                     tabindex="0"
                                     onkeydown={onEditKeyDown}
@@ -708,10 +707,9 @@
                     <div class="hero-block">
                         <div class="hero-slot">
                             {#if pomoEditActive}
-                                <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
                                 <div
                                     class="cadence-edit"
-                                    role="group"
+                                    role="toolbar"
                                     aria-label="Custom Pomodoro cadence"
                                     tabindex="0"
                                     onkeydown={onPomoEditKeyDown}
