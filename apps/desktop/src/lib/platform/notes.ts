@@ -149,12 +149,7 @@ export async function exportNote(
         throw new Error("Native file export requires Tauri");
     }
     return invoke<string | null>("export_note", {
-        format,
-        name,
-        doc: JSON.stringify(doc),
-        html,
-        text,
-        paper,
+        request: { format, name, doc: JSON.stringify(doc), html, text, paper },
     });
 }
 

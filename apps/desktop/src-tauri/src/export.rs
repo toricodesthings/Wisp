@@ -65,19 +65,31 @@ pub fn validate_request(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-#[tauri::command]
-pub async fn export_note(
-    app: AppHandle,
-    window: WebviewWindow,
-    state: State<'_, ExportState>,
+#[derive(serde::Deserialize)]
+pub struct ExportRequest {
     format: String,
     name: String,
     doc: String,
     html: String,
     text: String,
     paper: String,
+}
+
+#[tauri::command]
+pub async fn export_note(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, ExportState>,
+    request: ExportRequest,
 ) -> Result<Option<String>, String> {
+    let ExportRequest {
+        format,
+        name,
+        doc,
+        html,
+        text,
+        paper,
+    } = request;
     let (filter_name, ext) = validate_request(&format, &doc, &html, &text)?;
     if state
         .0

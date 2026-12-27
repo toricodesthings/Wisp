@@ -40,8 +40,11 @@ impl LyricsPayload {
     }
 }
 
-/// Lyrics outcome of a provider; `Err(())` means the lookup was inconclusive and must not be cached.
-pub type Lookup = Result<LyricsPayload, ()>;
+/// A lookup that could not tell whether lyrics exist, so it must not be cached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Inconclusive;
+
+pub type Lookup = Result<LyricsPayload, Inconclusive>;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct CacheEntry {
@@ -65,7 +68,6 @@ impl LyricsCache {
         Self::default()
     }
 
-    #[allow(clippy::result_unit_err)]
     /// Cache hit, else one shared run of `load` for every concurrent caller of the same key.
     pub async fn get_or_fetch(&self, key: String, load: impl Future<Output = Lookup>) -> Lookup {
         let work = async {
@@ -367,7 +369,7 @@ fn definitive(status: reqwest::StatusCode) -> bool {
     status.is_success() || status == reqwest::StatusCode::NOT_FOUND
 }
 
-fn lrclib_status(r: &reqwest::Response) -> Result<(), ()> {
+fn lrclib_status(r: &reqwest::Response) -> Result<(), Inconclusive> {
     if r.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
         let wait = r
             .headers()
@@ -383,7 +385,11 @@ fn lrclib_status(r: &reqwest::Response) -> Result<(), ()> {
         );
         LRCLIB_BLOCKED_UNTIL.store(crate::now_ms() + wait * 1000, Ordering::Relaxed);
     }
-    if definitive(r.status()) { Ok(()) } else { Err(()) }
+    if definitive(r.status()) {
+        Ok(())
+    } else {
+        Err(Inconclusive)
+    }
 }
 
 /// `None` is a definitive miss; `Err` must not be cached.
@@ -391,17 +397,18 @@ async fn lrclib_json<T: serde::de::DeserializeOwned>(
     c: &reqwest::Client,
     url: &str,
     query: &[(&str, &str)],
-) -> Result<Option<T>, ()> {
+) -> Result<Option<T>, Inconclusive> {
     let request = timed(c.get(url).query(query));
     let r = crate::http::logged_send("lyrics", "lrclib", "GET", url, request)
         .await
-        .map_err(|_| ())?;
+        .map_err(|_| Inconclusive)?;
     lrclib_status(&r)?;
     if !r.status().is_success() {
         return Ok(None);
     }
     r.json::<T>().await.map(Some).map_err(|e| {
         tracing::warn!(scope = "lyrics", service = "lrclib", url, err = %e, "lrclib json parse failed");
+        Inconclusive
     })
 }
 
@@ -411,7 +418,7 @@ async fn lrclib_exact(
     artist: &str,
     album: &str,
     seconds: Option<u64>,
-) -> Result<Option<LyricsPayload>, ()> {
+) -> Result<Option<LyricsPayload>, Inconclusive> {
     let Some(seconds) = seconds.filter(|_| !album.is_empty()) else {
         return Ok(None);
     };
@@ -428,7 +435,7 @@ async fn lrclib_exact(
 
 async fn lrclib(c: &reqwest::Client, title: &str, artist: &str, album: &str, duration_ms: Option<u64>) -> Lookup {
     if crate::now_ms() < LRCLIB_BLOCKED_UNTIL.load(Ordering::Relaxed) {
-        return Err(());
+        return Err(Inconclusive);
     }
     let seconds = duration_ms.map(|d| d / 1000).filter(|&s| s > 0);
     let mut held = LyricsPayload::none();
@@ -476,15 +483,16 @@ async fn netease_json<T: serde::de::DeserializeOwned>(
     url: &str,
     req: reqwest::RequestBuilder,
     label: &str,
-) -> Result<T, ()> {
+) -> Result<T, Inconclusive> {
     let r = crate::http::logged_send("lyrics", "netease", method, url, timed(req))
         .await
-        .map_err(|_| ())?;
+        .map_err(|_| Inconclusive)?;
     if !r.status().is_success() {
-        return Err(());
+        return Err(Inconclusive);
     }
     r.json::<T>().await.map_err(|e| {
         tracing::warn!(scope = "lyrics", service = "netease", err = %e, "netease {label} json parse failed");
+        Inconclusive
     })
 }
 
@@ -544,8 +552,8 @@ async fn waterfall(c: &reqwest::Client, title: &str, artist: &str, album: &str, 
     let secondary = netease(c, &title, &artist, duration_ms).await;
     match (primary, secondary) {
         (Ok(a), Ok(b)) => Ok(better(a, b)),
-        (Ok(p), Err(())) | (Err(()), Ok(p)) if p.kind != Kind::None => Ok(p),
-        _ => Err(()),
+        (Ok(p), Err(Inconclusive)) | (Err(Inconclusive), Ok(p)) if p.kind != Kind::None => Ok(p),
+        _ => Err(Inconclusive),
     }
 }
 
@@ -574,5 +582,8 @@ pub async fn fetch_lyrics(
         album.as_deref().unwrap_or(""),
         duration_ms,
     );
-    cache.get_or_fetch(key, load).await.map_err(|()| "offline".to_string())
+    cache
+        .get_or_fetch(key, load)
+        .await
+        .map_err(|Inconclusive| "offline".to_string())
 }
