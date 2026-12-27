@@ -188,21 +188,6 @@ async fn good(name: String) -> String {
 
 ## Project Structure
 
-```
-my-tauri-app/
-├── src/                    # Frontend source
-├── src-tauri/
-│   ├── src/
-│   │   ├── main.rs         # Thin passthrough — calls lib::run()
-│   │   └── lib.rs          # ALL application logic lives here
-│   ├── capabilities/
-│   │   └── default.json    # Capability definitions (grant permissions here)
-│   ├── tauri.conf.json     # App configuration (devUrl, bundle, security)
-│   ├── Cargo.toml          # Rust dependencies
-│   └── build.rs            # Build script (required for tauri-build)
-└── package.json
-```
-
 **Why `lib.rs` owns all logic:** Tauri replaces `main()` with `#[cfg_attr(mobile, tauri::mobile_entry_point)]` on mobile. All commands, state, and builder setup must live in `lib.rs::run()`.
 
 ### Cargo.toml

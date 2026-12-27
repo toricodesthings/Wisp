@@ -34,7 +34,6 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 - **PawnIO:** `apps/desktop/scripts/fetch-pawnio.mjs` fetches pinned binaries into `src-tauri/resources/pawnio/` with SHA-256 checks; bump pins and `THIRD_PARTY_NOTICES.md` together.
 - **Version sync:** `apps/desktop/scripts/sync-version.mjs` syncs the root version into desktop files; `apps/desktop/release-info.ts` reads `__WISP_VERSION__` and requires a matching `CHANGELOG.md` heading.
 - **Plugin skills:** `tori-*` skills come from the `toris-stack` plugin; edit them in that repo, never here.
-- **Private docs:** `developer-docs/` is still git-ignored as a whole, despite the Docs line below; never commit it.
 
 ## Commands and gates
 
@@ -55,11 +54,11 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 
 ## Agent files and docs
 
-- **Waterfall:** before editing a file, read every `AGENTS.md` from the root down to its folder, because not every agent loads them all.
+- **Waterfall:** before editing a file, read every `AGENTS.md` from the root down to its folder, because only Claude Code loads them all.
 - **Truth:** `AGENTS.md` describes the code now. Take rules from it, never from `README.md`; never link them. Edit a README only when asked or when your change makes a line wrong.
-- **Pointers:** each `AGENTS.md` has a `CLAUDE.md` holding `@AGENTS.md`; below the root, also a `.agents/rules/` file.
+- **Pointers:** each `AGENTS.md` has a `CLAUDE.md` beside it holding `@AGENTS.md`.
 - **Edits:** fix any `AGENTS.md` line your change makes wrong, in that change. History and plans go in `CHANGELOG.md` and `developer-docs/`.
-- **Docs:** `developer-docs/` is committed except plans and logs (`updates/`, `archive/`, `trails/`): open by path, never link.
+- **Private docs:** `developer-docs/` is git-ignored, so search skips it: open `developer-docs/AGENTS.md` by path. Cite its files in backticks, never as links.
 
 ## Versions and changelog
 
