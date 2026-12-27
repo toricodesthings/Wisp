@@ -272,6 +272,15 @@ const primitives = svelteRule(
     },
 );
 
+const rawControls = svelteRule(
+    { raw: "Raw <{{tag}}>; compose a ui/primitives control (line {{line}})." },
+    ({ ast, report }) => {
+        elements(ast, (el) => {
+            if (/^(button|input|select|dialog)$/.test(el.name)) report("raw", el.start, { tag: el.name });
+        });
+    },
+);
+
 const searchField = svelteRule(
     { search: "Use Search; it is the only search field (line {{line}})." },
     ({ ast, report, file }) => {
@@ -381,6 +390,7 @@ export default {
         "no-dom-title": noDomTitle,
         "icon-label": iconLabel,
         primitives,
+        "raw-controls": rawControls,
         "search-field": searchField,
         keycap,
         switcher,

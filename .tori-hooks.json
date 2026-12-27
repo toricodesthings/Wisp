@@ -1,0 +1,7 @@
+{
+    "format": {
+        "*.{ts,js,mjs,svelte,css,json,html}": "pnpm exec oxfmt",
+        "*.rs": "rustfmt --edition 2024"
+    },
+    "push": ["pnpm lint", "pnpm typecheck"]
+}

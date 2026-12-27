@@ -21,6 +21,7 @@ const RULES = [
     "no-dom-title",
     "icon-label",
     "primitives",
+    "raw-controls",
     "search-field",
     "keycap",
     "switcher",
