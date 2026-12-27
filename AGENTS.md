@@ -1,6 +1,6 @@
 # Wisp — repo rules for agents
 
-Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusiasts and overloaded users. `developer-docs/MANIFESTO.md` holds binding golden rules; read it before breaking or user-visible changes, and stop to name the rule if a request conflicts.
+Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusiasts and overloaded users. `MANIFESTO.md` holds the app's core vision; when a request works against it, name the line and stop.
 
 ## Where to go
 
@@ -10,8 +10,7 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 | Rust backend (window, tray, sensors) | `apps/desktop/src-tauri/AGENTS.md` |
 | Mascot | `apps/desktop/src/lib/mascot/AGENTS.md`, `developer-docs/MASCOT.md` |
 | Website | `apps/landing/AGENTS.md` |
-| Plans, design, changelog, releasing | `developer-docs/AGENTS.md` |
-| Blast radius (code map) | `developer-docs/map/AGENTS.md` |
+| Plans, design, code map, releasing | `developer-docs/AGENTS.md` |
 
 ## Terms
 
@@ -23,22 +22,21 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 
 ## Principles
 
-- Load `tori-design` for UI and motion, `tauri-v2` for window, IPC, and capabilities, and `svelte5-best-practices` for components.
-- Wisp is Cadence's sibling: reuse Outfit display, Sora text, rounding, and layout language. Read `../Cadence/apps/frontend` when unsure; never import from it.
-- **Build once:** one primitive per shared look or behaviour; add a prop rather than copy, restyle or import headless bases outside `primitives/`.
-- Add deterministic Svelte markup, `<style>`, and script rules to `tools/oxlint-wisp.mjs` with a failing case in `apps/desktop/tests/fixtures/lint-bad.svelte`.
+- **Cadence sibling:** match Cadence's visual and layout language (`../Cadence/apps/frontend` for reference); never import from it.
+- **Build once:** one primitive per shared look or behaviour; add a prop rather than copy, restyle, or import headless bases outside `primitives/`.
+- **Repo lint first:** add deterministic Svelte markup, `<style>`, and script rules to `tools/oxlint-wisp.mjs` with a failing case in `apps/desktop/tests/fixtures/lint-bad.svelte`.
 
 ## Gotchas
 
-- **WSL only:** `C:\dev\Wisp` (`/mnt/c/dev/Wisp`, override `WISP_WINDOWS_DIR`) is a build mirror; never edit it.
+- **WSL only:** `C:\dev\Wisp` (`/mnt/c/dev/Wisp`, override `WISP_WINDOWS_DIR`) is a build mirror used by `windows.mjs`; never edit it.
+- **WSL Windows interop:** run native Windows `cargo.exe`/`powershell.exe` from `/mnt/c` with `</dev/null` (a WSL ext4 CWD hangs `cargo.exe`), pass `--manifest-path "$(wslpath -w apps/desktop/src-tauri/Cargo.toml)"`, and set `WSLENV=CARGO_TARGET_DIR CARGO_TARGET_DIR='C:\dev\wisp-target'` so Cargo builds straight onto NTFS without mirroring.
 - **PawnIO:** `apps/desktop/scripts/fetch-pawnio.mjs` fetches pinned binaries into `src-tauri/resources/pawnio/` with SHA-256 checks; bump pins and `THIRD_PARTY_NOTICES.md` together.
 - **Version sync:** `apps/desktop/scripts/sync-version.mjs` syncs the root version into desktop files; `apps/desktop/release-info.ts` reads `__WISP_VERSION__` and requires a matching `CHANGELOG.md` heading.
-- **Plugin skills:** `tori-*` skills come from the `toris-stack` plugin; edit them in that repo, never here.
 
 ## Commands and gates
 
 - Dev: `pnpm dev:windows` (Windows mirror + HMR), `pnpm sync:windows` (one-shot mirror), `pnpm dev:desktop`, `pnpm dev:preview` (`127.0.0.1:1420`).
-- Gates: `pnpm typecheck`, `pnpm lint` (oxlint, oxfmt, jscpd zero-clone), `pnpm test` (JS + Rust), `pnpm lint:rust` after Rust changes, and `tori-repo`'s `scan.mjs --fail-on major` after agent-file or structure changes. `pnpm format` formats JS and Rust.
+- Gates: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm lint:rust` (after Rust changes), and `tori-repo`'s `scan.mjs --fail-on major` (after agent-file or structure changes). Format with `pnpm format`.
 - Version lives in root `package.json`; release only when asked with `pnpm release`.
 
 ## Working rules

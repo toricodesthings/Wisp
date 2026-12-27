@@ -1,6 +1,6 @@
 # src-tauri — the Rust side of the island
 
-Rust + Tauri v2 backend for Wisp. Owns the native window, tray, global hotkey, OS integrations, local storage, and network/WebSocket fetches; never owns UI layout or styling (`apps/desktop/src/` does). Integration tests live in `tests/`, mirroring `src/` module names.
+Rust + Tauri v2 backend for Wisp. Owns the native window, tray, global hotkey, OS integrations, local storage, and network/WebSocket fetches; never owns UI layout or styling (`apps/desktop/src/` does).
 
 ## Window and controls
 
@@ -16,6 +16,6 @@ Rust + Tauri v2 backend for Wisp. Owns the native window, tray, global hotkey, O
 - `src/lyrics.rs`: LRCLIB then NetEase fallback, one lookup per track at a time, debounced disk cache.
 - `src/system.rs`, `src/network.rs`, `src/speedtest.rs`: `system.rs` runs one 1 s sampler thread (Windows code in `src/system/win.rs`) only while subscribed; `network.rs` runs pings and Wi-Fi lookups only while `watch_network_detail` is on; `speedtest.rs` polls cancel flags every 100 ms.
 - `src/notes.rs`: stores files in `app_data_dir()/notes` with id validation, atomic writes, and off-thread I/O and search.
-- `src/update.rs`: `update_check`, then `update_download` and `update_apply` (split so the UI holds the restart), against the GitHub `latest.json`; updater artifacts are built only with `tauri.release.conf.json`, so local builds need no signing key.
+- `src/update.rs`: `update_check`, then `update_download` and `update_apply` (split so the UI holds the restart), against the GitHub release manifest; updater artifacts are built only with `tauri.release.conf.json`, so local builds need no signing key.
 - `src/export.rs`: opens save dialogs from Rust only; renders PDF via script-free off-screen WebView2 `PrintToPdf`.
 - `src/sensors.rs` (shared with `src/bin/wisp-sensors.rs`) + `src/sensor_app.rs` (app side): only the LocalSystem `WispSensors` service (installed in `%ProgramFiles%\Wisp Sensors`) opens PawnIO and serves CPU temperature over `\\.\pipe\wisp-sensors`. Wisp elevates `wisp-sensors.exe install|uninstall` and reinstalls once when service `build` differs from `sensors::BUILD`.
