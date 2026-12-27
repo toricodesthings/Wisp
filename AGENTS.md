@@ -25,6 +25,7 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 
 - Load `tori-design` for UI and motion, `tauri-v2` for window, IPC, and capabilities, and `svelte5-best-practices` for components.
 - Wisp is Cadence's sibling: reuse Outfit display, Sora text, rounding, and layout language. Read `../Cadence/apps/frontend` when unsure; never import from it.
+- **Build once:** one primitive per shared look or behaviour; add a prop rather than copy, restyle or import headless bases outside `primitives/`.
 - Add deterministic Svelte markup, `<style>`, and script rules to `tools/oxlint-wisp.mjs` with a failing case in `apps/desktop/tests/fixtures/lint-bad.svelte`.
 
 ## Gotchas
@@ -32,39 +33,35 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 - **WSL only:** `C:\dev\Wisp` (`/mnt/c/dev/Wisp`, override `WISP_WINDOWS_DIR`) is a build mirror; never edit it.
 - **PawnIO:** `apps/desktop/scripts/fetch-pawnio.mjs` fetches pinned binaries into `src-tauri/resources/pawnio/` with SHA-256 checks; bump pins and `THIRD_PARTY_NOTICES.md` together.
 - **Version sync:** `apps/desktop/scripts/sync-version.mjs` syncs the root version into desktop files; `apps/desktop/release-info.ts` reads `__WISP_VERSION__` and requires a matching `CHANGELOG.md` heading.
-- **Plugin skills:** `tori-design`, `tori-design-review`, `tori-repo`, `tori-repo-review`, and `tori-agents-writing` symlink to `../Toris Design`; edit them only there.
+- **Plugin skills:** `tori-*` skills come from the `toris-stack` plugin; edit them in that repo, never here.
+- **Private docs:** `developer-docs/` is still git-ignored as a whole, despite the Docs line below; never commit it.
 
 ## Commands and gates
 
 - Dev: `pnpm dev:windows` (Windows mirror + HMR), `pnpm sync:windows` (one-shot mirror), `pnpm dev:desktop`, `pnpm dev:preview` (`127.0.0.1:1420`).
-- Gates: `pnpm typecheck`, `pnpm lint` (oxlint, oxfmt, jscpd zero-clone), `pnpm test` (JS + Rust), and `pnpm lint:rust` after Rust changes. `pnpm format` formats JS and Rust.
+- Gates: `pnpm typecheck`, `pnpm lint` (oxlint, oxfmt, jscpd zero-clone), `pnpm test` (JS + Rust), `pnpm lint:rust` after Rust changes, and `tori-repo`'s `scan.mjs --fail-on major` after agent-file or structure changes. `pnpm format` formats JS and Rust.
 - Version lives in root `package.json`; release only when asked with `pnpm release`.
 
-## Before planning, coding or fixing
+## Working rules
 
 - **Autonomy:** decide, act, and report it as `Assumed: …`; needless questions tire people. Ask once, only before deploying, publishing, spending, messaging outsiders, loosening permissions or losing what git can't restore, or when no source settles product direction. One yes covers the job.
-- **Think first:** trace flow and state assumptions; ask only if blocked before planning, and record non-blocking assumptions as `Assumed: …`, never open questions.
-- **Simplest thing:** order `skip (name extras) → existing → platform → dep → minimal code`; add no dep for a few lines or speculative wrappers/configs; delete over add; keep existing layers.
-- **Surgical:** trace every change (tests, changelog, `AGENTS.md`) to the request; update all callers, fixtures, configs, exports; preserve validation and error handling.
-- **Commits:** commit per concern as you work (fix, feature, refactor, docs separate; note if tangled). Undo via `git revert` or new commit, never amend/reset/rebase/force-push; push after review.
-- **Verifiable:** on bugs, grep callers, write failing test first, fix shared root cause. Test non-trivial logic in `<area>/tests/` mirroring source, never beside it.
+- **Smallest change:** reuse the repo, then the platform, then an installed dependency; write new code last, because one person maintains it. Never cut validation, error handling, security or accessibility.
+- **Commits:** commit each concern alone; undo with `git revert` or a new commit. `.claude/settings.json` denies force-push and discarding uncommitted work.
+- **Proof:** prove each change works: a deterministic test where one gives a clear yes or no (reuse one, or add it in `<area>/tests/`, mirroring the source), else real-surface output. Trivial changes need none; a fresh reviewer judges design work.
 - **Outside facts:** check library and platform behavior in the installed version's docs or source before coding on it, because training data is older than the lockfile.
-- **Never cut:** trust-boundary validation, data-loss error handling, security, accessibility.
-- **Build once:** one primitive per shared look or behaviour; components compose it. Add a prop rather than copy, restyle, rebuild or import headless bases outside `primitives/`.
-- **One job:** max two goals per function (`complexity ≤ 10`, `depth ≤ 3`, `params ≤ 7`); split by goal, never raise limits or disable lint.
-- **Deterministic first:** put checkable rules in lint or failing-fixture tests (`AGENTS.md` holds the rest). Keep `jscpd` ≤ 0.7% via extraction, never raising threshold; gates outrank review.
-- **Comments:** omit by default; one line only for non-obvious *why*, never restating code, history or rules. Mark shortcuts `shortcut: <limit>, <when to upgrade>`.
-- **Report:** end with 1–2 lines: skipped/unchecked items and user risks.
+- **Gates:** fix lint, `jscpd` and complexity failures by splitting or extracting code; thresholds only ever go down.
+- **Comments:** let types and contracts explain the code. Comment only an unchangeable external constraint, a legal header, or `shortcut: <limit>, <when to upgrade>`; encode internal rules in types, tests or lint.
+- **Report:** end with one or two lines: what you assumed, skipped or couldn't check, and any user risk.
 
 ## Agent files and docs
 
-- **Skills:** load `tori-repo` before structural, function, primitive, lint or doc moves; `tori-agents-writing` before writing or editing agent files, docs, READMEs, skills, plans, PRs or prompts; `tori-design` before UI edits. Run `tori-design-review` and `tori-repo-review` only when asked.
-- **Truth vs humans:** `AGENTS.md` is agent truth; `README.md` is for humans. Skip reading READMEs, keep them unlinked, and edit them only when asked or when lines turn wrong.
-- **Pointers:** place `CLAUDE.md` (`@AGENTS.md`) beside every `AGENTS.md`; keep content in `AGENTS.md`.
-- **Waterfall:** read root-to-target `AGENTS.md`. State current code only (edit in place, zero history/plans); keep each fact once in its nearest `AGENTS.md`.
-- **Private docs:** `developer-docs/` (git-ignored, never committed) holds all docs. Open `developer-docs/AGENTS.md` by explicit path (search skips it), cite paths in backticks only (never links), and keep docs out of other folders.
+- **Waterfall:** before editing a file, read every `AGENTS.md` from the root down to its folder, because not every agent loads them all.
+- **Truth:** `AGENTS.md` describes the code now. Take rules from it, never from `README.md`; never link them. Edit a README only when asked or when your change makes a line wrong.
+- **Pointers:** each `AGENTS.md` has a `CLAUDE.md` holding `@AGENTS.md`; below the root, also a `.agents/rules/` file.
+- **Edits:** fix any `AGENTS.md` line your change makes wrong, in that change. History and plans go in `CHANGELOG.md` and `developer-docs/`.
+- **Docs:** `developer-docs/` is committed except plans and logs (`updates/`, `archive/`, `trails/`): open by path, never link.
 
 ## Versions and changelog
 
-- **Version:** keep in the one file under Commands and gates; never copy it, and update or tag only via the release command when asked.
-- **Changelog:** one plain bullet (≤ 120 chars) under `## [Unreleased]` in root `CHANGELOG.md` per user-visible change (internal work gets none; word security fixes vaguely until shipped).
+- **Version:** lives in the file named under Commands and gates. Change or tag it only with the release command, when asked.
+- **Changelog:** one plain bullet (≤ 120 chars) under `## [Unreleased]` in root `CHANGELOG.md` per user-visible change; none for internal work, and security fixes stay vague until shipped.
