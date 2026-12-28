@@ -19,12 +19,15 @@ export type WispOptions = {
 const RECT_TTL_MS = 520;
 const SHUT = 0.12;
 
-// Copies b's attributes onto the live tree a; false when the shapes differ and a must be replaced.
-export function syncNode(a: Element, b: Element): boolean {
-    if (a.tagName !== b.tagName || a.childElementCount !== b.childElementCount) return false;
-    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
-    for (const { name } of Array.from(a.attributes)) if (!b.hasAttribute(name)) a.removeAttribute(name);
-    for (let i = 0; i < a.children.length; i++) if (!syncNode(a.children[i], b.children[i])) return false;
+// Splitting markup on quotes alternates structure (even) and attribute values (odd), so a redraw needs no second DOM tree.
+// False when the structure differs and the live tree must be replaced.
+export function patchValues(live: { value: string }[], prev: string[], next: string[]): boolean {
+    if (prev.length !== next.length || live.length !== next.length >> 1) return false;
+    for (let i = 0; i < next.length; i += 2) if (prev[i] !== next[i]) return false;
+    live.forEach((attr, i) => {
+        const value = next[2 * i + 1];
+        if (attr.value !== value) attr.value = value;
+    });
     return true;
 }
 
@@ -104,8 +107,9 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         baseKey = JSON.stringify(opts.base),
         rect: DOMRect | null = null,
         rectAt = 0,
-        mounted: Element | null = null,
-        mountedKey = "";
+        drawn: string[] = [],
+        attrs: Attr[] = [],
+        gazers: { node: SVGElement; attr: string; fx: number; fy: number }[] = [];
 
     if (!document.getElementById("wisp-style")) {
         const s = document.createElement("style");
@@ -122,7 +126,6 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     el.innerHTML = '<div class="wisp-svg"></div><div class="wisp-ambient"></div>';
     const svgHost = el.firstElementChild as HTMLElement,
         ambHost = el.lastElementChild as HTMLElement;
-    const parsed = document.createElement("template");
     const bounds = () => {
         const t = performance.now();
         if (!rect || t - rectAt > RECT_TTL_MS) {
@@ -296,21 +299,22 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     }
 
     // Blinks and glides only change numbers, so the tree is kept and its attributes patched; the blur filters stay alive.
-    function patchSvg(markup: string, key: string) {
-        parsed.innerHTML = markup;
-        const next = parsed.content.firstElementChild!;
-        if (mounted && key === mountedKey && syncNode(mounted, next)) return;
-        svgHost.replaceChildren(next);
-        mounted = next;
-        mountedKey = key;
+    function patchSvg(markup: string) {
+        const next = markup.split('"');
+        if (!patchValues(attrs, drawn, next)) {
+            svgHost.innerHTML = markup;
+            attrs = Array.from(svgHost.querySelectorAll("*")).flatMap((node) => Array.from(node.attributes));
+            gazers = Array.from(svgHost.querySelectorAll<SVGElement>("[data-gaze]"), (node) => {
+                const [fx, fy] = node.dataset.gaze!.split(" ").map(Number);
+                return { node, attr: node.tagName === "linearGradient" ? "gradientTransform" : "transform", fx, fy };
+            });
+        }
+        drawn = next;
     }
 
     function draw(b: number) {
         const p = params(b);
-        patchSvg(
-            render(p, { mode: opts.mode, tint: opts.tint, lod: opts.lod, id, ambient: "none" }),
-            [opts.mode, opts.tint, opts.lod, p.blush > 0.01, p.swirl > 0.01, p.swirl < 0.5].join(),
-        );
+        patchSvg(render(p, { mode: opts.mode, tint: opts.tint, lod: opts.lod, id, ambient: "none" }));
         const a = ambient(p, opts);
         if (a.html !== ambKey) {
             ambHost.innerHTML = a.html;
@@ -322,13 +326,8 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
 
     function applyGaze() {
         const [gx, gy] = [gaze[0].x, gaze[1].x];
-        for (const node of svgHost.querySelectorAll<SVGElement>("[data-gaze]")) {
-            const [fx, fy] = node.dataset.gaze!.split(" ").map(Number);
-            node.setAttribute(
-                node.tagName === "linearGradient" ? "gradientTransform" : "transform",
-                `translate(${Math.round(gx * fx * 100) / 100} ${Math.round(gy * fy * 100) / 100})`,
-            );
-        }
+        for (const { node, attr, fx, fy } of gazers)
+            node.setAttribute(attr, `translate(${Math.round(gx * fx * 100) / 100} ${Math.round(gy * fy * 100) / 100})`);
     }
 
     function stepShapes(dt: number) {

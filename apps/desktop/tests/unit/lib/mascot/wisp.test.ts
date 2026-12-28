@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GLIDE, SNAP, createWisp, lodFor, restLift, step, syncNode } from "../../../../src/lib/mascot/wisp.ts";
+import { GLIDE, SNAP, createWisp, lodFor, restLift, step } from "../../../../src/lib/mascot/wisp.ts";
 
 class StubEl {
     tagName: string;
@@ -77,7 +77,7 @@ class StubEl {
     }
 }
 
-test("lodFor, restLift, step, and syncNode handle pure mascot physics and DOM patching", () => {
+test("lodFor, restLift, and step handle pure mascot physics", () => {
     assert.equal(lodFor(30), "rest");
     assert.equal(lodFor(62), "full");
     assert.ok(restLift(62) > 0);
@@ -91,18 +91,6 @@ test("lodFor, restLift, step, and syncNode handle pure mascot physics and DOM pa
 
     const g = { x: 0, v: 0, t: 1 };
     assert.equal(step(g, GLIDE, 1 / 60), true);
-
-    const a = new StubEl("svg", { id: "a", old: "1" }, [new StubEl("path", { d: "M0 0" })]);
-    const b = new StubEl("svg", { id: "b" }, [new StubEl("path", { d: "M1 1" })]);
-    assert.equal(syncNode(a as never, b as never), true);
-    assert.equal(a.getAttribute("id"), "b");
-    assert.equal(a.hasAttribute("old"), false);
-    assert.equal(a.children[0].getAttribute("d"), "M1 1");
-
-    const mismatch = new StubEl("g");
-    assert.equal(syncNode(a as never, mismatch as never), false);
-    const childMismatch = new StubEl("svg", {}, [new StubEl("g")]);
-    assert.equal(syncNode(a as never, childMismatch as never), false);
 });
 
 function installWispEnv() {
@@ -167,16 +155,7 @@ function installWispEnv() {
             removeEventListener: (ev: string) => docListeners.delete(ev),
         },
         getElementById: (id: string) => head.children.find((c) => c.id === id) ?? null,
-        createElement: (tag: string) => {
-            if (tag !== "template") return new StubEl(tag);
-            const tpl = {
-                content: { firstElementChild: new StubEl("svg", { viewBox: "0 0 120 62" }) },
-                set innerHTML(_v: string) {
-                    tpl.content.firstElementChild = new StubEl("svg", { viewBox: "0 0 120 62" });
-                },
-            };
-            return tpl;
-        },
+        createElement: (tag: string) => new StubEl(tag),
     } as never;
 
     const stepRaf = (dt: number) => {

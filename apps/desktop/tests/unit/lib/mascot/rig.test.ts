@@ -14,7 +14,7 @@ import {
     route,
 } from "../../../../src/lib/mascot/rig.ts";
 import type { EmotionName, Param } from "../../../../src/lib/mascot/rig.ts";
-import { GLIDE, SNAP, step, syncNode } from "../../../../src/lib/mascot/wisp.ts";
+import { GLIDE, SNAP, patchValues, step } from "../../../../src/lib/mascot/wisp.ts";
 
 const pose = (name: EmotionName) => ({ ...NEUTRAL, ...EMOTIONS[name].params });
 
@@ -106,35 +106,34 @@ test("a dozed wisp settles its z's without animation", () => {
     assert.ok(STYLE.includes(".wisp[data-dozed=true] .wisp-z{animation:none;"));
 });
 
-test("syncNode patches numbers in place and refuses a different shape", () => {
-    type Fake = {
-        children: Fake[];
-        getAttribute(n: string): string | null;
-    } & Record<string, unknown>;
-    const asEl = (n: Fake) => n as unknown as Element;
-    const node = (tagName: string, attrs: Record<string, string>, ...children: Fake[]): Fake => {
-        const map = new Map(Object.entries(attrs));
-        return {
-            tagName,
-            children,
-            get childElementCount() {
-                return children.length;
-            },
-            get attributes() {
-                return [...map].map(([name, value]) => ({ name, value }));
-            },
-            getAttribute: (n: string) => map.get(n) ?? null,
-            setAttribute: (n: string, v: string) => void map.set(n, v),
-            removeAttribute: (n: string) => void map.delete(n),
-            hasAttribute: (n: string) => map.has(n),
-        };
-    };
-    const tree = (d: string, opacity: string, kids = 1): Fake =>
-        node("svg", {}, node("path", { d, opacity }), ...(kids > 1 ? [node("filter", { id: "f" })] : []));
-    const live = tree("M0 0", "1", 2);
-    const filter = live.children[1];
-    assert.ok(syncNode(asEl(live), asEl(tree("M1 1", "0.5", 2))));
-    assert.equal(live.children[0].getAttribute("d"), "M1 1");
-    assert.equal(live.children[1], filter);
-    assert.ok(!syncNode(asEl(live), asEl(tree("M1 1", "0.5"))));
+const values = (markup: string) => markup.split('"').filter((_, i) => i % 2 === 1);
+
+test("a redraw patches changed values in place and refuses a different shape", () => {
+    const from = '<svg><path d="M0 0" opacity="1"/><filter id="f"/></svg>'.split('"');
+    const live = ["M0 0", "1", "f"].map((value) => ({ value }));
+    const [path] = live;
+    assert.ok(patchValues(live, from, '<svg><path d="M1 1" opacity="1"/><filter id="f"/></svg>'.split('"')));
+    assert.deepEqual(live, [{ value: "M1 1" }, { value: "1" }, { value: "f" }]);
+    assert.equal(live[0], path);
+    assert.ok(!patchValues(live, from, '<svg><path d="M1 1" opacity="1"/><circle id="f"/></svg>'.split('"')));
+    assert.ok(!patchValues(live, from, '<svg><path d="M1 1"/><filter id="f"/></svg>'.split('"')));
+    assert.ok(!patchValues([], from, from));
+});
+
+test("every face can be patched: one value per attribute, and a blink keeps the shape", () => {
+    for (const name of Object.keys(EMOTIONS) as EmotionName[]) {
+        const markup = render(pose(name), { ambient: "none" });
+        for (const [tag] of markup.matchAll(/<\w[^>]*>/g)) {
+            const names = Array.from(tag.matchAll(/ ([\w:-]+)="/g), ([, attr]) => attr);
+            assert.equal(new Set(names).size, names.length, `${name} repeats an attribute in ${tag}`);
+            assert.equal(names.length, values(tag).length, `${name} has an unquoted or valueless attribute in ${tag}`);
+        }
+        const shut = render({ ...pose(name), blink: 1 }, { ambient: "none" });
+        const live = values(markup).map((value) => ({ value }));
+        assert.ok(patchValues(live, markup.split('"'), shut.split('"')), `${name} rebuilds on a blink`);
+        assert.deepEqual(
+            live.map((attr) => attr.value),
+            values(shut),
+        );
+    }
 });
