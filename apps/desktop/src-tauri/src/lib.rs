@@ -14,6 +14,7 @@ pub mod lyrics;
 pub mod media;
 pub mod network;
 pub mod notes;
+pub mod power;
 pub mod sensor_app;
 pub mod sensors;
 pub mod speedtest;
@@ -148,6 +149,7 @@ pub fn run() {
             island::watch_typing,
             island::follow_cursor,
             island::subscribe_cursor,
+            power::report_use,
             controls::autostart,
             controls::quit,
             media::media_state,

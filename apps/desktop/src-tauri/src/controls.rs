@@ -16,6 +16,12 @@ pub struct TogglePayload {
 pub struct AutostartItem(Mutex<Option<CheckMenuItem<Wry>>>);
 
 fn toggle(app: &AppHandle) {
+    // A suspended page would not hear the toggle; it reports its own state again once it acts on it.
+    if crate::power::suspended()
+        && let Some(window) = app.get_webview_window("main")
+    {
+        crate::power::update(&window, |s| s.in_use = true);
+    }
     let _ = app.emit_to("main", TOGGLE, TogglePayload { keyboard: true });
 }
 

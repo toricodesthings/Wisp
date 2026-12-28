@@ -94,6 +94,14 @@ export function onDisplayPower(handler: (on: boolean) => void) {
     return () => void off.then((unlisten) => unlisten());
 }
 
+/** Tells the shell when it may trim or suspend the page: never while the island is in use or a countdown runs in it. */
+export function reportUse(inUse: boolean, counting: boolean) {
+    if (!isTauri()) return;
+    void invoke("report_use", { inUse, counting }).catch((err) =>
+        log.error("IPC report_use failed", err, { kind: "ipc", cmd: "report_use" }),
+    );
+}
+
 export function setHideFullscreen(on: boolean) {
     if (!isTauri()) return;
     void invoke("set_hide_fullscreen", { on }).catch((err) =>

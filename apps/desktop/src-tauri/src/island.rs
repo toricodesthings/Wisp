@@ -660,6 +660,7 @@ unsafe extern "system" fn stage_subclass_proc(
                 DISPLAY_ON.store(on, Ordering::Relaxed);
                 wake_cursor();
                 if let Some(window) = STAGE_WINDOW.get() {
+                    crate::power::update(window, |s| s.display_on = on);
                     let _ = window.emit("display-power", on);
                 }
             }
@@ -717,7 +718,9 @@ pub fn create(app: &App) -> tauri::Result<WebviewWindow> {
         // GTK freezes the size of a non-resizable window; on Windows resizable would add edge drag handles.
         .resizable(cfg!(target_os = "linux"));
     #[cfg(windows)]
-    let builder = builder.inner_size(STAGE_W, STAGE_H);
+    let builder = builder
+        .inner_size(STAGE_W, STAGE_H)
+        .additional_browser_args(crate::power::BROWSER_ARGS);
     let window = builder.build()?;
     #[cfg(windows)]
     install_fixed_stage(&window);
@@ -763,6 +766,7 @@ pub fn keep_on_top(window: WebviewWindow, hide_fullscreen: Arc<AtomicBool>) {
                 hidden = want_hide;
                 HIDDEN.store(hidden, Ordering::Relaxed);
                 wake_cursor();
+                crate::power::update(&window, |s| s.hidden = hidden);
                 let _ = if hidden { window.hide() } else { window.show() };
                 #[cfg(windows)]
                 {

@@ -120,6 +120,7 @@ pub async fn print(app: &AppHandle, body_html: &str, paper: &str) -> Result<Path
         .shadow(false)
         .position(-32000.0, -32000.0)
         .inner_size(816.0, 1056.0)
+        .additional_browser_args(crate::power::BROWSER_ARGS)
         .on_page_load(move |_w, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished)
                 && let Ok(mut guard) = load_tx.lock()

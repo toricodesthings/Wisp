@@ -37,6 +37,7 @@
         onFullscreen,
         onOutside,
         onToggle,
+        reportUse,
         setHideFullscreen,
         watchOutside,
         watchTyping,
@@ -236,6 +237,11 @@
 
     function syncWatchTyping() {
         watchTyping(settings.expressions);
+    }
+
+    const counting = $derived(timer.status() === "running" || pomodoro.status() === "running");
+    function syncUse() {
+        reportUse(islandState !== "rest", counting);
     }
 
     let appliedDarkUrl: string | null = null;
@@ -854,6 +860,7 @@
     {@attach syncFollow}
     {@attach syncWatchTyping}
     {@attach syncWatchOutside}
+    {@attach syncUse}
     {@attach pollIdle}
     {@attach settleMood}
     {@attach cueMusicStart}
