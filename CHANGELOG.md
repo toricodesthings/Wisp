@@ -6,26 +6,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Security updates to the libraries Wisp is built with.
+
 ## [1.4.1] - 2026-12-27
 
-Wisp is much lighter on memory.
-
-### Changed
-
-- Wisp uses about a quarter to a third of the memory it did at rest, and far less while the screen is off.
-
-## [1.4.0] - 2026-12-27
-
-Wisp now installs like any app and can update itself.
+Wisp now installs like any app, updates itself, and is much lighter on memory. 1.4.0 was never published; it's all here.
 
 ### Added
 
 - Release installers for Windows and Linux, published with each version.
 - Updates in Settings → About: checks when Wisp opens, installs on click, or automatically if you turn it on.
 
+### Changed
+
+- Wisp uses about a quarter to a third of the memory it did at rest, and far less while the screen is off.
+- Wisp goes to sleep while the screen is off or a fullscreen app hides it, unless a timer is running.
+- Wisp draws without the graphics card, so it uses about a third more processor time while open.
+
 ### Fixed
 
 - Pressing Escape while editing the timer now restores the old time.
+- Screen readers now read values on the timer, stopwatch laps, hourly weather and price chart as you move through them.
 
 ## [1.3.0] - 2026-12-11
 
