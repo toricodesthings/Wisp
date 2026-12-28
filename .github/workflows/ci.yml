@@ -53,7 +53,6 @@ jobs:
             - uses: EmbarkStudios/cargo-deny-action@v2
               with:
                   manifest-path: apps/desktop/src-tauri/Cargo.toml
-                  arguments: --config apps/desktop/src-tauri/deny.toml check
 
             - uses: taiki-e/install-action@v2
               with:
@@ -74,6 +73,11 @@ jobs:
               with:
                   workspaces: apps/desktop/src-tauri
 
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 26
+
+            - run: node apps/desktop/scripts/fetch-pawnio.mjs
             - run: cargo fmt --check --manifest-path apps/desktop/src-tauri/Cargo.toml
             - run: cargo clippy --all-targets --manifest-path apps/desktop/src-tauri/Cargo.toml -- -D warnings
             - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
