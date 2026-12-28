@@ -25,7 +25,7 @@ base64 = "0.23"
 tokio = { version = "1", features = ["time", "sync", "macros"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "native-tls"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
-quick-xml = "0.42"
+quick-xml = "0.43"
 tracing = { version = "0.1", features = ["release_max_level_warn"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "env-filter", "ansi", "registry"] }
 tauri-plugin-dialog = "2"
@@ -52,7 +52,7 @@ strip = true
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39.1"
-wasapi = "0.27"
+wasapi = "0.29"
 windows-core = "0.62"
 windows-numerics = "0.3"
 windows = { version = "0.62", features = [

@@ -539,9 +539,8 @@ mod imp {
     use std::collections::VecDeque;
     use std::sync::{Arc, Condvar, Mutex};
     use std::time::{Duration, Instant};
-    use wasapi::{
-        AudioClient, DeviceEnumerator, Direction, SampleType, SessionState, StreamMode, WaveFormat, initialize_mta,
-    };
+    use wasapi::{AudioClient, DeviceEnumerator, Direction, SampleType, SessionState, StreamMode, WaveFormat};
+    use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
     fn target_exe_for(source_app: &str) -> Option<&'static str> {
         let lower = source_app.to_ascii_lowercase();
@@ -631,7 +630,7 @@ mod imp {
         if allow_process
             && let Some(exe) = target_exe_for(source_app)
             && let Some(pid) = find_pid_by_exe(exe)
-            && let Ok(mut client) = AudioClient::new_application_loopback_client(pid, true)
+            && let Ok(mut client) = AudioClient::new_application_loopback_client(pid, true).join()
             && client
                 .initialize_client(&desired, Direction::Capture, mode(), None)
                 .is_ok()
@@ -918,7 +917,7 @@ mod imp {
 
     pub fn spawn_worker(shared: Arc<(Mutex<Shared>, Condvar)>) {
         std::thread::spawn(move || {
-            let _ = initialize_mta();
+            let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
             Worker {
                 shared,
                 meter: Meter {
