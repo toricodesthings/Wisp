@@ -282,11 +282,14 @@ kbd {
     box-shadow: inset 0 -1px 0 var(--glass-edge);
 }
 
+/* The sheen and glow are cropped to where they show: the island repaints them on every frame it unfolds. */
 @utility glass {
     isolation: isolate;
     background:
-        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
-        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-fill);
+        linear-gradient(180deg, var(--glass-sheen), transparent) top / 100% 46% no-repeat,
+        radial-gradient(120% 200% at 50% 127.142857%, var(--glass-glow), transparent 62%) 0 103.333333% / 100% 70%
+            no-repeat,
+        var(--glass-fill);
     box-shadow:
         inset 0 -1px 0 var(--glass-rim),
         inset 1px 0 0 var(--glass-edge-hi),
@@ -296,36 +299,42 @@ kbd {
 
 :root[data-mica="live"] .glass {
     background:
-        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
-        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-live);
+        linear-gradient(180deg, var(--glass-sheen), transparent) top / 100% 46% no-repeat,
+        radial-gradient(120% 200% at 50% 127.142857%, var(--glass-glow), transparent 62%) 0 103.333333% / 100% 70%
+            no-repeat,
+        var(--glass-live);
 }
 
 :root[data-mica="on"] .glass {
     background-color: var(--glass-fallback);
     background-image:
-        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
-        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--mica-image);
+        linear-gradient(180deg, var(--glass-sheen), transparent),
+        radial-gradient(120% 200% at 50% 127.142857%, var(--glass-glow), transparent 62%), var(--mica-image);
     background-position:
-        center,
-        center,
+        top,
+        0 103.333333%,
         top center;
     background-size:
-        100% 100%,
-        100% 100%,
+        100% 46%,
+        100% 70%,
         880px 560px;
     background-repeat: no-repeat;
 }
 
 :root[data-mica="off"] .glass {
     background:
-        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
-        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-fallback);
+        linear-gradient(180deg, var(--glass-sheen), transparent) top / 100% 46% no-repeat,
+        radial-gradient(120% 200% at 50% 127.142857%, var(--glass-glow), transparent 62%) 0 103.333333% / 100% 70%
+            no-repeat,
+        var(--glass-fallback);
 }
 
 :root[data-preview] .glass {
     background:
-        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
-        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-fill);
+        linear-gradient(180deg, var(--glass-sheen), transparent) top / 100% 46% no-repeat,
+        radial-gradient(120% 200% at 50% 127.142857%, var(--glass-glow), transparent 62%) 0 103.333333% / 100% 70%
+            no-repeat,
+        var(--glass-fill);
     -webkit-backdrop-filter: blur(48px) saturate(1.35);
     backdrop-filter: blur(48px) saturate(1.35);
 }
