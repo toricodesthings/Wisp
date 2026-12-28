@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+    CHARTS_KEPT,
     computeScrubIndex,
     convertCandles,
     convertible,
@@ -20,6 +21,7 @@ import {
     formatSignedPct,
     fxPair,
     isStale,
+    keepChart,
     matchAssets,
     metaFor,
     normalizeMinor,
@@ -388,4 +390,18 @@ test("finance helpers cover edge branches for scrub, stale, flip, session open, 
     assert.equal(hasPrice({ price: Number.NaN }), false);
     assert.deepEqual(recordRecent(["A", "B"], "A", 2), ["A", "B"]);
     assert.equal(matchAssets(FIXTURE_QUOTES, "").length, 0);
+});
+
+test("keepChart holds the newest charts and never drops the one being stored", () => {
+    const series = (open: boolean) => ({ candles: [], open });
+    let charts: ReturnType<typeof keepChart> = {};
+    for (let i = 0; i < CHARTS_KEPT + 3; i++) charts = keepChart(charts, `S${i}:1D`, series(true));
+    assert.equal(Object.keys(charts).length, CHARTS_KEPT);
+    assert.ok(!("S2:1D" in charts) && "S3:1D" in charts);
+
+    charts = keepChart(charts, "S3:1D", series(false));
+    assert.equal(Object.keys(charts).length, CHARTS_KEPT);
+    charts = keepChart(charts, "NEW:1D", series(true));
+    assert.equal(charts["S3:1D"].open, false, "a refreshed chart counts as new");
+    assert.ok(!("S4:1D" in charts));
 });

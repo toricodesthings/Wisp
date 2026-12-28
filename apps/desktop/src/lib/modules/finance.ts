@@ -713,3 +713,11 @@ export const ASSET_META: readonly AssetMeta[] = [
 const META_BY_SYMBOL = new Map(ASSET_META.map((m) => [m.symbol, m]));
 
 export const metaFor = (symbol: string): AssetMeta | undefined => META_BY_SYMBOL.get(symbol);
+
+export const CHARTS_KEPT = 12;
+
+/** Keeps the newest charts only, so browsing symbols and ranges doesn't grow the page for as long as Wisp runs. */
+export function keepChart(charts: Record<string, ChartSeries>, key: string, series: ChartSeries) {
+    const others = Object.entries(charts).filter(([k]) => k !== key);
+    return Object.fromEntries([...others.slice(1 - CHARTS_KEPT), [key, series]]) as Record<string, ChartSeries>;
+}

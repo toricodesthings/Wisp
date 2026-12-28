@@ -12,6 +12,7 @@ import {
     formatSignedDelta,
     formatSignedPct,
     isStale,
+    keepChart,
     metaFor,
     parseCache,
     recordRecent,
@@ -303,7 +304,7 @@ class FinanceStore {
         try {
             const series = await this.source.chart(symbol, tf);
             if (series.candles.length > 0) {
-                this.charts = { ...this.charts, [this.chartKey(symbol, tf)]: series };
+                this.charts = keepChart(this.charts, key, series);
                 // An unchanged write would re-run the chart attachment forever.
                 this.quotes = withSessionOpen(this.quotes, symbol, series.open);
             }
