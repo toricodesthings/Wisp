@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-27
+
 Wisp now installs like any app and can update itself.
 
 ### Added
