@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Wisp is much lighter on memory.
+
+### Changed
+
+- Wisp uses about a quarter to a third of the memory it did at rest, and far less while the screen is off.
+
 ## [1.4.0] - 2026-12-27
 
 Wisp now installs like any app and can update itself.
