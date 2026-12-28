@@ -32,7 +32,7 @@ tauri-plugin-dialog = "2"
 docx-rs = "0.4"
 
 [dev-dependencies]
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }
