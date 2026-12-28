@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-27
+
 Wisp is much lighter on memory.
 
 ### Changed
