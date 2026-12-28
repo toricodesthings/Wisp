@@ -517,9 +517,9 @@
                             />
                         {:else}
                             <span class="display t">
-                                {timeParts.main}<small>:{timeParts.seconds}</small>{#if timeParts.suffix}<span
-                                        class="sub">{timeParts.suffix}</span
-                                    >{/if}
+                                {timeParts.main}<small>:{timeParts.seconds}</small>{#if timeParts.suffix}
+                                    <span class="sub">{timeParts.suffix}</span>
+                                {/if}
                             </span>
                             <span class="date-hero">{dateHero}</span>
                         {/if}
@@ -679,8 +679,9 @@
                                 >
                                     {#each POMO_SLOTS as slot, idx (slot.key)}
                                         {#if idx > 0}
-                                            <span class="cadence-slash" aria-hidden="true">{idx === 3 ? "×" : "/"}</span
-                                            >
+                                            <span class="cadence-slash" aria-hidden="true">
+                                                {idx === 3 ? "×" : "/"}
+                                            </span>
                                         {/if}
                                         <span class="cadence-slot">
                                             <DialSegment
@@ -1033,9 +1034,7 @@
         {/snippet}
 
         {#snippet under()}
-            <div class="v-meta">
-                Lap {stopwatch.laps.length + 1} · {swCurrentLap.main}{swCurrentLap.centis}
-            </div>
+            <div class="v-meta">Lap {stopwatch.laps.length + 1} · {swCurrentLap.main}{swCurrentLap.centis}</div>
         {/snippet}
 
         {#snippet body()}
@@ -1060,7 +1059,7 @@
             {:else if stopwatch.laps.length > 0}
                 <div class="laps">
                     {#each stopwatch.laps as lapMs, i (i)}
-                        {@const lt = clockText(lapMs, { centis: true })}
+                        {const lt = $derived(clockText(lapMs, { centis: true }))}
                         <div class="row lap-row">
                             <span class="lap-num">Lap {stopwatch.laps.length - i}</span>
                             <span>{lt.main}{lt.centis}</span>

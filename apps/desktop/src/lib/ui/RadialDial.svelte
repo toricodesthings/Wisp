@@ -62,10 +62,10 @@
         {/each}
 
         {#if props.kind === "timer" && timerG}
-            {@const paused = props.status === "paused"}
-            {@const col = isRunning ? `url(#${uid}-emb)` : paused ? "var(--ink-soft)" : "var(--accent)"}
-            {@const dotCol = paused ? "var(--ink-soft)" : "var(--accent)"}
-            {@const dotR = isRunning ? 3.8 : 3.2}
+            {const paused = $derived(props.status === "paused")}
+            {const col = $derived(isRunning ? `url(#${uid}-emb)` : paused ? "var(--ink-soft)" : "var(--accent)")}
+            {const dotCol = $derived(paused ? "var(--ink-soft)" : "var(--accent)")}
+            {const dotR = $derived(isRunning ? 3.8 : 3.2)}
             <path
                 d={timerG.arc}
                 fill="none"

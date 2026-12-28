@@ -27,10 +27,10 @@
     </defs>
 
     {#each g.segments as seg, i (i)}
-        {@const isFocus = seg.kind === "focus"}
-        {@const col = isFocus ? "var(--accent)" : "var(--lunar)"}
-        {@const yTop = CHAIN_Y - seg.h / 2}
-        {@const w = seg.x1 - seg.x0}
+        {const isFocus = $derived(seg.kind === "focus")}
+        {const col = $derived(isFocus ? "var(--accent)" : "var(--lunar)")}
+        {const yTop = $derived(CHAIN_Y - seg.h / 2)}
+        {const w = $derived(seg.x1 - seg.x0)}
         {#if seg.state === "done"}
             <rect
                 x={seg.x0}
@@ -91,7 +91,7 @@
     {/each}
 
     {#if !editing}
-        {@const dotCol = g.lanternLunar || isBreakPhase(state.phase) ? "var(--lunar)" : "var(--accent)"}
+        {const dotCol = $derived(g.lanternLunar || isBreakPhase(state.phase) ? "var(--lunar)" : "var(--accent)")}
         <circle cx={g.lanternX} cy={CHAIN_Y} r="15.5" fill={dotCol} opacity="0.34" filter="url(#{uid}-bloom)" />
         <circle cx={g.lanternX} cy={CHAIN_Y} r="6.2" fill={dotCol} />
         <circle cx={g.lanternX} cy={CHAIN_Y} r="2.85" fill="var(--glass-fallback)" />

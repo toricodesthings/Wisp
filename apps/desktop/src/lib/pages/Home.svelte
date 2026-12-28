@@ -101,7 +101,7 @@
 </script>
 
 {#snippet bottomBar()}
-    {@const slot = media.slotFor(layout)}
+    {const slot = $derived(media.slotFor(layout))}
     {#if !settings.pagesOff.includes("music")}
         {#if slot === "music"}
             <MusicBar {layout} onopenmusic={() => onnavigate("music")} />
@@ -112,7 +112,7 @@
 {/snippet}
 
 {#snippet timerAlcove(side: "l" | "r")}
-    {@const running = timerStatus === "running"}
+    {const running = $derived(timerStatus === "running")}
     <HomeAlcove
         {side}
         wash="var(--accent)"
@@ -193,7 +193,7 @@
     {#if weather.pending}
         {@render weatherPending(side)}
     {:else if weather.data && currentWmo}
-        {@const data = weather.data}
+        {const data = $derived(weather.data)}
         <HomeAlcove
             {side}
             wash={wxWash}
@@ -238,7 +238,7 @@
 
 {#snippet offerActions()}
     <span class="offer-row" aria-describedby="weather-offer-note">
-        <span id="weather-offer-note" class="sr-only"> Uses your location to fetch the forecast from Open-Meteo. </span>
+        <span id="weather-offer-note" class="sr-only">Uses your location to fetch the forecast from Open-Meteo.</span>
         <Button size="chip" onclick={() => weather.dismissOffer()}>Not now</Button>
         <Button variant="lit" size="chip" onclick={() => void weather.enable()}>Show</Button>
     </span>
@@ -323,9 +323,7 @@
             <div class="orb" style:width="{orbSize}px" style:height="{orbSize}px">
                 <Icon name="pin" size={orbIcon} />
             </div>
-            <div class="display offer-title">
-                Weather<span class="base"></span>
-            </div>
+            <div class="display offer-title">Weather<span class="base"></span></div>
         {/snippet}
         {#snippet line()}
             {#if weather.locationDenied}

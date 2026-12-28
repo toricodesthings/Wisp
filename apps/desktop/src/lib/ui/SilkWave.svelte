@@ -323,9 +323,9 @@
     >
         {@render stage()}
         {#if tipFrac !== null}
-            <span class="tip float on" style:left="{Math.min(0.9, Math.max(0.1, tipFrac)) * 100}%" aria-hidden="true"
-                >{tipText}</span
-            >
+            <span class="tip float on" style:left="{Math.min(0.9, Math.max(0.1, tipFrac)) * 100}%" aria-hidden="true">
+                {tipText}
+            </span>
         {/if}
     </div>
 {/if}

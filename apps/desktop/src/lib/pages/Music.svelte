@@ -415,7 +415,9 @@
                             </div>
                             <div class="meta">
                                 <span class="source-tag"><Skeleton w="5em" /></span>
-                                <div class="title-row"><span class="title"><Skeleton w="11em" h="0.9em" /></span></div>
+                                <div class="title-row">
+                                    <span class="title"><Skeleton w="11em" h="0.9em" /></span>
+                                </div>
                                 <div class="artist-line"><Skeleton w="8em" /></div>
                             </div>
                         </div>
@@ -452,9 +454,9 @@
                                 <span>{playback.sourceLabel || "Windows Media"}</span>
                             </span>
                             <div class="title-row">
-                                <span class="title" style:view-transition-name={vt("music-title")}
-                                    ><Marquee text={playback.title} /></span
-                                >
+                                <span class="title" style:view-transition-name={vt("music-title")}>
+                                    <Marquee text={playback.title} />
+                                </span>
                                 {#if rich && playback.trackUri}
                                     <Button
                                         variant="ghost"
@@ -469,10 +471,9 @@
                             </div>
                             {#if playback.artist || playback.album}
                                 <div class="artist-line truncate" style:view-transition-name={vt("music-artist")}>
-                                    {playback.artist}{#if playback.artist && playback.album}<span
-                                            class="sep"
-                                            aria-hidden="true">·</span
-                                        >{/if}{#if playback.album}<span class="album">{playback.album}</span>{/if}
+                                    {playback.artist}{#if playback.artist && playback.album}
+                                        <span class="sep" aria-hidden="true">·</span>
+                                    {/if}{#if playback.album}<span class="album">{playback.album}</span>{/if}
                                 </div>
                             {/if}
                         </div>
@@ -484,17 +485,16 @@
                             aria-label="Play {nextUp.name}"
                             onclick={() => void spotify.playQueued(0, nextUp.uri)}
                         >
-                            <span class="upnext-head"
-                                ><span>Up next</span><span>{clockText(nextUp.durationMs).main}</span></span
-                            >
+                            <span class="upnext-head">
+                                <span>Up next</span><span>{clockText(nextUp.durationMs).main}</span>
+                            </span>
                             <span class="upnext-body">
                                 <span class="upnext-art">
-                                    {#if nextUp.imageUrl}<img
-                                            class="mini-art"
-                                            src={nextUp.imageUrl}
-                                            alt=""
-                                            decoding="async"
-                                        />{:else}<span class="mini-art"></span>{/if}
+                                    {#if nextUp.imageUrl}
+                                        <img class="mini-art" src={nextUp.imageUrl} alt="" decoding="async" />
+                                    {:else}
+                                        <span class="mini-art"></span>
+                                    {/if}
                                     <span class="upnext-play" aria-hidden="true"><Icon name="play" size={14} /></span>
                                 </span>
                                 <span class="min-w-0">
@@ -582,7 +582,8 @@
                                             : playback.repeat === "context"
                                               ? "track"
                                               : "off",
-                                })}
+                                })
+                            }
                         >
                             <Icon name="repeat" size={17} />
                         </Button>
@@ -611,9 +612,9 @@
                             </div>
                         {/if}
                         <div class="min-w-0">
-                            <span class="mini-title" style:view-transition-name={vt("music-title")}
-                                ><Marquee text={playback.title} /></span
-                            >
+                            <span class="mini-title" style:view-transition-name={vt("music-title")}>
+                                <Marquee text={playback.title} />
+                            </span>
                             <div class="mini-artist truncate" style:view-transition-name={vt("music-artist")}>
                                 {playback.artist}
                             </div>
@@ -671,9 +672,9 @@
                     <div class="quiet">
                         <span>Find synced lyrics? Wisp sends the song title and artist to LRCLIB and NetEase</span>
                         <span class="quiet-actions">
-                            <Button variant="lit" size="chip" onclick={() => morph(() => (settings.lyrics = "on"))}
-                                >Turn on</Button
-                            >
+                            <Button variant="lit" size="chip" onclick={() => morph(() => (settings.lyrics = "on"))}>
+                                Turn on
+                            </Button>
                             <Button size="chip" onclick={() => morph(() => (settings.lyrics = "off"))}>Not now</Button>
                         </span>
                     </div>
@@ -696,8 +697,10 @@
                                     type="button"
                                     class={["lyric", i < activeLine ? "past" : i === activeLine ? "now" : "next"]}
                                     tabindex={Math.abs(i - activeLine) <= 2 ? 0 : -1}
-                                    onclick={() => seek(line.timeMs)}>{line.text}</button
+                                    onclick={() => seek(line.timeMs)}
                                 >
+                                    {line.text}
+                                </button>
                             {/each}
                         </div>
                     </div>
@@ -716,7 +719,7 @@
                     </div>
                 {/if}
             {:else if shown === "browse" && opened}
-                {@const list = spotify.list}
+                {const list = $derived(spotify.list)}
                 <div class="pl-band">
                     <Button size={30} aria-label="Back to playlists" onclick={closeList}>
                         <Icon name="arrowLeft" size={15} />
@@ -768,9 +771,9 @@
                     </Button>
                 </div>
                 <div class="pl-head" aria-hidden="true">
-                    <span class="ix">#</span><span class="tt">Title</span><span class="al">Album</span><span class="du"
-                        >Time</span
-                    >
+                    <span class="ix">#</span><span class="tt">Title</span><span class="al">Album</span><span class="du">
+                        Time
+                    </span>
                 </div>
                 <div class="pl-wrap">
                     <div
@@ -832,7 +835,8 @@
                                 filter = id;
                                 searchText = "";
                                 spotify.query("");
-                            })}
+                            })
+                        }
                     />
                     {#if filter === "playlists" && !spotify.results}
                         <span class="sort-wrap">
@@ -929,8 +933,10 @@
                             {/each}
                         {/if}
                         {#each cards as card (card.uri)}
-                            {@const active = card.uri === playback?.trackUri || card.uri === spotify.player?.contextUri}
-                            {@const openable = opensList(card.uri)}
+                            {const active = $derived(
+                                card.uri === playback?.trackUri || card.uri === spotify.player?.contextUri,
+                            )}
+                            {const openable = $derived(opensList(card.uri))}
                             <div class={["card", active && "active"]} role="listitem" onpointerenter={cardHover.enter}>
                                 <button
                                     type="button"
@@ -943,8 +949,9 @@
                                         <span
                                             class="card-name block truncate"
                                             style:view-transition-name={card.uri === morphUri ? vt("pl-name") : null}
-                                            >{card.name}</span
                                         >
+                                            {card.name}
+                                        </span>
                                         <span class="card-sub block truncate">{card.subline}</span>
                                     </span>
                                 </button>
@@ -974,9 +981,9 @@
                         {:else}
                             {#if !loadingCards}
                                 <div class="quiet" role="listitem" style:grid-column="1 / -1">
-                                    <span class="muted"
-                                        >{filter === "queue" ? "Nothing queued" : "Nothing here yet"}</span
-                                    >
+                                    <span class="muted">
+                                        {filter === "queue" ? "Nothing queued" : "Nothing here yet"}
+                                    </span>
                                 </div>
                             {/if}
                         {/each}
@@ -1005,7 +1012,7 @@
                     <div class="connect-copy">
                         {#if phase === "byo1" || phase === "byo2"}
                             <span class="step-dots" role="img" aria-label="Step {phase === 'byo1' ? 1 : 2} of 2">
-                                <i class:on={phase === "byo1"}></i><i class:on={phase === "byo2"}></i>
+                                <i class={{ on: phase === "byo1" }}></i><i class={{ on: phase === "byo2" }}></i>
                             </span>
                         {/if}
                         <div class="connect-title">
@@ -1031,11 +1038,10 @@
                             {:else if phase === "connected"}
                                 Signed in as {spotify.status?.accountName}
                             {:else if phase === "byo1"}
-                                Add this Redirect URI at <button
-                                    type="button"
-                                    class="link"
-                                    onclick={() => spotify.openDashboard()}>developer.spotify.com</button
-                                >
+                                Add this Redirect URI at
+                                <button type="button" class="link" onclick={() => spotify.openDashboard()}>
+                                    developer.spotify.com
+                                </button>
                             {:else if phase === "byo2"}
                                 Found in your app's Settings on Spotify
                             {:else}
@@ -1049,9 +1055,9 @@
                                 <Icon name="spotify" size={18} />
                                 Connect Spotify
                             </Button>
-                            <button type="button" class="link" onclick={() => toStep("byo1")}
-                                >Use personal Client ID</button
-                            >
+                            <button type="button" class="link" onclick={() => toStep("byo1")}>
+                                Use personal Client ID
+                            </button>
                         {:else if phase === "waiting"}
                             <span class="connect-row">
                                 <Button size="md" onclick={() => spotify.reopen()}>

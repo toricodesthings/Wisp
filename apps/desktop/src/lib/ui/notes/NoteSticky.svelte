@@ -44,7 +44,7 @@
         {#if todos.length > 0}
             <ul class="todo">
                 {#each todos as item, i (i)}
-                    <li class:done={item.checked}>
+                    <li class={{ done: item.checked }}>
                         <span class={["cb", item.checked && "on"]} aria-hidden="true">
                             {#if item.checked}
                                 <Icon name="check" size={12} />

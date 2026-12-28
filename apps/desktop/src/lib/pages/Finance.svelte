@@ -394,9 +394,9 @@
 </script>
 
 {#snippet row(q: AssetQuote)}
-    {@const p = finance.priceOf(q)}
-    {@const known = hasPrice(q)}
-    {@const sparkTone = p.flat ? "var(--accent)" : p.up ? "var(--fin-up)" : "var(--fin-down)"}
+    {const p = $derived(finance.priceOf(q))}
+    {const known = $derived(hasPrice(q))}
+    {const sparkTone = $derived(p.flat ? "var(--accent)" : p.up ? "var(--fin-up)" : "var(--fin-down)")}
     <button
         type="button"
         class={["row t-row", active.symbol === q.symbol && "on"]}
@@ -483,7 +483,7 @@
                         </div>
                         <div class="tray-cards">
                             {#each trayCards as hit (hit.symbol)}
-                                {@const pinned = finance.isPinned(hit.symbol)}
+                                {const pinned = $derived(finance.isPinned(hit.symbol))}
                                 <div class="tray-card">
                                     <div class="tc-top">
                                         <AssetBadge symbol={hit.symbol} market={hit.market} size={18} />
@@ -680,8 +680,8 @@
                             </div>
 
                             {#if showingSearch}
-                                {@const list = searchQuery.trim() ? results : recentHits}
-                                {@const isRecent = !searchQuery.trim()}
+                                {const list = $derived(searchQuery.trim() ? results : recentHits)}
+                                {const isRecent = $derived(!searchQuery.trim())}
                                 <div class="list-scroll-wrap">
                                     <div class="list-col">
                                         <div class="res-sec">
@@ -709,7 +709,7 @@
                                             </div>
                                         {/if}
                                         {#each list as hit (hit.symbol)}
-                                            {@const pinned = finance.isPinned(hit.symbol)}
+                                            {const pinned = $derived(finance.isPinned(hit.symbol))}
                                             <div class={["row res-row", active.symbol === hit.symbol && "on"]}>
                                                 <button
                                                     type="button"
@@ -912,9 +912,8 @@
                                     <span class="live-dot" aria-hidden="true"></span>
                                 {/if}
                                 <span>
-                                    {formatAge(finance.ageSeconds)} · {finance.error === "offline"
-                                        ? "Offline"
-                                        : "Unavailable"}
+                                    {formatAge(finance.ageSeconds)} ·
+                                    {finance.error === "offline" ? "Offline" : "Unavailable"}
                                 </span>
                                 <Button variant="ghost" size="chip" onclick={() => void finance.retry()}>
                                     <Icon name="retry" size={12} />

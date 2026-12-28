@@ -240,7 +240,9 @@
             aria-expanded={menuNoteId === notes.openId && menuMode === "ink"}
             onclick={(e) => openNoteMenu(notes.openId, e.currentTarget as HTMLElement, "ink")}
         >
-            <span class={["ink-dot", !currentMeta?.ink && "none"]} style="--c:{inkVar(currentMeta?.ink ?? null)}"
+            <span
+                class={["ink-dot", !currentMeta?.ink && "none"]}
+                style="--c:{inkVar(currentMeta?.ink ?? null)}"
             ></span>
         </Button>
         <Button
@@ -415,7 +417,7 @@
             {/if}
 
             {#if exportNoteId && exportAnchorPos}
-                {@const targetId = exportNoteId}
+                {const targetId = $derived(exportNoteId)}
                 <div class="pop-anchor" style="left:{exportAnchorPos.x}px;top:{exportAnchorPos.y}px">
                     <ExportMenu
                         trigger={exportTrigger}

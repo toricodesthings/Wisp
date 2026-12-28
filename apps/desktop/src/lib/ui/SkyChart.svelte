@@ -217,9 +217,7 @@
                 <g transform="translate({g.peak.x - 5} {g.peak.y - 10})">
                     <WeatherGlyph name={g.peak.phase === "snow" ? "flake" : "drop"} size={12} />
                 </g>
-                <text class="rainpct" x={g.peak.x + 9} y={g.peak.y}>
-                    {g.peak.pct}%
-                </text>
+                <text class="rainpct" x={g.peak.x + 9} y={g.peak.y}>{g.peak.pct}%</text>
             {/if}
             <path d={g.area} fill="url(#{uid}-area)" mask="url(#{uid}-edge)" />
             <g mask="url(#{uid}-cut)">
@@ -237,8 +235,8 @@
         {#if day}
             <text class="mark daylabel" x="18" y="22">{day}</text>
         {:else}
-            {@const cx = g.x(0)}
-            {@const cy = g.y(hours[0].temp)}
+            {const cx = $derived(g.x(0))}
+            {const cy = $derived(g.y(hours[0].temp))}
             <circle {cx} {cy} r="13" fill="var(--accent)" opacity=".32" filter="url(#{uid}-bloom)" />
             <circle {cx} {cy} r="5.2" fill="var(--accent)" />
             <circle {cx} {cy} r="2.4" fill="var(--glass-fallback)" />
@@ -250,8 +248,10 @@
                     class="mark"
                     x={m.side === "left" ? m.x - 13 : m.x + 13}
                     y="22"
-                    text-anchor={m.side === "left" ? "end" : "start"}>{m.label}</text
+                    text-anchor={m.side === "left" ? "end" : "start"}
                 >
+                    {m.label}
+                </text>
             </g>
         {/each}
         <g class="temps" {@attach fade}>
@@ -271,8 +271,8 @@
             </text>
         {/each}
         {#if scrub !== null}
-            {@const sx = g.x(scrub)}
-            {@const sy = g.y(hours[scrub].temp)}
+            {const sx = $derived(g.x(scrub))}
+            {const sy = $derived(g.y(hours[scrub].temp))}
             <text class="readout" x={W - 20} y="22" text-anchor="end" font-size="14" font-weight="500">
                 {hourText(scrub)} · {deg(hours[scrub].temp)}<tspan class="mark" dx="8">{say(scrub)}</tspan>
             </text>

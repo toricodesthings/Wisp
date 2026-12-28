@@ -38,7 +38,7 @@
             {#if tab === "mem"}
                 <span class="ghz">{pct}% in use</span>
             {:else}
-                {@const p = frame[tab]}
+                {const p = $derived(frame[tab])}
                 <HeatChip temp={p.temp} max={p.tmax} onallow={tab === "cpu" ? onallow : undefined} />
                 {#if p.ghz}<span class="ghz">{p.ghz.toFixed(2)} GHz</span>{/if}
             {/if}
@@ -69,7 +69,7 @@
 
 <div class="over">
     {#if frame}
-        {@const memPct = Math.round((frame.mem.usedGb / frame.mem.totalGb) * 100)}
+        {const memPct = $derived(Math.round((frame.mem.usedGb / frame.mem.totalGb) * 100))}
         <div class="alcoves">
             {@render alcove(frame, "cpu", "CPU", frame.cpu.load, String(frame.cpu.load), "%")}
             {@render alcove(frame, "mem", "Memory", memPct, String(frame.mem.usedGb), "GB")}

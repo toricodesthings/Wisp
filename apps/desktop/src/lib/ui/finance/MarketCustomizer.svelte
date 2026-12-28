@@ -254,7 +254,7 @@
                 {#if slot.kind === "ghost"}
                     <div class="edit-slot drop-target" aria-hidden="true">Drop · #{slot.pos}</div>
                 {:else}
-                    {@const realIndex = items.findIndex((x) => x.symbol === slot.item.symbol)}
+                    {const realIndex = $derived(items.findIndex((x) => x.symbol === slot.item.symbol))}
                     <div
                         class={["carved edit-slot", grabbedIndex === realIndex && "is-grabbed"]}
                         data-sym={slot.item.symbol}

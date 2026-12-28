@@ -15,9 +15,9 @@
     {#if suffix}
         <span class="sub ghost" style:font-size={suffixSize || undefined} aria-hidden="true">{suffix}</span>
     {/if}
-    <span
-        >{#if pending}<Skeleton w="1.6ch" h="0.7em" />{:else}{main}{/if}</span
-    >{#if seconds}<span class="seconds">{seconds}</span>{/if}<span class="base"></span>
+    <span>
+        {#if pending}<Skeleton w="1.6ch" h="0.7em" />{:else}{main}{/if}
+    </span>{#if seconds}<span class="seconds">{seconds}</span>{/if}<span class="base"></span>
     {#if suffix}
         <span class="sub" style:font-size={suffixSize || undefined}>{suffix}</span>
     {/if}

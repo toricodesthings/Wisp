@@ -53,7 +53,11 @@
                 <span class="v big">{testing || last ? mbps(shown) : "—"}</span>
                 <span class="u">Mb/s</span>
                 <span class="k">
-                    {#if testing && speed.phase > 1}<span class="m">↑</span> Upload{:else}<span class="a">↓</span> Download{/if}
+                    {#if testing && speed.phase > 1}
+                        <span class="m">↑</span> Upload
+                    {:else}
+                        <span class="a">↓</span> Download
+                    {/if}
                 </span>
                 {#if sub}<span class="p">{sub}</span>{/if}
             </Dial>
@@ -62,7 +66,12 @@
                     <div class="phases">
                         {#each PHASES as p, i (p)}
                             <span class={[i < speed.phase && "done", i === speed.phase && "now"]}>
-                                <s style:width="{i < speed.phase ? 100 : i === speed.phase ? speed.progress * 100 : 0}%"
+                                <s
+                                    style:width="{i < speed.phase
+                                        ? 100
+                                        : i === speed.phase
+                                          ? speed.progress * 100
+                                          : 0}%"
                                 ></s>
                                 <em>{p}</em>
                             </span>
@@ -82,9 +91,9 @@
         </div>
         <div class="wing r">
             <span class="k"><span class="m">↑</span> Upload</span>
-            <span class={["v", upShown === null && "wait"]}
-                >{upShown === null ? "—" : mbps(upShown)}<small>Mb/s</small></span
-            >
+            <span class={["v", upShown === null && "wait"]}>
+                {upShown === null ? "—" : mbps(upShown)}<small>Mb/s</small>
+            </span>
             <span class="p">{upShown === null ? "After download" : "From this PC"}</span>
         </div>
     </div>

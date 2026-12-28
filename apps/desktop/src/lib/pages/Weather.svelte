@@ -168,11 +168,13 @@
             <Widget side="r" layout="horizon" figure={nextAt.main} unit={nextAt.suffix}>
                 {#snippet lead()}
                     <Halo
-                        sky={next.kind === "sunset"
-                            ? undefined
-                            : next.phase === "snow"
-                              ? "var(--wx-snow)"
-                              : "var(--wx-rain)"}
+                        sky={
+                            next.kind === "sunset"
+                                ? undefined
+                                : next.phase === "snow"
+                                  ? "var(--wx-snow)"
+                                  : "var(--wx-rain)"
+                        }
                     >
                         <WeatherGlyph
                             name={next.kind === "sunset" ? (next.rising ? "sunrise" : "sunset") : next.phase}
@@ -193,7 +195,7 @@
         {/snippet}
 
         {#snippet body()}
-            <div class="body" class:dim={stale}>
+            <div class={["body", stale && "dim"]}>
                 <SkyChart
                     {hours}
                     sun={weather.sunEvents}
@@ -233,13 +235,13 @@
                                     class="range"
                                     style:left="{pct(d.low, scale.min, scale.max)}%"
                                     style:width="{pct(d.high, scale.min, scale.max) -
-                                        pct(d.low, scale.min, scale.max)}%"
-                                    style:background="linear-gradient(90deg, {ramp(d.low, scale.min, scale.max, mode)}, {ramp(
-                                        d.high,
+                                    pct(d.low, scale.min, scale.max)}%"
+                                    style:background="linear-gradient(90deg, {ramp(
+                                        d.low,
                                         scale.min,
                                         scale.max,
                                         mode,
-                                    )})"
+                                    )}, {ramp(d.high, scale.min, scale.max, mode)})"
                                 ></span>
                                 {#if i === 0}
                                     <span

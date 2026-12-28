@@ -63,7 +63,7 @@
     <text x="2" y="10" class="tl">↓ Download · peak {rate(Math.max(...down))}</text>
     <text x="2" y={H - 2} class="tl">↑ Upload · peak {rate(Math.max(...up))}</text>
     {#if at !== null}
-        {@const x = d[at][0]}
+        {const x = $derived(d[at][0])}
         <line x1={x} x2={x} y1="14" y2={H - 14} stroke="var(--ink)" stroke-opacity=".2" stroke-dasharray="2.5 3" />
         <circle cx={x} cy={d[at][1]} r="4" fill="var(--accent)" stroke="var(--glass-fallback)" stroke-width="1.8" />
         <circle cx={x} cy={u[at][1]} r="4" fill="var(--sys-room)" stroke="var(--glass-fallback)" stroke-width="1.8" />

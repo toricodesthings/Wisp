@@ -15,7 +15,7 @@
 
 {#snippet body()}
     {@render leading?.()}
-    <div class="min-w-0" class:flex-1={Boolean(leading)}>
+    <div class={["min-w-0", leading && "flex-1"]}>
         <div class="t">{title}</div>
         {#if subtitle}
             <div class="s">{subtitle}</div>

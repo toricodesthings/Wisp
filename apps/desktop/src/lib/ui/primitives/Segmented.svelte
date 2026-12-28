@@ -42,7 +42,7 @@
 <div class={["seg", size]} role="radiogroup" aria-label={label} tabindex="-1" {onkeydown} {@attach glide.attach}>
     <Mark {glide} />
     {#each items as item (item.id)}
-        {@const on = !!(item.running || item.hot) && value !== item.id}
+        {const on = $derived(!!(item.running || item.hot) && value !== item.id)}
         <button
             type="button"
             role="radio"

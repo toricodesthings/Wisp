@@ -54,7 +54,7 @@
             <circle cx={end[0]} cy={end[1]} r="3.2" fill={color} stroke="var(--glass-fallback)" stroke-width="1.6" />
         </g>
         {#if at !== null}
-            {@const [x, py] = pts[at]}
+            {const [x, py] = $derived(pts[at])}
             <line
                 x1={x}
                 x2={x}

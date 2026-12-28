@@ -106,8 +106,8 @@
         const id = requestIdleCallback(
             () => {
                 void preloadPage("home");
-                void document.fonts?.load('600 16px "Outfit Variable"');
-                void document.fonts?.load('400 14px "Sora Variable"');
+                void document.fonts?.load('600 16px "Outfit Variable"', "a");
+                void document.fonts?.load('400 14px "Sora Variable"', "a");
             },
             { timeout: 150 },
         );
@@ -914,9 +914,7 @@
         {:else if islandState === "peek" && peekData}
             <Peek now={moodNow} right={peekData} />
         {:else if islandState === "glance" && activeGlance}
-            <div class="glance-line">
-                {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
-            </div>
+            <div class="glance-line">{activeGlance.title} <span class="muted">· {activeGlance.detail}</span></div>
         {/if}
         {#if islandState === "open" || closingOpen}
             <div

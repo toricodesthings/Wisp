@@ -51,6 +51,8 @@ export type EngineTimers = {
     newId?: () => string;
 };
 
+type TimerName = "savingDelayTimer" | "retryTimer" | "indexTimer" | "undoExpireTimer" | "messageTimer" | "searchTimer";
+
 export class NotesEngine {
     private backend: NotesBackend;
     private now: () => number;
@@ -76,13 +78,15 @@ export class NotesEngine {
     private saver: Saver | null = null;
     private saveStatus: SaveStatus = "saved";
 
-    private savingDelayTimer: TimerHandle | null = null;
-    private retryTimer: TimerHandle | null = null;
-    private indexTimer: TimerHandle | null = null;
+    private readonly running: Record<TimerName, TimerHandle | null> = {
+        savingDelayTimer: null,
+        retryTimer: null,
+        indexTimer: null,
+        undoExpireTimer: null,
+        messageTimer: null,
+        searchTimer: null,
+    };
     private indexDirty = false;
-    private undoExpireTimer: TimerHandle | null = null;
-    private messageTimer: TimerHandle | null = null;
-    private searchTimer: TimerHandle | null = null;
     private searchSeq = 0;
     private pendingDelete: PendingDelete | null = null;
 
@@ -116,13 +120,11 @@ export class NotesEngine {
         this.onChange(this.snapshot());
     }
 
-    private clearTimer(
-        ref: "savingDelayTimer" | "retryTimer" | "indexTimer" | "undoExpireTimer" | "messageTimer" | "searchTimer",
-    ) {
-        const id = this[ref];
+    private clearTimer(ref: TimerName) {
+        const id = this.running[ref];
         if (id !== null) {
             this.cancel(id);
-            this[ref] = null;
+            this.running[ref] = null;
         }
     }
 
@@ -135,9 +137,9 @@ export class NotesEngine {
         } else if (this.saver.failed()) {
             this.saveStatus = "failed";
             this.clearTimer("savingDelayTimer");
-            if (this.retryTimer === null) {
-                this.retryTimer = this.after(() => {
-                    this.retryTimer = null;
+            if (this.running.retryTimer === null) {
+                this.running.retryTimer = this.after(() => {
+                    this.running.retryTimer = null;
                     if (this.saver?.failed()) this.saver.touch();
                 }, 2000);
             }
@@ -147,9 +149,9 @@ export class NotesEngine {
         } else {
             this.saveStatus = "saved";
             this.clearTimer("retryTimer");
-            if (this.saver.dirty() && this.savingDelayTimer === null) {
-                this.savingDelayTimer = this.after(() => {
-                    this.savingDelayTimer = null;
+            if (this.saver.dirty() && this.running.savingDelayTimer === null) {
+                this.running.savingDelayTimer = this.after(() => {
+                    this.running.savingDelayTimer = null;
                     this.syncSaveStatus();
                 }, 300);
             } else if (!this.saver.dirty()) {
@@ -228,9 +230,9 @@ export class NotesEngine {
             void this.backend.saveIndex(this.index, true).catch(() => {});
             return;
         }
-        if (this.indexTimer !== null) return;
-        this.indexTimer = this.after(() => {
-            this.indexTimer = null;
+        if (this.running.indexTimer !== null) return;
+        this.running.indexTimer = this.after(() => {
+            this.running.indexTimer = null;
             if (!this.indexDirty) return;
             this.indexDirty = false;
             void this.backend.saveIndex(this.index, false).catch(() => {});
@@ -424,8 +426,8 @@ export class NotesEngine {
         this.clearTimer("undoExpireTimer");
         const expiresAt = this.now() + 15_000;
         this.toast = { kind: "undo", id, title: title || "Untitled", expiresAt };
-        this.undoExpireTimer = this.after(() => {
-            this.undoExpireTimer = null;
+        this.running.undoExpireTimer = this.after(() => {
+            this.running.undoExpireTimer = null;
             this.commitPendingDelete();
             this.emit();
         }, 15_000);
@@ -500,8 +502,8 @@ export class NotesEngine {
             return;
         }
         this.emit();
-        this.searchTimer = this.after(() => {
-            this.searchTimer = null;
+        this.running.searchTimer = this.after(() => {
+            this.running.searchTimer = null;
             void this.backend.searchNotes(trimmed).then((res) => {
                 if (seq !== this.searchSeq) return;
                 this.hits = res;
@@ -528,9 +530,9 @@ export class NotesEngine {
         this.clearTimer("messageTimer");
         this.toast = { kind: "message", text, actionLabel, onAction };
         this.emit();
-        this.messageTimer = this.after(
+        this.running.messageTimer = this.after(
             () => {
-                this.messageTimer = null;
+                this.running.messageTimer = null;
                 if (this.toast?.kind === "message") {
                     this.toast = null;
                     this.emit();

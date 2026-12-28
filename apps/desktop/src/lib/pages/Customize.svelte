@@ -108,7 +108,7 @@
                         <Group label={part.title}>
                             {#each part.items as item (item.key)}
                                 <PrefRow title={item.label}>
-                                    {@const [lo, hi] = RANGES[item.key]}
+                                    {const [lo, hi] = $derived(RANGES[item.key])}
                                     <div class="slide">
                                         <Slider
                                             label="{part.title} {item.label}"
@@ -118,11 +118,9 @@
                                             value={faceValue(settings.face, item.key)}
                                             onchange={(v) => (settings.face = withFace(settings.face, item.key, v))}
                                         />
-                                        <span class="num"
-                                            >{Math.round(
-                                                ((faceValue(settings.face, item.key) - lo) / (hi - lo)) * 100,
-                                            )}%</span
-                                        >
+                                        <span class="num">
+                                            {Math.round(((faceValue(settings.face, item.key) - lo) / (hi - lo)) * 100)}%
+                                        </span>
                                     </div>
                                 </PrefRow>
                             {/each}

@@ -91,7 +91,9 @@
     </svg>
     <div class={["medallion", tone]}>
         {@render children()}
-        {#if badge}<span class="badge"><Icon name="check" size={12} /></span>{/if}
+        {#if badge}
+            <span class="badge"><Icon name="check" size={12} /></span>
+        {/if}
     </div>
 </div>
 

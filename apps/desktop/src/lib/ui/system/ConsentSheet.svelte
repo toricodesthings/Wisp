@@ -53,15 +53,15 @@
                 <li>
                     <Icon name="shield" size={16} />
                     {#if pawnio}
-                        <span
-                            >Installs a small <b>Wisp sensor service</b> that can only read temperatures through
-                            <b>PawnIO</b>, already on this PC.</span
-                        >
+                        <span>
+                            Installs a small <b>Wisp sensor service</b> that can only read temperatures through
+                            <b>PawnIO</b>, already on this PC.
+                        </span>
                     {:else}
-                        <span
-                            >Installs <b>PawnIO</b>, a free, open-source driver signed by Microsoft, and a small
-                            <b>Wisp sensor service</b> that can only read temperatures through it.</span
-                        >
+                        <span>
+                            Installs <b>PawnIO</b>, a free, open-source driver signed by Microsoft, and a small
+                            <b>Wisp sensor service</b> that can only read temperatures through it.
+                        </span>
                     {/if}
                 </li>
                 <li>
@@ -79,8 +79,8 @@
             </div>
         {:else if step === "waiting"}
             <p class="line">
-                <span class="dot" aria-hidden="true"></span>Approve <b>wisp-sensors.exe</b> in the Windows prompt. Wisp keeps
-                working while you decide.
+                <span class="dot" aria-hidden="true"></span>Approve <b>wisp-sensors.exe</b> in the Windows prompt. Wisp
+                keeps working while you decide.
             </p>
             <div class="act" {@attach focusLast}><Button size="sm" onclick={() => sensors.close()}>Cancel</Button></div>
         {:else}

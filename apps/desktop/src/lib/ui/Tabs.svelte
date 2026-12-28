@@ -79,9 +79,9 @@
             onblur={leave}
         >
             <Icon name={item.icon} size={size === "sm" ? 18 : 19} />
-            <span class={["label", shown === item.id && "open"]}
-                ><span><span class="text">{item.label}</span></span></span
-            >
+            <span class={["label", shown === item.id && "open"]}>
+                <span><span class="text">{item.label}</span></span>
+            </span>
         </button>
     {/each}
     {#if more.length}
@@ -111,9 +111,9 @@
                 onblur={leave}
             >
                 <Icon name={slot.icon} size={size === "sm" ? 18 : 19} />
-                <span class={["label", shown === "more" && "open"]}
-                    ><span><span class="text">{slot.label}</span></span></span
-                >
+                <span class={["label", shown === "more" && "open"]}>
+                    <span><span class="text">{slot.label}</span></span>
+                </span>
             </button>
             {#if drawer}
                 <Menu

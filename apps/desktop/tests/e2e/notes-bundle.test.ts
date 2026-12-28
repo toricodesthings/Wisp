@@ -22,7 +22,7 @@ function walkJs(dir: string): string[] {
 test("TipTap and ProseMirror stay out of the entry chunk and load only with Notes", () => {
     const outDir = mkdtempSync(join(tmpdir(), "wisp-notes-bundle-"));
     try {
-        execFileSync("pnpm", ["exec", "vite", "build", "--outDir", outDir], {
+        execFileSync("pnpm", ["exec", "vite", "build", "--bypass-lock", "--outDir", outDir], {
             cwd: DESKTOP_ROOT,
             env: { ...process.env, TAURI_ENV_PLATFORM: "windows" },
             stdio: "pipe",

@@ -39,14 +39,16 @@
         <b class="name">{net.name}</b>
         <span class="sub">{sub}</span>
         <div class="hops">
-            <span class="hop"
-                ><Icon name="router" size={18} />Router{#if net.routerMs !== null}&nbsp;{net.routerMs} ms{/if}</span
-            >
+            <span class="hop">
+                <Icon name="router" size={18} />Router{#if net.routerMs !== null}&nbsp;{net.routerMs} ms{/if}
+            </span>
             {#if state === "offline"}
                 <span class="hop bad"><Icon name="globe" size={18} />No internet</span>
             {:else}
                 <span class="hop">
-                    <Icon name="globe" size={18} />Internet{#if typeof net.internet === "object"}&nbsp;{net.internet.ms} ms{/if}
+                    <Icon name="globe" size={18} />Internet{#if typeof net.internet === "object"}
+                        &nbsp;{net.internet.ms} ms
+                    {/if}
                 </span>
             {/if}
         </div>

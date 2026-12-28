@@ -45,7 +45,8 @@
                 >
                     {#if p.temp === null}
                         No reading{#if tab === "cpu" && onallow}
-                            · <button type="button" class="allow" onclick={onallow}>Allow</button>{/if}
+                            · <button type="button" class="allow" onclick={onallow}>Allow</button>
+                        {/if}
                     {:else}
                         <span style:color={heatColor(p.temp, p.tmax)}>{heatWord(p.temp, p.tmax)}</span>
                         · {p.tmax ? `${p.tmax}° max` : "no rated max"}
@@ -59,12 +60,12 @@
                 {:else}
                     <div class="foot">
                         <span>Video memory</span>
-                        <span class="soft"
-                            >{frame.gpu.vram[0]} <span class="muted">of {frame.gpu.vram[1]} GB</span></span
-                        >
+                        <span class="soft">
+                            {frame.gpu.vram[0]} <span class="muted">of {frame.gpu.vram[1]} GB</span>
+                        </span>
                     </div>
                     <Meter pct={Math.round((frame.gpu.vram[0] / frame.gpu.vram[1]) * 100)} thick />
-                    {@const g = frame.gpu}
+                    {const g = $derived(frame.gpu)}
                     {#if g.watts !== null || g.limitPct !== null}
                         <div class="foot gap">
                             <span>Power</span>
@@ -80,9 +81,9 @@
                 <span class="model">{memPct}% of {m.totalGb} GB in use</span>
             </div>
             <div class="pair">
-                <Stat icon="pulse" color="var(--sys-room)" figure={m.speed ? `${m.speed}` : "—"} unit="MT/s"
-                    >{m.ddr} speed</Stat
-                >
+                <Stat icon="pulse" color="var(--sys-room)" figure={m.speed ? `${m.speed}` : "—"} unit="MT/s">
+                    {m.ddr} speed
+                </Stat>
                 <Stat icon="memory" color="var(--sys-room)" figure={m.slots || "—"}>Slots in use</Stat>
             </div>
             <div class="breakdown"><MemorySplit mem={m} /></div>

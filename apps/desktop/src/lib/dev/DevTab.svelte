@@ -98,7 +98,7 @@
                 </div>
             {:else}
                 {#each filtered as entry (entry.id)}
-                    {@const open = expandedId === entry.id}
+                    {const open = $derived(expandedId === entry.id)}
                     <div class="entry">
                         <button
                             type="button"

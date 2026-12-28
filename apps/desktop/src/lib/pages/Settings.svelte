@@ -348,7 +348,7 @@
 
                 {#snippet pagesGroup()}
                     {#each settings.pageOrder as id, i (id)}
-                        {@const tab = MODULE_TABS[id]}
+                        {const tab = $derived(MODULE_TABS[id])}
                         <PrefRow
                             title={tab.label}
                             subtitle={pageNote(id)}
@@ -640,7 +640,9 @@
                             {#if placeSearching && results.length === 0}
                                 <div role="status" aria-label="Loading places">
                                     {#each ["60%", "45%", "70%"] as w (w)}
-                                        <div class="row pref-row"><div class="t"><Skeleton {w} /></div></div>
+                                        <div class="row pref-row">
+                                            <div class="t"><Skeleton {w} /></div>
+                                        </div>
                                     {/each}
                                 </div>
                             {/if}

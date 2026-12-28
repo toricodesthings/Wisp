@@ -20,8 +20,9 @@
     <div class="hm-wrap">
         {@render popover?.()}
         <div class={["bar horizon", cols, wash && "tinted", onopen && "linked"]} style:--cover={wash ?? undefined}>
-            {#if onopen}<button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}
-                ></button><CornerLink />{/if}
+            {#if onopen}
+                <button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}></button><CornerLink />
+            {/if}
             <div class="slot-left">{@render left()}</div>
             <div class="slot-center">{@render center()}</div>
             <div class="slot-right">{@render right()}</div>
@@ -29,8 +30,9 @@
     </div>
 {:else}
     <div class={["bar vertical", wash && "tinted", onopen && "linked"]} style:--cover={wash ?? undefined}>
-        {#if onopen}<button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}></button><CornerLink
-            />{/if}
+        {#if onopen}
+            <button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}></button><CornerLink />
+        {/if}
         <div class="slot-left">{@render left()}</div>
         <div class="slot-right">{@render right()}</div>
         <div class="slot-center">{@render center()}</div>

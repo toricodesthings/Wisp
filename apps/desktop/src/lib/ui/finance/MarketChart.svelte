@@ -208,7 +208,7 @@
     </defs>
 
     {#each gridLevels as v (v)}
-        {@const y = yOf(v)}
+        {const y = $derived(yOf(v))}
         <line
             x1={padL}
             y1={y.toFixed(1)}
@@ -256,13 +256,13 @@
 
     {#if mode === "candle"}
         {#each pts as p, i (p.t)}
-            {@const isUp = p.c >= p.o}
-            {@const c = isUp ? "var(--fin-up)" : "var(--fin-down)"}
-            {@const x = xOf(i)}
-            {@const yTop = yOf(Math.max(p.o, p.c))}
-            {@const yBot = yOf(Math.min(p.o, p.c))}
-            {@const bh = Math.max(2.5, yBot - yTop)}
-            {@const isScrub = scrubIndex === i}
+            {const isUp = $derived(p.c >= p.o)}
+            {const c = $derived(isUp ? "var(--fin-up)" : "var(--fin-down)")}
+            {const x = $derived(xOf(i))}
+            {const yTop = $derived(yOf(Math.max(p.o, p.c)))}
+            {const yBot = $derived(yOf(Math.min(p.o, p.c)))}
+            {const bh = $derived(Math.max(2.5, yBot - yTop))}
+            {const isScrub = $derived(scrubIndex === i)}
             <line
                 x1={x.toFixed(1)}
                 y1={yOf(p.h).toFixed(1)}

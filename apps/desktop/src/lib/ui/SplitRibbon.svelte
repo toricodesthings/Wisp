@@ -99,8 +99,8 @@
     />
 
     {#each g.segments as seg, i (seg.lapNumber)}
-        {@const focused = scrubIdx === i}
-        {@const fade = g.overflowed && i === 0 ? 0.55 : 1}
+        {const focused = $derived(scrubIdx === i)}
+        {const fade = $derived(g.overflowed && i === 0 ? 0.55 : 1)}
         <g class="seg-hit" role="presentation" onpointerenter={() => pick(i)}>
             <rect x={seg.x0} y={RIBBON_Y - 14} width={Math.max(10, seg.x1 - seg.x0)} height="28" fill="transparent" />
             <rect

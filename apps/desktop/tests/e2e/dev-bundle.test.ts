@@ -22,7 +22,7 @@ function walkFiles(dir: string): string[] {
 test("production bundle excludes all dev logging UI, store, and IPC symbols", () => {
     const outDir = mkdtempSync(join(tmpdir(), "wisp-prod-bundle-"));
     try {
-        execFileSync("pnpm", ["exec", "vite", "build", "--outDir", outDir], {
+        execFileSync("pnpm", ["exec", "vite", "build", "--bypass-lock", "--outDir", outDir], {
             cwd: DESKTOP_ROOT,
             stdio: "pipe",
         });
@@ -43,7 +43,7 @@ test("production bundle excludes all dev logging UI, store, and IPC symbols", ()
 test("a Tauri build splits the shelf pages and carries no browser-preview fixtures", () => {
     const outDir = mkdtempSync(join(tmpdir(), "wisp-tauri-bundle-"));
     try {
-        const output = execFileSync("pnpm", ["exec", "vite", "build", "--outDir", outDir], {
+        const output = execFileSync("pnpm", ["exec", "vite", "build", "--bypass-lock", "--outDir", outDir], {
             cwd: DESKTOP_ROOT,
             env: { ...process.env, TAURI_ENV_PLATFORM: "windows" },
             encoding: "utf8",

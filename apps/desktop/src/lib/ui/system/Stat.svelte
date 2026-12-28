@@ -21,9 +21,9 @@
         <span style:color><Icon name={icon} size={20} /></span>
     </DialHalo>
     <div class="text">
-        <b style:color={tone}
-            >{figure}{#if unit}<small>{unit}</small>{/if}</b
-        >
+        <b style:color={tone}>
+            {figure}{#if unit}<small>{unit}</small>{/if}
+        </b>
         <span class="line">{@render children()}</span>
     </div>
 </div>

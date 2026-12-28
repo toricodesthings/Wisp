@@ -26,9 +26,9 @@
             <stop offset="1" stop-color="var(--ink)" stop-opacity=".06" />
         </linearGradient>
         <clipPath id="{id}-lit"><rect class="lit-clip" x={X0} y="0" width={(SPAN * pct) / 100} height="76" /></clipPath>
-        <filter id="{id}-glow" x="-30%" y="-30%" width="160%" height="160%"
-            ><feGaussianBlur stdDeviation="2.6" /></filter
-        >
+        <filter id="{id}-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.6" />
+        </filter>
         <g id="{id}-chips">
             {#each { length: CHIPS } as _, i (i)}
                 <rect x={X0 + i * PITCH} y="13" width="17" height="30" rx="2.5" />

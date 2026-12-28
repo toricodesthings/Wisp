@@ -183,7 +183,7 @@
                     </defs>
                     <path
                         d="M {gauge.cx - gauge.r} {gauge.cy} A {gauge.r} {gauge.r} 0 0 1 {gauge.cx +
-                            gauge.r} {gauge.cy}"
+                        gauge.r} {gauge.cy}"
                         fill="none"
                         stroke="var(--ink)"
                         stroke-opacity={light.current ? 0.08 : 0.09}
@@ -192,7 +192,7 @@
                     />
                     <path
                         d="M {gauge.cx - gauge.r} {gauge.cy} A {gauge.r} {gauge.r} 0 0 1 {gauge.cx +
-                            gauge.r} {gauge.cy}"
+                        gauge.r} {gauge.cy}"
                         fill="none"
                         stroke="url(#{uid}-arc)"
                         stroke-opacity={light.current ? 0.85 : 0.88}
@@ -249,14 +249,19 @@
         </div>
 
         <div class="sub-meters">
-            {#each [{ label: "Equities", score: sentiment.equities }, { label: "Crypto", score: sentiment.crypto }] as m (m.label)}
-                {@const mBand = m.score !== null ? sentimentBand(m.score) : "neutral"}
+            {#each
+                [
+                    { label: "Equities", score: sentiment.equities },
+                    { label: "Crypto", score: sentiment.crypto },
+                ] as m (m.label)
+            }
+                {const mBand = $derived(m.score !== null ? sentimentBand(m.score) : "neutral")}
                 <div class="meter-card">
                     <div class="meter-top">
                         <span>{m.label}</span>
-                        <span class={["meter-val", mBand]}
-                            >{#if gaugePending}<Skeleton w="2ch" />{:else}{m.score ?? "—"}{/if}</span
-                        >
+                        <span class={["meter-val", mBand]}>
+                            {#if gaugePending}<Skeleton w="2ch" />{:else}{m.score ?? "—"}{/if}
+                        </span>
                     </div>
                     <div class="meter-bar">
                         {#if m.score !== null}
@@ -270,15 +275,15 @@
         <footer class="sent-foot">
             <div class="stat-cell">
                 <span class="stat-k">Yesterday</span>
-                <span class="stat-v"
-                    >{#if gaugePending}<Skeleton w="2ch" />{:else}{sentiment.yesterday ?? "—"}{/if}</span
-                >
+                <span class="stat-v">
+                    {#if gaugePending}<Skeleton w="2ch" />{:else}{sentiment.yesterday ?? "—"}{/if}
+                </span>
             </div>
             <div class="stat-cell">
                 <span class="stat-k">Last week</span>
-                <span class="stat-v"
-                    >{#if gaugePending}<Skeleton w="2ch" />{:else}{sentiment.lastWeek ?? "—"}{/if}</span
-                >
+                <span class="stat-v">
+                    {#if gaugePending}<Skeleton w="2ch" />{:else}{sentiment.lastWeek ?? "—"}{/if}
+                </span>
             </div>
             <div class="stat-cell">
                 <span class="stat-k">VIX</span>

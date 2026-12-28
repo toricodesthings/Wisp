@@ -137,7 +137,7 @@
     {/if}
     <div class="menu-list">
         {#each items as item (item.id)}
-            {@const active = item.id === current}
+            {const active = $derived(item.id === current)}
             {#if item.divider}
                 <hr class="menu-rule" />
             {/if}
