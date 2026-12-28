@@ -152,7 +152,7 @@ pub fn engine_max(engines: &[(String, f64)]) -> f64 {
 }
 
 pub fn deci_celsius(raw: u32) -> Option<f64> {
-    (raw != 0).then(|| raw as f64 / 10.0)
+    (raw != 0).then_some(raw as f64 / 10.0)
 }
 
 const GUID_EFFICIENCY: &str = "961cc777-2547-4f9d-8174-7d86181b8a7a";
