@@ -137,7 +137,7 @@ impl Nvml {
 
     fn watts(&self) -> Option<f64> {
         let mut mw = 0u32;
-        (unsafe { (self.power)(self.device, &mut mw) } == 0).then(|| mw as f64 / 1000.0)
+        (unsafe { (self.power)(self.device, &mut mw) } == 0).then_some(mw as f64 / 1000.0)
     }
 }
 
