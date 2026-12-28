@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-27
+
 ### Fixed
 
 - Every library Wisp is built with is up to date, including security updates.
