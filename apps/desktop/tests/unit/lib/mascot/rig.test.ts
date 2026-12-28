@@ -121,14 +121,22 @@ test("a redraw patches changed values in place and refuses a different shape", (
 });
 
 test("every face can be patched: one value per attribute, and a blink keeps the shape", () => {
-    for (const name of Object.keys(EMOTIONS) as EmotionName[]) {
-        const markup = render(pose(name), { ambient: "none" });
+    const names = Object.keys(EMOTIONS) as EmotionName[];
+    const looks = names.flatMap((name) =>
+        (["dark", "day"] as const).flatMap((mode) =>
+            (["full", "rest"] as const).flatMap((lod) =>
+                (["none", "still"] as const).map((ambient) => [name, { mode, lod, ambient }] as const),
+            ),
+        ),
+    );
+    for (const [name, opts] of looks) {
+        const markup = render(pose(name), opts);
         for (const [tag] of markup.matchAll(/<\w[^>]*>/g)) {
-            const names = Array.from(tag.matchAll(/ ([\w:-]+)="/g), ([, attr]) => attr);
-            assert.equal(new Set(names).size, names.length, `${name} repeats an attribute in ${tag}`);
-            assert.equal(names.length, values(tag).length, `${name} has an unquoted or valueless attribute in ${tag}`);
+            const attrs = Array.from(tag.matchAll(/ ([\w:-]+)="/g), ([, attr]) => attr);
+            assert.equal(new Set(attrs).size, attrs.length, `${name} repeats an attribute in ${tag}`);
+            assert.equal(attrs.length, values(tag).length, `${name} has an unquoted or valueless attribute in ${tag}`);
         }
-        const shut = render({ ...pose(name), blink: 1 }, { ambient: "none" });
+        const shut = render({ ...pose(name), blink: 1 }, opts);
         const live = values(markup).map((value) => ({ value }));
         assert.ok(patchValues(live, markup.split('"'), shut.split('"')), `${name} rebuilds on a blink`);
         assert.deepEqual(
