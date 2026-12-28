@@ -331,15 +331,47 @@ function gradientDefs({ p, c, id, pupilInk, blush }: Paint) {
     + `<stop offset="0" stop-color="${mix(c.irisMid, c.irisBottom, 0.15)}"/><stop offset=".85" stop-color="${c.irisBottom}"/></linearGradient>`
     + `<linearGradient id="${id}-pupil" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="${pupilInk}"/><stop offset="1" stop-color="${mix(pupilInk, c.irisMid, 0.3)}"/></linearGradient>`
     + `<radialGradient id="${id}-iglow"><stop offset="0" stop-color="${c.irisGlow}" stop-opacity=".7"/><stop offset="1" stop-color="${c.irisGlow}" stop-opacity="0"/></radialGradient>`
-    + `<filter id="${id}-bloom" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter>`
     + `<filter id="${id}-soft" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="1.4"/></filter>`
     + (blush > 0.01 ? `<filter id="${id}-flush" x="-.6" y="-1" width="2.2" height="3"><feGaussianBlur stdDeviation="2.4"/></filter>` : '');
 }
 
-function glowLayer({ p, c, id, glowInk, show }: Paint, { e }: EyeSide) {
+// A blurred ellipse drawn as gradient stops: an SVG blur makes the browser store a new bitmap for every eye movement.
+const GLOW_BLUR = 5, GLOW_REACH = 3, GLOW_STOPS = 16;
+
+function erf(x: number) {
+  const t = 1 / (1 + 0.3275911 * Math.abs(x));
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return x < 0 ? -y : y;
+}
+
+// How much of a unit-blurred ellipse reaches a point on its own axis; `along` is the radius on that axis, `across` the other.
+function blurredAt(d: number, along: number, across: number) {
+  const n = 32;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const u = (2 * i + 1) / n - 1;
+    sum += Math.exp(-((d - along * u) ** 2) / 2) * erf(across * Math.sqrt((1 - u * u) / 2));
+  }
+  return sum * 2 * along / n / Math.sqrt(2 * Math.PI);
+}
+
+function glowStops(rx: number, ry: number, ink: string) {
+  const a = rx / GLOW_BLUR, b = ry / GLOW_BLUR;
+  let stops = '';
+  for (let i = 0; i <= GLOW_STOPS; i++) {
+    const t = i / GLOW_STOPS;
+    const v = i < GLOW_STOPS ? (blurredAt(t * (a + GLOW_REACH), a, b) + blurredAt(t * (b + GLOW_REACH), b, a)) / 2 : 0;
+    stops += `<stop offset="${t}" stop-color="${ink}" stop-opacity="${Math.round(v * 1000) / 1000}"/>`;
+  }
+  return stops;
+}
+
+function glowLayer({ p, c, id, glowInk, show }: Paint, { e, name }: EyeSide) {
   if (!show('glow')) return '';
     const g = ss(0, 0.6, e.open);
-    return `<ellipse data-part="glow" cx="${e.cx}" cy="${f(lerp(0.5, 4, g))}" rx="${f(RX * lerp(1.15, 1.5, g))}" ry="${f(RY * lerp(0.75, 1.3, g))}" fill="${glowInk}" opacity="${f(c.glowOpacity * p.glow * (0.1 + 0.9 * Math.max(e.open, 0.16 * p.smile)))}" filter="url(#${id}-bloom)"/>`;
+    const rx = RX * lerp(1.15, 1.5, g), ry = RY * lerp(0.75, 1.3, g), reach = GLOW_BLUR * GLOW_REACH;
+    return `<radialGradient id="${id}-glow-${name}">${glowStops(rx, ry, glowInk)}</radialGradient>`
+      + `<ellipse data-part="glow" cx="${e.cx}" cy="${f(lerp(0.5, 4, g))}" rx="${f(rx + reach)}" ry="${f(ry + reach)}" fill="url(#${id}-glow-${name})" opacity="${f(c.glowOpacity * p.glow * (0.1 + 0.9 * Math.max(e.open, 0.16 * p.smile)))}"/>`;
 }
 
 function blushLayer({ id, rest, dark, blush, blushInk, blushCore, show }: Paint, { e, side }: EyeSide) {
