@@ -6,6 +6,11 @@ Rust + Tauri v2 backend for Wisp. Owns the native window, tray, global hotkey, O
 
 - `src/island.rs`: keeps the window top-centre, topmost, non-activating, focus-managed, and hidden during fullscreen. While Open, `watch_outside` emits `outside`, `watch_typing` emits `desktop-typing` (without reading or storing keys), and `feed_cursor` streams pointer coordinates over `subscribe_cursor` (pausing when hidden, display-off, or non-tracking, and slowing when idle).
 - `src/controls.rs`: owns the tray, global hotkey (`HOTKEY`), and `autostart`/`quit`; hotkey and tray emit `toggle` with `{ keyboard: true }` for `onToggle`.
+- `src/power.rs`: the webview's memory tiers. In use, Rest (working set trimmed once settled) and Suspended (hidden behind fullscreen or display off, with no timer counting). Every change that shows Wisp calls `power::update` before it emits or shows anything. Every webview on the profile passes `BROWSER_ARGS`.
+
+## Memory bench
+
+`scripts/memory.mjs` (with `memory.ps1`) measures the whole process tree of a Windows release build at cold Rest, Open peak, Rest after Open, after a soak, and suspended. Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, so it runs beside an installed Wisp on its own profile. Then run `node memory.mjs <wisp.exe> --out result.json` with Windows Node, from a Windows folder. Compare builds in alternating runs.
 
 ## Module boundaries
 
