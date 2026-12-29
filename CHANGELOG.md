@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Wisp gets its own logo across Windows and the About page.
+
 ### Changed
 
 - Wisp now shows its own logo in the taskbar, Task Manager, tray, installer and the About page.
