@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Tidies Wisp under the hood and fixes a false network speed spike.
+
+### Fixed
+
+- Network speeds no longer jump to a huge number when the network adapter resets its counters.
+
 ## [1.4.3] - 2026-12-29
 
 Wisp gets its own logo across Windows and the About page.
