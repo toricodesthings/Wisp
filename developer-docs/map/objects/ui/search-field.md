@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Search, the only search field: a rounded input with an icon and an optional trailing slot
 cites: [apps/desktop/src/lib/ui/primitives/Search.svelte, tools/oxlint-wisp.mjs, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/dev/DevTab.svelte, apps/desktop/src/lib/ui/notes/NoteSearchHead.svelte]
-stamp: 2f53d23f1079
+stamp: ae70c587a72a
 ---
 
 # Search field

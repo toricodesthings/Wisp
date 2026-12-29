@@ -1,12 +1,12 @@
 ---
 type: process
-status: stale
+status: verified
 description: The Finance page starts the Rust market feed on mount and stops it after the last page closes
 consumes: [../objects/world/finance-live-quotes.md, ../objects/world/finance-store.md]
 produces: [../objects/world/finance-store.md]
 cites: [apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src-tauri/src/finance.rs]
 cluster: world
-stamp: 54d59952816e
+stamp: 26aec224cc93
 ---
 
 # Finance watch lifecycle
@@ -23,13 +23,13 @@ Only the first mount subscribes and only the last unmount unsubscribes (`activeC
 
 ## Steps
 
-1. Page mounts: `apps/desktop/src/lib/pages/Finance.svelte:213` calls `finance.mount(hidden)`.
+1. Page mounts: `apps/desktop/src/lib/pages/Finance.svelte:207` calls `finance.mount(hidden)`.
 2. Listeners attached once: `apps/desktop/src/lib/modules/finance.svelte.ts:234-257`; `syncWatch` sends the symbol list (or `[]` when hidden): `:296-299`.
-3. Rust `finance_watch` spawns `watch_loop` on first call, else updates its config: `apps/desktop/src-tauri/src/finance.rs:1669-1692`.
-4. Streams start per market; config change restarts them: `apps/desktop/src-tauri/src/finance.rs:1473-1517`, `:1652-1657`.
-5. Ticks and quotes emitted once a second when dirty: `apps/desktop/src-tauri/src/finance.rs:1448-1462`; the store merges them: `apps/desktop/src/lib/modules/finance.svelte.ts:240-250`.
-6. Last unmount: listeners removed, quotes flushed, `watch([])`: `apps/desktop/src/lib/modules/finance.svelte.ts:266-279`; `apps/desktop/src/lib/pages/Finance.svelte:217`.
-7. Rust grace stop after an empty list: `apps/desktop/src-tauri/src/finance.rs:1534`, `GRACE_STOP_SECS` at `:35`.
+3. Rust `finance_watch` spawns `watch_loop` on first call, else updates its config: `apps/desktop/src-tauri/src/finance.rs:1661-1684`.
+4. Streams start per market; config change restarts them: `apps/desktop/src-tauri/src/finance.rs:1465-1509`, `:1644-1649`.
+5. Ticks and quotes emitted once a second when dirty: `apps/desktop/src-tauri/src/finance.rs:1440-1454`; the store merges them: `apps/desktop/src/lib/modules/finance.svelte.ts:240-250`.
+6. Last unmount: listeners removed, quotes flushed, `watch([])`: `apps/desktop/src/lib/modules/finance.svelte.ts:266-279`; `apps/desktop/src/lib/pages/Finance.svelte:211`.
+7. Rust grace stop after an empty list: `apps/desktop/src-tauri/src/finance.rs:1526`, `GRACE_STOP_SECS` at `:36`.
 
 ## If you change this
 

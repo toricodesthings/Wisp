@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Frontend media store (media.svelte.ts) and pure timing helpers (media.ts) for the SMTC session
 cites: [apps/desktop/src/lib/modules/media.svelte.ts, apps/desktop/src/lib/modules/media.ts, apps/desktop/src/lib/platform/media.ts, apps/desktop/tests/unit/lib/modules/media.test.ts, apps/desktop/src-tauri/src/media.rs, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/modules/spotify.svelte.ts]
-stamp: d7554a2911f4
+stamp: 3b25d0282796
 ---
 
 # Media store
@@ -36,7 +36,7 @@ The store is the only place that turns the raw `media` event into UI state. Pure
 
 ## If you change this
 
-- **Hits:** `MediaPayload` in `apps/desktop/src/lib/platform/media.ts:7-20` (must match `smtc-session`); `tests/unit/lib/modules/media.test.ts` (bottomSlot, currentPosition, trackTiming, trackHash parity); `trackHash` must stay byte-identical with `apps/desktop/src-tauri/src/media.rs:56-78`; consumers `apps/desktop/src/lib/island/Island.svelte:19`, `apps/desktop/src/lib/island/Shelf.svelte:6`, `apps/desktop/src/lib/pages/Home.svelte:6`, `apps/desktop/src/lib/ui/MusicBar.svelte:4`, `apps/desktop/src/lib/pages/Music.svelte:9`.
+- **Hits:** `MediaPayload` in `apps/desktop/src/lib/platform/media.ts:7-20` (must match `smtc-session`); `tests/unit/lib/modules/media.test.ts` (bottomSlot, currentPosition, trackTiming, trackHash parity); `trackHash` must stay byte-identical with `apps/desktop/src-tauri/src/media.rs:56-78`; consumers `apps/desktop/src/lib/island/Island.svelte:19`, `apps/desktop/src/lib/island/Shelf.svelte:6`, `apps/desktop/src/lib/pages/Home.svelte:6`, `apps/desktop/src/lib/ui/MusicBar.svelte:4`, `apps/desktop/src/lib/pages/Music.svelte:10`.
 - **Does not hit:** `spotify.svelte.ts`. The media store only knows SMTC; the Spotify store is separate.
 
 ## See

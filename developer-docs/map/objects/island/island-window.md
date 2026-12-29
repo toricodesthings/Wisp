@@ -2,10 +2,10 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The one Tauri window "main": placement, topmost, fit-to-content, fullscreen hide (Rust)
 cites: [apps/desktop/src-tauri/src/island.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/tauri.conf.json, apps/desktop/src-tauri/capabilities/default.json, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/tests/island.rs]
-stamp: 41b4a0323e0f
+stamp: 664f4c9141be
 ---
 
 # Island window
@@ -21,8 +21,8 @@ The window is never sized in config: `tauri.conf.json` declares `"windows": []` 
 - `create` builds the window hidden, unfocused, not focusable, skip-taskbar, transparent, `.resizable(cfg!(target_os = "linux"))` (`apps/desktop/src-tauri/src/island.rs:706-719`). On Windows it starts at `STAGE_W` x `STAGE_H` and installs the fixed-stage subclass (`apps/desktop/src-tauri/src/island.rs:720-726`).
 - `fit` (`apps/desktop/src-tauri/src/island.rs:161-186`) turns logical px into physical px, then `place` and `show` once (`FIRST_SHOW`). On Windows the work runs on the main thread.
 - `place`/`set_bounds` (`apps/desktop/src-tauri/src/island.rs:92-132`): Windows uses `SetWindowPos` with `HWND_TOPMOST`; other platforms use `set_size`/`set_position`/`set_always_on_top`.
-- `keep_on_top` (`apps/desktop/src-tauri/src/island.rs:748-792`) is a thread that wakes on `TOPMOST_WAKE` or every `POLL_EVERY` 2 s (`apps/desktop/src-tauri/src/island.rs:14`). It hides the window when `should_hide` says a fullscreen-like state is active (`apps/desktop/src-tauri/src/island.rs:72-74`, states 2-4), emits `fullscreen`, and every `REASSERT_EVERY` 15 s (`apps/desktop/src-tauri/src/island.rs:15`, `802-808`) re-places it only if `needs_reassert` says it moved.
-- Hiding, showing and display power report to `power::update` (`apps/desktop/src-tauri/src/island.rs:769`) before the window or an event moves; `apps/desktop/src-tauri/src/power.rs` suspends the page 3 s after Wisp goes unseen.
+- `keep_on_top` (`apps/desktop/src-tauri/src/island.rs:758-795`) is a thread that wakes on `TOPMOST_WAKE` or every `POLL_EVERY` 2 s (`apps/desktop/src-tauri/src/island.rs:14`). It hides the window when `should_hide` says a fullscreen-like state is active (`apps/desktop/src-tauri/src/island.rs:72-74`, states 2-4), emits `fullscreen`, and every `REASSERT_EVERY` 15 s (`apps/desktop/src-tauri/src/island.rs:15`, `802-808`) re-places it only if `needs_reassert` says it moved.
+- Hiding, showing and display power report to `power::update` (`apps/desktop/src-tauri/src/island.rs:779`) before the window or an event moves; `apps/desktop/src-tauri/src/power.rs` suspends the page 3 s after Wisp goes unseen.
 - `HideFullscreen` defaults to `true` (`apps/desktop/src-tauri/src/lib.rs:118`), so fullscreen hiding is on until the UI sets it.
 - `top_center` (`apps/desktop/src-tauri/src/island.rs:39-41`) is the placement formula.
 

@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Spotify PKCE sign-in over a loopback redirect on port 8888, refresh token kept in Credential Manager
 cites: [apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/platform/spotify.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/tests/unit/lib/modules/spotify.test.ts]
-stamp: f437818bc20d
+stamp: 31863383681b
 ---
 
 # Spotify sign-in
@@ -18,22 +18,22 @@ Wisp ships no client secret: PKCE with a loopback redirect needs none. The refre
 
 ## Shape
 
-- Constants: `BAKED_CLIENT_ID` from `option_env!` `apps/desktop/src-tauri/src/spotify.rs:12`; `REDIRECT_PORT` 8888 `:17`; `SCOPES` `:19-28`.
-- PKCE: `pkce_pair` `:36-40`; `build_authorize_url` `:42-56`; CSRF `state` from 16 random bytes `:844`.
-- Custom client id: must be 32 hex characters `:915-919`. A 403 from `/me` sets `needs_custom_client_id` `:944-952`.
-- Loopback: binds `127.0.0.1:8888` with 5 retries `:807-841`. `wait_for_code` polls for 180 s `:562-606` and honours the cancel flag `:570`. `parse_callback_request` checks `state` in constant time `:63-81`, `:59`.
-- Browser result page: `callback_page` escapes name and avatar `:481-560`.
-- Token exchange: `token_request` `:636-673`; profile fetch `:865-894`.
-- Credential Manager (Windows): target `com.wisp.app/spotify` `:360`; `save` `:367-382`; `load` `:384-395`; `delete` `:397-400`. Non-Windows `cred` returns an error on save `:403-416`.
-- Event: `spotify-auth` with `{displayName, avatarUrl}` only `:966-969`.
-- Commands: `spotify_status` `:798-805`, `spotify_connect` `:807-971`, `spotify_reopen_browser` `:973`, `spotify_cancel_connect` `:987-994`, `spotify_open_dashboard` `:982`, `spotify_disconnect` `:996-1001`.
-- Frontend: `connect`/`cancel` `apps/desktop/src/lib/modules/spotify.svelte.ts:169-183`; wrappers `apps/desktop/src/lib/platform/spotify.ts:54-72`; copy `connectFailure` `apps/desktop/src/lib/modules/spotify.ts:105-111`; the sign-in steps and phase in `apps/desktop/src/lib/pages/Music.svelte:11`, `:135-145`.
+- Constants: `BAKED_CLIENT_ID` from `option_env!` `apps/desktop/src-tauri/src/spotify.rs:12`; `REDIRECT_PORT` 8888 `:17`; `SCOPES` `:20-29`.
+- PKCE: `pkce_pair` `:36-40`; `build_authorize_url` `:42-56`; CSRF `state` from 16 random bytes `:790`.
+- Custom client id: must be 32 hex characters `:861-865`. A 403 from `/me` sets `needs_custom_client_id` `:890-898`.
+- Loopback: binds `127.0.0.1:8888` with 5 retries `:754-787`. `wait_for_code` polls for 180 s `:558-602` and honours the cancel flag `:566`. `parse_callback_request` checks `state` in constant time `:62-80`, `:59`.
+- Browser result page: `callback_page` escapes name and avatar `:477-556`.
+- Token exchange: `token_request` `:632-643`; profile fetch `:811-840`.
+- Credential Manager (Windows): target `com.wisp.app/spotify` `:358`; `save` `:365-380`; `load` `:382-393`; `delete` `:395-398`. Non-Windows `cred` returns an error on save `:401-414`.
+- Event: `spotify-auth` with `{displayName, avatarUrl}` only `:912-915`.
+- Commands: `spotify_status` `:745-752`, `spotify_connect` `:754-952`, `spotify_reopen_browser` `:919`, `spotify_cancel_connect` `:933-940`, `spotify_open_dashboard` `:928`, `spotify_disconnect` `:942-947`.
+- Frontend: `connect`/`cancel` `apps/desktop/src/lib/modules/spotify.svelte.ts:168-182`; wrappers `apps/desktop/src/lib/platform/spotify.ts:54-72`; copy `connectFailure` `apps/desktop/src/lib/modules/spotify.ts:105-111`; the sign-in steps and phase in `apps/desktop/src/lib/pages/Music.svelte:12`, `:133-143`.
 
 ## Tokens
 
-- Refresh token: Credential Manager only (`apps/desktop/src-tauri/src/spotify.rs:360-367`).
-- Access token: held in memory in `Session` (`apps/desktop/src-tauri/src/spotify.rs:322-327`).
-- No command returns a token. `SpotifyAuthStatus` has no token field (`apps/desktop/src-tauri/src/spotify.rs:264-272`). `Stored` derives `Serialize` (`:314`), but no registered command returns it (`apps/desktop/src-tauri/src/lib.rs:170-182`).
+- Refresh token: Credential Manager only (`apps/desktop/src-tauri/src/spotify.rs:358-365`).
+- Access token: held in memory in `Session` (`apps/desktop/src-tauri/src/spotify.rs:320-325`).
+- No command returns a token. `SpotifyAuthStatus` has no token field (`apps/desktop/src-tauri/src/spotify.rs:262-270`). `Stored` derives `Serialize` (`:312`), but no registered command returns it (`apps/desktop/src-tauri/src/lib.rs:170-182`).
 
 ## Connected to
 

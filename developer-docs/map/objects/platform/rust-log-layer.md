@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Rust tracing layer that redacts events into a dev ring and streams them as log:entry
 cites: [apps/desktop/src-tauri/src/logging.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/Cargo.toml, apps/desktop/src-tauri/tests/logging.rs]
-stamp: 511840dd956b
+stamp: 2e88628bafad
 ---
 
 # Rust log layer

@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Finance client store: quotes, symbols, tick merge, persisted quotes, staleness, logos, fixtures
 cites: [apps/desktop/src/lib/modules/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/modules/financeFixtures.ts, apps/desktop/src/lib/modules/financeLogos.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/ui/finance/AssetBadge.svelte, apps/desktop/tests/unit/lib/modules/finance.test.ts, apps/desktop/src/lib/pages/Finance.svelte]
-stamp: d6b911e5697a
+stamp: 625ad6fddc8a
 ---
 
 # Finance store
@@ -26,7 +26,7 @@ The store is source-agnostic: `FinanceDataSource` (`finance.ts:87`) is implement
 - Live clock for the store: `now("second")` from [clock-tick](clock-tick.md), `apps/desktop/src/lib/modules/finance.svelte.ts:159`.
 - Chart and series reads: `apps/desktop/src/lib/modules/finance.svelte.ts:219-232` (see [finance-charts](finance-charts.md)).
 - Sentiment and news entry points: `apps/desktop/src/lib/modules/finance.svelte.ts:317-331`, `:353`, `:361`.
-- Fixtures: `financeFixtures.ts` is loaded only when `__WISP_PREVIEW__ && !isTauri()` (`apps/desktop/src/lib/platform/finance.ts:203`); `FIXTURE_QUOTES` defined at `apps/desktop/src/lib/modules/financeFixtures.ts:214`, used as the placeholder at `apps/desktop/src/lib/modules/finance.svelte.ts:222`; `createFixtureSource` `apps/desktop/src/lib/modules/financeFixtures.ts:275`.
+- Fixtures: `financeFixtures.ts` is loaded only when `__WISP_PREVIEW__ && !isTauri()` (`apps/desktop/src/lib/platform/finance.ts:203`); `FIXTURE_QUOTES` defined at `apps/desktop/src/lib/modules/financeFixtures.ts:215`, used as the placeholder at `apps/desktop/src/lib/modules/finance.svelte.ts:222`; `createFixtureSource` `apps/desktop/src/lib/modules/financeFixtures.ts:276`.
 - Logos: `ASSET_LOGOS` `apps/desktop/src/lib/modules/financeLogos.ts:22`, `logoFor` `:89`; drawn by `ui/finance/AssetBadge.svelte`.
 - Page: `Finance.svelte` mounts the store (`:213`) and unmounts it (`:217`).
 

@@ -2,10 +2,10 @@
 type: object
 cluster: machine
 universe: live
-status: stale
+status: verified
 description: Browser-preview System frames (?scene=) loaded only when there is no Tauri sampler
 cites: [apps/desktop/src/lib/modules/systemFixtures.ts, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/vite.config.js, apps/desktop/tests/unit/lib/modules/system.test.ts]
-stamp: 1c3d01a63eef
+stamp: e228a71d1626
 ---
 
 # System fixtures
@@ -20,8 +20,8 @@ The preview runs in a browser with no Rust side, so it needs frames of the real 
 
 - `CALM` is the base frame (`apps/desktop/src/lib/modules/systemFixtures.ts:5-36`). `SCENES` derives the others with spreads (`:38-70`, `satisfies Record<string, SystemFrame>` at `:70`). `SceneName` (`:71`).
 - The import is gated: `__WISP_PREVIEW__ && !hasSampler()` (`apps/desktop/src/lib/modules/system.svelte.ts:15`). `apps/desktop/vite.config.js:15` sets `__WISP_PREVIEW__` to true unless `TAURI_ENV_PLATFORM` is set, so Tauri builds drop it.
-- Scene choice: `?scene=` read in `apps/desktop/src/lib/modules/system.svelte.ts:108-113`; `pending` returns `null` (`:111`).
-- Synthetic history for previews: `series()` uses `minute()` when there is no live data (`apps/desktop/src/lib/modules/system.svelte.ts:127-140`).
+- Scene choice: `?scene=` read in `apps/desktop/src/lib/modules/system.svelte.ts:107-112`; `pending` returns `null` (`:110`).
+- Synthetic history for previews: `series()` uses `minute()` when there is no live data (`apps/desktop/src/lib/modules/system.svelte.ts:126-139`).
 - Tests import `SCENES.calm` (`apps/desktop/tests/unit/lib/modules/system.test.ts:57`) and use it for pure helpers.
 
 ## Connected to

@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Settings page: section switcher and General, Wisp, Appearance, Privacy, About (and Dev in DEV builds)
 cites: [apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/settings.svelte.ts, apps/desktop/src/lib/modules/order.ts, apps/desktop/src/lib/island/modules.ts, apps/desktop/src/lib/island/state.ts, apps/desktop/src/lib/island/notch.ts]
-stamp: cb145b6eb550
+stamp: b2018983bb6b
 ---
 
 # Settings page
@@ -26,7 +26,7 @@ Preferences are written in place (`settings.x = ...`) and persisted by the store
 - Appearance: Layout `:480-495` (`settings.layout`), Glass `:497-508`, Clock face and time format `:510-531`, Temperature `:533-542` (only when weather is on), Currency Menu `:545-564`.
 - Pages nav: `splitNav(shownModules(...), NAV_SLOTS[layout])` `:237-239`; `pageNote` says "Horizon only", "On the bar", "In More" or "Off" `:241-245`.
 - Reset: `triggerReset` calls `resetSettings()` and keeps the undo function `:195-197`; `performUndo` `:203`.
-- About holds update check and install plus the `autoUpdate` toggle (`apps/desktop/src/lib/pages/Settings.svelte:716`, `745-746`).
+- About holds update check and install plus the `autoUpdate` toggle (`apps/desktop/src/lib/pages/Settings.svelte:718`, `745-746`).
 
 ## Connected to
 

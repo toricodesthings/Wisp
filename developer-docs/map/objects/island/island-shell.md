@@ -2,10 +2,10 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Island.svelte, the one component that owns the island's state, pages, eyes and window sync
 cites: [apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Live.svelte, apps/desktop/src/lib/island/Peek.svelte, apps/desktop/src/lib/island/notch.ts, apps/desktop/src/lib/island/state.ts, apps/desktop/src/App.svelte, apps/desktop/tests/unit/lib/island/state.test.ts, apps/desktop/tests/unit/lib/island/notch.test.ts, apps/desktop/tests/integration/lib/island/notch.test.ts, apps/desktop/src-tauri/src/island.rs]
-stamp: fe7b4e582ed3
+stamp: 2c0e7b1823a7
 ---
 
 # Island shell
@@ -14,19 +14,19 @@ stamp: fe7b4e582ed3
 
 ## Why this shape
 
-One component owns every transition so the morph, the window fit and the page swap stay in one flush. Pages are not routed; they are swapped inside `open-shell` (`apps/desktop/src/lib/island/Island.svelte:921-985`). The island is one persistent DOM element, so the spring morph never remounts the mascot.
+One component owns every transition so the morph, the window fit and the page swap stay in one flush. Pages are not routed; they are swapped inside `open-shell` (`apps/desktop/src/lib/island/Island.svelte:910-967`). The island is one persistent DOM element, so the spring morph never remounts the mascot.
 
 ## Shape
 
-- Root: `<main>` with `{@attach}` hooks for `fitWindow`, `syncStage`, `syncFollow`, `syncWatchOutside`, `warmFirstOpen` and others (`apps/desktop/src/lib/island/Island.svelte:850-867`).
-- State: `islandState` (`apps/desktop/src/lib/island/Island.svelte:154`), `page` (`:155`), `customizing` (`:159`).
-- Target size: `target` derived from state, `NOTCH`/`LIVE`/`PEEK`/`GLANCE`/`openWidth` (`apps/desktop/src/lib/island/Island.svelte:507-521`). Hover delay 120 ms (`:130`).
-- Transitions: `dispatch(event)` runs `next` from [state machine](island-state-machine.md) and handles open/close side effects (`apps/desktop/src/lib/island/Island.svelte:642-678`).
-- Hover: `onEnterRest` starts the hover timer (`:713-718`); leaving a peek dispatches `leave` (`:741-744`).
-- Click: `onGlassPointerDown` opens on pointerdown (`:723-730`); the Wisp anchor `onWispClick` goes home or toggles (`:732-739`).
-- Keyboard while open: Escape closes or leaves settings; digit keys jump to pages (`:840-845`).
-- Eyes: a single `Wisp` instance (`:896-908`) fed `emotion`, `tint`, `face`, `follow`, `dozed`, `paused`. Its look is driven from `onCursor` (`:342-347`).
-- Pages: `LOADERS` lazy map (`:68-78`) and the page branches (`:928-983`); see [page-warm-loading](page-warm-loading.md).
+- Root: `<main>` with `{@attach}` hooks for `fitWindow`, `syncStage`, `syncFollow`, `syncWatchOutside`, `warmFirstOpen` and others (`apps/desktop/src/lib/island/Island.svelte:841-858`).
+- State: `islandState` (`apps/desktop/src/lib/island/Island.svelte:153`), `page` (`:154`), `customizing` (`:158`).
+- Target size: `target` derived from state, `NOTCH`/`LIVE`/`PEEK`/`GLANCE`/`openWidth` (`apps/desktop/src/lib/island/Island.svelte:500-514`). Hover delay 120 ms (`:129`).
+- Transitions: `dispatch(event)` runs `next` from [state machine](island-state-machine.md) and handles open/close side effects (`apps/desktop/src/lib/island/Island.svelte:634-670`).
+- Hover: `onEnterRest` starts the hover timer (`:703-708`); leaving a peek dispatches `leave` (`:731-734`).
+- Click: `onGlassPointerDown` opens on pointerdown (`:713-720`); the Wisp anchor `onWispClick` goes home or toggles (`:722-729`).
+- Keyboard while open: Escape closes or leaves settings; digit keys jump to pages (`:831-836`).
+- Eyes: a single `Wisp` instance (`:887-899`) fed `emotion`, `tint`, `face`, `follow`, `dozed`, `paused`. Its look is driven from `onCursor` (`:337-342`).
+- Pages: `LOADERS` lazy map (`:68-78`) and the page branches (`:917-967`); see [page-warm-loading](page-warm-loading.md).
 
 ## Connected to
 

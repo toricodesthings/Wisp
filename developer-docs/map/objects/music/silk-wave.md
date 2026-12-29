@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Silk wave renderer: pure envelope and geometry in silkWave.ts, drawn by SilkWave.svelte
 cites: [apps/desktop/src/lib/modules/silkWave.ts, apps/desktop/src/lib/ui/SilkWave.svelte, apps/desktop/tests/unit/lib/modules/silkWave.test.ts, apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/pages/Music.svelte]
-stamp: b163bfc61803
+stamp: 456b1aa454df
 ---
 
 # Silk wave
@@ -24,7 +24,7 @@ The geometry is pure, so the tests check bounds and bar counts without a DOM. Th
 - `silkWaveFromEnvelope` `:169-207`: top, bottom and area paths plus bars. `barPathBuckets` `:217-234` folds bars into three opacity tiers.
 - `silkWaveGeometry` `:236-245`: the entry point.
 - Component `ui/SilkWave.svelte`: props `:14-26`; sample count by variant `:56`; live versus recorded `:53-60`; live bars from `waveform.subscribe` `:76-78`; glide with rAF `tickSmooth` `:81-97`; calm snaps `:104-114`; drag and hover `:46-48`.
-- Mounted by `apps/desktop/src/lib/ui/MusicBar.svelte:150`, `apps/desktop/src/lib/pages/Music.svelte:510` and `:624`.
+- Mounted by `apps/desktop/src/lib/ui/MusicBar.svelte:150`, `apps/desktop/src/lib/pages/Music.svelte:341` and `:341`.
 
 ## Connected to
 
@@ -35,7 +35,7 @@ The geometry is pure, so the tests check bounds and bar counts without a DOM. Th
 
 ## If you change this
 
-- **Hits:** `apps/desktop/tests/unit/lib/modules/silkWave.test.ts:15-159` (bounds, bar counts 42 and 43, tiers, playhead); the `WAVE_BUCKETS` = 78 constant (`apps/desktop/src/lib/modules/silkWave.ts:1`) against `apps/desktop/src-tauri/src/waveform.rs:9`; props of `SilkWave.svelte` at its three call sites (`apps/desktop/src/lib/ui/MusicBar.svelte:150`, `apps/desktop/src/lib/pages/Music.svelte:510`, `apps/desktop/src/lib/pages/Music.svelte:624`).
+- **Hits:** `apps/desktop/tests/unit/lib/modules/silkWave.test.ts:15-159` (bounds, bar counts 42 and 43, tiers, playhead); the `WAVE_BUCKETS` = 78 constant (`apps/desktop/src/lib/modules/silkWave.ts:1`) against `apps/desktop/src-tauri/src/waveform.rs:9`; props of `SilkWave.svelte` at its three call sites (`apps/desktop/src/lib/ui/MusicBar.svelte:150`, `apps/desktop/src/lib/pages/Music.svelte:341`, `apps/desktop/src/lib/pages/Music.svelte:341`).
 - **Does not hit:** `waveform.rs`; the playback clock.
 
 ## See

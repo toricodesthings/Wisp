@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Shared minute/second wall-clock signal that UI reads through now("minute"|"second")
 cites: [apps/desktop/src/lib/tick.svelte.ts, apps/desktop/tests/unit/lib/island/state.test.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/state.ts, apps/desktop/src/lib/time.ts]
-stamp: 0acecfed0082
+stamp: 2a3113f05bcd
 ---
 
 # Clock tick
@@ -28,7 +28,7 @@ Each precision keeps a single shared `Date` and one `setTimeout` chain, so any n
 
 - **owns:** nothing.
 - **owned-by:** none; it is a leaf utility.
-- **joins:** readers in `apps/desktop/src/lib/pages/Clock.svelte:53`, `apps/desktop/src/lib/pages/Home.svelte:44-45`, `apps/desktop/src/lib/pages/Weather.svelte:36`, `apps/desktop/src/lib/pages/Music.svelte:98`, `apps/desktop/src/lib/ui/MusicBar.svelte:35`, `apps/desktop/src/lib/modules/finance.svelte.ts:159` and `apps/desktop/src/lib/island/Island.svelte:472`.
+- **joins:** readers in `apps/desktop/src/lib/pages/Clock.svelte:55`, `apps/desktop/src/lib/pages/Home.svelte:44-45`, `apps/desktop/src/lib/pages/Weather.svelte:36`, `apps/desktop/src/lib/pages/Music.svelte:96`, `apps/desktop/src/lib/ui/MusicBar.svelte:35`, `apps/desktop/src/lib/modules/finance.svelte.ts:160` and `apps/desktop/src/lib/island/Island.svelte:471`.
 - **looks-like-but-is-not:** `time.ts` (formatting only, no timer): [time-format](time-format.md). The glance/done timers are in [timer](timer.md) and [pomodoro](pomodoro.md), not here.
 
 ## If you change this

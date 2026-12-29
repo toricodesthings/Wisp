@@ -2,10 +2,10 @@
 type: object
 cluster: machine
 universe: live
-status: stale
+status: verified
 description: WispSensors service (wisp-sensors.exe): the only code that opens PawnIO and reads temperature
 cites: [apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/src-tauri/src/sensors.rs, apps/desktop/src-tauri/src/bin/wisp-sensors.rs, apps/desktop/src-tauri/tests/sensors.rs, apps/desktop/src-tauri/build.rs, apps/desktop/src-tauri/src/system.rs]
-stamp: a4776abd10ae
+stamp: 315cecf544d7
 ---
 
 # Sensor service (WispSensors)
@@ -18,7 +18,7 @@ Wisp itself never opens the PawnIO device. Only the service does, from a copy in
 
 ## Shape
 
-- Entry: `main` dispatches `install`, `uninstall`, otherwise runs the service dispatcher (`apps/desktop/src-tauri/src/bin/wisp-sensors.rs:7-13`). `run` (`apps/desktop/src-tauri/src/sensors/service.rs:572-585`).
+- Entry: `main` dispatches `install`, `uninstall`, otherwise runs the service dispatcher (`apps/desktop/src-tauri/src/bin/wisp-sensors.rs:7-13`). `run` (`apps/desktop/src-tauri/src/sensors/service.rs:571-584`).
 - Install (`apps/desktop/src-tauri/src/sensors/service.rs:186-217`): installs PawnIO if missing (`:187-190`), records `PawnIOByWisp = 1` only when Wisp installed it (`:191-201`), removes any existing service (`:203`), copies its own exe and the two `.bin` modules to `%ProgramFiles%\Wisp Sensors` (`:73-75`, `:204-212`), creates and starts the service with auto start and no account given (`:142-176`, `:153`, `:159`).
 - Trust boundary, as the code shows: the elevated install copies whatever `current_exe()` and `pawnio/*.bin` sit beside the running Wisp (`apps/desktop/src-tauri/src/sensors/service.rs:204-209`, `:73-75`). It checks existence, not hash or signature, and that directory is not verified at copy time.
 - Install and uninstall also run `pawnio/PawnIO_setup.exe -install|-uninstall -silent` from the same folder beside Wisp, elevated (`apps/desktop/src-tauri/src/sensors/service.rs:178-183`, `:187-190`, `:223`).
@@ -32,7 +32,7 @@ Wisp itself never opens the PawnIO device. Only the service does, from a copy in
 
 - **owns:** none
 - **owned-by:** none (installed by [sensor-elevation](sensor-elevation.md))
-- **joins:** [sensor-pipe](sensor-pipe.md) (its clients are the sampler, `system.rs:230`, and `sensors_status`, `system.rs:319`, both through `client::query`); [pawnio-bundle](pawnio-bundle.md) (the module files and setup exe it uses)
+- **joins:** [sensor-pipe](sensor-pipe.md) (its clients are the sampler, `system.rs:229`, and `sensors_status`, `system.rs:318`, both through `client::query`); [pawnio-bundle](pawnio-bundle.md) (the module files and setup exe it uses)
 - **looks-like-but-is-not:** `sensors.rs`, which is shared by Wisp and the service and holds only pure helpers (`amd_tdie`, `intel_temp`, `pawn_input`) and constants
 
 ## If you change this

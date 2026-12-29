@@ -2,10 +2,10 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Note export: .md/.txt, Word (docx-rs) and PDF (WebView2 PrintToPdf), plus copy to clipboard
 cites: [apps/desktop/src/lib/modules/noteExport.ts, apps/desktop/src/lib/ui/notes/ExportMenu.svelte, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/pages/Notes.svelte, apps/desktop/src-tauri/src/export.rs, apps/desktop/src-tauri/src/export/docx.rs, apps/desktop/src-tauri/src/export/pdf.rs, apps/desktop/tests/unit/lib/modules/noteExport.test.ts, apps/desktop/src-tauri/tests/export.rs]
-stamp: b06773c433a2
+stamp: 3d453bea3602
 ---
 
 # Note export

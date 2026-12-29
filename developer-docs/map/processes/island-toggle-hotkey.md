@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: Ctrl+Alt+Space or a tray click emits toggle; the shell opens the island and holds keyboard focus
 consumes: [../objects/island/tray-and-hotkey.md, ../objects/island/window-bridge.md]
 produces: [../objects/island/island-shell.md, ../objects/island/island-window.md]
 cites: [apps/desktop/src-tauri/src/controls.rs, apps/desktop/src-tauri/src/island.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src-tauri/tests/controls.rs]
-stamp: 9c5b9084ebd1
+stamp: daa0258b81ec
 ---
 
 # Island toggle from hotkey or tray
@@ -23,11 +23,11 @@ The keyboard flag is the only signal that focus should move. Pointer opens (glas
 ## Steps
 
 1. Hotkey press: `toggle(app)` emits `{ keyboard: true }` (`apps/desktop/src-tauri/src/controls.rs:18-26`, shortcut at `:57-62`). Tray: `"open"` menu item or left-click release (`apps/desktop/src-tauri/src/controls.rs:93-94`, `:102-111`).
-2. JS listener: `onToggle` (`apps/desktop/src/lib/platform/window.ts:39-45`) forwards `Boolean(payload.keyboard)`.
-3. Shell: `apps/desktop/src/lib/island/Island.svelte:706-711` drops the event when the island is at rest and an outside close happened within `OUTSIDE_GRACE_MS` (400 ms), so the tray click that caused the close cannot reopen it.
-4. `handleToggle(keyboard)` (`apps/desktop/src/lib/island/Island.svelte:682-691`) clears the hover timer, dispatches `toggle`, and when opening with keyboard, calls `holdFocus(true)` then focuses the first `[data-page-tab]` after `tick()`.
-5. `holdFocus(true)` invokes `focus` (`apps/desktop/src/lib/platform/window.ts:34-37`) → `island::focus` saves the foreground window, makes the window focusable and focuses it (`apps/desktop/src-tauri/src/island.rs:189-206`).
-6. Closing with focus held releases it: `holdFocus(false)` (`apps/desktop/src/lib/island/Island.svelte:656`) → `focus` restores the saved foreground window and re-tops the island (`apps/desktop/src-tauri/src/island.rs:207-227`).
+2. JS listener: `onToggle` (`apps/desktop/src/lib/platform/window.ts:49-55`) forwards `Boolean(payload.keyboard)`.
+3. Shell: `apps/desktop/src/lib/island/Island.svelte:696-701` drops the event when the island is at rest and an outside close happened within `OUTSIDE_GRACE_MS` (400 ms), so the tray click that caused the close cannot reopen it.
+4. `handleToggle(keyboard)` (`apps/desktop/src/lib/island/Island.svelte:674-683`) clears the hover timer, dispatches `toggle`, and when opening with keyboard, calls `holdFocus(true)` then focuses the first `[data-page-tab]` after `tick()`.
+5. `holdFocus(true)` invokes `focus` (`apps/desktop/src/lib/platform/window.ts:44-47`) → `island::focus` saves the foreground window, makes the window focusable and focuses it (`apps/desktop/src-tauri/src/island.rs:189-206`).
+6. Closing with focus held releases it: `holdFocus(false)` (`apps/desktop/src/lib/island/Island.svelte:648`) → `focus` restores the saved foreground window and re-tops the island (`apps/desktop/src-tauri/src/island.rs:207-227`).
 
 ## If you change this
 

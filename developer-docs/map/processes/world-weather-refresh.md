@@ -1,12 +1,12 @@
 ---
 type: process
-status: stale
+status: verified
 description: Weather resolves a place or device location, fetches Open-Meteo, caches it, refreshes every 30 min
 consumes: [../objects/world/location-lookup.md, ../objects/world/weather-forecast.md]
 produces: [../objects/world/weather-forecast.md, ../objects/world/weather-sky.md]
 cites: [apps/desktop/src/lib/modules/weather.svelte.ts, apps/desktop/src/lib/modules/weather.ts, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/location.rs, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Home.svelte]
 cluster: world
-stamp: cf14b6951e36
+stamp: 5a81fd927671
 ---
 
 # Weather refresh
@@ -23,16 +23,16 @@ The effect re-runs on `settings.weather` and `settings.place`, so reset and undo
 
 ## Steps
 
-1. Refresh effect runs when `settings.weather` or `settings.place` changes, and sets a 30 min interval: `apps/desktop/src/lib/modules/weather.svelte.ts:107-116`.
-2. Gate on enabled and age: `apps/desktop/src/lib/modules/weather.svelte.ts:83-84`.
-3. Saved place first, else device location: `apps/desktop/src/lib/modules/weather.svelte.ts:89-99`; `locate()` at `:95`, Rust side `apps/desktop/src-tauri/src/location.rs:44-62`.
-4. Fetch and validate `current`: `apps/desktop/src/lib/modules/weather.svelte.ts:55-65`; URL built by `forecastUrl` `apps/desktop/src/lib/modules/weather.ts:52-65`.
-5. Cache and stamp: `apps/desktop/src/lib/modules/weather.svelte.ts:69-74`.
-6. Staleness shown as "Updated N h ago" after 90 min: `apps/desktop/src/lib/modules/weather.ts:67-69`, `apps/desktop/src/lib/modules/weather.svelte.ts:150-153`, read by `apps/desktop/src/lib/pages/Weather.svelte:159` and `apps/desktop/src/lib/pages/Home.svelte:224`.
+1. Refresh effect runs when `settings.weather` or `settings.place` changes, and sets a 30 min interval: `apps/desktop/src/lib/modules/weather.svelte.ts:106-115`.
+2. Gate on enabled and age: `apps/desktop/src/lib/modules/weather.svelte.ts:82-83`.
+3. Saved place first, else device location: `apps/desktop/src/lib/modules/weather.svelte.ts:88-98`; `locate()` at `:94`, Rust side `apps/desktop/src-tauri/src/location.rs:44-62`.
+4. Fetch and validate `current`: `apps/desktop/src/lib/modules/weather.svelte.ts:54-64`; URL built by `forecastUrl` `apps/desktop/src/lib/modules/weather.ts:52-65`.
+5. Cache and stamp: `apps/desktop/src/lib/modules/weather.svelte.ts:68-73`.
+6. Staleness shown as "Updated N h ago" after 90 min: `apps/desktop/src/lib/modules/weather.ts:67-69`, `apps/desktop/src/lib/modules/weather.svelte.ts:149-152`, read by `apps/desktop/src/lib/pages/Weather.svelte:159` and `apps/desktop/src/lib/pages/Home.svelte:224`.
 
 ## If you change this
 
-- **Hits:** `REFRESH_MS` and `CACHE_KEY` (`apps/desktop/src/lib/modules/weather.svelte.ts:25-26`); `forecastUrl` field list (a new field needs the cache key bumped); `location.rs` cache TTL if coordinates should be fresher.
+- **Hits:** `REFRESH_MS` and `CACHE_KEY` (`apps/desktop/src/lib/modules/weather.svelte.ts:24-25`); `forecastUrl` field list (a new field needs the cache key bumped); `location.rs` cache TTL if coordinates should be fresher.
 - **Does not hit:** the Rust side. Weather never calls Rust for data, only for location.
 
 ## See

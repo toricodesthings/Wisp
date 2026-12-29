@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Sky visuals for weather: temperature chart geometry, rain/snow particle planes, sky colour ramps
 cites: [apps/desktop/src/lib/modules/sky.ts, apps/desktop/src/lib/modules/atmos.ts, apps/desktop/tests/unit/lib/modules/sky.test.ts, apps/desktop/tests/unit/lib/modules/atmos.test.ts, apps/desktop/src/lib/modules/weather.ts, apps/desktop/src/lib/ui/SkyChart.svelte, apps/desktop/src/lib/ui/SkyDome.svelte, apps/desktop/src/lib/ui/Atmos.svelte, apps/desktop/src/lib/ui/WeatherMedallion.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/modules/clock.ts]
-stamp: fb140c887230
+stamp: 8a10a53cd671
 ---
 
 # Weather sky

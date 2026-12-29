@@ -2,15 +2,15 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Notes page (Notes.svelte): lifecycle flushes, keyboard shortcuts, layout and save status
 cites: [apps/desktop/src/lib/pages/Notes.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/ui/notes/hold.ts, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/platform/window.ts, apps/desktop/tests/e2e/notes-bundle.test.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
-stamp: f7df6d2c1944
+stamp: 5849f9ae2a44
 ---
 
 # Notes page
 
-The page `Notes.svelte` glues the engine, the editor, the list and the menus together. It is a lazy chunk of the island (`island/Island.svelte`, loader at `:74`, render at `:963-964`), so the editor, list and export code load only when the user opens Notes.
+The page `Notes.svelte` glues the engine, the editor, the list and the menus together. It is a lazy chunk of the island (`island/Island.svelte`, loader at `:74`, render at `:947-948`), so the editor, list and export code load only when the user opens Notes.
 
 ## Why this shape
 
@@ -19,10 +19,10 @@ The page owns the window-level behaviour: it flushes on hide and unmount so the 
 ## Shape
 
 - Mount: `mountNotes` calls `notes.load()` and registers a `visibilitychange` flush when the document is hidden (`apps/desktop/src/lib/pages/Notes.svelte:88-95`). Cleanup removes the listener, releases `holdFocus(false)` and calls `notes.unmount()` (`:89-96`), which commits any pending delete and flushes (see [notes-engine](notes-engine.md)).
-- Focus: entering a text field calls `holdFocus(true)`; leaving it releases unless focus moves inside the stage (`apps/desktop/src/lib/pages/Notes.svelte:106-112`). `holdFocus` lives in `apps/desktop/src/lib/platform/window.ts:34`; the comment on `:108` says Windows routes keys only while the island holds focus.
-- Keys (`onKeyDown`, `:218-228`): Ctrl/Cmd+N new note, +F search (opens the shelf if closed), +\ toggle shelf, +S flush; Escape closes menus, clears the query, leaves the board, or flushes (`:225-227`).
-- Editor: `{#key "${openId}:${docVersion}"}` remounts the editor on every note switch (`:281`). `onchange` calls `notes.change`, `onblur` and `onflush` call `notes.flush`, `ontyping` shows the typing state (`:286-291`).
-- Save status: a `role="status"` line reads "Saving", "Couldn't save" or "Saved" from `notes.saveStatus` (`:233-240`).
+- Focus: entering a text field calls `holdFocus(true)`; leaving it releases unless focus moves inside the stage (`apps/desktop/src/lib/pages/Notes.svelte:106-112`). `holdFocus` lives in `apps/desktop/src/lib/platform/window.ts:44`; the comment on `:108` says Windows routes keys only while the island holds focus.
+- Keys (`onKeyDown`, `:210-220`): Ctrl/Cmd+N new note, +F search (opens the shelf if closed), +\ toggle shelf, +S flush; Escape closes menus, clears the query, leaves the board, or flushes (`:241-243`).
+- Editor: `{#key "${openId}:${docVersion}"}` remounts the editor on every note switch (`:299`). `onchange` calls `notes.change`, `onblur` and `onflush` call `notes.flush`, `ontyping` shows the typing state (`:304-309`).
+- Save status: a `role="status"` line reads "Saving", "Couldn't save" or "Saved" from `notes.saveStatus` (`:249-256`).
 - Meta line: "Edited <relative time>" with the ink dot, hidden for a fresh draft (`:48-53`).
 - Copy and save: `runCopy` and `runSave` close menus, read `notes.bodyOf`, take HTML from the editor only for the open note, and report to a toast with a retry (`:163-178`); see [notes-export](notes-export.md).
 - `hold.ts` (`ui/notes/hold.ts`) exports `hold`, which returns a transition object and is attached with `{@attach hold}` in `apps/desktop/src/lib/ui/Tabs.svelte:93`, not by the notes page itself.

@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The one UI logger: createLogger(scope) with ext/warn/error, redaction, dev-only sink
 cites: [apps/desktop/src/lib/log.ts, apps/desktop/src/lib/logCore.ts, apps/desktop/src/main.ts, apps/desktop/src/lib/platform/log.ts, apps/desktop/src/lib/dev/bridge.ts, apps/desktop/tests/unit/lib/logCore.test.ts, apps/desktop/tests/e2e/dev-bundle.test.ts, .oxlintrc.json]
-stamp: 5abb4274effe
+stamp: 3df380d33e80
 ---
 
 # Frontend log factory
@@ -39,7 +39,7 @@ Oxlint bans `console.*` in `src/` except here, so all UI output passes one redac
 ## If you change this
 
 - **Hits:** `apps/desktop/src/lib/logCore.ts`; `apps/desktop/tests/unit/lib/logCore.test.ts`; the matching key lists in [rust-log-layer](rust-log-layer.md) (`logging.rs`); `apps/desktop/tests/e2e/dev-bundle.test.ts:31` if you add a token that must stay out of production; `dev/bridge.ts`.
-- **Does not hit:** the `console.*` ban. It is enforced by the `apps/*/src/**` override at `.oxlintrc.json:32-34` (repo root), with `log.ts` re-enabled at `.oxlintrc.json:74-77`, not by this file.
+- **Does not hit:** the `console.*` ban. It is enforced by the `apps/*/src/**` override at `.oxlintrc.json:33-35` (repo root), with `log.ts` re-enabled at `.oxlintrc.json:91-94`, not by this file.
 
 ## See
 

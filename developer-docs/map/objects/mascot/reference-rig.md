@@ -2,10 +2,10 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Design source of the wisp rig (rig.js, export.mjs, rig.md) that rig.ts must match
 cites: [developer-docs/design/mascot/final/rig.js, developer-docs/design/mascot/final/export.mjs, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/tests/e2e/callback-eyes.test.ts, apps/desktop/src/lib/mascot/rig.ts]
-stamp: 29258be89300
+stamp: 6fc7e7c643a8
 ---
 
 # Reference rig (design source)
@@ -18,8 +18,8 @@ The design folder is where looks are approved, so a visual change is made here f
 
 ## Shape
 
-- `developer-docs/design/mascot/final/rig.js:8` NEUTRAL, `developer-docs/design/mascot/final/rig.js:16` RANGES, `developer-docs/design/mascot/final/rig.js:24` EMOTIONS, `developer-docs/design/mascot/final/rig.js:45` route, `developer-docs/design/mascot/final/rig.js:320` render, `developer-docs/design/mascot/final/rig.js:435` gazeFor, `developer-docs/design/mascot/final/rig.js:441-443` ATTENTION and PERK.
-- `developer-docs/design/mascot/final/rig.js:446-447` exports through `module.exports` when present, else `window.WispRig`.
+- `developer-docs/design/mascot/final/rig.js:9` NEUTRAL, `developer-docs/design/mascot/final/rig.js:17` RANGES, `developer-docs/design/mascot/final/rig.js:25` EMOTIONS, `developer-docs/design/mascot/final/rig.js:46` route, `developer-docs/design/mascot/final/rig.js:321` render, `developer-docs/design/mascot/final/rig.js:436` gazeFor, `developer-docs/design/mascot/final/rig.js:442-444` ATTENTION and PERK.
+- `developer-docs/design/mascot/final/rig.js:447-448` exports through `module.exports` when present, else `window.WispRig`.
 - `developer-docs/design/mascot/final/export.mjs:5` loads rig.js via `createRequire`; `developer-docs/design/mascot/final/export.mjs:10-19` writes `composed.svg` and one SVG per layer into `export/<emotion>/<mode>/`.
 - `developer-docs/design/mascot/final/rig.md:1` names the state: final 02 (draft 07). Its "What changed" and "Emotions" tables describe the look; they are not rules for code.
 - The byte-identity check covers `STYLE` and `render` for every emotion, both modes and both LODs (`apps/desktop/tests/unit/lib/mascot/rig.test.ts:92-103`). It does not cover `ambient`, `route` or the params tables directly.

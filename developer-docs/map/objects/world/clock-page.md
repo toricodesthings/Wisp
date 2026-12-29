@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Clock page: four tools (clock, timer, pomodoro, stopwatch) and the dial geometry behind them
 cites: [apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/modules/clock.ts, apps/desktop/tests/unit/lib/modules/clock.test.ts, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/ui/SkyDome.svelte, apps/desktop/src/lib/time.ts, apps/desktop/src/lib/pages/Weather.svelte]
-stamp: 6709840e240b
+stamp: e8a8ef63faee
 ---
 
 # Clock page
@@ -18,13 +18,13 @@ The page holds no timer state of its own. Each tool reads a store (`timer`, `pom
 
 ## Shape
 
-- Props: `tool`, `ontool`, `onnavigate`, `onopenlocation`: `apps/desktop/src/lib/pages/Clock.svelte:40-47`.
+- Props: `tool`, `ontool`, `onnavigate`, `onopenlocation`: `apps/desktop/src/lib/pages/Clock.svelte:42-49`.
 - `ClockTool` type: `apps/desktop/src/lib/modules/clock.ts:4`.
-- Tool list and selection: `TOOLS` at `apps/desktop/src/lib/pages/Clock.svelte:423`, `selectTool` at `:430`, which calls `ontool(next)` at `:441`.
-- Stage per tool: clock `:492`, timer `:543`, pomodoro `:665`. Stopwatch lap button calls `stopwatch.lap()` at `:445`.
-- A `requestAnimationFrame` loop runs only while the stopwatch tool is shown and running: `apps/desktop/src/lib/pages/Clock.svelte:58-68`. It is a `$effect` with a one-line reason; it is the only `$effect` in this card's files.
-- Clock tool "now" comes from [clock-tick](clock-tick.md): `apps/desktop/src/lib/pages/Clock.svelte:53`.
-- Dial geometry (pure, tested in `tests/unit/lib/modules/clock.test.ts`): `W = 688` `modules/clock.ts:6`, `skyDomeGeometry` `:60`, `solarSummary` `:104`, `fuseGeometry` `:211`, `splitRibbonGeometry` `:248`.
+- Tool list and selection: `TOOLS` at `apps/desktop/src/lib/pages/Clock.svelte:420`, `selectTool` at `:427`, which calls `ontool(next)` at `:438`.
+- Stage per tool: clock `:515`, timer `:566`, pomodoro `:682`. Stopwatch lap button calls `stopwatch.lap()` at `:442`.
+- A `requestAnimationFrame` loop runs only while the stopwatch tool is shown and running: `apps/desktop/src/lib/pages/Clock.svelte:59-69`. It is a `$effect` with a one-line reason; it is the only `$effect` in this card's files.
+- Clock tool "now" comes from [clock-tick](clock-tick.md): `apps/desktop/src/lib/pages/Clock.svelte:55`.
+- Dial geometry (pure, tested in `tests/unit/lib/modules/clock.test.ts`): `W = 688` `modules/clock.ts:6`, `skyDomeGeometry` `:60`, `solarSummary` `:104`, `fuseGeometry` `:209`, `splitRibbonGeometry` `:246`.
 - Imports `Shelf`/`Page` from the island: `apps/desktop/src/lib/pages/Clock.svelte:18-19`.
 
 ## Connected to
@@ -36,7 +36,7 @@ The page holds no timer state of its own. Each tool reads a store (`timer`, `pom
 
 ## If you change this
 
-- **Hits:** `pages/Clock.svelte`; `modules/clock.ts` and `tests/unit/lib/modules/clock.test.ts`; `ClockTool` state in `island/Island.svelte` (`clockTool` at `:156`, `ontool` at `:931`); the timer/pomodoro/stopwatch stages.
+- **Hits:** `pages/Clock.svelte`; `modules/clock.ts` and `tests/unit/lib/modules/clock.test.ts`; `ClockTool` state in `island/Island.svelte` (`clockTool` at `:156`, `ontool` at `:928`); the timer/pomodoro/stopwatch stages.
 - **Does not hit:** `tick.svelte.ts`, which the page reads but does not own (see [clock-tick](clock-tick.md)).
 
 ## See

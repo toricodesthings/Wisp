@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: SlumberHorizon: static lunar horizon SVG for the Music empty state and the Sound bar ribbon
 cites: [apps/desktop/src/lib/ui/SlumberHorizon.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/SoundBar.svelte, apps/desktop/src/app.css]
-stamp: e439e8a7b312
+stamp: 96fd7084bb74
 ---
 
 # SlumberHorizon
@@ -19,11 +19,11 @@ It is decoration only: no store, no state, no events. It takes its colours from 
 ## Shape
 
 - Props: `variant` (default `"sanctuary"`) `apps/desktop/src/lib/ui/SlumberHorizon.svelte:4-7`.
-- Light or dark: `isDay` from `(prefers-color-scheme: light)` `:9`, `:11`, which picks the opacities in each spec (`:21-23`, `:37-39`).
+- Light or dark: `isDay` from `(prefers-color-scheme: light)` `:10`, `:12`, which picks the opacities in each spec (`:21-23`, `:37-39`).
 - Two geometry specs chosen by `ribbon`: the ribbon `204x26` `:14-31`, the sanctuary `632x68` `:32-47`. Each is an area fill plus top, bottom and middle strokes.
 - Gradients keyed by the component's `uid` (`$props.id()`, `:10`): `sl-g-`, `sl-a-`, `sl-f-` `:53-68`. Glints are circles at fixed points, ribbon `:88-92`, sanctuary `:93-100`.
 - Styles: `.slumber-ribbon` 204x26 `:104-109` and `.slumber-svg` absolutely centred on its parent at 632x68 `:111-121`, with `pointer-events: none`. The `<svg>` is `aria-hidden` (`:51`).
-- Uses: the Music page empty state `apps/desktop/src/lib/pages/Music.svelte:1125` (sanctuary); the Sound bar `apps/desktop/src/lib/ui/SoundBar.svelte:72` (ribbon, `variant="ribbon"`).
+- Uses: the Music page empty state `apps/desktop/src/lib/pages/Music.svelte:1063` (sanctuary); the Sound bar `apps/desktop/src/lib/ui/SoundBar.svelte:73` (ribbon, `variant="ribbon"`).
 
 ## Connected to
 
@@ -34,7 +34,7 @@ It is decoration only: no store, no state, no events. It takes its colours from 
 
 ## If you change this
 
-- **Hits:** the two geometry specs and the `variant` prop; the sanctuary call at `apps/desktop/src/lib/pages/Music.svelte:1125` and the ribbon call at `apps/desktop/src/lib/ui/SoundBar.svelte:72`; the `.slumber-ribbon` and `.slumber-svg` sizes, which must still fit their parents.
+- **Hits:** the two geometry specs and the `variant` prop; the sanctuary call at `apps/desktop/src/lib/pages/Music.svelte:1063` and the ribbon call at `apps/desktop/src/lib/ui/SoundBar.svelte:73`; the `.slumber-ribbon` and `.slumber-svg` sizes, which must still fit their parents.
 - **Does not hit:** the media store, the Spotify store, the waveform envelope, and the silk wave geometry. None of them read the horizon.
 
 ## See

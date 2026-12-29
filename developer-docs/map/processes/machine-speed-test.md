@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: Speed test streams ping, download and upload over a Channel; cancel stops it within 100 ms
 consumes: [../objects/machine/speed-test.md]
 produces: [../objects/machine/speed-test.md]
 cites: [apps/desktop/src-tauri/src/speedtest.rs, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/ui/system/SpeedTest.svelte]
-stamp: bddd0cd941ff
+stamp: 294ed180bc18
 ---
 
 # Speed test run and cancel
@@ -22,12 +22,12 @@ A single Channel carries every phase, so the UI needs no polling. Stopping on an
 
 ## Steps
 
-1. Start button calls `speed.start()` (`apps/desktop/src/lib/ui/system/SpeedTest.svelte:73`), which invokes `speedTest` (`apps/desktop/src/lib/modules/system.svelte.ts:173-176`, `apps/desktop/src/lib/platform/system.ts:94-105`).
-2. `speed_test` refuses a second run (`apps/desktop/src-tauri/src/speedtest.rs:358-360`), resets `cancel` (`:362`), and runs with the shared client (`:366`).
-3. `run` fetches `/meta` and emits `server` (`apps/desktop/src-tauri/src/speedtest.rs:241-274`); ten pings give `ping` (`:276-299`).
-4. Download phase: plan sizes, stopping after 8 s (`:301-315`); upload phase likewise (`:317-328`). Each request is wrapped by `until_cancelled` (`:112-127`, step 100 ms) and retried once (`:139-151`).
-5. Live numbers come from `Meter` (`:80-99`, `:213-225`). `done` is emitted (`:339-344`); the UI stores `settings.lastSpeedTest` (`apps/desktop/src/lib/modules/system.svelte.ts:183-191`).
-6. Cancel: `speed.cancel()` (`:196-200`) → `cancel_speed_test` sets the flag (`apps/desktop/src-tauri/src/speedtest.rs:374-377`). The in-flight `until_cancelled` returns `Cancelled` on its next tick (`:122`). Cancelled runs send no `stopped` event (`:367-370` only handles `Failed`). The UI ignores stale events by run counter (`apps/desktop/src/lib/modules/system.svelte.ts:177`).
+1. Start button calls `speed.start()` (`apps/desktop/src/lib/ui/system/SpeedTest.svelte:82`), which invokes `speedTest` (`apps/desktop/src/lib/modules/system.svelte.ts:172-175`, `apps/desktop/src/lib/platform/system.ts:95-106`).
+2. `speed_test` refuses a second run (`apps/desktop/src-tauri/src/speedtest.rs:357-359`), resets `cancel` (`:361`), and runs with the shared client (`:365`).
+3. `run` fetches `/meta` and emits `server` (`apps/desktop/src-tauri/src/speedtest.rs:240-273`); ten pings give `ping` (`:275-298`).
+4. Download phase: plan sizes, stopping after 8 s (`:300-314`); upload phase likewise (`:316-327`). Each request is wrapped by `until_cancelled` (`:111-126`, step 100 ms) and retried once (`:138-150`).
+5. Live numbers come from `Meter` (`:80-98`, `:212-224`). `done` is emitted (`:338-343`); the UI stores `settings.lastSpeedTest` (`apps/desktop/src/lib/modules/system.svelte.ts:182-190`).
+6. Cancel: `speed.cancel()` (`:195-199`) → `cancel_speed_test` sets the flag (`apps/desktop/src-tauri/src/speedtest.rs:373-376`). The in-flight `until_cancelled` returns `Cancelled` on its next tick (`:121`). Cancelled runs send no `stopped` event (`:366-369` only handles `Failed`). The UI ignores stale events by run counter (`apps/desktop/src/lib/modules/system.svelte.ts:176`).
 
 ## If you change this
 

@@ -2,10 +2,10 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Pure island transitions (rest, peek, glance, open) and the nav helpers that feed the open shell
 cites: [apps/desktop/src/lib/island/state.ts, apps/desktop/tests/unit/lib/island/state.test.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/pages/Settings.svelte]
-stamp: cd37a59aeee7
+stamp: 6aefaab21bbf
 ---
 
 # Island state machine

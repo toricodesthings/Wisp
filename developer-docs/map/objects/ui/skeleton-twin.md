@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Skeleton, the loading block; each data component draws its own pending twin instead of text
 cites: [apps/desktop/src/lib/ui/primitives/Skeleton.svelte, apps/desktop/src/lib/ui/Widget.svelte, apps/desktop/src/lib/ui/Anchor.svelte, apps/desktop/src/lib/ui/HomeAlcove.svelte, tools/oxlint-wisp.mjs, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/pages/Weather.svelte]
-stamp: b0a7cedaf470
+stamp: 650f92c72a3b
 ---
 
 # Skeleton twin
@@ -22,7 +22,7 @@ The loading state keeps the real layout's size, so nothing jumps when data lands
 - Renders an `aria-hidden` span with CSS variables `--w`, `--h`, `--r`. `apps/desktop/src/lib/ui/primitives/Skeleton.svelte:10`.
 - The sweep is a `::before` gradient animated over 2 s. `apps/desktop/src/lib/ui/primitives/Skeleton.svelte:25-33`.
 - Motion is removed under `prefers-reduced-motion` `:41-46` and under the calm flag `data-calm="true"` `:48-51`.
-- Consumers that pass `pending`: `apps/desktop/src/lib/ui/Widget.svelte:33-35` and `:50-51`; `apps/desktop/src/lib/ui/Anchor.svelte:19`; `apps/desktop/src/lib/ui/HomeAlcove.svelte:43` (68 px round dial).
+- Consumers that pass `pending`: `apps/desktop/src/lib/ui/Widget.svelte:33-35` and `:50-51`; `apps/desktop/src/lib/ui/Anchor.svelte:19`; `apps/desktop/src/lib/ui/HomeAlcove.svelte:44` (68 px round dial).
 - Lint: `noLoadingCopy` in `tools/oxlint-wisp.mjs` (`:365-372`) fails loading copy such as "Loading…" in templates.
 
 ## Connected to

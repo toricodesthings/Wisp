@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Rust lyrics waterfall (LRCLIB then NetEase) with single-flight and a debounced disk cache
 cites: [apps/desktop/src-tauri/src/lyrics.rs, apps/desktop/src-tauri/tests/lyrics.rs, apps/desktop/src/lib/platform/lyrics.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts, apps/desktop/tests/unit/lib/modules/lyrics.test.ts]
-stamp: fe0ac45805fb
+stamp: a6d35217f547
 ---
 
 # Lyrics lookup
@@ -18,14 +18,14 @@ LRCLIB answers first because it is open and has synced lyrics. NetEase is the fa
 
 ## Shape
 
-- Command: `fetch_lyrics` `apps/desktop/src-tauri/src/lyrics.rs:560-589`. Cache file `lyrics_cache.json` in the app cache dir `:571-576`. Failure is the string `"offline"` `:585`.
-- Single-flight per key: `LyricsCache::get_or_fetch` `:71-90`, merged through `http::Singleflight` `:89`.
-- Cache: cap 500 entries `:11`; hit TTL 30 days `:12`; miss TTL 24 h `:13`; `cache_get` `:350-358`; `cache_put` `:360-366`. Save debounced 2 s, last writer wins `:56`, `:104-129`.
-- Key: normalised title, artist and whole seconds `:341-348`.
-- Query cleaner: strips edition noise in brackets and " - Topic", keeps the primary artist: `clean_track_query` `:185-196`, `NOISE` `:14-17`.
-- Waterfall: `waterfall` `:541-558`. LRCLIB first `:436-454` (exact `/api/get` when an album is known, then `/api/search`). A 429 blocks LRCLIB for `retry-after` `:372-388`. A settled answer (synced or instrumental) returns at once `:337-339`, `:443-445`. Otherwise NetEase `:499-539`. The song is picked by title, artist and duration within 3.5 s `:252-267`. Synced lyrics need at least 3 timestamp lines `:531-533`.
-- Ranking: `better` keeps the higher kind `:320-335`.
-- Timeout 5 s per request `:132-142`.
+- Command: `fetch_lyrics` `apps/desktop/src-tauri/src/lyrics.rs:558-587`. Cache file `lyrics_cache.json` in the app cache dir `:569-574`. Failure is the string `"offline"` `:583`.
+- Single-flight per key: `LyricsCache::get_or_fetch` `:70-89`, merged through `http::Singleflight` `:88`.
+- Cache: cap 500 entries `:11`; hit TTL 30 days `:12`; miss TTL 24 h `:13`; `cache_get` `:349-357`; `cache_put` `:359-365`. Save debounced 2 s, last writer wins `:55`, `:103-128`.
+- Key: normalised title, artist and whole seconds `:340-347`.
+- Query cleaner: strips edition noise in brackets and " - Topic", keeps the primary artist: `clean_track_query` `:184-195`, `NOISE` `:14-17`.
+- Waterfall: `waterfall` `:539-556`. LRCLIB first `:434-452` (exact `/api/get` when an album is known, then `/api/search`). A 429 blocks LRCLIB for `retry-after` `:371-387`. A settled answer (synced or instrumental) returns at once `:336-338`, `:441-443`. Otherwise NetEase `:497-537`. The song is picked by title, artist and duration within 3.5 s `:251-266`. Synced lyrics need at least 3 timestamp lines `:529-531`.
+- Ranking: `better` keeps the higher kind `:319-334`.
+- Timeout 5 s per request `:131-141`.
 - Frontend: `fetchLyrics` `apps/desktop/src/lib/platform/lyrics.ts:8-26`; the store `apps/desktop/src/lib/modules/lyrics.svelte.ts:25-51`.
 
 ## Connected to
@@ -37,7 +37,7 @@ LRCLIB answers first because it is open and has synced lyrics. NetEase is the fa
 
 ## If you change this
 
-- **Hits:** the `Kind` enum, serde lowercase (`apps/desktop/src-tauri/src/lyrics.rs:19-26`) against `apps/desktop/src/lib/platform/lyrics.ts:6` and `apps/desktop/src/lib/modules/lyrics.svelte.ts:8`; the cache file shape `CacheEntry` `:46-51` (old files parse or are ignored); [lyrics-view](lyrics-view.md). `apps/desktop/tests/unit/lib/modules/lyrics.test.ts` covers only the TS parser and gate; `apps/desktop/src-tauri/tests/lyrics.rs` covers `clean_track_query`, `pick_netease`, `strip_credits` and the cache TTL and eviction, not the waterfall order.
+- **Hits:** the `Kind` enum, serde lowercase (`apps/desktop/src-tauri/src/lyrics.rs:19-26`) against `apps/desktop/src/lib/platform/lyrics.ts:6` and `apps/desktop/src/lib/modules/lyrics.svelte.ts:8`; the cache file shape `CacheEntry` `:45-50` (old files parse or are ignored); [lyrics-view](lyrics-view.md). `apps/desktop/tests/unit/lib/modules/lyrics.test.ts` covers only the TS parser and gate; `apps/desktop/src-tauri/tests/lyrics.rs` covers `clean_track_query`, `pick_netease`, `strip_credits` and the cache TTL and eviction, not the waterfall order.
 - **Does not hit:** the SMTC session, the waveform, the Spotify client.
 
 ## See

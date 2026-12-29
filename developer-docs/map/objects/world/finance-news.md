@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Headlines from Yahoo stock RSS and CNBC, CoinDesk, Cointelegraph; opens the article in the browser
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/modules/financeSentiment.ts, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src/lib/pages/Finance.svelte]
-stamp: 401ee3b952eb
+stamp: 9bd415d002b9
 ---
 
 # Finance news
@@ -14,17 +14,17 @@ stamp: 401ee3b952eb
 
 ## Why this shape
 
-The UI sends an id, never a URL (`finance_open` takes `id`, `apps/desktop/src-tauri/src/finance.rs:2061`), so a headline cannot be used to open an arbitrary address. Each headline's mood is a keyword match done in TypeScript (`classifyHeadlineMood`), not a model call.
+The UI sends an id, never a URL (`finance_open` takes `id`, `apps/desktop/src-tauri/src/finance.rs:2032`), so a headline cannot be used to open an arbitrary address. Each headline's mood is a keyword match done in TypeScript (`classifyHeadlineMood`), not a model call.
 
 ## Shape
 
-- Feeds: CNBC `apps/desktop/src-tauri/src/finance.rs:26`, CoinDesk `:27`, Cointelegraph `:28`; per-stock Yahoo RSS via `yahoo_rss_url` `:1916`.
-- Caps: `NEWS_STOCK_CAP = 8` `:40`; `HEADLINE_URL_CAP = 128` `:39`; `RSS_CACHE_CAP = 32` `:38`.
-- Command `finance_news(stocks, pins)`: `apps/desktop/src-tauri/src/finance.rs:1928-1929`. News cache check `:1936`; per-feed parse `parse_rss` `:1995`; fixed feeds `:2022-2024`; dedupe to 12 at `:2037` (`dedupe_headlines` `:917`); URL map insert `:2040`.
-- RSS ETag cache entry `RssCacheEntry` `apps/desktop/src-tauri/src/finance.rs:945-951`.
-- URL map: `insert_headline_url` `:1006`, `lookup_headline_url` `:1015`.
-- `finance_open(id)`: `apps/desktop/src-tauri/src/finance.rs:2060-2064`, calls `open_url_async`.
-- Headline type: `apps/desktop/src-tauri/src/finance.rs:140-147`.
+- Feeds: CNBC `apps/desktop/src-tauri/src/finance.rs:27`, CoinDesk `:28`, Cointelegraph `:29`; per-stock Yahoo RSS via `yahoo_rss_url` `:1887`.
+- Caps: `NEWS_STOCK_CAP = 8` `:41`; `HEADLINE_URL_CAP = 128` `:40`; `RSS_CACHE_CAP = 32` `:39`.
+- Command `finance_news(stocks, pins)`: `apps/desktop/src-tauri/src/finance.rs:1899-1900`. News cache check `:1907`; per-feed parse `parse_rss` `:1966`; fixed feeds `:1993-1995`; dedupe to 12 at `:2008` (`dedupe_headlines` `:910`); URL map insert `:2011`.
+- RSS ETag cache entry `RssCacheEntry` `apps/desktop/src-tauri/src/finance.rs:937-943`.
+- URL map: `insert_headline_url` `:997`, `lookup_headline_url` `:1006`.
+- `finance_open(id)`: `apps/desktop/src-tauri/src/finance.rs:2031-2035`, calls `open_url_async`.
+- Headline type: `apps/desktop/src-tauri/src/finance.rs:141-148`.
 - UI bridge: `news` `apps/desktop/src/lib/platform/finance.ts:148-167` (adds `mood` at `:161`); `openHeadline` `:168-172`.
 - Store: `apps/desktop/src/lib/modules/finance.svelte.ts:353` (`news(stocks, pins)`), `:361` (`openHeadline`).
 - Mood: `classifyHeadlineMood` `apps/desktop/src/lib/modules/financeSentiment.ts:97`.

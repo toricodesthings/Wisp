@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Rust watch loop: Yahoo REST quotes plus Coinbase, Kraken and Yahoo WebSocket ticks, sent to the UI
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src-tauri/tests/finance.rs, apps/desktop/tests/unit/lib/modules/finance.test.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src-tauri/src/lib.rs]
-stamp: 362baab4bd9f
+stamp: 7ee44db5bed6
 ---
 
 # Finance live quotes
@@ -14,20 +14,20 @@ A single Rust `watch_loop` owns the market feed: it polls Yahoo quotes over REST
 
 ## Why this shape
 
-Trades only move the price, so ticks go out as a small price map and the full quote (day range, spark, volume) waits for the next REST refresh (`apps/desktop/src-tauri/src/finance.rs:1365-1377`). The UI is told to watch only when the Finance page is visible, so the feed stops when nobody is looking.
+Trades only move the price, so ticks go out as a small price map and the full quote (day range, spark, volume) waits for the next REST refresh (`apps/desktop/src-tauri/src/finance.rs:1358-1370`). The UI is told to watch only when the Finance page is visible, so the feed stops when nobody is looking.
 
 ## Shape
 
-- Endpoints: Yahoo spark/chart/search, Kraken OHLC, Yahoo WS, Coinbase WS, Kraken WS: `apps/desktop/src-tauri/src/finance.rs:17-23`.
-- Timings: request 5 s, WS connect 10 s, idle 60 s, ping 15 s, grace stop 5 s, "live" window 60 s: `apps/desktop/src-tauri/src/finance.rs:30-36`.
-- Commands: `finance_watch` `apps/desktop/src-tauri/src/finance.rs:1669-1692` (first call spawns `watch_loop` at `:1688`; later calls update the config through a `watch` channel); `finance_retry` `:1694-1701`.
-- Crypto symbols (ending `-USD`) go to Coinbase, the rest to Yahoo: `Streams::restart` `apps/desktop/src-tauri/src/finance.rs:1480-1499`.
-- Kraken WS `run_kraken_stream` (`:1265`) is spawned at `:1503` for crypto symbols Coinbase rejects.
-- Config change handling and grace stop: `apps/desktop/src-tauri/src/finance.rs:1652` (`cfg_rx.changed()`), empty list sets a 5 s grace deadline at `:1534`.
-- Emits: `finance:status` `:1439`, `finance:quotes` `:1457`, `finance:ticks` `:1460`; emit interval 1 s at `:1632`.
-- Status `live` = last tick within 60 s (`:1435`); `error` only after 3 failures (`:1443`).
+- Endpoints: Yahoo spark/chart/search, Kraken OHLC, Yahoo WS, Coinbase WS, Kraken WS: `apps/desktop/src-tauri/src/finance.rs:18-24`.
+- Timings: request 5 s, WS connect 10 s, idle 60 s, ping 15 s, grace stop 5 s, "live" window 60 s: `apps/desktop/src-tauri/src/finance.rs:31-37`.
+- Commands: `finance_watch` `apps/desktop/src-tauri/src/finance.rs:1661-1684` (first call spawns `watch_loop` at `:1680`; later calls update the config through a `watch` channel); `finance_retry` `:1686-1693`.
+- Crypto symbols (ending `-USD`) go to Coinbase, the rest to Yahoo: `Streams::restart` `apps/desktop/src-tauri/src/finance.rs:1472-1491`.
+- Kraken WS `run_kraken_stream` (`:1258`) is spawned at `:1495` for crypto symbols Coinbase rejects.
+- Config change handling and grace stop: `apps/desktop/src-tauri/src/finance.rs:1644` (`cfg_rx.changed()`), empty list sets a 5 s grace deadline at `:1526`.
+- Emits: `finance:status` `:1431`, `finance:quotes` `:1449`, `finance:ticks` `:1452`; emit interval 1 s at `:1624`.
+- Status `live` = last tick within 60 s (`:1427`); `error` only after 3 failures (`:1435`).
 - UI listeners: `apps/desktop/src/lib/platform/finance.ts:173-199`; `watch` invoke `:103-108`; `mapRustQuote` `:80-97`.
-- Store lifecycle: `mount` subscribes and calls `syncWatch` at `apps/desktop/src/lib/modules/finance.svelte.ts:263`; `syncWatch` empties the list when hidden (`:296-297`); `unmount` on the last page close calls `watch([])` `:266-279`; `apps/desktop/src/lib/pages/Finance.svelte:213` (mount) and `:217` (unmount) call them.
+- Store lifecycle: `mount` subscribes and calls `syncWatch` at `apps/desktop/src/lib/modules/finance.svelte.ts:263`; `syncWatch` empties the list when hidden (`:296-297`); `unmount` on the last page close calls `watch([])` `:266-279`; `apps/desktop/src/lib/pages/Finance.svelte:207` (mount) and `:211` (unmount) call them.
 
 ## Connected to
 

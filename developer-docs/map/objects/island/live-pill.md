@@ -2,10 +2,10 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Rest-state pill that widens to show a live timer, stopwatch or playing track
 cites: [apps/desktop/src/lib/island/Live.svelte, apps/desktop/src/lib/island/peek.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/tests/unit/lib/island/peek.test.ts, apps/desktop/src/lib/modules/waveform.svelte.ts]
-stamp: 506f65cd63fc
+stamp: b260ebcf8358
 ---
 
 # Live pill
@@ -20,7 +20,7 @@ Rest must stay near-zero cost and say one thing. `live()` is a pure priority fun
 
 - `live(input)` (`apps/desktop/src/lib/island/peek.ts:43-57`) returns `{ icon, text | null, tone, art? }` in priority: timer, pomodoro, stopwatch, playing media; `null` otherwise.
 - Music shows cover art when available (`apps/desktop/src/lib/island/peek.ts:51`), else text `null`, which makes `Live.svelte` draw bars.
-- `apps/desktop/src/lib/island/Island.svelte:495` computes `liveData` only when `islandState === "rest"` and `settings.live` is on; the target is `LIVE` when it is set (`apps/desktop/src/lib/island/Island.svelte:500`).
+- `apps/desktop/src/lib/island/Island.svelte:488` computes `liveData` only when `islandState === "rest"` and `settings.live` is on; the target is `LIVE` when it is set (`apps/desktop/src/lib/island/Island.svelte:493`).
 - `Live.svelte` (`:18-34`): lead cell (icon or 28 px art, `:19-25`), a fixed `.gap` of 96 px (`:56-58`), and a tail (text in display figure, or five `<i>` bars).
 - Bars: `liveBars` subscribes to `waveform.subscribe` and writes `--b0..--b4` from `frame.bands5` (`apps/desktop/src/lib/island/Live.svelte:8-15`); the attachment returns what `subscribe` returns (`apps/desktop/src/lib/island/Live.svelte:9`).
 - Animation: `.live` arrives on `--ease-unfold` with a 0.9 scale (`apps/desktop/src/lib/island/Live.svelte:45-53`).

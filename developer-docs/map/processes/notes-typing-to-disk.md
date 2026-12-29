@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: A keystroke in the note editor travels through the saver to an atomic write in notes.rs
 consumes: [../objects/notes/notes-editor.md, ../objects/notes/notes-note-doc.md]
 produces: [../objects/notes/notes-file-store.md, ../objects/notes/notes-index-file.md]
 cites: [apps/desktop/src/lib/ui/notes/NoteEditor.svelte, apps/desktop/src/lib/modules/notesEngine.ts, apps/desktop/src/lib/modules/saver.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src-tauri/src/notes.rs, apps/desktop/tests/unit/lib/modules/saver.test.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
-stamp: 11ab04efe42e
+stamp: 99bb3af2db3d
 ---
 
 # Typing to disk
@@ -22,15 +22,15 @@ If the saver serialized each keystroke, a slow disk would queue work behind typi
 
 ## Steps
 
-1. Editor `onUpdate` calls `onchange(() => ed.getJSON())` (`apps/desktop/src/lib/ui/notes/NoteEditor.svelte:224-226`).
-2. The page passes it to `notes.change`, which calls `engine.change` and then `saver.touch()` (`apps/desktop/src/lib/modules/notesEngine.ts:319-323`).
+1. Editor `onUpdate` calls `onchange(() => ed.getJSON())` (`apps/desktop/src/lib/ui/notes/NoteEditor.svelte:223-225`).
+2. The page passes it to `notes.change`, which calls `engine.change` and then `saver.touch()` (`apps/desktop/src/lib/modules/notesEngine.ts:321-325`).
 3. `touch` marks dirty and writes now, or schedules the write after the adaptive gap (`apps/desktop/src/lib/modules/saver.ts:107-117`, `92-105`).
 4. `startWrite` reads the snapshot and sets `durable` when 5 s have passed since the last durable write (`apps/desktop/src/lib/modules/saver.ts:49-56`).
-5. `bindSaver` routes the write to `persistDoc` (`apps/desktop/src/lib/modules/notesEngine.ts:170-186`, `180-221`). The doc's title and snippet update the index entry in memory, and `persistDoc` calls `backend.saveNote` (`apps/desktop/src/lib/modules/notesEngine.ts:219`).
+5. `bindSaver` routes the write to `persistDoc` (`apps/desktop/src/lib/modules/notesEngine.ts:172-188`, `180-221`). The doc's title and snippet update the index entry in memory, and `persistDoc` calls `backend.saveNote` (`apps/desktop/src/lib/modules/notesEngine.ts:221`).
 6. `saveNote` invokes `note_save` with `id`, `body` and `durable` (`apps/desktop/src/lib/platform/notes.ts:81-90`).
-7. `note_save` (command at `apps/desktop/src-tauri/src/notes.rs:441-450`) calls `Store::save`, which checks the id and size, takes the write lock, and calls `write_atomic` (`apps/desktop/src-tauri/src/notes.rs:354-361`, `76-91`).
-8. In the engine, `scheduleIndexSave` debounces the index write by 1 s (`apps/desktop/src/lib/modules/notesEngine.ts:223-238`); `notes_index_save` writes `index.json` (`apps/desktop/src-tauri/src/notes.rs:363-370`).
-9. `syncSaveStatus` moves the page status line through "saving" and "saved" (`apps/desktop/src/lib/modules/notesEngine.ts:129-160`).
+7. `note_save` (command at `apps/desktop/src-tauri/src/notes.rs:440-449`) calls `Store::save`, which checks the id and size, takes the write lock, and calls `write_atomic` (`apps/desktop/src-tauri/src/notes.rs:353-360`, `76-91`).
+8. In the engine, `scheduleIndexSave` debounces the index write by 1 s (`apps/desktop/src/lib/modules/notesEngine.ts:225-232`); `notes_index_save` writes `index.json` (`apps/desktop/src-tauri/src/notes.rs:362-369`).
+9. `syncSaveStatus` moves the page status line through "saving" and "saved" (`apps/desktop/src/lib/modules/notesEngine.ts:131-145`).
 
 ## If you change this
 

@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: release-it config: main-only, clean tree, changelog roll-over, version commit and tag, no publish
 cites: [package.json, .release-it.json, apps/desktop/scripts/sync-version.mjs, apps/desktop/release-info.ts, CHANGELOG.md, apps/desktop/package.json]
-stamp: c4df45fd5727
+stamp: acafaa73b3b1
 ---
 
 # Release flow
@@ -18,7 +18,7 @@ The version and changelog are the only inputs a release needs, so the config kee
 
 ## Shape
 
-- Script: `package.json:21` (`"release": "release-it"`). Devtools: `release-it` (`:28`) and `@release-it/keep-a-changelog` (`:24`).
+- Script: `package.json:21` (`"release": "release-it"`). Devtools: `release-it` (`:29`) and `@release-it/keep-a-changelog` (`:24`).
 - Guards: `requireBranch: "main"` and `requireCleanWorkingDir: true` (`.release-it.json:7-8`).
 - Git naming: commit `release v${version}` (`.release-it.json:4`), tag `v${version}` (`:5`), tag annotation `Wisp v${version}` (`:6`).
 - Publishing off: `npm.publish: false` (`.release-it.json:11`), `github.release: false` (`:14`).

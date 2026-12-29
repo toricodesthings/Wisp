@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: sound store: audio output devices, volume and mute, driven by the Rust audio commands and a sound event
 cites: [apps/desktop/src/lib/modules/sound.svelte.ts, apps/desktop/src/lib/platform/sound.ts, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/audio.rs]
-stamp: 1158a4175a56
+stamp: abe7485931ce
 ---
 
 # Sound

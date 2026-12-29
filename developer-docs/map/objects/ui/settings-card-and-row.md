@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Group (labelled settings card) and PrefRow (title, subtitle, switch or trailing slot)
 cites: [apps/desktop/src/lib/ui/Group.svelte, apps/desktop/src/lib/ui/PrefRow.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/pages/Customize.svelte, apps/desktop/src/app.css]
-stamp: 7a9caa17e0a9
+stamp: f39eb93c97fd
 ---
 
 # Settings card and row (Group + PrefRow)
@@ -28,7 +28,7 @@ Every settings panel reads the same: micro label, rounded card, rows, optional f
 
 - **owns:** the card and the switch row markup.
 - **owned-by:** [settings page](settings-page.md) and [customize page](customize-page.md) build panels from them.
-- **joins:** [button](button.md) and [segmented](segmented.md) sit in the trailing slot of rows (Settings `:388`, `:484`); the `toggle` and `pref-row` classes live in `app.css`.
+- **joins:** [button](button.md) and [segmented](segmented.md) sit in the trailing slot of rows (Settings `:387`, `:487`); the `toggle` and `pref-row` classes live in `app.css`.
 - **looks-like-but-is-not:** [home tiles](home-tiles.md) (a Home glance, not a preference) and `Group` vs `Shelf` (the island frame, owned by `island/`).
 
 ## If you change this

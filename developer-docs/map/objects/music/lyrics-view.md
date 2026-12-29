@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Client side of lyrics: LRC parsing, active-line lookup, the fetch gate and the lyrics store
 cites: [apps/desktop/src/lib/modules/lyrics.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts, apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/tests/unit/lib/modules/lyrics.test.ts, apps/desktop/src-tauri/src/lyrics.rs]
-stamp: 2facac4d2d3b
+stamp: 33f5123a9b10
 ---
 
 # Lyrics view
@@ -18,11 +18,11 @@ Parsing and the active-line search are pure functions, so they are tested withou
 
 ## Shape
 
-- `parseLrc` `apps/desktop/src/lib/modules/lyrics.ts:31-45`: 2 and 3 digit fractions, multiple timestamps per line, `[offset]` in either direction, a leading "♪" for long gaps (GAP 10 s, `:3`, `:20-29`).
-- `activeLineIndex` `:48-60`: binary search for the last line at or before the position.
-- `canFetchLyrics` `:84-96`: needs a title and artist, rejects tracks over 20 min (`:82`, `:92`), and rejects browser or video sources without an album (`NON_MUSIC_SOURCES` `:62-80`, `:94`).
-- Store `modules/lyrics.svelte.ts`: `load` `:25-51`. Same key returns early `:34-35`. A null result sets kind `"offline"` and clears the key `:43-46`. Synced text is parsed; plain text is split into lines `:48-50`.
-- Page gate: lyrics only load when `settings.lyrics` is on `apps/desktop/src/lib/pages/Music.svelte:218`, debounced 350 ms `:226`. The active line is `activeLineIndex(lyrics.lines, posMs)` `:107`.
+- `parseLrc` `apps/desktop/src/lib/modules/lyrics.ts:30-44`: 2 and 3 digit fractions, multiple timestamps per line, `[offset]` in either direction, a leading "♪" for long gaps (GAP 10 s, `:3`, `:20-29`).
+- `activeLineIndex` `:47-59`: binary search for the last line at or before the position.
+- `canFetchLyrics` `:83-95`: needs a title and artist, rejects tracks over 20 min (`:81`, `:91`), and rejects browser or video sources without an album (`NON_MUSIC_SOURCES` `:61-79`, `:93`).
+- Store `modules/lyrics.svelte.ts`: `load` `:25-51`. Same key returns early `:33-34`. A null result sets kind `"offline"` and clears the key `:42-45`. Synced text is parsed; plain text is split into lines `:47-49`.
+- Page gate: lyrics only load when `settings.lyrics` is on `apps/desktop/src/lib/pages/Music.svelte:216`, debounced 350 ms `:224`. The active line is `activeLineIndex(lyrics.lines, posMs)` `:105`.
 
 ## Connected to
 

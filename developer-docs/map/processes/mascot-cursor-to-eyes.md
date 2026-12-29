@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: The desktop cursor is sampled in Rust, streamed to the island, and turned into eye gaze
 consumes: [../objects/mascot/eye-gaze.md, ../objects/mascot/wisp-instance.md, ../objects/mascot/rig.md]
 produces: [../objects/mascot/wisp-instance.md]
 cites: [apps/desktop/src-tauri/src/island.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/tests/unit/lib/mascot/rig.test.ts]
-stamp: 3b6cb76637b4
+stamp: e08688dfd452
 ---
 
 # Cursor to eyes
@@ -22,17 +22,17 @@ Polling only when wanted, and slowing when still, keeps the machine light (manif
 
 ## Steps
 
-1. Gate: `apps/desktop/src-tauri/src/island.rs:141-143` `cursor_wanted`; frontend gate `apps/desktop/src/lib/island/Island.svelte:629-635`, pushed by `apps/desktop/src/lib/island/Island.svelte:235` through `apps/desktop/src/lib/platform/window.ts:73-77`.
+1. Gate: `apps/desktop/src-tauri/src/island.rs:141-143` `cursor_wanted`; frontend gate `apps/desktop/src/lib/island/Island.svelte:621-627`, pushed by `apps/desktop/src/lib/island/Island.svelte:234` through `apps/desktop/src/lib/platform/window.ts:83-87`.
 2. Sample and send: `apps/desktop/src-tauri/src/island.rs:507-537` `feed_cursor`, with `apps/desktop/src-tauri/src/island.rs:16-18` poll rates and `apps/desktop/src-tauri/src/island.rs:523-535` send-on-change.
-3. Receive: `apps/desktop/src/lib/platform/window.ts:80-84` `onCursor` (channel from `apps/desktop/src-tauri/src/island.rs:426-430`).
-4. Look: `apps/desktop/src/lib/island/Island.svelte:342-347` → `apps/desktop/src/lib/mascot/wisp.ts:373-383` `look`, settle timer `apps/desktop/src/lib/mascot/wisp.ts:376-381`.
-5. Aim: `apps/desktop/src/lib/mascot/wisp.ts:198-215` `retarget` → `apps/desktop/src/lib/mascot/rig.ts:476-479` `gazeFor`.
-6. Move: `apps/desktop/src/lib/mascot/wisp.ts:349` gaze spring; `apps/desktop/src/lib/mascot/wisp.ts:327-331` `applyGaze`.
+3. Receive: `apps/desktop/src/lib/platform/window.ts:90-94` `onCursor` (channel from `apps/desktop/src-tauri/src/island.rs:426-430`).
+4. Look: `apps/desktop/src/lib/island/Island.svelte:337-342` → `apps/desktop/src/lib/mascot/wisp.ts:371-381` `look`, settle timer `apps/desktop/src/lib/mascot/wisp.ts:374-379`.
+5. Aim: `apps/desktop/src/lib/mascot/wisp.ts:196-213` `retarget` → `apps/desktop/src/lib/mascot/rig.ts:474-477` `gazeFor`.
+6. Move: `apps/desktop/src/lib/mascot/wisp.ts:347` gaze spring; `apps/desktop/src/lib/mascot/wisp.ts:325-329` `applyGaze`.
 
 ## If you change this
 
-- **Hits:** `island.rs` (`feed_cursor`, `cursor_wanted`, rates); `platform/window.ts`; `apps/desktop/src/lib/island/Island.svelte:342-347` and `:629-635`; `wisp.ts` `look`/`retarget`; `rig.ts` `gazeFor`/ATTENTION; `apps/desktop/tests/unit/lib/mascot/rig.test.ts:40`.
-- **Does not hit:** expressions and mood ladder (cursor changes gaze, not emotion; the one exception is that a cursor move resets sleepy idle at `apps/desktop/src/lib/island/Island.svelte:345`).
+- **Hits:** `island.rs` (`feed_cursor`, `cursor_wanted`, rates); `platform/window.ts`; `apps/desktop/src/lib/island/Island.svelte:337-342` and `:621-627`; `wisp.ts` `look`/`retarget`; `rig.ts` `gazeFor`/ATTENTION; `apps/desktop/tests/unit/lib/mascot/rig.test.ts:40`.
+- **Does not hit:** expressions and mood ladder (cursor changes gaze, not emotion; the one exception is that a cursor move resets sleepy idle at `apps/desktop/src/lib/island/Island.svelte:340`).
 
 ## See
 

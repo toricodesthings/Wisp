@@ -2,10 +2,10 @@
 type: object
 cluster: machine
 universe: live
-status: stale
+status: verified
 description: The \\.\pipe\wisp-sensors protocol: one ASK byte in, one JSON Reply out, with its pipe DACL
 cites: [apps/desktop/src-tauri/src/sensors.rs, apps/desktop/src-tauri/src/sensor_app/client.rs, apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/tests/sensors.rs]
-stamp: c376c429d983
+stamp: 73eb2e04993f
 ---
 
 # Sensor pipe
@@ -21,14 +21,14 @@ The request carries no parameters, so the service has nothing to validate beyond
 - Constants: `PIPE` = `\\.\pipe\wisp-sensors` (`apps/desktop/src-tauri/src/sensors.rs:15`), `ASK` = `b'T'` (`apps/desktop/src-tauri/src/sensors.rs:16`). The client also hard-codes the name (`apps/desktop/src-tauri/src/sensor_app/client.rs:23`) instead of using `PIPE`.
 - Client `query()` (`apps/desktop/src-tauri/src/sensor_app/client.rs:19-52`): `CallNamedPipeW` with a 256-byte reply buffer (`:20`) and a 100 ms timeout (`:29`). Returns `None` when the pipe is absent or the JSON does not parse (`:32-51`). Logs only on state change (`:32-36`, `:40-48`).
 - `Reply { cpu, reason, build }` (`apps/desktop/src-tauri/src/sensors.rs:30-37`), `CpuTemp { temp, tmax }` (`:24-28`).
-- Service `serve` (`apps/desktop/src-tauri/src/sensors/service.rs:503-552`):
-  - DACL `D:(A;;GRGW;;;IU)(A;;GA;;;SY)`: interactive users read and write, SYSTEM full (`:505`).
-  - One instance, message mode, `PIPE_REJECT_REMOTE_CLIENTS` (`:516-527`), 512-byte buffers (`:522-523`).
-  - Reads one byte; only `req[0] == ASK` gets a reply (`:470-483`). Anything else is dropped and the pipe disconnected (`:548-549`).
-  - IO waits are 200 ms (`:464`, `:479`, `:493`).
-  - Reply is `serde_json` of `sensor.read()` (`:484`).
-- Consumer: `apps/desktop/src-tauri/src/system.rs:230-234`. A reply with `cpu` sets the reading; `reason == "busy"` keeps the last reading; anything else clears it.
-- `sensors_status` reads `build` from the reply (`apps/desktop/src-tauri/src/system.rs:319`).
+- Service `serve` (`apps/desktop/src-tauri/src/sensors/service.rs:502-551`):
+  - DACL `D:(A;;GRGW;;;IU)(A;;GA;;;SY)`: interactive users read and write, SYSTEM full (`:504`).
+  - One instance, message mode, `PIPE_REJECT_REMOTE_CLIENTS` (`:515-526`), 512-byte buffers (`:521-522`).
+  - Reads one byte; only `req[0] == ASK` gets a reply (`:469-482`). Anything else is dropped and the pipe disconnected (`:547-548`).
+  - IO waits are 200 ms (`:463`, `:478`, `:492`).
+  - Reply is `serde_json` of `sensor.read()` (`:483`).
+- Consumer: `apps/desktop/src-tauri/src/system.rs:229-233`. A reply with `cpu` sets the reading; `reason == "busy"` keeps the last reading; anything else clears it.
+- `sensors_status` reads `build` from the reply (`apps/desktop/src-tauri/src/system.rs:318`).
 
 ## Connected to
 

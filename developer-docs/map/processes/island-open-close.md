@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: Hover peeks the rest pill; a click opens the island; an outside click or Escape closes it
 consumes: [../objects/island/island-state-machine.md, ../objects/island/island-window.md, ../objects/island/peek-preview.md, ../objects/island/desktop-watchers.md]
 produces: [../objects/island/island-shell.md, ../objects/island/morph-springs.md, ../objects/island/page-warm-loading.md]
 cites: [apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/state.ts, apps/desktop/src-tauri/src/island.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/tests/unit/lib/island/state.test.ts]
-stamp: a826ac69aa94
+stamp: 13c82993fb4c
 ---
 
 # Island open and close
@@ -18,18 +18,18 @@ The pointer enters the glass and a short timer dispatches `hover`, which moves R
 
 ## Why this shape
 
-Opening on pointerdown avoids missed clicks while the glass is still growing (`apps/desktop/src/lib/island/Island.svelte:722`). The close keeps the open shell mounted until the fold settles, so Close does not stall the first frame (`apps/desktop/src/lib/island/Island.svelte:652-655`).
+Opening on pointerdown avoids missed clicks while the glass is still growing (`apps/desktop/src/lib/island/Island.svelte:712`). The close keeps the open shell mounted until the fold settles, so Close does not stall the first frame (`apps/desktop/src/lib/island/Island.svelte:644-647`).
 
 ## Steps
 
-1. Pointer enters the glass: `onEnterRest` starts a 120 ms timer (`apps/desktop/src/lib/island/Island.svelte:713-718`, delay `:130`).
-2. Timer fires `dispatch("hover")`; `next` returns `peek` from rest (`apps/desktop/src/lib/island/Island.svelte:642-646`, `apps/desktop/src/lib/island/state.ts:7-8`). `target` becomes `PEEK` (`apps/desktop/src/lib/island/Island.svelte:501-502`) and Peek mounts (`:914-915`).
-3. Pointer down on the glass: `onGlassPointerDown` calls `handleToggle(false)` (`apps/desktop/src/lib/island/Island.svelte:723-730`).
-4. `dispatch("toggle")` moves to open (`apps/desktop/src/lib/island/state.ts:15-15`). `target` becomes the open width (`openWidth(layout, page)`) and height `max(NOTCH.height, openContentHeight)` (`apps/desktop/src/lib/island/Island.svelte:505-509`). The open shell mounts (`:921-985`) and `preloadPage(page)` runs (`:668`).
-5. The `syncWatchOutside` attachment calls `watchOutside(true)` (`apps/desktop/src/lib/island/Island.svelte:694-696`, attach `:862`), which starts the mouse hook (`apps/desktop/src-tauri/src/island.rs:307-336`).
-6. An outside click makes Rust emit `outside` (`apps/desktop/src-tauri/src/island.rs:325`); `onOutside` dispatches `close` (`apps/desktop/src/lib/island/Island.svelte:698-703`).
-7. `dispatch` for open to non-open sets `closingOpen`, keeps the shell for `CLOSE_UNMOUNT_FALLBACK_MS` (450 ms, `apps/desktop/src/lib/island/Island.svelte:134`, `:653-655`), calls `holdFocus(false)` (`:656`), and runs `leaveSettings` if on settings (`:660`).
-8. The `transitionend` on the glass clears `closingOpen` once the glass is within 2 px of the target (`apps/desktop/src/lib/island/Island.svelte:761-771`).
+1. Pointer enters the glass: `onEnterRest` starts a 120 ms timer (`apps/desktop/src/lib/island/Island.svelte:703-708`, delay `:129`).
+2. Timer fires `dispatch("hover")`; `next` returns `peek` from rest (`apps/desktop/src/lib/island/Island.svelte:634-638`, `apps/desktop/src/lib/island/state.ts:7-8`). `target` becomes `PEEK` (`apps/desktop/src/lib/island/Island.svelte:494-495`) and Peek mounts (`:905-906`).
+3. Pointer down on the glass: `onGlassPointerDown` calls `handleToggle(false)` (`apps/desktop/src/lib/island/Island.svelte:713-720`).
+4. `dispatch("toggle")` moves to open (`apps/desktop/src/lib/island/state.ts:15-15`). `target` becomes the open width (`openWidth(layout, page)`) and height `max(NOTCH.height, openContentHeight)` (`apps/desktop/src/lib/island/Island.svelte:498-502`). The open shell mounts (`:910-967`) and `preloadPage(page)` runs (`:660`).
+5. The `syncWatchOutside` attachment calls `watchOutside(true)` (`apps/desktop/src/lib/island/Island.svelte:686-688`, attach `:853`), which starts the mouse hook (`apps/desktop/src-tauri/src/island.rs:307-328`).
+6. An outside click makes Rust emit `outside` (`apps/desktop/src-tauri/src/island.rs:327`); `onOutside` dispatches `close` (`apps/desktop/src/lib/island/Island.svelte:689-694`).
+7. `dispatch` for open to non-open sets `closingOpen`, keeps the shell for `CLOSE_UNMOUNT_FALLBACK_MS` (450 ms, `apps/desktop/src/lib/island/Island.svelte:133`, `:645-647`), calls `holdFocus(false)` (`:648`), and runs `leaveSettings` if on settings (`:652`).
+8. The `transitionend` on the glass clears `closingOpen` once the glass is within 2 px of the target (`apps/desktop/src/lib/island/Island.svelte:751-761`).
 
 ## If you change this
 

@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: A file save in WSL is copied to the Windows mirror during pnpm dev:windows and rebuilt there
 consumes: [../objects/platform/windows-mirror.md]
 produces: []
 cites: [apps/desktop/scripts/windows.mjs, package.json, apps/desktop/package.json]
-stamp: 94d8f5bb8a22
+stamp: 0aba6e5dce54
 ---
 
 # platform-save-to-windows-mirror

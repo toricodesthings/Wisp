@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Music page (pages/Music.svelte): views, Spotify shelves and playlists, sign-in steps, lyrics
 cites: [apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/modules/media.svelte.ts, apps/desktop/src/lib/modules/media.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts, apps/desktop/src/lib/modules/lyrics.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/ui/MusicDock.svelte, apps/desktop/src/lib/ui/SlumberHorizon.svelte, apps/desktop/src/lib/ui/SilkWave.svelte]
-stamp: 794b6af96fa2
+stamp: 9692c1790dd2
 ---
 
 # Music page
@@ -14,28 +14,28 @@ The full Music view: what is playing, lyrics, Spotify shelves (recent, playlists
 
 ## Why this shape
 
-The page is a view over three stores (media, Spotify, lyrics) and one merged `Playback`. Each side effect (clock tick, waveform follow, mascot feel, Spotify sync, lyrics load) is a Svelte attachment on the `.stage` element (`apps/desktop/src/lib/pages/Music.svelte:399-403`), so it starts and stops with its inputs.
+The page is a view over three stores (media, Spotify, lyrics) and one merged `Playback`. Each side effect (clock tick, waveform follow, mascot feel, Spotify sync, lyrics load) is a Svelte attachment on the `.stage` element (`apps/desktop/src/lib/pages/Music.svelte:440-444`), so it starts and stops with its inputs.
 
 ## Shape
 
-- Inputs: `media.session` and `spotify.player` merged by `mergePlaybackSource` (`apps/desktop/src/lib/pages/Music.svelte:73-74`); `linked` is `spotify.connected` (`:75`); `rich` means a Spotify session on a linked account (`:77`). The playhead uses `currentPosition` and `trackTiming` from `apps/desktop/src/lib/modules/media.ts` (`:8`, `:91-103`).
-- Views: `view` state `:63` (`MusicView`); `shown` derives `idle`, `connect`, `browse`, `playing` or `lyrics` `:78-90`. Filter state `filter` (`recent`, `playlists`, `queue`) `:49`, `:64`.
-- Empty state (`shown` idle, `:1121-1163`): skeleton while `spotify.syncing` (`:409-424`); otherwise the "Quiet on the desk" panel with `SlumberHorizon` (`:1125`) and, when linked, a quick-resume row of `spotify.quickResume` (`:1137-1161`).
-- Playing (`:425-590`): hero band with cover art, a marquee title (`:456`), artist and album (`:470-475`), the next queued item when `rich` (`:480`), the `SilkWave` seek bar (`:510`), and transport buttons. Shuffle and repeat appear only when `rich` (`:531`, `:570`).
-- Lyrics (`:591-717`): a mini bar, then synced lines centred on the sung line (`activeLine` from `activeLineIndex` at `:107`), plain text, or an instrumental note. The `settings.lyrics` `ask` / `on` / `off` choice is offered inline (`:670-684`); a loading skeleton shows while `lyrics.loading` (`:685-690`).
-- Browse (`:823-984`): a `Segmented` of the three shelves (`SHELVES` `:50-54`, `Segmented` at `:825`), a playlist sort menu (`SORTS` `:55-59`, `Menu` at `:851`, shown for playlists when not searching `:837`), `Search` (`:866`), then playlist cards, recent cards or queue rows. `cards` picks search results, a shelf, or the queue (`:108-115`); `loadingCards` shows skeleton cards (`:916-930`).
-- Opened playlist (`:718-822`): back button, a `Search` filter over the tracks (`listQuery`, `filterTracks` from `modules/spotify.ts`), track rows, skeleton rows while `spotify.list` loads (`:793-805`), and failed or empty notes (`:809-813`).
-- Connect (`:985-1120`): `ConnectCrest` and copy chosen by `phase` (`:135-145`: `ready`, `waiting`, `connected`, `error`, `byo1`, `byo2`). `byo1` and `byo2` are the custom-client-id steps; `REDIRECT` (`:320`) is the loopback URL that `copyRedirect` (`:311-318`) puts on the clipboard. Failure copy comes from `connectFailure` (`:134`).
-- Bottom: `MusicDock` (`:1168`) with `view`, `linked` and `go` as the view switch. Its output menu is `OutputPicker`, reached through `MusicDock` (see [audio-outputs](audio-outputs.md)).
-- Effects, attached to `.stage` (`:399-403`):
-  - `syncClock` (`:165-170`): 100 ms tick while playing in the playing or lyrics view.
-  - `syncTrackWaveform` (`:174-178`): `waveform.follow` for recorded tracks with a known duration.
-  - `syncFeel` (`:180-184`): `targetFeel` (`:147-163`) through `onfeel` to the mascot.
-  - `syncSpotify` (`:192-214`): `loadShelf` and `sync` after a track change (600 ms) or 350 ms otherwise. A `sync` poll runs every 8 s while playing or 20 s while paused (`:208`), only when the clock comes from Spotify (no SMTC session, or SMTC without a duration, `:197`). The comment above it (`:186`) says 5/15 s; the code is 8/20 s.
-  - `syncLyrics` (`:216-228`): `lyrics.load` 350 ms after a change, only when `settings.lyrics` is `"on"` (`:218`).
-- Controls: `control` (`:230-234`) calls `media.control` for SMTC and `spotify.transport` otherwise; `seek` (`:236-240`) seeks SMTC when it can, else Spotify.
-- Motion: `morph` (`:250-260`) wraps view changes in `document.startViewTransition`, skipped when reduced motion or calm is on (`:251-252`). Shared pieces carry `view-transition-name` through `vt()` (`:248`).
-- Page frame: `Shelf` from `apps/desktop/src/lib/island/Shelf.svelte` (imported at `:4`; used at `:377-1170` with `backdrop`, `body` and `bottom` snippets).
+- Inputs: `media.session` and `spotify.player` merged by `mergePlaybackSource` (`apps/desktop/src/lib/pages/Music.svelte:71-72`); `linked` is `spotify.connected` (`:73`); `rich` means a Spotify session on a linked account (`:75`). The playhead uses `currentPosition` and `trackTiming` from `apps/desktop/src/lib/modules/media.ts` (`:9`, `:89-101`).
+- Views: `view` state `:63` (`MusicView`); `shown` derives `idle`, `connect`, `browse`, `playing` or `lyrics` `:76-88`. Filter state `filter` (`recent`, `playlists`, `queue`) `:47`, `:62`.
+- Empty state (`shown` idle, `:1059-1101`): skeleton while `spotify.syncing` (`:450-456`); otherwise the "Quiet on the desk" panel with `SlumberHorizon` (`:1063`) and, when linked, a quick-resume row of `spotify.quickResume` (`:1075-1099`).
+- Playing (`:468-577`): hero band with cover art, a marquee title (`:481`), artist and album (`:495-500`), the next queued item when `rich` (`:504`), the `SilkWave` seek bar (`:341`), and transport buttons. Shuffle and repeat appear only when `rich` (`:544`, `:556`).
+- Lyrics (`:578-650`): a mini bar, then synced lines centred on the sung line (`activeLine` from `activeLineIndex` at `:105`), plain text, or an instrumental note. The `settings.lyrics` `ask` / `on` / `off` choice is offered inline (`:601-610`); a loading skeleton shows while `lyrics.loading` (`:616-621`).
+- Browse (`:758-923`): a `Segmented` of the three shelves (`SHELVES` `:48-52`, `Segmented` at `:760`), a playlist sort menu (`SORTS` `:53-57`, `Menu` at `:787`, shown for playlists when not searching `:773`), `Search` (`:802`), then playlist cards, recent cards or queue rows. `cards` picks search results, a shelf, or the queue (`:106-113`); `loadingCards` shows skeleton cards (`:852-866`).
+- Opened playlist (`:651-757`): back button, a `Search` filter over the tracks (`listQuery`, `filterTracks` from `modules/spotify.ts`), track rows, skeleton rows while `spotify.list` loads (`:728-740`), and failed or empty notes (`:744-748`).
+- Connect (`:924-1105`): `ConnectCrest` and copy chosen by `phase` (`:133-143`: `ready`, `waiting`, `connected`, `error`, `byo1`, `byo2`). `byo1` and `byo2` are the custom-client-id steps; `REDIRECT` (`:318`) is the loopback URL that `copyRedirect` (`:309-316`) puts on the clipboard. Failure copy comes from `connectFailure` (`:132`).
+- Bottom: `MusicDock` (`:1106`) with `view`, `linked` and `go` as the view switch. Its output menu is `OutputPicker`, reached through `MusicDock` (see [audio-outputs](audio-outputs.md)).
+- Effects, attached to `.stage` (`:440-444`):
+  - `syncClock` (`:163-168`): 100 ms tick while playing in the playing or lyrics view.
+  - `syncTrackWaveform` (`:172-176`): `waveform.follow` for recorded tracks with a known duration.
+  - `syncFeel` (`:178-182`): `targetFeel` (`:145-161`) through `onfeel` to the mascot.
+  - `syncSpotify` (`:190-212`): `loadShelf` and `sync` after a track change (600 ms) or 350 ms otherwise. A `sync` poll runs every 8 s while playing or 20 s while paused (`:206`), only when the clock comes from Spotify (no SMTC session, or SMTC without a duration, `:195`). The comment above it (`:184`) says 5/15 s; the code is 8/20 s.
+  - `syncLyrics` (`:214-226`): `lyrics.load` 350 ms after a change, only when `settings.lyrics` is `"on"` (`:216`).
+- Controls: `control` (`:228-232`) calls `media.control` for SMTC and `spotify.transport` otherwise; `seek` (`:234-238`) seeks SMTC when it can, else Spotify.
+- Motion: `morph` (`:248-258`) wraps view changes in `document.startViewTransition`, skipped when reduced motion or calm is on (`:249-250`). Shared pieces carry `view-transition-name` through `vt()` (`:246`).
+- Page frame: `Shelf` from `apps/desktop/src/lib/island/Shelf.svelte` (imported at `:5`; used at `:418-1108` with `backdrop`, `body` and `bottom` snippets).
 
 ## Connected to
 
@@ -46,7 +46,7 @@ The page is a view over three stores (media, Spotify, lyrics) and one merged `Pl
 
 ## If you change this
 
-- **Hits:** the `Playback` shape (`apps/desktop/src/lib/modules/spotify.ts:5-14`); the store APIs in `apps/desktop/src/lib/modules/spotify.svelte.ts`; `settings.lyrics` gate `:215`; the `SilkWave` props (`:510`, `:624`); the `SlumberHorizon` empty art (`:1125`); the `MusicDock` props (`:1168`); `apps/desktop/AGENTS.md` lists the page as a lazy chunk.
+- **Hits:** the `Playback` shape (`apps/desktop/src/lib/modules/spotify.ts:5-14`); the store APIs in `apps/desktop/src/lib/modules/spotify.svelte.ts`; `settings.lyrics` gate `:213`; the `SilkWave` props (`:341`, `:341`); the `SlumberHorizon` empty art (`:1063`); the `MusicDock` props (`:1106`); `apps/desktop/AGENTS.md` lists the page as a lazy chunk.
 - **Does not hit:** the Rust backend; the island window.
 
 ## See

@@ -2,10 +2,10 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Rust Store over app_data_dir()/notes: one JSON file per note, atomic writes, id checks
 cites: [apps/desktop/src-tauri/src/notes.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/controls.rs, apps/desktop/src-tauri/src/export.rs, apps/desktop/src-tauri/tests/notes.rs, apps/desktop/src/lib/platform/notes.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts, apps/desktop/tests/unit/lib/modules/notes.test.ts]
-stamp: 81e0e68827b1
+stamp: 8b2463702949
 ---
 
 # Notes file store
@@ -18,15 +18,15 @@ Files are the durable record, and Rust writes them off the UI thread. Every writ
 
 ## Shape
 
-- `notes_dir` resolves `app_data_dir()/notes` (`apps/desktop/src-tauri/src/notes.rs:411-416`).
+- `notes_dir` resolves `app_data_dir()/notes` (`apps/desktop/src-tauri/src/notes.rs:410-415`).
 - `write_atomic` writes `<name>.tmp`, calls `sync_data` only when `durable` is set, then renames; a failed rename removes the tmp (`apps/desktop/src-tauri/src/notes.rs:76-91`). The directory is not fsynced.
 - Writes serialize through `NotesState::lock` (`apps/desktop/src-tauri/src/notes.rs:22-30`), a Mutex + Condvar busy flag released by `WriteGuard::drop` (`apps/desktop/src-tauri/src/notes.rs:47-54`).
-- Id check: `is_valid_id` needs 36 chars of lowercase hex or `-` (`apps/desktop/src-tauri/src/notes.rs:62-67`). `read`, `save`, `purge` return "invalid note id" otherwise (`apps/desktop/src-tauri/src/notes.rs:343-344`, `:355-357`, `:373-375`). Index rebuild and search skip other file stems (`apps/desktop/src-tauri/src/notes.rs:211-213`, `420-422`).
+- Id check: `is_valid_id` needs 36 chars of lowercase hex or `-` (`apps/desktop/src-tauri/src/notes.rs:62-67`). `read`, `save`, `purge` return "invalid note id" otherwise (`apps/desktop/src-tauri/src/notes.rs:342-343`, `:354-356`, `:372-374`). Index rebuild and search skip other file stems (`apps/desktop/src-tauri/src/notes.rs:211-213`, `420-422`).
 - Size: `validate_json` rejects bodies over `MAX_BYTES` (4 MiB) and non-JSON (`apps/desktop/src-tauri/src/notes.rs:11`, `69-74`).
-- `load` deletes stray `*.tmp` (`apps/desktop/src-tauri/src/notes.rs:194-204`, `323`), rebuilds a missing index from files (`apps/desktop/src-tauri/src/notes.rs:307-315`), renames an unparsable index to `index.corrupt-<unix>.json` and rebuilds (`apps/desktop/src-tauri/src/notes.rs:323-332`), and otherwise runs `reconcile`: files newer than their index entry are re-read (`apps/desktop/src-tauri/src/notes.rs:256-265`) and orphan files are added at the top (`apps/desktop/src-tauri/src/notes.rs:287-299`).
+- `load` deletes stray `*.tmp` (`apps/desktop/src-tauri/src/notes.rs:194-204`, `323`), rebuilds a missing index from files (`apps/desktop/src-tauri/src/notes.rs:313-317`), renames an unparsable index to `index.corrupt-<unix>.json` and rebuilds (`apps/desktop/src-tauri/src/notes.rs:327-333`), and otherwise runs `reconcile`: files newer than their index entry are re-read (`apps/desktop/src-tauri/src/notes.rs:256-265`) and orphan files are added at the top (`apps/desktop/src-tauri/src/notes.rs:287-299`).
 - `search` reads every file, flattens it with `plain` and returns up to `MAX_HITS` = 200 snippets (`apps/desktop/src-tauri/src/notes.rs:13`, `399-438`).
-- `purge` treats a missing file as success (`apps/desktop/src-tauri/src/notes.rs:378-381`).
-- Commands: `notes_load`, `note_read`, `note_save`, `notes_index_save`, `note_purge`, `notes_search` (`apps/desktop/src-tauri/src/notes.rs:429-472`), registered in `apps/desktop/src-tauri/src/lib.rs:206-212`; state managed at `apps/desktop/src-tauri/src/lib.rs:140`.
+- `purge` treats a missing file as success (`apps/desktop/src-tauri/src/notes.rs:377-380`).
+- Commands: `notes_load`, `note_read`, `note_save`, `notes_index_save`, `note_purge`, `notes_search` (`apps/desktop/src-tauri/src/notes.rs:428-471`), registered in `apps/desktop/src-tauri/src/lib.rs:206-212`; state managed at `apps/desktop/src-tauri/src/lib.rs:140`.
 - Quit (the `quit` command and the tray item) calls `wait_idle(1 s)` first (`apps/desktop/src-tauri/src/controls.rs:49-55`, `94-98`; `apps/desktop/src-tauri/src/notes.rs:32-42`).
 - Rust tests in `apps/desktop/src-tauri/tests/notes.rs` cover atomic save, stray tmp removal, reconcile, `wait_idle`, id and size rejection, corrupt-index rebuild and search.
 

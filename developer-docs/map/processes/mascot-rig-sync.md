@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: A rig change goes from the design folder into rig.ts, the tests and the Spotify callback eyes
 consumes: [../objects/mascot/reference-rig.md, ../objects/mascot/rig.md]
 produces: [../objects/mascot/rig.md, ../objects/mascot/reference-rig.md]
 cites: [developer-docs/design/mascot/final/rig.js, developer-docs/design/mascot/final/export.mjs, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/tests/e2e/callback-eyes.test.ts, apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src-tauri/assets/eyes-happy.svg, apps/desktop/src-tauri/assets/eyes-neutral.svg]
-stamp: 31f067852483
+stamp: bdaf807dacb8
 ---
 
 # Rig sync (design to app)
@@ -26,7 +26,7 @@ The design script runs in a browser and in Node, so the approved look is testabl
 2. Regenerate exports if shipped: `developer-docs/design/mascot/final/export.mjs:10-19`.
 3. Port: `apps/desktop/src/lib/mascot/rig.ts` (same names and values).
 4. Byte check: `apps/desktop/tests/unit/lib/mascot/rig.test.ts:92-103` (`STYLE` and `render`, all emotions, both modes and LODs).
-5. Callback eyes: `apps/desktop/tests/e2e/callback-eyes.test.ts:12-17` writes `apps/desktop/src-tauri/assets/eyes-happy.svg` and `eyes-neutral.svg` under `UPDATE_EYES=1`; `apps/desktop/src-tauri/src/spotify.rs:455-456` embeds them.
+5. Callback eyes: `apps/desktop/tests/e2e/callback-eyes.test.ts:12-17` writes `apps/desktop/src-tauri/assets/eyes-happy.svg` and `eyes-neutral.svg` under `UPDATE_EYES=1`; `apps/desktop/src-tauri/src/spotify.rs:452-453` embeds them.
 
 ## If you change this
 

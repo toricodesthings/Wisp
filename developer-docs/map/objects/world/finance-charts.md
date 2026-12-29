@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Price charts: Kraken OHLC for crypto, Yahoo chart otherwise, timeframe and TTL cache in Rust
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src/lib/ui/finance/MarketChart.svelte, apps/desktop/tests/unit/lib/modules/finance.test.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/modules/sky.ts, apps/desktop/src/lib/modules/clock.ts]
-stamp: 908adf842065
+stamp: db0776170112
 ---
 
 # Finance charts
@@ -14,20 +14,20 @@ stamp: 908adf842065
 
 ## Why this shape
 
-Kraken is tried first for `-USD` symbols, so Yahoo is only the fallback (`apps/desktop/src-tauri/src/finance.rs:1744`, `:1749-1750`). Chart TTLs are short for intraday frames and long for multi-month ones (`chart_ttl`, `apps/desktop/src-tauri/src/finance.rs:220-227`), so a 1H chart refreshes within 30 s and a 1Y chart within 30 min.
+Kraken is tried first for `-USD` symbols, so Yahoo is only the fallback (`apps/desktop/src-tauri/src/finance.rs:1736`, `:1741-1742`). Chart TTLs are short for intraday frames and long for multi-month ones (`chart_ttl`, `apps/desktop/src-tauri/src/finance.rs:225-232`), so a 1H chart refreshes within 30 s and a 1Y chart within 30 min.
 
 ## Shape
 
 - The page keeps the newest 12 charts: `keepChart` (`apps/desktop/src/lib/modules/finance.ts:720`).
 
-- Command `finance_chart(symbol, tf)`: `apps/desktop/src-tauri/src/finance.rs:1711-1712` (validated by `valid_chart_symbol`, `:1703-1709`); work in `load_chart` `:1723`.
-- Crypto branch on `symbol.ends_with("-USD")`: `apps/desktop/src-tauri/src/finance.rs:1730`; Kraken call `:1731-1744`; Yahoo fallback `:1749-1767`.
-- Timeframe maps: Yahoo `timeframe` `apps/desktop/src-tauri/src/finance.rs:157-169` (1H = 5d/1m, keep 60 bars); Kraken `kraken_timeframe` `:171`.
-- Parsers: `parse_kraken_ohlc` `:184`, `parse_chart` `:345`.
-- Rust cache: `CHART_CACHE_CAP = 64` `:37`; `insert_chart` `:994-1004`; `chart_ttl` `:220-227`; in-flight merge via `chart_flight` (`Singleflight`, field at `:957`).
+- Command `finance_chart(symbol, tf)`: `apps/desktop/src-tauri/src/finance.rs:1703-1704` (validated by `valid_chart_symbol`, `:1695-1701`); work in `load_chart` `:1715`.
+- Crypto branch on `symbol.ends_with("-USD")`: `apps/desktop/src-tauri/src/finance.rs:1722`; Kraken call `:1723-1736`; Yahoo fallback `:1741-1756`.
+- Timeframe maps: Yahoo `timeframe` `apps/desktop/src-tauri/src/finance.rs:158-170` (1H = 5d/1m, keep 60 bars); Kraken `kraken_timeframe` `:172`.
+- Parsers: `parse_kraken_ohlc` `:185`, `parse_chart` `:352`.
+- Rust cache: `CHART_CACHE_CAP = 64` `:38`; `insert_chart` `:985-995`; `chart_ttl` `:225-232`; in-flight merge via `chart_flight` (`Singleflight`, field at `:949`).
 - UI: `apps/desktop/src/lib/platform/finance.ts:114-120` (invoke, maps to `{candles, open}`); store `loadChart` `apps/desktop/src/lib/modules/finance.svelte.ts:301-315`; read path `:219-232`; `candles` converted with the chosen currency through `convertCandles` `apps/desktop/src/lib/modules/finance.ts:421`.
-- Page: `apps/desktop/src/lib/pages/Finance.svelte:232` calls `loadChart` for the visible symbol.
-- Types: `OhlcPoint` `apps/desktop/src/lib/modules/finance.ts:11`, Rust `Candle` `apps/desktop/src-tauri/src/finance.rs:73-79`, `ChartPayload` `:83-86`.
+- Page: `apps/desktop/src/lib/pages/Finance.svelte:226` calls `loadChart` for the visible symbol.
+- Types: `OhlcPoint` `apps/desktop/src/lib/modules/finance.ts:11`, Rust `Candle` `apps/desktop/src-tauri/src/finance.rs:74-80`, `ChartPayload` `:84-87`.
 
 ## Connected to
 

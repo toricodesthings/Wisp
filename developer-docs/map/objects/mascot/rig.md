@@ -2,10 +2,10 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: rig.ts, the pure params-to-SVG renderer of the wisp (render, ambient, STYLE, TINTS)
 cites: [apps/desktop/src/lib/mascot/rig.ts, developer-docs/design/mascot/final/rig.js, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/tests/unit/lib/island/notch.test.ts, apps/desktop/tests/integration/lib/island/notch.test.ts, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/accent.ts, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/tests/unit/lib/accent.test.ts]
-stamp: 6ddcbd7d4fce
+stamp: acf0de5f8b33
 ---
 
 # Rig (rig.ts)
@@ -18,15 +18,15 @@ Rendering is a pure function of numbers, so the same code serves the live island
 
 ## Shape
 
-- `apps/desktop/src/lib/mascot/rig.ts:4-10` NEUTRAL (frozen defaults); `apps/desktop/src/lib/mascot/rig.ts:12` `Params`; `apps/desktop/src/lib/mascot/rig.ts:20-26` RANGES (clamp limits used by `face.ts`).
+- `apps/desktop/src/lib/mascot/rig.ts:5-11` NEUTRAL (frozen defaults); `apps/desktop/src/lib/mascot/rig.ts:13` `Params`; `apps/desktop/src/lib/mascot/rig.ts:21-27` RANGES (clamp limits used by `face.ts`).
 - `apps/desktop/src/lib/mascot/rig.ts:48-61` `route(from, to)`: inserts transitional stops (see [emotions](emotions.md)).
-- `glowLayer` (`apps/desktop/src/lib/mascot/rig.ts:369`): the glow is a gradient fitted to a blurred ellipse, not an SVG blur, which stored a bitmap per eye movement.
+- `glowLayer` (`apps/desktop/src/lib/mascot/rig.ts:368`): the glow is a gradient fitted to a blurred ellipse, not an SVG blur, which stored a bitmap per eye movement.
 - `apps/desktop/src/lib/mascot/rig.ts:63` LAYERS, `apps/desktop/src/lib/mascot/rig.ts:66-69` MODES (dark, day inks), `apps/desktop/src/lib/mascot/rig.ts:71-122` TINTS (ten palettes, each dark and day).
 - `apps/desktop/src/lib/mascot/rig.ts:172-189` `eyeShape`: lid and lower-lid curves from `open`, `smile`, `lidArch`, `lowerLift`, `blink`.
-- `apps/desktop/src/lib/mascot/rig.ts:450-462` `ambient`: HTML for the sleep z's and think dots, animated by CSS on the compositor.
+- `apps/desktop/src/lib/mascot/rig.ts:448-460` `ambient`: HTML for the sleep z's and think dots, animated by CSS on the compositor.
 - `apps/desktop/src/lib/mascot/rig.ts:309-325` `STYLE`: keyframes for z's and dots, plus reduced-motion and calm overrides.
-- `apps/desktop/src/lib/mascot/rig.ts:450-474` `render`: options `mode`, `tint`, `lod`, `id`, `only`, `ambient`. `ambient: 'still'` (default, line 420) draws z's and dots into the SVG; the live view passes `'none'` (`apps/desktop/src/lib/mascot/wisp.ts:325`).
-- `apps/desktop/src/lib/mascot/rig.ts:476-479` `gazeFor` and `apps/desktop/src/lib/mascot/rig.ts:481-482` ATTENTION, PERK (gaze, see [eye-gaze](eye-gaze.md)).
+- `apps/desktop/src/lib/mascot/rig.ts:448-472` `render`: options `mode`, `tint`, `lod`, `id`, `only`, `ambient`. `ambient: 'still'` (default, line 420) draws z's and dots into the SVG; the live view passes `'none'` (`apps/desktop/src/lib/mascot/wisp.ts:323`).
+- `apps/desktop/src/lib/mascot/rig.ts:474-477` `gazeFor` and `apps/desktop/src/lib/mascot/rig.ts:479-480` ATTENTION, PERK (gaze, see [eye-gaze](eye-gaze.md)).
 
 ## Connected to
 

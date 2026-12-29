@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: accentFor(tint, mode): turns a tint into an accent and ink that pass WCAG 4.5 on the glass
 cites: [apps/desktop/src/lib/accent.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/tests/unit/lib/accent.test.ts, apps/desktop/src/lib/mascot/rig.ts]
-stamp: cb189a3386ad
+stamp: 2bbf6c7ee51c
 ---
 
 # Accent and contrast
@@ -25,7 +25,7 @@ Tints in the mascot palette (`TINTS` in `mascot/rig.ts`) are chosen for the eyes
   - starts from the tint's `glow` (dark) or `irisMid` (day), `:33`
   - walks toward white (dark) or black (day) in 5% steps until contrast against the ground reaches 4.5, `:36-38`
   - ink preference is `pupil` in dark and `#ffffff` in day, `:39`
-- Caller: `apps/desktop/src/lib/island/Island.svelte:226` picks `day ? "day" : "dark"` and sets `--accent`, `--accent-ink`, `--accent-soft` (`:227-229`). `--accent-soft` is a 12% or 16% `color-mix` depending on mode.
+- Caller: `apps/desktop/src/lib/island/Island.svelte:225` picks `day ? "day" : "dark"` and sets `--accent`, `--accent-ink`, `--accent-soft` (`:226-228`). `--accent-soft` is a 12% or 16% `color-mix` depending on mode.
 - Tests: `apps/desktop/tests/unit/lib/accent.test.ts:6-8` (21:1 for black on white) and `:10-18` (every tint in both modes clears 4.5 for accent-on-ground and ink-on-accent).
 
 ## Connected to
@@ -37,7 +37,7 @@ Tints in the mascot palette (`TINTS` in `mascot/rig.ts`) are chosen for the eyes
 
 ## If you change this
 
-- **Hits:** `accent.ts`; `tests/unit/lib/accent.test.ts` (it iterates every tint, so a new tint is tested automatically); `apps/desktop/src/lib/island/Island.svelte:226-229` if you change the variable names; any CSS that reads `--accent`, `--accent-ink`, `--accent-soft`.
+- **Hits:** `accent.ts`; `tests/unit/lib/accent.test.ts` (it iterates every tint, so a new tint is tested automatically); `apps/desktop/src/lib/island/Island.svelte:225-228` if you change the variable names; any CSS that reads `--accent`, `--accent-ink`, `--accent-soft`.
 - **Does not hit:** `TINTS` values. Changing a tint changes the input, not the rule; the test still guards it.
 
 ## See

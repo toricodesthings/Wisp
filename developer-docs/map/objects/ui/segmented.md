@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Segmented, the shared radio-group control for a choice between options (labels, swatches, dots)
 cites: [apps/desktop/src/lib/ui/primitives/Segmented.svelte, apps/desktop/src/lib/ui/primitives/glide.svelte.ts, apps/desktop/src/lib/ui/primitives/Mark.svelte, apps/desktop/src/lib/ui/primitives/arrows.ts, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/pages/Weather.svelte, tools/oxlint-wisp.mjs]
-stamp: 8bdeebcb4691
+stamp: 9523b7f519ef
 ---
 
 # Segmented
@@ -21,7 +21,7 @@ Choices look and behave alike everywhere (Layout, Glass, Clock face, Settings se
 - Props: `items` (`id`, `label`, optional `icon`, `swatch`, `dot`, `running`, `hot`), `value`, `label` (aria), `size` `xs` | `sm` (default `sm`), `onchange`. `apps/desktop/src/lib/ui/primitives/Segmented.svelte:8-22`.
 - Arrow keys step through items via `arrowStep` and move focus. `apps/desktop/src/lib/ui/primitives/Segmented.svelte:30-39`, `apps/desktop/src/lib/ui/primitives/arrows.ts:1-7`.
 - Active mark: a `Glide` instance (`glide.svelte.ts`) drives the `Mark` span. `apps/desktop/src/lib/ui/primitives/Segmented.svelte:25-28`, `:43`.
-- Items: a swatch replaces the label with a coloured dot, a `dot` is a small dot, otherwise icon plus label. `apps/desktop/src/lib/ui/primitives/Segmented.svelte:57-66`.
+- Items: a swatch replaces the label with a coloured dot, a `dot` is a small dot, otherwise icon plus label. `apps/desktop/src/lib/ui/primitives/Segmented.svelte:57-64`.
 - Only the active item is in the tab order (`tabindex` `0`, others `-1`). `apps/desktop/src/lib/ui/primitives/Segmented.svelte:53`.
 - A `hot` or `running` item that is not active gets an `<i class="run">` indicator, labelled "running" or "Running hot". `apps/desktop/src/lib/ui/primitives/Segmented.svelte:45`, `:67-71`.
 

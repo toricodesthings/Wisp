@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: MusicBar: the Home strip that shows the playing track, its silk wave, seek and output controls
 cites: [apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/modules/media.svelte.ts, apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/modules/waveform.svelte.ts]
-stamp: 2e4ff7c66cee
+stamp: c281f19c4f51
 ---
 
 # Music bar

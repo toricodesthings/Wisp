@@ -2,10 +2,10 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: How the pointer, and the desktop cursor stream, turn into eye gaze and when the stream runs
 cites: [apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/island.rs, apps/desktop/tests/unit/lib/mascot/rig.test.ts, developer-docs/design/mascot/final/rig.js]
-stamp: a82ac1864470
+stamp: c6c28c1a04da
 ---
 
 # Eye gaze
@@ -14,32 +14,32 @@ The eyes look at the pointer. Inside the island, the webview's own pointer event
 
 ## Why this shape
 
-"The eyes notice movement, not you": after 2.4 s still, gaze relaxes to 35 % of the way (ATTENTION), so there is no locked stare (`apps/desktop/src/lib/mascot/rig.ts:481`). The Rust side samples only while something wants it and sends only on change, to keep the machine light.
+"The eyes notice movement, not you": after 2.4 s still, gaze relaxes to 35 % of the way (ATTENTION), so there is no locked stare (`apps/desktop/src/lib/mascot/rig.ts:479`). The Rust side samples only while something wants it and sends only on change, to keep the machine light.
 
 ## Shape
 
-- `apps/desktop/src/lib/mascot/wisp.ts:372-382` `look(x, y)`: stores the pointer, un-relaxes, restarts a 2.4 s settle timer (`apps/desktop/src/lib/mascot/wisp.ts:377`), then `retarget`.
-- `apps/desktop/src/lib/mascot/wisp.ts:384-385` `pointermove` and `pointerleave` listeners feed `look`.
-- `apps/desktop/src/lib/mascot/wisp.ts:198-215` `retarget`: offset from the element centre, `gazeFor`, track weight `state.track.t` times 0.35 when relaxed (`apps/desktop/src/lib/mascot/wisp.ts:203`).
-- `apps/desktop/src/lib/mascot/rig.ts:476-479` `gazeFor`: normalises by 140 px (x) and 110 px (y), saturates, scales upward gaze by 0.62.
-- `apps/desktop/src/lib/mascot/wisp.ts:327-331` `applyGaze`: moves `[data-gaze]` groups without rebuilding paths; `apps/desktop/src/lib/mascot/rig.ts:322` writes the factors.
+- `apps/desktop/src/lib/mascot/wisp.ts:370-380` `look(x, y)`: stores the pointer, un-relaxes, restarts a 2.4 s settle timer (`apps/desktop/src/lib/mascot/wisp.ts:375`), then `retarget`.
+- `apps/desktop/src/lib/mascot/wisp.ts:382-383` `pointermove` and `pointerleave` listeners feed `look`.
+- `apps/desktop/src/lib/mascot/wisp.ts:196-213` `retarget`: offset from the element centre, `gazeFor`, track weight `state.track.t` times 0.35 when relaxed (`apps/desktop/src/lib/mascot/wisp.ts:201`).
+- `apps/desktop/src/lib/mascot/rig.ts:474-477` `gazeFor`: normalises by 140 px (x) and 110 px (y), saturates, scales upward gaze by 0.62.
+- `apps/desktop/src/lib/mascot/wisp.ts:325-329` `applyGaze`: moves `[data-gaze]` groups without rebuilding paths; `apps/desktop/src/lib/mascot/rig.ts:322` writes the factors.
 - `apps/desktop/src-tauri/src/island.rs:141-143` `cursor_wanted`: follow on, island not hidden, display on.
 - `apps/desktop/src-tauri/src/island.rs:507-540` `feed_cursor` thread: sends `[x, y]` over the channel when the cursor moves (`apps/desktop/src-tauri/src/island.rs:524-538`); polls every 33 ms, or 200 ms once still 300 ticks (`apps/desktop/src-tauri/src/island.rs:16-18`).
-- `apps/desktop/src-tauri/src/island.rs:426-431` `subscribe_cursor`; `apps/desktop/src/lib/platform/window.ts:80-84` `onCursor`; `apps/desktop/src/lib/platform/window.ts:73-77` `followCursor`.
-- `apps/desktop/src/lib/island/Island.svelte:343-348` `onCursor` calls `wispRef.look`, and wakes a sleepy wisp (`:346`).
-- `apps/desktop/src/lib/island/Island.svelte:629-635` `wantsCursor`: follow, not calm, not fullscreen-hidden, display on, and the emotion tracks (`track` > 0) or idle past the drowsy threshold.
-- `apps/desktop/src/lib/island/Island.svelte:234-236` pushes `wantsCursor` to Rust through `followCursor`.
+- `apps/desktop/src-tauri/src/island.rs:426-431` `subscribe_cursor`; `apps/desktop/src/lib/platform/window.ts:90-94` `onCursor`; `apps/desktop/src/lib/platform/window.ts:83-87` `followCursor`.
+- `apps/desktop/src/lib/island/Island.svelte:338-343` `onCursor` calls `wispRef.look`, and wakes a sleepy wisp (`:341`).
+- `apps/desktop/src/lib/island/Island.svelte:621-627` `wantsCursor`: follow, not calm, not fullscreen-hidden, display on, and the emotion tracks (`track` > 0) or idle past the drowsy threshold.
+- `apps/desktop/src/lib/island/Island.svelte:233-235` pushes `wantsCursor` to Rust through `followCursor`.
 
 ## Connected to
 
 - **owns:** none
 - **owned-by:** [wisp-instance](wisp-instance.md) (gaze springs), [rig](rig.md) (`gazeFor`, ATTENTION)
 - **joins:** `platform/window-bridge` (`onCursor`, `followCursor`); the Rust shell in `apps/desktop/src-tauri/src/island.rs`
-- **looks-like-but-is-not:** the `perk` glow on pointer entry (`apps/desktop/src/lib/mascot/wisp.ts:278-293`); that lifts the eyes, it does not aim them.
+- **looks-like-but-is-not:** the `perk` glow on pointer entry (`apps/desktop/src/lib/mascot/wisp.ts:276-291`); that lifts the eyes, it does not aim them.
 
 ## If you change this
 
-- **Hits:** `apps/desktop/src/lib/mascot/wisp.ts` (`look`, `retarget`); `rig.ts` (`gazeFor`, ATTENTION) and `developer-docs/design/mascot/final/rig.js:435-443`; `apps/desktop/src-tauri/src/island.rs` (`feed_cursor`, `cursor_wanted`); `apps/desktop/src/lib/island/Island.svelte:608-614` gate; `apps/desktop/tests/unit/lib/mascot/rig.test.ts:34`.
+- **Hits:** `apps/desktop/src/lib/mascot/wisp.ts` (`look`, `retarget`); `rig.ts` (`gazeFor`, ATTENTION) and `developer-docs/design/mascot/final/rig.js:436-444`; `apps/desktop/src-tauri/src/island.rs` (`feed_cursor`, `cursor_wanted`); `apps/desktop/src/lib/island/Island.svelte:600-606` gate; `apps/desktop/tests/unit/lib/mascot/rig.test.ts:34`.
 - **Does not hit:** `track` in EMOTIONS (it is a weight the gaze uses, edited in [emotions](emotions.md)); the Customize "Attention" slider (it edits the `track` param of the face).
 
 ## See

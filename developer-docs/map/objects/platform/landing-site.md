@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: apps/landing: the Wisp website, a Svelte 5 Vite app currently an empty shell
 cites: [apps/landing/package.json, apps/landing/vite.config.js, apps/landing/index.html, apps/landing/src/main.ts, apps/landing/src/App.svelte, package.json, turbo.json]
-stamp: 1c380623a940
+stamp: 9459b7c95c67
 ---
 
 # Landing site
@@ -34,7 +34,7 @@ It is a sibling app in the same workspace, so it reuses the same Svelte, Tailwin
 ## If you change this
 
 - **Hits:** `apps/landing/` files; root `package.json` scripts if you rename them.
-- **Does not hit:** the desktop UI, or the version gate. The Wisp UI lint rules apply to `apps/*/src/**` (`.oxlintrc.json:32`), which the landing also matches; check that before adding landing source.
+- **Does not hit:** the desktop UI, or the version gate. The Wisp UI lint rules apply to `apps/*/src/**` (`.oxlintrc.json:33`), which the landing also matches; check that before adding landing source.
 - **Note:** `AGENTS.md` says the website has no extra rules (root `AGENTS.md`, Where to go table).
 
 ## See

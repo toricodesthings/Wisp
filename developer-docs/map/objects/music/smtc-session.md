@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Windows SMTC reader in media.rs: emits the "media" event and serves media_state, cover and control
 cites: [apps/desktop/src-tauri/src/media.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src/lib/platform/media.ts, apps/desktop/src/lib/modules/media.ts, apps/desktop/tests/unit/lib/modules/media.test.ts, apps/desktop/src-tauri/tests/waveform.rs]
-stamp: 8ac26e188673
+stamp: b334280b2afc
 ---
 
 # SMTC session (now playing)
@@ -39,7 +39,7 @@ Windows already owns the list of playing apps. Wisp reads the current session an
 ## If you change this
 
 - **Hits:** `MediaState` fields in `apps/desktop/src-tauri/src/media.rs:5-20` and `MediaPayload` in `apps/desktop/src/lib/platform/media.ts:7-20`; the `MediaHint` built at `apps/desktop/src-tauri/src/media.rs:227-235`; `track_hash` on both sides (`apps/desktop/src-tauri/src/media.rs:56`, `apps/desktop/src/lib/modules/media.ts:44`) and `apps/desktop/tests/unit/lib/modules/media.test.ts:41` and `apps/desktop/src-tauri/tests/waveform.rs:234`; cards [media-store](media-store.md), [playback-merge](playback-merge.md), [visualizer-frames](visualizer-frames.md).
-- **Does not hit:** the Spotify snapshot (`SpotifyPlayerSnapshot` in `apps/desktop/src-tauri/src/spotify.rs:276-291`). Changing it does not touch the `media` event.
+- **Does not hit:** the Spotify snapshot (`SpotifyPlayerSnapshot` in `apps/desktop/src-tauri/src/spotify.rs:274-289`). Changing it does not touch the `media` event.
 
 ## See
 

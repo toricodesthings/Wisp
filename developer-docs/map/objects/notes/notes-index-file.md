@@ -2,10 +2,10 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: index.json: the note list, inks, pins, order and recent ids; tolerant TS parse, Rust rebuild
 cites: [apps/desktop/src/lib/modules/notes.ts, apps/desktop/src-tauri/src/notes.rs, apps/desktop/src/lib/modules/notesEngine.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/tests/unit/lib/modules/notes.test.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
-stamp: 82c177139490
+stamp: abf95084f0e7
 ---
 
 # Notes index (index.json)
@@ -20,10 +20,10 @@ Per-note bodies live in their own files, but list order, pins, ink colours and c
 
 - Ink names: `INKS` is five fixed keys (`apps/desktop/src/lib/modules/notes.ts:4`); `inks` maps a key to a trimmed custom name (`apps/desktop/src/lib/modules/notes.ts:63-68`).
 - `parseIndex` never throws: bad JSON or a non-object gives an empty index (`apps/desktop/src/lib/modules/notes.ts:94-98`); entries without a string id are dropped (`apps/desktop/src/lib/modules/notes.ts:73`); unknown inks become `null` (`apps/desktop/src/lib/modules/notes.ts:77`); `recent` keeps only known ids and at most 3 (`apps/desktop/src/lib/modules/notes.ts:87-92`).
-- Rust `save_index` requires a top-level `notes` key (`apps/desktop/src-tauri/src/notes.rs:363-370`).
+- Rust `save_index` requires a top-level `notes` key (`apps/desktop/src-tauri/src/notes.rs:362-369`).
 - A rebuilt index sets every note to ink `yellow`, unpinned, with mtime as `created` and `updated` (`apps/desktop/src-tauri/src/notes.rs:222-240`, `303-314`). Pins, inks, custom names and order are not recoverable from files.
 - `reconcile` sets `updated` from the file mtime when the file is newer (`apps/desktop/src-tauri/src/notes.rs:283`), so `updated` is not always the editor's timestamp.
-- The engine writes the index on a 1 s debounce (`apps/desktop/src/lib/modules/notesEngine.ts:223-238`), immediately for pin, ink, move, delete, duplicate and name changes (`apps/desktop/src/lib/modules/notesEngine.ts:359`, `362`, `416`, `451`, `459`, `391`), and on `flush` (`apps/desktop/src/lib/modules/notesEngine.ts:325-334`).
+- The engine writes the index on a 1 s debounce (`apps/desktop/src/lib/modules/notesEngine.ts:225-232`), immediately for pin, ink, move, delete, duplicate and name changes (`apps/desktop/src/lib/modules/notesEngine.ts:361`, `362`, `416`, `451`, `459`, `391`), and on `flush` (`apps/desktop/src/lib/modules/notesEngine.ts:327-336`).
 - A preview copy lives under `localStorage` key `wisp.notes.index` (`apps/desktop/src/lib/platform/notes.ts:23`).
 
 ## Connected to

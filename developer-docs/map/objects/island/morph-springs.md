@@ -2,10 +2,10 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The --ease-unfold and --ease-fold spring curves and the morph and held-size rules that use them
 cites: [apps/desktop/src/app.css, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Live.svelte, apps/desktop/tests/unit/app.test.ts]
-stamp: c83d4f0102bb
+stamp: 463c383b9625
 ---
 
 # Morph springs
@@ -19,10 +19,10 @@ The island is a physical object: it grows on one spring and folds on a softer on
 ## Shape
 
 - `--ease-unfold` is a `linear(...)` curve starting `0, 0.1392, ...` (`apps/desktop/src/app.css:9-51`); `--ease-fold` starts at `apps/desktop/src/app.css:52`.
-- Island CSS: fold transitions for the default case (height 320 ms, width 400 ms, radius 320 ms) and unfold for `.island.open` (width 480 ms, height 580 ms, radius 580 ms) (`apps/desktop/src/lib/island/Island.svelte:990-1004`).
-- `settle` (`apps/desktop/src/lib/island/Island.svelte:761-771`) runs on `transitionend`: when the glass is within 2 px of its target it sets `held` to the target and clears the close-unmount timer.
-- Held size: `stage` is `max(target, held)` (`apps/desktop/src/lib/island/Island.svelte:517-520`); an `$effect` grows `held` when the target grows (`apps/desktop/src/lib/island/Island.svelte:523-530`). This is the one effect in the shell that is not a subscription; the comment says a derived value cannot remember the peak.
-- Reuse: `Live.svelte` arrives on `--ease-unfold` (`apps/desktop/src/lib/island/Live.svelte:45`); the `settle` utility uses it (`apps/desktop/src/app.css:411`).
+- Island CSS: fold transitions for the default case (height 320 ms, width 400 ms, radius 320 ms) and unfold for `.island.open` (width 480 ms, height 580 ms, radius 580 ms) (`apps/desktop/src/lib/island/Island.svelte:974-988`).
+- `settle` (`apps/desktop/src/lib/island/Island.svelte:751-761`) runs on `transitionend`: when the glass is within 2 px of its target it sets `held` to the target and clears the close-unmount timer.
+- Held size: `stage` is `max(target, held)` (`apps/desktop/src/lib/island/Island.svelte:510-513`); an `$effect` grows `held` when the target grows (`apps/desktop/src/lib/island/Island.svelte:515-522`). This is the one effect in the shell that is not a subscription; the comment says a derived value cannot remember the peak.
+- Reuse: `Live.svelte` arrives on `--ease-unfold` (`apps/desktop/src/lib/island/Live.svelte:45`); the `settle` utility uses it (`apps/desktop/src/app.css:399`).
 - Guard: `apps/desktop/tests/unit/app.test.ts:74-86` checks curves run 0 to 1, unfold peaks between 1.015 and 1.04, fold stays under 1.02.
 
 ## Connected to

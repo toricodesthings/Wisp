@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Focus/break cycle with presets and a phase-done event that becomes an island glance
 cites: [apps/desktop/src/lib/modules/pomodoro.ts, apps/desktop/src/lib/modules/pomodoro.svelte.ts, apps/desktop/tests/unit/lib/modules/pomodoro.test.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/modules/timer.ts, apps/desktop/src/lib/modules/undo.ts, apps/desktop/src/lib/island/peek.ts, apps/desktop/src/lib/ui/LanternChain.svelte, apps/desktop/src/lib/modules/clock.ts]
-stamp: 23792996c9d9
+stamp: 120d0eb2b46c
 ---
 
 # Pomodoro
@@ -26,12 +26,12 @@ Each phase end is an absolute `endsAt`, the same wall-clock design as the [timer
 - Store: `save()` writes the snapshot, schedules the phase timeout, and fires listeners only when `doneIsFresh` (`apps/desktop/src/lib/modules/pomodoro.svelte.ts:40-50`, fresh check `:63`).
 - Listener registry `onPomodoroDone`: `apps/desktop/src/lib/modules/pomodoro.svelte.ts:32-35`.
 - Public object (`toggle`, `skip`, `setCadence`, `undo`): `apps/desktop/src/lib/modules/pomodoro.svelte.ts:75-105`.
-- Glance: `apps/desktop/src/lib/island/Island.svelte:431` (`pomodoroGlance`) and subscription at `:457`.
+- Glance: `apps/desktop/src/lib/island/Island.svelte:431` (`pomodoroGlance`) and subscription at `:456`.
 
 ## Connected to
 
 - **owns:** the cadence and the undo window (`undoTimer` in `apps/desktop/src/lib/modules/undo.ts`).
-- **owned-by:** [clock-page](clock-page.md) (pomodoro stage at `apps/desktop/src/lib/pages/Clock.svelte:665`; `pomodoro.toggle()` at `:769`).
+- **owned-by:** [clock-page](clock-page.md) (pomodoro stage at `apps/desktop/src/lib/pages/Clock.svelte:682`; `pomodoro.toggle()` at `:777`).
 - **joins:** `island/Island.svelte` glance queue (`queueOrPlayGlance`); `ui/LanternChain.svelte` draws the chain from `chainGeometry` (`apps/desktop/src/lib/modules/pomodoro.ts:338`); `island/peek.ts` reads the phase.
 - **looks-like-but-is-not:** [timer](timer.md) (one countdown, no phases); `modules/clock.ts` (imported by `pomodoro.ts` for `TRACK_H`, not a pomodoro concept).
 

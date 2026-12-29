@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Tabs, the island's page navigation bar with hover-to-look, a More drawer and page warming
 cites: [apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/ui/Menu.svelte, apps/desktop/src/lib/ui/primitives/glide.svelte.ts, apps/desktop/src/lib/ui/primitives/Mark.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Settings.svelte, tools/oxlint-wisp.mjs]
-stamp: a9b01603fe18
+stamp: 4ce8e7a39ffc
 ---
 
 # Tabs (page nav)
@@ -29,7 +29,7 @@ Tabs are navigation, not a choice of setting, so they keep their own hover-look 
 
 - **owns:** the hover-look state (`hovered`), the More drawer open timing, and the page-nav markup.
 - **owned-by:** `island/Shelf.svelte` renders it in the horizon and vertical bars (`apps/desktop/src/lib/island/Shelf.svelte:88`) and for Settings (`:104`, `SETTINGS` `:72`).
-- **joins:** `onwarm` goes up to `island/Island.svelte` `preloadPage` (`apps/desktop/src/lib/island/Island.svelte:85-103`), which is the [tab hover preload process](../../processes/ui-tab-hover-preload.md); `Menu` for the drawer; `Glide`/`Mark` for the mark.
+- **joins:** `onwarm` goes up to `island/Island.svelte` `preloadPage` (`apps/desktop/src/lib/island/Island.svelte:84-102`), which is the [tab hover preload process](../../processes/ui-tab-hover-preload.md); `Menu` for the drawer; `Glide`/`Mark` for the mark.
 - **looks-like-but-is-not:** [segmented](segmented.md), which is a settings choice and is lint-forbidden here (`switcher` rule exempts `ui/Tabs.svelte` on purpose).
 
 ## If you change this

@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: Lyrics fetch: gate, de-dupe, cache check, LRCLIB then NetEase, cache write, parse and render
 consumes: [../objects/music/lyrics-lookup.md, ../objects/music/lyrics-view.md, ../objects/music/playback-merge.md]
 produces: [../objects/music/music-page.md]
 cites: [apps/desktop/src-tauri/src/lyrics.rs, apps/desktop/src/lib/modules/lyrics.svelte.ts, apps/desktop/src/lib/modules/lyrics.ts, apps/desktop/src/lib/platform/lyrics.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/tests/unit/lib/modules/lyrics.test.ts]
-stamp: 83acd3d1974b
+stamp: 067f5b1a30a9
 ---
 
 # Lyrics fetch
@@ -22,13 +22,13 @@ A cache hit and a single-flight run keep one request per track even when renders
 
 ## Steps
 
-1. `syncLyrics` after 350 ms, only when `settings.lyrics` is on `apps/desktop/src/lib/pages/Music.svelte:216-228`.
-2. `lyrics.load` gates with `canFetchLyrics` `apps/desktop/src/lib/modules/lyrics.svelte.ts:25-33`, `apps/desktop/src/lib/modules/lyrics.ts:84-96`; de-dupes by key `:44-45`.
+1. `syncLyrics` after 350 ms, only when `settings.lyrics` is on `apps/desktop/src/lib/pages/Music.svelte:214-226`.
+2. `lyrics.load` gates with `canFetchLyrics` `apps/desktop/src/lib/modules/lyrics.svelte.ts:25-33`, `apps/desktop/src/lib/modules/lyrics.ts:83-95`; de-dupes by key `:43-44`.
 3. `fetchLyrics` invokes `fetch_lyrics` `apps/desktop/src/lib/platform/lyrics.ts:8-26` (the `invoke` is at `:16`).
-4. Rust: cache hit or single-flight `apps/desktop/src-tauri/src/lyrics.rs:560-589`, `:71-90`, `:92-102`.
-5. Waterfall: LRCLIB `:436-454`; NetEase if not settled `:499-539`; `better` keeps the higher rank `:541-558`, `:329-335`.
-6. Cache write and debounced save `apps/desktop/src-tauri/src/lyrics.rs:78-86`, `:104-129`.
-7. Store sets `kind` and parses synced text with `parseLrc` `apps/desktop/src/lib/modules/lyrics.svelte.ts:48-50`, `apps/desktop/src/lib/modules/lyrics.ts:31-45`; the page picks the active line `apps/desktop/src/lib/pages/Music.svelte:107`.
+4. Rust: cache hit or single-flight `apps/desktop/src-tauri/src/lyrics.rs:558-587`, `:70-89`, `:91-101`.
+5. Waterfall: LRCLIB `:434-452`; NetEase if not settled `:497-537`; `better` keeps the higher rank `:539-556`, `:328-334`.
+6. Cache write and debounced save `apps/desktop/src-tauri/src/lyrics.rs:77-85`, `:103-128`.
+7. Store sets `kind` and parses synced text with `parseLrc` `apps/desktop/src/lib/modules/lyrics.svelte.ts:48-50`, `apps/desktop/src/lib/modules/lyrics.ts:30-44`; the page picks the active line `apps/desktop/src/lib/pages/Music.svelte:105`.
 
 ## If you change this
 

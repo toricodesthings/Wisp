@@ -2,10 +2,10 @@
 type: object
 cluster: machine
 universe: live
-status: stale
+status: verified
 description: BUILD hash of sensor service sources and PawnIO pins; a mismatch reinstalls once per session
 cites: [apps/desktop/src-tauri/build.rs, apps/desktop/src-tauri/src/sensors.rs, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/pages/System.svelte, apps/desktop/scripts/fetch-pawnio.mjs, apps/desktop/src-tauri/src/sensor_app/client.rs, apps/desktop/src-tauri/src/bin/wisp-sensors.rs, apps/desktop/src-tauri/tests/sensors.rs]
-stamp: 7fb13ebf15fd
+stamp: 6db6d866ad44
 ---
 
 # Sensor build fingerprint
@@ -21,8 +21,8 @@ Wisp can be updated without the service being touched, so the installed copy wou
 - `build.rs` hashes four inputs in this order (`apps/desktop/src-tauri/build.rs:3-8`): `src/sensors.rs`, `src/sensors/service.rs`, `src/bin/wisp-sensors.rs`, `../scripts/fetch-pawnio.mjs`. CRLF is normalised before hashing (`apps/desktop/src-tauri/build.rs:15`). A missing file hashes as empty (`apps/desktop/src-tauri/build.rs:14`). The result is `WISP_SENSORS_BUILD` (`apps/desktop/src-tauri/build.rs:17`).
 - `apps/desktop/src-tauri/src/sensors.rs:14` exposes it as `BUILD`.
 - The service puts `BUILD` in every reply (`apps/desktop/src-tauri/src/sensors/service.rs:369`, `:402`).
-- `sensors_status` sets `outdated` when the service is installed and the live reply's `build` differs (`apps/desktop/src-tauri/src/system.rs:308-327`, `:319`).
-- Front end: `Sensors.refresh()` then `update()` (`apps/desktop/src/lib/pages/System.svelte:76`). `update()` runs once per session (`apps/desktop/src/lib/modules/system.svelte.ts:52-56`) and calls `allow(true)` (`:55`). In the update path a failure closes the sheet silently (`:67-69`).
+- `sensors_status` sets `outdated` when the service is installed and the live reply's `build` differs (`apps/desktop/src-tauri/src/system.rs:307-326`, `:318`).
+- Front end: `Sensors.refresh()` then `update()` (`apps/desktop/src/lib/pages/System.svelte:70`). `update()` runs once per session (`apps/desktop/src/lib/modules/system.svelte.ts:52-56`) and calls `allow(true)` (`:55`). In the update path a failure closes the sheet silently (`:67-69`).
 
 ## Connected to
 

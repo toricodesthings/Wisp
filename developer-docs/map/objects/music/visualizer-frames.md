@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Live spectrum frames: WASAPI loopback worker, FFT bands, and the watch_audio_levels Channel
 cites: [apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src-tauri/src/audio.rs, apps/desktop/src-tauri/src/media.rs, apps/desktop/src-tauri/tests/waveform.rs, apps/desktop/src/lib/platform/waveform.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/modules/silkWave.ts, apps/desktop/src/lib/ui/SilkWave.svelte, apps/desktop/src/lib/island/Live.svelte]
-stamp: 591a2fc85234
+stamp: 7c8626b41e90
 ---
 
 # Visualizer frames
@@ -20,11 +20,11 @@ The worker runs only while something is playing and someone is listening. Withou
 
 - Frame: `VisualizerFrame` `apps/desktop/src-tauri/src/waveform.rs:17-23` (`bands5` [u8;5], `bars16` [u8;16], `rms`).
 - Worker `spawn_worker` and its `Worker`/`Capture` types (Windows; no-op elsewhere). Sleeps until playing `:827-830`.
-- Capture: process loopback for the source app `open_capture` `:621-643`; falls back to the default render endpoint `:645-654`. Switches to endpoint after 2 s of silence while the endpoint is audible `:785-793`.
-- Stream stops (worker waits on a condvar) when the track is sealed and nobody subscribes `:815-832`.
-- Cadence: 20 ms with subscribers, 100 ms without `:901-901`. Endpoint captures are divided by master volume `:774-774` (see [audio-outputs](audio-outputs.md)).
-- DSP: `compute_spectrum_frame` `:194-259` (Hann 1024 FFT via `microfft`, 5 bands `:215-221`, 16 bars with transient punch `:242-256`); `decay_frame` on silence `:261-279`.
-- Fan-out: `watch_audio_levels` `:983-991` stores a `Channel` in `subscribers` `:438`; `unwatch_audio_levels` `:993-999`.
+- Capture: process loopback for the source app `open_capture` `:619-641`; falls back to the default render endpoint `:643-652`. Switches to endpoint after 2 s of silence while the endpoint is audible `:781-794`.
+- Stream stops (worker waits on a condvar) when the track is sealed and nobody subscribes `:816-823`.
+- Cadence: 20 ms with subscribers, 100 ms without `:905-905`. Endpoint captures are divided by master volume `:771-771` (see [audio-outputs](audio-outputs.md)).
+- DSP: `compute_spectrum_frame` `:194-258` (Hann 1024 FFT via `microfft`, 5 bands `:215-221`, 16 bars with transient punch `:241-255`); `decay_frame` on silence `:260-278`.
+- Fan-out: `watch_audio_levels` `:987-995` stores a `Channel` in `subscribers` `:436`; `unwatch_audio_levels` `:997-1003`.
 - Frontend: `watchAudioLevels` `apps/desktop/src/lib/platform/waveform.ts:28-53` (handles unsubscribe during subscribe `:36-51`). Store `apps/desktop/src/lib/modules/waveform.svelte.ts:16-25` subscribes on the first listener and unsubscribes on the last `:44-51`. Consumers: `apps/desktop/src/lib/ui/SilkWave.svelte:76-78` and `apps/desktop/src/lib/island/Live.svelte:2`.
 
 ## Connected to

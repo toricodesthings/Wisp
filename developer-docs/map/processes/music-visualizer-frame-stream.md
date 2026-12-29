@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: Live spectrum frames from the WASAPI worker over a Channel to SilkWave and the island's Live view
 consumes: [../objects/music/visualizer-frames.md, ../objects/music/waveform-envelope.md, ../objects/music/audio-outputs.md]
 produces: [../objects/music/silk-wave.md]
 cites: [apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src/lib/platform/waveform.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/modules/silkWave.ts, apps/desktop/src/lib/ui/SilkWave.svelte, apps/desktop/src/lib/island/Live.svelte, apps/desktop/src-tauri/tests/waveform.rs]
-stamp: d22cfe84e759
+stamp: d64ff4e32536
 ---
 
 # Visualizer frame stream
@@ -23,9 +23,9 @@ The worker sleeps when nothing plays and stops capture after a track is sealed. 
 ## Steps
 
 1. Worker waits for `playing` `apps/desktop/src-tauri/src/waveform.rs:827-830`.
-2. Process loopback, else endpoint capture `:621-655`; switches to endpoint after silence `:785-793`.
-3. Each capture tick: FFT and bands `:795-807`, `compute_spectrum_frame` `:194-259`; endpoint gain from master volume `:774-774`.
-4. Frame fanned out to subscribers `:834-838`; cadence 20 ms or 100 ms `:901-901`.
+2. Process loopback, else endpoint capture `:619-641`; switches to endpoint after silence `:781-794`.
+3. Each capture tick: FFT and bands `:796-808`, `compute_spectrum_frame` `:194-258`; endpoint gain from master volume `:771-771`.
+4. Frame fanned out to subscribers `:834-838`; cadence 20 ms or 100 ms `:905-905`.
 5. Frontend: `watchAudioLevels` opens the Channel `apps/desktop/src/lib/platform/waveform.ts:28-53`; the store subscribes on the first listener `apps/desktop/src/lib/modules/waveform.svelte.ts:16-25`.
 6. `SilkWave` takes `bars16` via `waveform.subscribe` `apps/desktop/src/lib/ui/SilkWave.svelte:76-78`; `Live.svelte` imports the store `apps/desktop/src/lib/island/Live.svelte:2`.
 

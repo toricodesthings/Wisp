@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Locale-aware clock, date and duration strings; cached Intl.DateTimeFormat per locale and options
 cites: [apps/desktop/src/lib/time.ts, apps/desktop/tests/unit/lib/time.test.ts, apps/desktop/src/lib/modules/clock.ts, apps/desktop/src/lib/modules/weather.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/tests/unit/lib/modules/weather.test.ts]
-stamp: 46e028763b8e
+stamp: 56c555cd2be0
 ---
 
 # Time format

@@ -1,12 +1,12 @@
 ---
 type: process
-status: stale
+status: verified
 description: A timer or pomodoro phase reaches its end while Wisp is open and becomes an island glance
 consumes: [../objects/world/timer.md, ../objects/world/pomodoro.md]
 produces: [../objects/world/timer.md, ../objects/world/pomodoro.md]
 cites: [apps/desktop/src/lib/modules/timer.svelte.ts, apps/desktop/src/lib/modules/pomodoro.svelte.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/modules/timer.ts, apps/desktop/src/lib/modules/pomodoro.ts, apps/desktop/tests/unit/lib/modules/timer.test.ts, apps/desktop/tests/unit/lib/modules/pomodoro.test.ts]
 cluster: world
-stamp: 842a27bceb23
+stamp: d4dc4678953d
 ---
 
 # Timer done → glance
@@ -26,9 +26,9 @@ Freshness is checked before the callback (`doneIsFresh`, 10 min). A timer or pha
 1. Store schedules the end: `apps/desktop/src/lib/modules/timer.svelte.ts:54-61`; pomodoro `apps/desktop/src/lib/modules/pomodoro.svelte.ts:60-68`.
 2. Freshness and advance: `apps/desktop/src/lib/modules/timer.svelte.ts:56-57`; `apps/desktop/src/lib/modules/pomodoro.svelte.ts:63-64`.
 3. Listeners fire only if fresh: `apps/desktop/src/lib/modules/timer.svelte.ts:58`; `apps/desktop/src/lib/modules/pomodoro.svelte.ts:65`.
-4. Island subscribes once and unsubscribes on teardown: `apps/desktop/src/lib/island/Island.svelte:453-458`.
-5. Payload becomes a note: `"Timer done"` with minutes at `apps/desktop/src/lib/island/Island.svelte:454-455`; pomodoro uses `pomodoroGlance` at `:431`.
-6. Queue or play, but only when the island is at rest and not hidden by fullscreen: `apps/desktop/src/lib/island/Island.svelte:423-427` (`queueOrPlayGlance`).
+4. Island subscribes once and unsubscribes on teardown: `apps/desktop/src/lib/island/Island.svelte:446-451`.
+5. Payload becomes a note: `"Timer done"` with minutes at `apps/desktop/src/lib/island/Island.svelte:447-448`; pomodoro uses `pomodoroGlance` at `:425`.
+6. Queue or play, but only when the island is at rest and not hidden by fullscreen: `apps/desktop/src/lib/island/Island.svelte:417-421` (`queueOrPlayGlance`).
 
 ## If you change this
 

@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Market mood score from SPY and VIX plus crypto Fear & Greed, and BTC dominance from CoinPaprika
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/modules/financeSentiment.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/ui/finance/SentimentView.svelte, apps/desktop/tests/unit/lib/modules/financeSentiment.test.ts]
-stamp: a57aed3a3546
+stamp: 92b4fe3c8201
 ---
 
 # Finance sentiment
@@ -18,13 +18,13 @@ The score is computed in TypeScript from raw series, so the thresholds can chang
 
 ## Shape
 
-- Rust `finance_sentiment` (command `:1869-1870`): 15 min cache at `:1873`; SPY 1 y, VIX `^VIX` 3 mo (`%5EVIX` in the URL) at `:1877-1878`; Fear & Greed at `:1880`, endpoint `ALTERNATIVE_FNG` `apps/desktop/src-tauri/src/finance.rs:25`.
-- Series parsers: `fetch_close_series` `apps/desktop/src-tauri/src/finance.rs:1835`; `parse_fng` `:634`.
-- Payload `SentimentPayload { spy, vix, fng, fetched_at }`: `apps/desktop/src-tauri/src/finance.rs:131-136`.
-- Rust `finance_btc_dominance` (command `:1800`): 5 min cache at `:1804`; CoinPaprika `COINPAPRIKA_GLOBAL` `:24`; parser `parse_paprika` `:629`.
-- Scoring: `vixRegime` `apps/desktop/src/lib/modules/financeSentiment.ts:26`, `computeEquitiesSentiment` `:46`, `combineSentiment` `:58`.
-- Store: `refreshDominance` `apps/desktop/src/lib/modules/finance.svelte.ts:317-322`; `refreshSentiment` `:324-331`; `sentimentFrom` `:97-113` (reads `fng[0]`, `fng[1]` and `fng[7]` for today, yesterday and last week).
-- Triggers: `apps/desktop/src/lib/pages/Finance.svelte:237` (sentiment), `:242` (dominance, only on the crypto view).
+- Rust `finance_sentiment` (command `:1858-1859`): 15 min cache at `:1862`; SPY 1 y, VIX `^VIX` 3 mo (`%5EVIX` in the URL) at `:1866-1867`; Fear & Greed at `:1869`, endpoint `ALTERNATIVE_FNG` `apps/desktop/src-tauri/src/finance.rs:26`.
+- Series parsers: `fetch_close_series` `apps/desktop/src-tauri/src/finance.rs:1841`; `parse_fng` `:632`.
+- Payload `SentimentPayload { spy, vix, fng, fetched_at }`: `apps/desktop/src-tauri/src/finance.rs:132-137`.
+- Rust `finance_btc_dominance` (command `:1786`): 5 min cache at `:1790`; CoinPaprika `COINPAPRIKA_GLOBAL` `:25`; parser `parse_paprika` `:627`.
+- Scoring: `vixRegime` `apps/desktop/src/lib/modules/financeSentiment.ts:26`, `computeEquitiesSentiment` `:47`, `combineSentiment` `:59`.
+- Store: `refreshDominance` `apps/desktop/src/lib/modules/finance.svelte.ts:317-322`; `refreshSentiment` `:324-331`; `sentimentFrom` `:98-114` (reads `fng[0]`, `fng[1]` and `fng[7]` for today, yesterday and last week).
+- Triggers: `apps/desktop/src/lib/pages/Finance.svelte:231` (sentiment), `:247` (dominance, only on the crypto view).
 - UI bridge: `btcDominance` `apps/desktop/src/lib/platform/finance.ts:132-139`, `sentiment` `:140-147`.
 
 ## Connected to

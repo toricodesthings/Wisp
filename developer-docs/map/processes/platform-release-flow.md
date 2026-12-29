@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: pnpm release end to end: release-it bumps, rolls the changelog, syncs desktop files, commits and tags
 consumes: [../objects/platform/release-flow.md, ../objects/platform/version-changelog-gate.md]
 produces: [../objects/platform/version-changelog-gate.md]
 cites: [package.json, .release-it.json, apps/desktop/scripts/sync-version.mjs, apps/desktop/release-info.ts, CHANGELOG.md]
-stamp: e926a4db8622
+stamp: aea015d8bc06
 ---
 
 # platform-release-flow

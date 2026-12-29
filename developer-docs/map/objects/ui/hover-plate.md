@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: HoverPlate and Plate, the hover highlight that fades in under one item and slides between siblings
 cites: [apps/desktop/src/lib/ui/primitives/hover.svelte.ts, apps/desktop/src/lib/ui/primitives/Plate.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/app.css]
-stamp: 09f3bac402b0
+stamp: 45fb4edfc050
 ---
 
 # Hover plate (HoverPlate + Plate)
@@ -23,7 +23,7 @@ One plate per group means the highlight glides from one card or row to the next 
 - `leave()` hides the plate and clears `glide`. `apps/desktop/src/lib/ui/primitives/hover.svelte.ts:18-21`.
 - `Plate` is absolutely positioned, `translate`d to the rect, background `--row-hover`, radius 18 px by default. `apps/desktop/src/lib/ui/primitives/Plate.svelte:7-13`, styles `:16-26`.
 - Glide transition 200 ms on `--ease-fold` `apps/desktop/src/lib/ui/primitives/Plate.svelte:28-34`; reduced motion `:40-45`; calm `:47-50`.
-- Instances: `apps/desktop/src/lib/pages/Music.svelte:243-245` (card, row, resume), `apps/desktop/src/lib/pages/Weather.svelte:49`.
+- Instances: `apps/desktop/src/lib/pages/Music.svelte:241-243` (card, row, resume), `apps/desktop/src/lib/pages/Weather.svelte:49`.
 
 ## Connected to
 

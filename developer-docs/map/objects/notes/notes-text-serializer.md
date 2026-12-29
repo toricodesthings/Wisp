@@ -2,10 +2,10 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: noteText.ts: pure ProseDoc to Markdown and to plain text serializers
 cites: [apps/desktop/src/lib/modules/noteText.ts, apps/desktop/src/lib/modules/noteExport.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src-tauri/src/notes.rs, apps/desktop/tests/unit/lib/modules/noteText.test.ts, apps/desktop/tests/unit/lib/modules/noteExport.test.ts]
-stamp: ee425a46f06b
+stamp: a7752f4a01ff
 ---
 
 # Note text serializer

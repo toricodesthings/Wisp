@@ -2,10 +2,10 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: NotesEngine and the notes store: open, draft, soft delete with undo, search, save status
 cites: [apps/desktop/src/lib/modules/notesEngine.ts, apps/desktop/src/lib/modules/notes.svelte.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src/lib/modules/notes.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
-stamp: 4bb349d8ddd3
+stamp: 5420b9246bd1
 ---
 
 # Notes engine and store
@@ -18,17 +18,17 @@ The engine is plain TypeScript with injectable timers and backend, so the flows 
 
 ## Shape
 
-- `NotesEngine` takes a `NotesBackend`, an `onChange` and timers (`apps/desktop/src/lib/modules/notesEngine.ts:89-96`). `snapshot()` (`apps/desktop/src/lib/modules/notesEngine.ts:98-113`) is pushed by `emit` (`apps/desktop/src/lib/modules/notesEngine.ts:115-117`).
-- A new note starts as a draft that is not in the index. `persistDoc` skips blank drafts (`apps/desktop/src/lib/modules/notesEngine.ts:181-182`) and promotes the first non-blank save into the index (`apps/desktop/src/lib/modules/notesEngine.ts:184-200`).
-- `open` flushes the previous note first (`apps/desktop/src/lib/modules/notesEngine.ts:285-287`), reads the body from cache or backend (`apps/desktop/src/lib/modules/notesEngine.ts:297`) and rebinds the saver.
-- `remove` is soft: it drops the note from the index and holds it in `pendingDelete` (set at `apps/desktop/src/lib/modules/notesEngine.ts:447`) with a 15 s undo window (`apps/desktop/src/lib/modules/notesEngine.ts:425-431`). The undo timer, or the next action, calls `commitPendingDelete`, which purges the file (`apps/desktop/src/lib/modules/notesEngine.ts:240-247`).
+- `NotesEngine` takes a `NotesBackend`, an `onChange` and timers (`apps/desktop/src/lib/modules/notesEngine.ts:93-100`). `snapshot()` (`apps/desktop/src/lib/modules/notesEngine.ts:102-117`) is pushed by `emit` (`apps/desktop/src/lib/modules/notesEngine.ts:119-121`).
+- A new note starts as a draft that is not in the index. `persistDoc` skips blank drafts (`apps/desktop/src/lib/modules/notesEngine.ts:183-184`) and promotes the first non-blank save into the index (`apps/desktop/src/lib/modules/notesEngine.ts:186-202`).
+- `open` flushes the previous note first (`apps/desktop/src/lib/modules/notesEngine.ts:287-289`), reads the body from cache or backend (`apps/desktop/src/lib/modules/notesEngine.ts:299`) and rebinds the saver.
+- `remove` is soft: it drops the note from the index and holds it in `pendingDelete` (set at `apps/desktop/src/lib/modules/notesEngine.ts:448`) with a 15 s undo window (`apps/desktop/src/lib/modules/notesEngine.ts:426-432`). The undo timer, or the next action, calls `commitPendingDelete`, which purges the file (`apps/desktop/src/lib/modules/notesEngine.ts:242-249`).
 - `undo` restores the note at its old index from `pendingDelete`, including the cached body (`apps/desktop/src/lib/modules/notesEngine.ts:468-482`).
-- `search` debounces 150 ms and drops stale answers by sequence number (`apps/desktop/src/lib/modules/notesEngine.ts:492-511`).
-- Save status is derived in `syncSaveStatus` (`apps/desktop/src/lib/modules/notesEngine.ts:129-160`): "failed" schedules a `touch` retry after 2 s (`apps/desktop/src/lib/modules/notesEngine.ts:138-143`); "saving" appears after 300 ms of pending work (`apps/desktop/src/lib/modules/notesEngine.ts:144-146`).
-- Toasts: undo toasts last until the pending delete commits; message toasts clear after 3.5 s or 6 s with an action (`apps/desktop/src/lib/modules/notesEngine.ts:526-541`).
+- `search` debounces 150 ms and drops stale answers by sequence number (`apps/desktop/src/lib/modules/notesEngine.ts:492-501`).
+- Save status is derived in `syncSaveStatus` (`apps/desktop/src/lib/modules/notesEngine.ts:131-145`): "failed" schedules a `touch` retry after 2 s (`apps/desktop/src/lib/modules/notesEngine.ts:139-145`); "saving" appears after 300 ms of pending work (`apps/desktop/src/lib/modules/notesEngine.ts:146-148`).
+- Toasts: undo toasts last until the pending delete commits; message toasts clear after 3.5 s or 6 s with an action (`apps/desktop/src/lib/modules/notesEngine.ts:526-537`).
 
-- A failed read is never cached: `readCached` returns null and the engine shows a toast (`apps/desktop/src/lib/modules/notesEngine.ts:273`, `293`, `390`).
-- `remove` flushes the open note before deleting, so `undo` restores the live text (`apps/desktop/src/lib/modules/notesEngine.ts:443-447`).
+- A failed read is never cached: `readCached` returns null and the engine shows a toast (`apps/desktop/src/lib/modules/notesEngine.ts:275`, `293`, `390`).
+- `remove` flushes the open note before deleting, so `undo` restores the live text (`apps/desktop/src/lib/modules/notesEngine.ts:444-448`).
 
 ## Connected to
 
