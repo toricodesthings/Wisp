@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: SlumberHorizon: static lunar horizon SVG for the Music empty state and the Sound bar ribbon
 cites: [apps/desktop/src/lib/ui/SlumberHorizon.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/SoundBar.svelte, apps/desktop/src/app.css]
 stamp: e439e8a7b312

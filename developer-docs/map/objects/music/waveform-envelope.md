@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: Per-track loudness envelope (78 buckets) recorded while playing, persisted to waveforms.bin
 cites: [apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src-tauri/tests/waveform.rs, apps/desktop/src/lib/platform/waveform.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/modules/silkWave.ts]
 stamp: e94b84432b41

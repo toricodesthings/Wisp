@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: The System frame payload: Rust structs serialized camelCase, mirrored by TS Wire and SystemFrame
 cites: [apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/network.rs, apps/desktop/src/lib/modules/system.ts, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/modules/systemFixtures.ts, apps/desktop/src/lib/ui/system/Connection.svelte]
 stamp: b03af60e504b

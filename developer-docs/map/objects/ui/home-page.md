@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The Home page, drawn two ways: horizon (wide notch with alcoves) and vertical (a compact column)
 cites: [apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/settings.svelte.ts, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/tests/unit/lib/modules/home.test.ts, apps/desktop/src/lib/island/Island.svelte]
 stamp: cf35cbb22f29

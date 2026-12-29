@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: A track change from the OS session through Rust, the media store and the Music or Home views
 consumes: [../objects/music/smtc-session.md, ../objects/music/media-store.md, ../objects/music/playback-merge.md, ../objects/music/waveform-envelope.md]
 produces: [../objects/music/music-bar.md, ../objects/music/music-page.md, ../objects/music/visualizer-frames.md]

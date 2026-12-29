@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The one lazy reqwest pool for stateless calls, logged_send, and Singleflight dedupe
 cites: [apps/desktop/src-tauri/src/http.rs, apps/desktop/src-tauri/src/lyrics.rs, apps/desktop/src-tauri/src/finance.rs, apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src-tauri/src/speedtest.rs, apps/desktop/src-tauri/Cargo.toml]
 stamp: 34ad152efa36

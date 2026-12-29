@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Pointer drag-reorder helpers and the keyboard arrow steps for lists, grids and segments
 cites: [apps/desktop/src/lib/ui/primitives/reorder.ts, apps/desktop/src/lib/ui/primitives/arrows.ts, apps/desktop/src/lib/ui/notes/NoteBoard.svelte, apps/desktop/src/lib/ui/notes/NoteShelf.svelte, apps/desktop/src/lib/ui/notes/noteCollection.ts, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/ui/primitives/Segmented.svelte, apps/desktop/tests/unit/lib/modules/notes.test.ts, apps/desktop/src/lib/mascot/TintPicker.svelte, apps/desktop/src/lib/ui/notes/FormatBar.svelte]
 stamp: f9c999b49efe

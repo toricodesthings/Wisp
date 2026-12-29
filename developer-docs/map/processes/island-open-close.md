@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Hover peeks the rest pill; a click opens the island; an outside click or Escape closes it
 consumes: [../objects/island/island-state-machine.md, ../objects/island/island-window.md, ../objects/island/peek-preview.md, ../objects/island/desktop-watchers.md]
 produces: [../objects/island/island-shell.md, ../objects/island/morph-springs.md, ../objects/island/page-warm-loading.md]

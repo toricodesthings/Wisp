@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: The \\.\pipe\wisp-sensors protocol: one ASK byte in, one JSON Reply out, with its pipe DACL
 cites: [apps/desktop/src-tauri/src/sensors.rs, apps/desktop/src-tauri/src/sensor_app/client.rs, apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/tests/sensors.rs]
 stamp: c376c429d983

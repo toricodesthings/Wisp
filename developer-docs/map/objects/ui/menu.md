@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Menu, the shared dropdown that fits its clipping ancestor and scrolls its list (fitMenu is its pure math)
 cites: [apps/desktop/src/lib/ui/Menu.svelte, apps/desktop/src/lib/ui/menuFit.ts, apps/desktop/tests/unit/lib/ui/menuFit.test.ts, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/ui/OutputPicker.svelte, apps/desktop/src/lib/ui/system/PowerMode.svelte, apps/desktop/src/app.css]
 stamp: 32779c521cfa

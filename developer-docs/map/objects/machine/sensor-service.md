@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: WispSensors service (wisp-sensors.exe): the only code that opens PawnIO and reads temperature
 cites: [apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/src-tauri/src/sensors.rs, apps/desktop/src-tauri/src/bin/wisp-sensors.rs, apps/desktop/src-tauri/tests/sensors.rs, apps/desktop/src-tauri/build.rs, apps/desktop/src-tauri/src/system.rs]
 stamp: a4776abd10ae

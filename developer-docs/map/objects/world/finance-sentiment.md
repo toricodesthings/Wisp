@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Market mood score from SPY and VIX plus crypto Fear & Greed, and BTC dominance from CoinPaprika
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/modules/financeSentiment.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/ui/finance/SentimentView.svelte, apps/desktop/tests/unit/lib/modules/financeSentiment.test.ts]
 stamp: a57aed3a3546

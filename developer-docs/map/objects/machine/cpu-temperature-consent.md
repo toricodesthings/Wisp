@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: The Allow sheet, Sensors store and Settings toggle gating CPU temperature and its service
 cites: [apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/ui/system/ConsentSheet.svelte, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/sensors.rs, apps/desktop/tests/unit/lib/modules/system.test.ts]
 stamp: d2a16d9fd85a

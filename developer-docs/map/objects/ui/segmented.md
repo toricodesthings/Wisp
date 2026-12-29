@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Segmented, the shared radio-group control for a choice between options (labels, swatches, dots)
 cites: [apps/desktop/src/lib/ui/primitives/Segmented.svelte, apps/desktop/src/lib/ui/primitives/glide.svelte.ts, apps/desktop/src/lib/ui/primitives/Mark.svelte, apps/desktop/src/lib/ui/primitives/arrows.ts, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/pages/Weather.svelte, tools/oxlint-wisp.mjs]
 stamp: 8bdeebcb4691

@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: A control in Settings writes the settings store, which re-renders readers and persists to localStorage
 consumes: [../objects/ui/settings-page.md, ../objects/ui/segmented.md, ../objects/ui/settings-card-and-row.md, ../objects/ui/settings-store.md]
 produces: [../objects/ui/settings-store.md, ../objects/ui/home-page.md, ../objects/ui/customize-page.md]

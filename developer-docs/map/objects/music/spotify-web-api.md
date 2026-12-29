@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: Spotify Web API client in Rust (token refresh, 429 breaker) and the spotify playback store
 cites: [apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/platform/spotify.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/tests/unit/lib/modules/spotify.test.ts]
 stamp: 2533126104b8

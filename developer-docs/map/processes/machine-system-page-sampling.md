@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: System page subscribes, the sampler thread streams frames each second, and unsubscribe stops it
 consumes: [../objects/machine/system-page.md, ../objects/machine/system-sampler.md]
 produces: [../objects/machine/system-frame.md]

@@ -2,7 +2,7 @@
 type: object
 cluster: mascot
 universe: ghost # live | leftover | ghost
-status: verified
+status: stale
 description: lodFor and the Rest level of detail: defined and tested, but the app always draws full detail
 cites: [apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/notch.ts, apps/desktop/src/lib/pages/Customize.svelte, apps/desktop/tests/unit/lib/island/notch.test.ts, apps/desktop/tests/integration/lib/island/notch.test.ts, developer-docs/design/mascot/final/rig.js]
 stamp: 1180188f7e55

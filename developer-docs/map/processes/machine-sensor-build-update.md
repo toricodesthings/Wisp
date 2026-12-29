@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: A service built from older sensor sources is reinstalled once when the System page opens
 consumes: [../objects/machine/sensor-build-fingerprint.md, ../objects/machine/sensor-pipe.md]
 produces: [../objects/machine/sensor-service.md]

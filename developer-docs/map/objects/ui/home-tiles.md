@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The Home glance tiles: Widget (figure + line), Anchor (big clock figure), HomeAlcove (side card with dial)
 cites: [apps/desktop/src/lib/ui/Widget.svelte, apps/desktop/src/lib/ui/Anchor.svelte, apps/desktop/src/lib/ui/HomeAlcove.svelte, apps/desktop/src/lib/ui/CornerLink.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/app.css, apps/desktop/src/lib/island/Shelf.svelte]
 stamp: c14b1d55189e

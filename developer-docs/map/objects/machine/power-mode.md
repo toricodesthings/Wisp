@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: Windows power mode (efficiency, balanced, performance) read and set through powrprof overlay schemes
 cites: [apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/system/win.rs, apps/desktop/src/lib/modules/system.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/pages/System.svelte, apps/desktop/src/lib/ui/system/PowerMode.svelte, apps/desktop/src-tauri/tests/system.rs]
 stamp: e4657e7ce7c4

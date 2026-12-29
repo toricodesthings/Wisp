@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Skeleton, the loading block; each data component draws its own pending twin instead of text
 cites: [apps/desktop/src/lib/ui/primitives/Skeleton.svelte, apps/desktop/src/lib/ui/Widget.svelte, apps/desktop/src/lib/ui/Anchor.svelte, apps/desktop/src/lib/ui/HomeAlcove.svelte, tools/oxlint-wisp.mjs, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/pages/Weather.svelte]
 stamp: b0a7cedaf470

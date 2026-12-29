@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Streams the desktop cursor to the eyes through a Channel, parked unless follow, shown and display-on
 cites: [apps/desktop/src-tauri/src/island.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src-tauri/tests/island.rs]
 stamp: 4b086a923340

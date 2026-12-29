@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The hover preview in the Peek state: clock on the left, one right-hand fact from peekRight
 cites: [apps/desktop/src/lib/island/Peek.svelte, apps/desktop/src/lib/island/peek.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/notch.ts, apps/desktop/tests/unit/lib/island/peek.test.ts]
 stamp: 7ddf1f2e27d0

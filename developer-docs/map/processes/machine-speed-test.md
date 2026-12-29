@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Speed test streams ping, download and upload over a Channel; cancel stops it within 100 ms
 consumes: [../objects/machine/speed-test.md]
 produces: [../objects/machine/speed-test.md]

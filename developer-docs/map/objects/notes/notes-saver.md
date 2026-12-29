@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: createSaver: write-through with adaptive gap, durable every 5 s and on flush, retry on failure
 cites: [apps/desktop/src/lib/modules/saver.ts, apps/desktop/src/lib/modules/notesEngine.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src-tauri/src/notes.rs, apps/desktop/tests/unit/lib/modules/saver.test.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
 stamp: 52d8e951013d

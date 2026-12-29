@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Allow runs an elevated install, then the sampler reads temperature through the pipe
 consumes: [../objects/machine/cpu-temperature-consent.md, ../objects/machine/sensor-elevation.md, ../objects/machine/sensor-service.md]
 produces: [../objects/machine/sensor-pipe.md, ../objects/machine/system-frame.md]

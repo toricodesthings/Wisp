@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Group (labelled settings card) and PrefRow (title, subtitle, switch or trailing slot)
 cites: [apps/desktop/src/lib/ui/Group.svelte, apps/desktop/src/lib/ui/PrefRow.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/pages/Customize.svelte, apps/desktop/src/app.css]
 stamp: 7a9caa17e0a9

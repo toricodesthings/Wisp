@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: The desktop cursor is sampled in Rust, streamed to the island, and turned into eye gaze
 consumes: [../objects/mascot/eye-gaze.md, ../objects/mascot/wisp-instance.md, ../objects/mascot/rig.md]
 produces: [../objects/mascot/wisp-instance.md]

@@ -2,7 +2,7 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: createWisp, the stateful animator: springs, route walk, blink, idle, perk, in-place SVG patching
 cites: [apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/mascot/face.ts, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/src/lib/island/Island.svelte]
 stamp: dd8e730e94cb

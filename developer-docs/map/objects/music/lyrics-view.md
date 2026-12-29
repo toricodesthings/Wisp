@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: Client side of lyrics: LRC parsing, active-line lookup, the fetch gate and the lyrics store
 cites: [apps/desktop/src/lib/modules/lyrics.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts, apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/tests/unit/lib/modules/lyrics.test.ts, apps/desktop/src-tauri/src/lyrics.rs]
 stamp: 2facac4d2d3b

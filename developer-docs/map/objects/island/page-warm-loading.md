@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Lazy page chunks for the open island, preloaded on hover and at first idle
 cites: [apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/warm.ts, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/island/state.ts]
 stamp: fc47412c488c

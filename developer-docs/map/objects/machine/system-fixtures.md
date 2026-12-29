@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: Browser-preview System frames (?scene=) loaded only when there is no Tauri sampler
 cites: [apps/desktop/src/lib/modules/systemFixtures.ts, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/vite.config.js, apps/desktop/tests/unit/lib/modules/system.test.ts]
 stamp: 1c3d01a63eef

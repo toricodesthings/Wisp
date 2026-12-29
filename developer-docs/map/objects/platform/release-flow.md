@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: release-it config: main-only, clean tree, changelog roll-over, version commit and tag, no publish
 cites: [package.json, .release-it.json, apps/desktop/scripts/sync-version.mjs, apps/desktop/release-info.ts, CHANGELOG.md, apps/desktop/package.json]
 stamp: c4df45fd5727

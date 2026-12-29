@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: Pinned PawnIO setup and modules, SHA-256 checked on fetch, bundled on Windows
 cites: [apps/desktop/scripts/fetch-pawnio.mjs, apps/desktop/src-tauri/tauri.windows.conf.json, apps/desktop/src-tauri/resources/.gitignore, apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/package.json, apps/desktop/src-tauri/build.rs, apps/desktop/src-tauri/tauri.conf.json]
 stamp: d96b2cfa468a

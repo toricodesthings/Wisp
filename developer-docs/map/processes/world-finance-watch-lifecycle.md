@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: The Finance page starts the Rust market feed on mount and stops it after the last page closes
 consumes: [../objects/world/finance-live-quotes.md, ../objects/world/finance-store.md]
 produces: [../objects/world/finance-store.md]

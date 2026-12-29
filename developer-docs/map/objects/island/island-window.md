@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The one Tauri window "main": placement, topmost, fit-to-content, fullscreen hide (Rust)
 cites: [apps/desktop/src-tauri/src/island.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/tauri.conf.json, apps/desktop/src-tauri/capabilities/default.json, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/tests/island.rs]
 stamp: 41b4a0323e0f

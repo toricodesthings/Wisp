@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Shelf.svelte, the page chrome inside the open island: nav tabs, Settings tab, and horizon wing alignment
 cites: [apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/island/align.ts, apps/desktop/src/lib/island/modules.ts, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/tests/unit/lib/island/align.test.ts, apps/desktop/tests/unit/lib/island/state.test.ts]
 stamp: a99d69868834

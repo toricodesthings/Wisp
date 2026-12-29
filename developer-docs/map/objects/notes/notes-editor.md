@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: TipTap note editor (NoteEditor.svelte), its format handle and the format toolbar state
 cites: [apps/desktop/src/lib/ui/notes/NoteEditor.svelte, apps/desktop/src/lib/ui/notes/editorTypes.ts, apps/desktop/src/lib/ui/notes/FormatBar.svelte, apps/desktop/src/lib/pages/Notes.svelte, apps/desktop/tests/e2e/notes-bundle.test.ts]
 stamp: dd14b7ea827e

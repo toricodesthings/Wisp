@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: platform/notes.ts: the one NotesBackend, Tauri invoke or browser-preview localStorage
 cites: [apps/desktop/src/lib/platform/notes.ts, apps/desktop/src/lib/modules/noteExport.ts, apps/desktop/src/lib/modules/notesEngine.ts, apps/desktop/src/lib/modules/notes.ts, apps/desktop/src/lib/platform/log.ts, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/notes.rs, apps/desktop/src-tauri/src/export.rs, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
 stamp: 8836f6dd3906

@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: Interface rates every tick; router and internet pings only while the Network tab is open
 cites: [apps/desktop/src-tauri/src/network.rs, apps/desktop/src-tauri/src/system.rs, apps/desktop/src/lib/modules/system.ts, apps/desktop/src/lib/modules/systemFixtures.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/pages/System.svelte, apps/desktop/src-tauri/src/speedtest.rs, apps/desktop/src-tauri/tests/system.rs]
 stamp: 9fa8580ba2d0

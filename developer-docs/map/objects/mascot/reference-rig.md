@@ -2,7 +2,7 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Design source of the wisp rig (rig.js, export.mjs, rig.md) that rig.ts must match
 cites: [developer-docs/design/mascot/final/rig.js, developer-docs/design/mascot/final/export.mjs, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/tests/e2e/callback-eyes.test.ts, apps/desktop/src/lib/mascot/rig.ts]
 stamp: 29258be89300

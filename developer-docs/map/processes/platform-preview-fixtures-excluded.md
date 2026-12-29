@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: How the browser preview keeps fixtures while Tauri builds leave them out
 consumes: [../objects/platform/browser-preview.md, ../objects/platform/version-changelog-gate.md]
 produces: [../objects/platform/browser-preview.md]

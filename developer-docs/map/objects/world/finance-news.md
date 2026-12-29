@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Headlines from Yahoo stock RSS and CNBC, CoinDesk, Cointelegraph; opens the article in the browser
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/modules/financeSentiment.ts, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src/lib/pages/Finance.svelte]
 stamp: 401ee3b952eb

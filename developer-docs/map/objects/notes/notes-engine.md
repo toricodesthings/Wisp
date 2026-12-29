@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: NotesEngine and the notes store: open, draft, soft delete with undo, search, save status
 cites: [apps/desktop/src/lib/modules/notesEngine.ts, apps/desktop/src/lib/modules/notes.svelte.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src/lib/modules/notes.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
 stamp: 4bb349d8ddd3

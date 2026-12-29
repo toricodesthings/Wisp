@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: A keystroke in the note editor travels through the saver to an atomic write in notes.rs
 consumes: [../objects/notes/notes-editor.md, ../objects/notes/notes-note-doc.md]
 produces: [../objects/notes/notes-file-store.md, ../objects/notes/notes-index-file.md]

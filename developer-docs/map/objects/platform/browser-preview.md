@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The UI in a plain browser (dev:preview): __WISP_PREVIEW__ gates fixtures out of Tauri builds
 cites: [apps/desktop/vite.config.js, apps/desktop/src/main.ts, apps/desktop/src/globals.d.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/app.css, apps/desktop/tests/e2e/dev-bundle.test.ts, apps/desktop/src/lib/platform/log.ts, apps/desktop/src/lib/platform/backdrop.ts]
 stamp: 21cfdea4cb4b

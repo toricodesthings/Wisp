@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The Notes page (Notes.svelte): lifecycle flushes, keyboard shortcuts, layout and save status
 cites: [apps/desktop/src/lib/pages/Notes.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/ui/notes/hold.ts, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/platform/window.ts, apps/desktop/tests/e2e/notes-bundle.test.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
 stamp: f7df6d2c1944

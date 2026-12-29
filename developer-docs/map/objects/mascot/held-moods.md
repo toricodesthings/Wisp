@@ -2,7 +2,7 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Page-held expressions (finance, system, sky scrub, music hover) and how Island holds them
 cites: [apps/desktop/src/lib/mascot/mood.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/pages/System.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/tests/unit/lib/mascot/mood.test.ts, apps/desktop/tests/unit/lib/modules/system.test.ts]
 stamp: f0c7303c89a1

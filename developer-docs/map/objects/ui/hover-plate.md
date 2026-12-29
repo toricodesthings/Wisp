@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: HoverPlate and Plate, the hover highlight that fades in under one item and slides between siblings
 cites: [apps/desktop/src/lib/ui/primitives/hover.svelte.ts, apps/desktop/src/lib/ui/primitives/Plate.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/app.css]
 stamp: 09f3bac402b0

@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The settings shape, its parse-with-defaults rules, and the reactive store that persists to localStorage
 cites: [apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/settings.svelte.ts, apps/desktop/tests/unit/lib/settings.test.ts, apps/desktop/src/lib/mascot/face.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/time.ts]
 stamp: 6721763dde0c

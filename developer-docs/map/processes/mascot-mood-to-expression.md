@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Island state becomes a mood, is held for a dwell, and the wisp springs into the emotion
 consumes: [../objects/mascot/mood.md, ../objects/mascot/reactions.md, ../objects/mascot/held-moods.md, ../objects/mascot/emotions.md, ../objects/mascot/wisp-component.md]
 produces: [../objects/mascot/wisp-instance.md, ../objects/mascot/rig.md]

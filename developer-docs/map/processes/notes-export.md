@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Export a note from the menu to a chosen file in Markdown, text, Word or PDF
 consumes: [../objects/notes/notes-page.md, ../objects/notes/notes-note-doc.md, ../objects/notes/notes-text-serializer.md]
 produces: [../objects/notes/notes-export.md]

@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The one UI logger: createLogger(scope) with ext/warn/error, redaction, dev-only sink
 cites: [apps/desktop/src/lib/log.ts, apps/desktop/src/lib/logCore.ts, apps/desktop/src/main.ts, apps/desktop/src/lib/platform/log.ts, apps/desktop/src/lib/dev/bridge.ts, apps/desktop/tests/unit/lib/logCore.test.ts, apps/desktop/tests/e2e/dev-bundle.test.ts, .oxlintrc.json]
 stamp: 5abb4274effe

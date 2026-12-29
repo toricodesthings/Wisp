@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Note list logic: view choice, ink and search filter, ink counts, highlights, to-do preview, grid keys
 cites: [apps/desktop/src/lib/modules/notesView.ts, apps/desktop/src/lib/ui/notes/noteCollection.ts, apps/desktop/src/lib/modules/notes.svelte.ts, apps/desktop/src/lib/ui/notes/NoteShelf.svelte, apps/desktop/src/lib/ui/notes/NoteBoard.svelte, apps/desktop/src/lib/ui/notes/NoteSticky.svelte, apps/desktop/src/lib/ui/notes/NoteSlip.svelte, apps/desktop/src/lib/ui/notes/NoteCardHead.svelte, apps/desktop/tests/unit/lib/modules/notesView.test.ts]
 stamp: 0fabb3700344

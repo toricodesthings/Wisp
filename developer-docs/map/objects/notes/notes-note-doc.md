@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The note body as TipTap JSON (ProseDoc) and the title, snippet, blank and sort helpers
 cites: [apps/desktop/src/lib/modules/notes.ts, apps/desktop/src-tauri/src/notes.rs, apps/desktop/src/lib/modules/notesFixtures.ts, apps/desktop/tests/unit/lib/modules/notes.test.ts]
 stamp: 5613ec7a4233

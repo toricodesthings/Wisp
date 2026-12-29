@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: A log line from Rust or the UI reaches the Settings → Dev list, redacted on the way
 consumes: [../objects/platform/rust-log-layer.md, ../objects/platform/frontend-log-factory.md, ../objects/platform/secret-redaction.md, ../objects/platform/http-client-pool.md]
 produces: [../objects/platform/dev-log-tab.md]

@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: A timer or pomodoro phase reaches its end while Wisp is open and becomes an island glance
 consumes: [../objects/world/timer.md, ../objects/world/pomodoro.md]
 produces: [../objects/world/timer.md, ../objects/world/pomodoro.md]

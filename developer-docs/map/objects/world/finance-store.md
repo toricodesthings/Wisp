@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Finance client store: quotes, symbols, tick merge, persisted quotes, staleness, logos, fixtures
 cites: [apps/desktop/src/lib/modules/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/modules/financeFixtures.ts, apps/desktop/src/lib/modules/financeLogos.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/ui/finance/AssetBadge.svelte, apps/desktop/tests/unit/lib/modules/finance.test.ts, apps/desktop/src/lib/pages/Finance.svelte]
 stamp: d6b911e5697a

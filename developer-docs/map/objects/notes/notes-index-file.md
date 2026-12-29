@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: index.json: the note list, inks, pins, order and recent ids; tolerant TS parse, Rust rebuild
 cites: [apps/desktop/src/lib/modules/notes.ts, apps/desktop/src-tauri/src/notes.rs, apps/desktop/src/lib/modules/notesEngine.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/tests/unit/lib/modules/notes.test.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
 stamp: 82c177139490

@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Icon, the SVG renderer over the ICONS path table, and GLYPHS for weather art
 cites: [apps/desktop/src/lib/ui/Icon.svelte, apps/desktop/src/lib/ui/icons.ts, apps/desktop/src/lib/ui/glyphs.ts, apps/desktop/src/lib/ui/WeatherGlyph.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/ui/WeatherMedallion.svelte, tools/oxlint-wisp.mjs]
 stamp: 526c78751a49

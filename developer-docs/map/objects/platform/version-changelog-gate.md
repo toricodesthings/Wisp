@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Root package.json is the only version; the build fails unless CHANGELOG has its section and short bullets
 cites: [package.json, CHANGELOG.md, apps/desktop/release-info.ts, apps/desktop/vite.config.js, apps/desktop/scripts/sync-version.mjs, apps/desktop/src/globals.d.ts, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/tests/unit/release-info.test.ts, apps/desktop/tests/integration/release-info.test.ts, apps/desktop/package.json, .release-it.json]
 stamp: 9610a76c3443

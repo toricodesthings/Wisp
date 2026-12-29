@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Open-Meteo forecast fetched from the webview, cached in localStorage, refreshed every 30 min
 cites: [apps/desktop/src/lib/modules/weather.ts, apps/desktop/src/lib/modules/weather.svelte.ts, apps/desktop/tests/unit/lib/modules/weather.test.ts, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src-tauri/src/location.rs]
 stamp: 9311479c3b5e

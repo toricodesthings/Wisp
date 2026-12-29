@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: A search query goes from the field to a Rust body scan and back to the filtered list
 consumes: [../objects/notes/notes-engine.md, ../objects/notes/notes-collection.md]
 produces: [../objects/notes/notes-collection.md, ../objects/notes/notes-file-store.md]

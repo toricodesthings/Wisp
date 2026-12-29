@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Live spectrum frames from the WASAPI worker over a Channel to SilkWave and the island's Live view
 consumes: [../objects/music/visualizer-frames.md, ../objects/music/waveform-envelope.md, ../objects/music/audio-outputs.md]
 produces: [../objects/music/silk-wave.md]

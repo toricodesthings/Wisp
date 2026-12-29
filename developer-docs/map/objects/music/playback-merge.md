@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: mergePlaybackSource: one Playback view from SMTC plus Spotify, and the playlist and shelf helpers
 cites: [apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/platform/spotify.ts, apps/desktop/src/lib/platform/media.ts, apps/desktop/tests/unit/lib/modules/spotify.test.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts]
 stamp: 7af14ad6746c

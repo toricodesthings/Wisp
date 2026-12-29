@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The island's glass backdrop: live Windows blur, or a generated Mica image, and transparency state
 cites: [apps/desktop/src-tauri/src/backdrop.rs, apps/desktop/src/lib/platform/backdrop.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/island.rs, apps/desktop/src-tauri/tests/backdrop.rs]
 stamp: f03a7ae07a46

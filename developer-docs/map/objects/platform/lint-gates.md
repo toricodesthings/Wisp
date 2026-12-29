@@ -3,9 +3,9 @@ type: object
 cluster: platform
 universe: live # live | leftover | ghost
 status: verified
-description: pnpm lint gates: oxlint with Wisp UI rules as a jsPlugin, oxfmt check, jscpd zero-clone
+description: pnpm lint gates: oxlint with Wisp UI rules as a jsPlugin, oxfmt check, jscpd at 0.5%
 cites: [tools/oxlint-wisp.mjs, .oxlintrc.json, .jscpd.json, apps/desktop/tests/e2e/lint-plugin.test.ts, apps/desktop/tests/fixtures/lint-bad.svelte, package.json]
-stamp: 11e3e1407d90
+stamp: cc33851abffb
 ---
 
 # Lint gates
@@ -19,14 +19,13 @@ Conventions that a reviewer would otherwise repeat (raw colours, focus rings, mo
 ## Shape
 
 - Scripts: `lint` = oxlint `--deny-warnings`, `oxfmt --check`, `jscpd --silent` (`package.json:18`). `lint:rust` runs rustfmt check and clippy `-D warnings` (`:19`).
-- Plugin: `tools/oxlint-wisp.mjs` parses with `svelte/compiler` (`:7`, `:15`). It exports 16 rules at `:383-404`, for example `surface-tokens`, `layers`, `motion`, `focus-ring`, `icon-label`, `primitives`, `tests-dir`.
+- Plugin: `tools/oxlint-wisp.mjs` parses with `svelte/compiler` (`:7`, `:15`). It exports 17 rules at `:383-404`, for example `surface-tokens`, `layers`, `motion`, `focus-ring`, `icon-label`, `primitives`, `tests-dir`.
 - Registration: `.oxlintrc.json:3-4` (plugins and jsPlugins), top-level rules `:9-29` (`no-explicit-any`, `no-alert`, `no-banner`, `tests-dir`).
-- Enabled for `apps/*/src/**` only (`.oxlintrc.json:32-66`): console ban (`:34`), Tauri imports banned outside platform (`:35-49`), and 13 `wisp/*` UI rules (`:50-64`).
-- Exceptions: platform and `main.ts` may import Tauri (`:68-72`); `log.ts` may use console (`:74-78`); `ui/primitives/**` is exempt from `primitives` (`:80-84`).
+- Enabled for `apps/*/src/**` only (`.oxlintrc.json:32-66`): console ban (`:34`), Tauri imports banned outside platform (`:35-49`), and 15 `wisp/*` UI rules (`:50-64`).
+- Exceptions: platform and `main.ts` may import Tauri (`:67-72`); `log.ts` may use console (`:73-78`); `ui/primitives/**` is exempt from `primitives` and `raw-controls` (`:79-86`); a shrinking list of files is still exempt from `raw-controls` (`:87-121`).
 - Ignored: `dist`, fixtures, `src-tauri`, `developer-docs`, `.agents`, `.claude` (`:123-130`).
-- jscpd: `threshold: 0` (`.jscpd.json:10`), `minTokens: 35` (`:4`), tests ignored (`:7`). Any clone fails the gate.
-- Self-test: `apps/desktop/tests/e2e/lint-plugin.test.ts:14-30` lists the rules it expects to fire, runs oxlint on `fixtures/lint-bad.svelte`, and asserts each one reports (`:47-59`). It also checks motion messages (`:54`).
-- Not enabled: `wisp/no-loading-copy` is registered (`tools/oxlint-wisp.mjs:401`) and tested (`apps/desktop/tests/e2e/lint-plugin.test.ts:29`) but is absent from `.oxlintrc.json`. Nothing in `pnpm lint` enforces it.
+- jscpd: `threshold: 0.5` percent duplicated lines (`.jscpd.json:6`), `minTokens: 35` (`:4`), tests ignored (`:8`).
+- Self-test: `apps/desktop/tests/e2e/lint-plugin.test.ts:14-31` lists the rules it expects to fire, runs oxlint on `fixtures/lint-bad.svelte`, and asserts each one reports (`:47-59`). It also checks motion messages (`:54`).
 
 ## Connected to
 

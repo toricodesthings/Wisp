@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The Settings → Dev log viewer: DEV-only, merges UI and Rust entries into one filtered list
 cites: [apps/desktop/src/lib/dev/DevTab.svelte, apps/desktop/src/lib/dev/bridge.ts, apps/desktop/src/lib/dev/logStore.svelte.ts, apps/desktop/src/lib/platform/log.ts, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/main.ts, apps/desktop/src/lib/logCore.ts, apps/desktop/tests/e2e/dev-bundle.test.ts]
 stamp: 19d6deff0517

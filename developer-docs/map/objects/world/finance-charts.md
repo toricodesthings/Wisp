@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Price charts: Kraken OHLC for crypto, Yahoo chart otherwise, timeframe and TTL cache in Rust
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src/lib/ui/finance/MarketChart.svelte, apps/desktop/tests/unit/lib/modules/finance.test.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/modules/sky.ts, apps/desktop/src/lib/modules/clock.ts]
 stamp: 908adf842065

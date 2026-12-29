@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Lyrics fetch: gate, de-dupe, cache check, LRCLIB then NetEase, cache write, parse and render
 consumes: [../objects/music/lyrics-lookup.md, ../objects/music/lyrics-view.md, ../objects/music/playback-merge.md]
 produces: [../objects/music/music-page.md]

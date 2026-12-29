@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: Rust lyrics waterfall (LRCLIB then NetEase) with single-flight and a debounced disk cache
 cites: [apps/desktop/src-tauri/src/lyrics.rs, apps/desktop/src-tauri/tests/lyrics.rs, apps/desktop/src/lib/platform/lyrics.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts, apps/desktop/tests/unit/lib/modules/lyrics.test.ts]
 stamp: fe0ac45805fb
