@@ -219,7 +219,6 @@ pub fn compute_spectrum_frame(samples: &[f32; FFT_SIZE], prev: &mut SmoothState)
         (43, 117, 0.68, 1.95),
         (118, 298, 0.82, 2.65),
     ];
-    // Heavily mastered tracks sit near their ceiling, so hits are measured against each band's own slow average.
     const BASE: [f32; 5] = [0.52, 0.50, 0.66, 0.60, 0.62];
     const PUNCH: [f32; 5] = [3.2, 3.0, 1.7, 2.0, 1.7];
     let mut level = [0.0f32; 5];
@@ -278,7 +277,6 @@ pub fn decay_frame(prev: &mut SmoothState) -> VisualizerFrame {
     }
 }
 
-/// Silence means no data (a phone session captures none); set at the stored floor so quiet listening records.
 const SILENCE_RMS: f32 = 1e-4;
 const FLOOR_DB: f32 = -80.0;
 
@@ -537,6 +535,7 @@ mod imp {
         decay_frame, latest_window, push_stereo_f32, record_bucket,
     };
     use std::collections::VecDeque;
+    use std::ops::ControlFlow;
     use std::sync::{Arc, Condvar, Mutex};
     use std::time::{Duration, Instant};
     use wasapi::{AudioClient, DeviceEnumerator, Direction, SampleType, SessionState, StreamMode, WaveFormat};
@@ -674,7 +673,6 @@ mod imp {
         got_signal
     }
 
-    /// Loudness state that outlives one capture stream.
     struct Meter {
         smooth: SmoothState,
         momentary_sq: Option<f32>,
@@ -780,8 +778,12 @@ mod imp {
                 self.ev.wait_for_event(20).is_ok() && capture_available(&self.cap, &mut self.raw, &mut self.mono);
         }
 
-        /// `None` when the process stream has gone silent while the device is still audible.
-        fn frame(&mut self, meter: &mut Meter, lock: &Mutex<Shared>, hint: &MediaHint) -> Option<VisualizerFrame> {
+        fn frame_unless_muted(
+            &mut self,
+            meter: &mut Meter,
+            lock: &Mutex<Shared>,
+            hint: &MediaHint,
+        ) -> Option<VisualizerFrame> {
             if std::mem::take(&mut self.had_audio) {
                 return Some(self.audible_frame(meter, lock, hint));
             }
@@ -820,7 +822,6 @@ mod imp {
         })
     }
 
-    /// Blocks until something is playing; `None` once the shared state is poisoned.
     fn wait_for_playing(lock: &Mutex<Shared>, cvar: &Condvar) -> Option<MediaHint> {
         let mut guard = lock.lock().ok()?;
         while !guard.hint.playing {
@@ -860,7 +861,7 @@ mod imp {
                 std::thread::sleep(Duration::from_millis(250));
                 return;
             };
-            while self.step(&mut capture).is_some() {}
+            while self.step(&mut capture).is_continue() {}
             let _ = capture.client.stop_stream();
             if let Ok(mut guard) = self.shared.0.lock() {
                 guard.persist_if_dirty();
@@ -868,11 +869,12 @@ mod imp {
             }
         }
 
-        /// One pass over an open stream; `None` means it must be reopened.
-        fn step(&mut self, capture: &mut Capture) -> Option<()> {
-            let tick = next_tick(&self.shared.0)?;
+        fn step(&mut self, capture: &mut Capture) -> ControlFlow<()> {
+            let Some(tick) = next_tick(&self.shared.0) else {
+                return ControlFlow::Break(());
+            };
             if capture.outdated(&tick.hint, &self.source_app) {
-                return None;
+                return ControlFlow::Break(());
             }
             if self.meter.follow(tick.hint.track_hash) {
                 capture.listen = Listen::default();
@@ -880,13 +882,16 @@ mod imp {
             if tick.sealed && !tick.has_subs {
                 capture.pause(&mut self.meter);
                 self.nap();
-                return Some(());
+                return ControlFlow::Continue(());
             }
             if !capture.resume(&mut self.meter) {
-                return None;
+                return ControlFlow::Break(());
             }
             capture.read();
-            self.emit(capture, &tick)
+            match self.emit(capture, &tick) {
+                Some(()) => ControlFlow::Continue(()),
+                None => ControlFlow::Break(()),
+            }
         }
 
         fn nap(&self) {
@@ -902,7 +907,7 @@ mod imp {
                 return Some(());
             }
             capture.last_emit = Instant::now();
-            let Some(frame) = capture.frame(&mut self.meter, &self.shared.0, &tick.hint) else {
+            let Some(frame) = capture.frame_unless_muted(&mut self.meter, &self.shared.0, &tick.hint) else {
                 self.allow_process = false;
                 return None;
             };
@@ -994,5 +999,15 @@ pub fn unwatch_audio_levels(id: u64, state: State<'_, WaveformState>) {
     let (lock, _) = &*state.shared;
     if let Ok(mut guard) = lock.lock() {
         guard.subscribers.remove(&id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FLOOR_DB, SILENCE_RMS};
+
+    #[test]
+    fn silence_is_cut_at_the_stored_floor() {
+        assert!((SILENCE_RMS - 10f32.powf(FLOOR_DB / 20.0)).abs() < 1e-9);
     }
 }

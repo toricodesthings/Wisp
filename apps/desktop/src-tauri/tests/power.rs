@@ -1,4 +1,4 @@
-use wisp_lib::power::{Power, Signals, Step, Tier, family, tier};
+use wisp_lib::power::{Action, Power, Signals, Step, Tier, family, tier};
 
 const SHOWN: Signals = Signals {
     in_use: false,
@@ -110,10 +110,10 @@ fn trimming_reaches_only_wisps_own_webview() {
 #[test]
 fn the_webview_hears_each_suspend_and_resume_once() {
     let mut power = asleep(|s| s.hidden = true);
-    assert_eq!(power.catch_up(), Some(true));
+    assert_eq!(power.catch_up(), Some(Action::Suspend));
     assert_eq!(power.catch_up(), None);
     power.change(|s| s.hidden = false);
-    assert_eq!(power.catch_up(), Some(false));
+    assert_eq!(power.catch_up(), Some(Action::Resume));
     power.change(|s| s.in_use = true);
     assert_eq!(power.catch_up(), None, "rest to open needs no resume");
 

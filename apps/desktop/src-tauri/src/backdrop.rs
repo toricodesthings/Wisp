@@ -18,7 +18,6 @@ pub const FOLD_CURVE: [f32; 29] = [
     0.9553, 0.9665, 0.9753, 0.9821, 0.9873, 0.9912, 0.9941, 0.9963, 0.9979, 0.999, 0.9997, 1.0002, 1.0006, 1.0,
 ];
 
-// Matches the 45-degree diagonal of CSS corner-shape: superellipse(1.3) to within 0.5 px using a circular arc.
 pub fn squircle_clip_radius(css_radius: f64, scale: f64) -> f32 {
     (css_radius.max(0.0) * 0.80 * scale.max(0.5)) as f32
 }

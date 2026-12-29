@@ -79,7 +79,6 @@ pub struct Dimms {
 }
 
 /// Reads the SMBIOS structure table (without the 8-byte RSMB header) for type 17 memory devices.
-/// Reads the SMBIOS structure table (without the 8-byte RSMB header) for type 17 memory devices.
 pub fn parse_smbios_memory(table: &[u8]) -> Dimms {
     let mut out = Dimms::default();
     let mut at = 0;

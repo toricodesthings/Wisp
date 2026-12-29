@@ -83,7 +83,6 @@ pub struct Meter {
 }
 
 impl Meter {
-    /// Bytes moved so far in the phase → Mb/s over the last second, at most once per `STEP`.
     pub fn sample(&mut self, now: Instant, moved: u64) -> Option<f64> {
         if self.window.back().is_some_and(|&(t, _)| now.duration_since(t) < STEP) {
             return None;

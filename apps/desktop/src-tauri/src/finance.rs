@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
+use std::ops::ControlFlow;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -941,7 +942,6 @@ struct WatchHandle {
     retry: Arc<Notify>,
 }
 
-/// A feed's parsed items with the validators the server gave for them, valid for the pins they were parsed with.
 struct RssCacheEntry {
     etag: Option<String>,
     last_modified: Option<String>,
@@ -980,7 +980,6 @@ impl Default for FinanceState {
 }
 
 impl FinanceState {
-    /// Yahoo's own pool, built on first use so boot opens no TLS context.
     fn yahoo_http(&self) -> &reqwest::Client {
         self.http.get_or_init(|| {
             reqwest::Client::builder()
@@ -1105,58 +1104,60 @@ async fn open_ws(req: WsRequest, sub_messages: &[String]) -> Result<Ws, (&'stati
     Ok(ws)
 }
 
-/// Returns false once the stream is told to stop.
-async fn pause(wait_s: u64, stop: &mut watch::Receiver<bool>) -> bool {
+async fn pause(wait_s: u64, stop: &mut watch::Receiver<bool>) -> ControlFlow<()> {
     tokio::select! {
-        _ = tokio::time::sleep(Duration::from_secs(wait_s)) => true,
-        _ = stop.changed() => false,
+        _ = tokio::time::sleep(Duration::from_secs(wait_s)) => ControlFlow::Continue(()),
+        _ = stop.changed() => ControlFlow::Break(()),
     }
 }
 
-/// Handles one frame; `Some` is why the connection ended.
 async fn on_frame<FMsg: FnMut(&str)>(
     ws: &mut Ws,
     msg: Option<Result<Message, tokio_tungstenite::tungstenite::Error>>,
     on_text: &mut FMsg,
-) -> Option<String> {
+) -> ControlFlow<String> {
     match msg {
         Some(Ok(Message::Text(txt))) => on_text(&txt),
         Some(Ok(Message::Ping(p))) => {
             let _ = ws.send(Message::Pong(p)).await;
         }
-        Some(Ok(Message::Close(_))) => return Some("closed by peer".to_string()),
-        Some(Err(e)) => return Some(e.to_string()),
-        None => return Some("stream ended".to_string()),
+        Some(Ok(Message::Close(_))) => return ControlFlow::Break("closed by peer".to_string()),
+        Some(Err(e)) => return ControlFlow::Break(e.to_string()),
+        None => return ControlFlow::Break("stream ended".to_string()),
         _ => {}
     }
-    None
+    ControlFlow::Continue(())
 }
 
-async fn ping_if_first(ws: &mut Ws, ping_sent: &mut bool) -> Option<String> {
+async fn ping_if_first(ws: &mut Ws, ping_sent: &mut bool) -> ControlFlow<String> {
     if std::mem::replace(ping_sent, true) {
-        return Some("idle timeout".to_string());
+        return ControlFlow::Break("idle timeout".to_string());
     }
-    ws.send(Message::Ping(Vec::new().into()))
-        .await
-        .err()
-        .map(|e| e.to_string())
+    match ws.send(Message::Ping(Vec::new().into())).await {
+        Ok(()) => ControlFlow::Continue(()),
+        Err(e) => ControlFlow::Break(e.to_string()),
+    }
 }
 
-/// Reads until the connection drops (its reason) or the stream is told to stop (`None`).
-async fn pump<FMsg: FnMut(&str)>(ws: &mut Ws, on_text: &mut FMsg, stop: &mut watch::Receiver<bool>) -> Option<String> {
+enum Ended {
+    Stopped,
+    Dropped(String),
+}
+
+async fn pump<FMsg: FnMut(&str)>(ws: &mut Ws, on_text: &mut FMsg, stop: &mut watch::Receiver<bool>) -> Ended {
     let mut ping_sent = false;
     loop {
         let limit = if ping_sent { WS_PING_TIMEOUT } else { WS_IDLE_TIMEOUT };
         let ended = tokio::select! {
-            _ = stop.changed() => return None,
+            _ = stop.changed() => return Ended::Stopped,
             _ = tokio::time::sleep(limit) => ping_if_first(ws, &mut ping_sent).await,
             msg = ws.next() => {
                 ping_sent = false;
                 on_frame(ws, msg, on_text).await
             }
         };
-        if ended.is_some() {
-            return ended;
+        if let ControlFlow::Break(reason) = ended {
+            return Ended::Dropped(reason);
         }
     }
 }
@@ -1183,7 +1184,7 @@ async fn run_ws_stream<FBuild, FMsg>(
             Ok(mut ws) => {
                 log("connected", None, (attempt > 0).then_some(attempt), None, false);
                 let connected_at = Instant::now();
-                let Some(detail) = pump(&mut ws, &mut on_text, &mut stop).await else {
+                let Ended::Dropped(detail) = pump(&mut ws, &mut on_text, &mut stop).await else {
                     let _ = ws.close(None).await;
                     log("disconnected", Some("stopped"), None, None, false);
                     return;
@@ -1210,7 +1211,7 @@ async fn run_ws_stream<FBuild, FMsg>(
                 wait_s
             }
         };
-        if !pause(wait_s, &mut stop).await {
+        if pause(wait_s, &mut stop).await.is_break() {
             return;
         }
     }
@@ -1377,7 +1378,6 @@ impl Feed {
         }
     }
 
-    /// The watched symbols plus the FX pairs needed to show them in `currency`.
     fn batch(&self, cfg: &WatchConfig) -> Vec<String> {
         let mut batch = cfg.symbols.clone();
         if !cfg.currency.is_empty() && cfg.currency != "USD" {
@@ -1411,9 +1411,8 @@ impl Feed {
         self.quotes.insert(q.symbol.clone(), q);
     }
 
-    /// Fetches the batch and returns how long to wait before the next one.
-    async fn poll(&mut self, http: &reqwest::Client, cfg: &WatchConfig) -> u64 {
-        match fetch_spark_batch(http, &self.batch(cfg), now_secs()).await {
+    async fn poll(&mut self, http: &reqwest::Client, cfg: &WatchConfig) -> Duration {
+        let wait_s = match fetch_spark_batch(http, &self.batch(cfg), now_secs()).await {
             Ok(list) => {
                 self.failures = 0;
                 self.last_error = None;
@@ -1428,7 +1427,8 @@ impl Feed {
                 self.last_error = Some(kind.to_string());
                 retry_after.unwrap_or_else(|| rest_backoff_secs(self.failures))
             }
-        }
+        };
+        Duration::from_secs(wait_s)
     }
 
     fn emit_status(&self, app: &AppHandle) {
@@ -1577,7 +1577,7 @@ impl Watch {
             return;
         }
         let wait = self.feed.poll(http, &self.current).await;
-        self.poll_in(wait);
+        self.poll_in(wait.as_secs());
         self.feed.emit_status(app);
     }
 }

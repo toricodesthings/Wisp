@@ -1,10 +1,11 @@
 # src-tauri — the Rust side of the island
 
-Rust + Tauri v2 backend for Wisp. Owns the native window, tray, global hotkey, OS integrations, local storage, and network/WebSocket fetches; never owns UI layout or styling (`apps/desktop/src/` does).
+Owns the native window, tray, global hotkey, OS integrations, local storage and network/WebSocket fetches, with tests in `tests/`, one file per module. Never owns UI layout or styling (`apps/desktop/src/` does), so native code stays free of look decisions.
 
 ## Window and controls
 
-- `src/island.rs`: keeps the window top-centre, topmost, non-activating, focus-managed, and hidden during fullscreen. While Open, `watch_outside` emits `outside`, `watch_typing` emits `desktop-typing` (without reading or storing keys), and `feed_cursor` streams pointer coordinates over `subscribe_cursor` (pausing when hidden, display-off, or non-tracking, and slowing when idle).
+- `src/island.rs`: keeps the window top-centre, topmost, non-activating, focus-managed, and hidden during fullscreen
+  - While Open, `watch_outside` emits `outside`, `watch_typing` emits `desktop-typing` (without reading or storing keys), and `feed_cursor` streams pointer coordinates over `subscribe_cursor` (pausing when hidden, display-off, or non-tracking, and slowing when idle).
 - `src/controls.rs`: owns the tray, global hotkey (`HOTKEY`), and `autostart`/`quit`; hotkey and tray emit `toggle` with `{ keyboard: true }` for `onToggle`.
 - `src/power.rs`: the webview's memory tiers. In use, Rest (working set trimmed once settled) and Suspended (hidden behind fullscreen or display off, with no timer counting). Every change that shows Wisp calls `power::update` before it emits or shows anything. Every webview on the profile passes `BROWSER_ARGS`.
 

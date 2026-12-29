@@ -39,6 +39,7 @@ all = { level = "deny", priority = -1 }
 cognitive_complexity = "deny"
 unwrap_used = "deny"
 panic = "deny"
+excessive_nesting = "deny"
 
 [profile.dev]
 debug = "line-tables-only"

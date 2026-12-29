@@ -59,7 +59,6 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-/// Extracts the authorization `code` from the browser's callback request, rejecting a wrong `state`.
 pub fn parse_callback_request(request: &str, expected_state: &str) -> Result<String, String> {
     let target = request
         .lines()
@@ -111,7 +110,6 @@ pub fn search_url(query: &str) -> String {
     .map_or_else(|_| String::new(), String::from)
 }
 
-/// Seconds to wait (default 30, capped at 3600) and the optional error `reason` of a `429`.
 pub fn parse_rate_limit(retry_after: Option<&str>, body: &str) -> (u64, Option<String>) {
     let secs = retry_after
         .and_then(|s| s.trim().parse::<u64>().ok())
@@ -432,7 +430,6 @@ fn random<const N: usize>() -> Result<[u8; N], String> {
     Ok(buf)
 }
 
-/// Only well-formed Spotify URIs may reach the API body or the shell fallback.
 pub fn valid_spotify_uri(u: &str) -> bool {
     let mut parts = u.split(':');
     parts.next() == Some("spotify")
@@ -477,7 +474,6 @@ const STARS: [(u16, u16, f32, bool); 21] = [
     (806, 152, 1.2, true),
 ];
 
-/// The page the browser lands on after Spotify sign-in; `name` and `avatar` come from Spotify, so both are escaped.
 pub fn callback_page(ok: bool, name: &str, avatar: &str) -> String {
     let esc = |s: &str| {
         s.replace('&', "&amp;")
@@ -672,7 +668,6 @@ impl SpotifyState {
         parse_token_response(&body, previous).map_err(|e| (status, e))
     }
 
-    /// Returns a live access token, refreshing under the session lock when it is within 60 s of expiry.
     async fn access(&self, force: bool) -> Result<String, String> {
         let mut s = self.session.lock().await;
         if s.stored.is_none() {
@@ -717,7 +712,6 @@ impl SpotifyState {
         }
     }
 
-    /// One Web API call: honours the 429 breaker and retries once after a 401.
     async fn call(&self, method: Method, url: &str, body: Option<Value>) -> Result<(u16, Value), String> {
         for attempt in 0..2 {
             if now_ms() < self.blocked_until.load(Ordering::Relaxed) {
@@ -828,7 +822,6 @@ struct Authorization {
     port: u16,
 }
 
-/// Opens Spotify's consent page and waits for the browser to come back with a code.
 async fn authorize(state: &SpotifyState, client_id: &str) -> Result<Authorization, String> {
     let cancel_token = std::sync::Arc::new(AtomicBool::new(false));
     if let Ok(mut guard) = state.cancel.lock()

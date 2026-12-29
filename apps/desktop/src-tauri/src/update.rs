@@ -3,7 +3,6 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-/// A downloaded update waiting to be applied, so the UI can hold the restart until Wisp is closed.
 #[derive(Default)]
 pub struct Downloaded(Mutex<Option<(Update, Vec<u8>)>>);
 

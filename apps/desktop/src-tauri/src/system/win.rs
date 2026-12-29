@@ -175,7 +175,6 @@ fn kmt_open(luid: LUID) -> Option<u32> {
     (unsafe { D3DKMTOpenAdapterFromLuid(&mut open) }.0 == 0).then_some(open.hAdapter)
 }
 
-/// `None` means the handle no longer answers and should be reopened.
 fn kmt_perf(adapter: u32) -> Option<(Option<f64>, Option<f64>, f64)> {
     let mut perf = D3DKMT_ADAPTER_PERFDATA::default();
     let mut query = D3DKMT_QUERYADAPTERINFO {

@@ -1,5 +1,3 @@
-//! Memory tiers of the one webview: full in use, trimmed at Rest, suspended while nobody can see Wisp.
-
 use std::cmp::Ordering;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -10,8 +8,7 @@ use tauri::WebviewWindow;
 /// drawing it on the CPU spares the GPU process, which kept up to 1.2 GB of textures after the island animated.
 pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --disable-gpu";
 
-/// Past the fold animation, so trimming never lands on a moving frame.
-const SETTLE: Duration = Duration::from_secs(3);
+const AFTER_FOLD_SETTLE: Duration = Duration::from_secs(3);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Tier {
@@ -22,7 +19,6 @@ pub enum Tier {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Signals {
-    /// The island is in Glance, Peek or Open.
     pub in_use: bool,
     /// A timer or pomodoro runs in the page, and a suspended page has no timers.
     pub counting: bool,
@@ -58,10 +54,14 @@ pub fn family(own: u32, processes: &[(String, u32, u32)]) -> Vec<u32> {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Step {
     Stay,
-    /// Tell the webview now.
     Now,
-    /// Tell it after `SETTLE`, if `settled` still agrees with this ticket.
     Later(u64),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Suspend,
+    Resume,
 }
 
 pub struct Power {
@@ -105,7 +105,6 @@ impl Power {
         }
     }
 
-    /// Whether nothing changed since `ticket`; if so the lower tier is now the wanted one.
     pub fn settled(&mut self, ticket: u64) -> bool {
         let current = self.changes == ticket;
         if current {
@@ -114,11 +113,10 @@ impl Power {
         current
     }
 
-    /// What the webview must do to reach the wanted tier: suspend, resume, or nothing.
-    pub fn catch_up(&mut self) -> Option<bool> {
+    pub fn catch_up(&mut self) -> Option<Action> {
         let from = std::mem::replace(&mut self.applied, self.wanted);
         let suspend = self.wanted == Tier::Suspended;
-        (suspend != (from == Tier::Suspended)).then_some(suspend)
+        (suspend != (from == Tier::Suspended)).then_some(if suspend { Action::Suspend } else { Action::Resume })
     }
 }
 
@@ -150,13 +148,12 @@ pub fn update(window: &WebviewWindow, change: impl FnOnce(&mut Signals)) {
 
 async fn settle(window: WebviewWindow, ticket: u64) {
     let settled = || POWER.lock().is_ok_and(|mut p| p.settled(ticket));
-    tokio::time::sleep(SETTLE).await;
+    tokio::time::sleep(AFTER_FOLD_SETTLE).await;
     if !settled() {
         return;
     }
     apply(&window);
-    // The page and its engine free memory of their own first; trimming what is left comes after.
-    tokio::time::sleep(SETTLE).await;
+    tokio::time::sleep(AFTER_FOLD_SETTLE).await;
     if settled() {
         let _ = tauri::async_runtime::spawn_blocking(trim).await;
     }
@@ -194,19 +191,17 @@ fn trim() {
 #[cfg(not(windows))]
 fn trim() {}
 
-/// Brings the webview to the latest tier, whatever order the requests arrive in.
 #[cfg(windows)]
 fn apply(window: &WebviewWindow) {
     let _ = window.with_webview(move |webview| {
-        let Some(suspends) = POWER.lock().ok().and_then(|mut p| p.catch_up()) else {
+        let Some(action) = POWER.lock().ok().and_then(|mut p| p.catch_up()) else {
             return;
         };
         let controller = webview.controller();
         let result = unsafe {
-            if suspends {
-                suspend(&controller)
-            } else {
-                resume(&controller)
+            match action {
+                Action::Suspend => suspend(&controller),
+                Action::Resume => resume(&controller),
             }
         };
         if let Err(err) = result {

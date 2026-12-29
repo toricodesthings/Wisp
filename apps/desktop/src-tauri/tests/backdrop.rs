@@ -181,3 +181,14 @@ fn spring_curves_run_from_zero_to_one() {
         assert_eq!((curve.first(), curve.last()), (Some(&0.0), Some(&1.0)));
     }
 }
+
+#[test]
+fn clip_arc_stays_close_to_the_css_squircle_on_the_diagonal() {
+    let css_exponent = 2f64.powf(1.3);
+    for (radius, scale) in [(34.0, 1.0), (34.0, 1.5), (34.0, 2.0)] {
+        let squircle = radius * scale * (1.0 - 0.5f64.powf(1.0 / css_exponent));
+        let arc = f64::from(squircle_clip_radius(radius, scale)) * (1.0 - std::f64::consts::FRAC_1_SQRT_2);
+        let gap = (squircle - arc) * std::f64::consts::SQRT_2;
+        assert!(gap.abs() < 0.55 * scale, "{gap} px at {scale}x");
+    }
+}

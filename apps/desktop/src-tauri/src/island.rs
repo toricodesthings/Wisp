@@ -728,6 +728,16 @@ pub fn create(app: &App) -> tauri::Result<WebviewWindow> {
 }
 
 #[cfg(windows)]
+fn hide_backdrop(window: &WebviewWindow, hidden: bool) {
+    let win = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        if let Ok(hwnd) = win.hwnd() {
+            crate::backdrop::set_fullscreen_hidden(hwnd, hidden);
+        }
+    });
+}
+
+#[cfg(windows)]
 fn needs_reassert(window: &WebviewWindow, width: u32) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GWL_EXSTYLE, GetWindow, GetWindowLongW, WS_EX_TOPMOST};
     let (Ok(hwnd), Ok(Some(monitor)), Ok(at)) = (window.hwnd(), window.primary_monitor(), window.outer_position())
@@ -769,14 +779,7 @@ pub fn keep_on_top(window: WebviewWindow, hide_fullscreen: Arc<AtomicBool>) {
                 crate::power::update(&window, |s| s.hidden = hidden);
                 let _ = if hidden { window.hide() } else { window.show() };
                 #[cfg(windows)]
-                {
-                    let win = window.clone();
-                    let _ = window.run_on_main_thread(move || {
-                        if let Ok(hwnd) = win.hwnd() {
-                            crate::backdrop::set_fullscreen_hidden(hwnd, hidden);
-                        }
-                    });
-                }
+                hide_backdrop(&window, hidden);
                 let _ = window.emit("fullscreen", hidden);
             }
             if !hidden && (forced || last_check.elapsed() >= REASSERT_EVERY) {

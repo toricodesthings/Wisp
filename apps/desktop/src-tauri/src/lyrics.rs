@@ -40,7 +40,6 @@ impl LyricsPayload {
     }
 }
 
-/// A lookup that could not tell whether lyrics exist, so it must not be cached.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Inconclusive;
 
@@ -392,7 +391,6 @@ fn lrclib_status(r: &reqwest::Response) -> Result<(), Inconclusive> {
     }
 }
 
-/// `None` is a definitive miss; `Err` must not be cached.
 async fn lrclib_json<T: serde::de::DeserializeOwned>(
     c: &reqwest::Client,
     url: &str,

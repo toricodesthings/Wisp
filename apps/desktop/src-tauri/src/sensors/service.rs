@@ -459,7 +459,6 @@ fn wait_overlapped(
     }
 }
 
-/// Reads one request from a connected client and replies to a well-formed one.
 fn answer(pipe: HANDLE, io_event: HANDLE, stop_event: HANDLE, sensor: &mut Sensor) {
     const IO_TIMEOUT_MS: u32 = 200;
     let _ = unsafe { ResetEvent(io_event) };

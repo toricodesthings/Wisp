@@ -26,12 +26,12 @@ pub struct Net {
     pub up_mbps: f64,
 }
 
-/// Megabits per second between two byte counters; a counter that went backwards wraps.
+/// Megabits per second between two byte counters; a counter that reset reads as zero.
 pub fn rate_mbps(prev: u64, now: u64, secs: f64) -> f64 {
     if secs <= 0.0 {
         return 0.0;
     }
-    now.wrapping_sub(prev) as f64 * 8.0 / 1e6 / secs
+    now.saturating_sub(prev) as f64 * 8.0 / 1e6 / secs
 }
 
 /// Rates for an interface sample; resets to zero when the active interface changes so counters never cross-subtract.
@@ -60,6 +60,43 @@ impl Default for Cache {
         Self {
             router: None,
             internet: Reach::Reachable,
+        }
+    }
+}
+
+#[cfg(windows)]
+fn log_reach_change(prev_up: &mut Option<bool>, up: bool) {
+    match prev_up.replace(up) {
+        Some(was) if was != up && up => {
+            crate::logging::service_event("network", "icmp", "internet reachable", None, None, false);
+        }
+        Some(was) if was != up => tracing::warn!(scope = "network", service = "icmp", "internet unreachable"),
+        _ => {}
+    }
+}
+
+/// Waits out the five-second ping cadence; true as soon as the watch is stopped.
+#[cfg(windows)]
+fn sleep_unless_stopped(stop: &AtomicBool) -> bool {
+    (0..5).any(|_| {
+        if stop.load(Ordering::Relaxed) {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        false
+    })
+}
+
+#[cfg(windows)]
+fn watch_reach(stop: &AtomicBool, cache: &Mutex<Cache>) {
+    win::init_thread();
+    let mut prev_up: Option<bool> = None;
+    while !stop.load(Ordering::Relaxed) {
+        let (router, internet) = win::reach();
+        log_reach_change(&mut prev_up, !matches!(internet, Reach::None));
+        *cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Cache { router, internet };
+        if sleep_unless_stopped(stop) {
+            return;
         }
     }
 }
@@ -94,38 +131,7 @@ impl Sampler {
             #[cfg(windows)]
             {
                 let cache = self.cache.clone();
-                std::thread::spawn(move || {
-                    win::init_thread();
-                    let mut prev_up: Option<bool> = None;
-                    while !stop.load(Ordering::Relaxed) {
-                        let (router, internet) = win::reach();
-                        let up = !matches!(internet, Reach::None);
-                        if prev_up != Some(up) {
-                            if prev_up.is_some() {
-                                if up {
-                                    crate::logging::service_event(
-                                        "network",
-                                        "icmp",
-                                        "internet reachable",
-                                        None,
-                                        None,
-                                        false,
-                                    );
-                                } else {
-                                    tracing::warn!(scope = "network", service = "icmp", "internet unreachable");
-                                }
-                            }
-                            prev_up = Some(up);
-                        }
-                        *cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Cache { router, internet };
-                        for _ in 0..5 {
-                            if stop.load(Ordering::Relaxed) {
-                                return;
-                            }
-                            std::thread::sleep(std::time::Duration::from_secs(1));
-                        }
-                    }
-                });
+                std::thread::spawn(move || watch_reach(&stop, &cache));
             }
         }
     }

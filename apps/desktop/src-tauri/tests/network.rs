@@ -3,7 +3,7 @@ use wisp_lib::network::{bars_from, delta_rates, rate_mbps};
 #[test]
 fn network_rates_survive_a_counter_wrap_and_a_zero_interval() {
     assert_eq!(rate_mbps(0, 125_000, 1.0), 1.0);
-    assert_eq!(rate_mbps(u64::MAX - 124_998, 1, 1.0), 1.0);
+    assert_eq!(rate_mbps(u64::MAX - 124_998, 1, 1.0), 0.0);
     assert_eq!(rate_mbps(0, 1000, 0.0), 0.0);
     assert_eq!(rate_mbps(0, 1000, -1.0), 0.0);
 }
