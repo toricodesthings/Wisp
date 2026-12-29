@@ -17,3 +17,4 @@ vite.config.ts.timestamp-*
 /.agents/skills/tori-*
 # shortcut: design screenshots stay local (about 300 MB), use LFS or a release asset if a clone ever needs them
 /developer-docs/design/**/*.png
+/.agents/plugins/
