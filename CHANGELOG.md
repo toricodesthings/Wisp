@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-29
+
 Wisp gets its own logo across Windows and the About page.
 
 ### Changed
