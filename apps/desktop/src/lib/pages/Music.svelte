@@ -181,7 +181,7 @@
         return () => untrack(() => onfeel?.(null));
     }
 
-    // Spotify is asked on track boundaries, when SMTC omits timeline bounds, or every 8/20 s when remote-only; zero calls once folded.
+    // Spotify is asked on track changes, and polled every 8/20 s while SMTC gives no timeline (remote-only or no duration); zero calls once folded.
     let lastHash = 0;
     const trackHash = $derived(session?.trackHash ?? 0);
     const local = $derived(session !== null);
@@ -1615,7 +1615,8 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        padding: 8px;
+        --card-pad: 8px;
+        padding: var(--card-pad);
         border-radius: 18px;
         corner-shape: superellipse(1.3);
         text-align: left;
@@ -1688,11 +1689,10 @@
         cursor: pointer;
     }
 
-    /* Sits on the cover's bottom-right corner: 10px card padding plus the square cover (100cqw). */
     .card :global(.fab) {
         position: absolute;
-        top: calc(100cqw - 27px);
-        right: 17px;
+        top: calc(100cqw + var(--card-pad) - 35px);
+        right: calc(var(--card-pad) + 9px);
         opacity: 0;
         translate: 0 6px;
         transition:

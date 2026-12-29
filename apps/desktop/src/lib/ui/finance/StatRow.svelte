@@ -3,13 +3,12 @@
 
     type Props = {
         items: readonly { k: string; v: string | number; pending?: boolean }[];
-        /** Skeleton width while a value is pending. */
-        skeleton: string;
+        skeletonWidth: string;
         gap?: number;
         /** A scrubbed chart point is showing, so the keys brighten. */
         scrub?: boolean;
     };
-    let { items, skeleton, gap = 8, scrub = false }: Props = $props();
+    let { items, skeletonWidth, gap = 8, scrub = false }: Props = $props();
 </script>
 
 <div class={["stat-row", scrub && "scrub"]} style:--cols={items.length} style:gap="{gap}px">
@@ -17,7 +16,7 @@
         <div class="stat-cell">
             <span class="stat-k caption">{item.k}</span>
             <span class="stat-v">
-                {#if item.pending}<Skeleton w={skeleton} />{:else}{item.v}{/if}
+                {#if item.pending}<Skeleton w={skeletonWidth} />{:else}{item.v}{/if}
             </span>
         </div>
     {/each}

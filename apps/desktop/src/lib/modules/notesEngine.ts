@@ -411,7 +411,6 @@ export class NotesEngine {
         return copyId;
     }
 
-    /** Saves and lets go of the open note, returning what was in the editor. */
     private async releaseOpen(): Promise<ProseDoc | null> {
         const live = this.currentReader ? this.currentReader() : this.doc;
         await this.flush();

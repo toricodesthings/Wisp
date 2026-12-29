@@ -277,8 +277,8 @@ pub fn decay_frame(prev: &mut SmoothState) -> VisualizerFrame {
     }
 }
 
-const SILENCE_RMS: f32 = 1e-4;
-const FLOOR_DB: f32 = -80.0;
+pub const SILENCE_RMS: f32 = 1e-4;
+pub const FLOOR_DB: f32 = -80.0;
 
 #[derive(Default)]
 pub struct Listen {
@@ -999,15 +999,5 @@ pub fn unwatch_audio_levels(id: u64, state: State<'_, WaveformState>) {
     let (lock, _) = &*state.shared;
     if let Ok(mut guard) = lock.lock() {
         guard.subscribers.remove(&id);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{FLOOR_DB, SILENCE_RMS};
-
-    #[test]
-    fn silence_is_cut_at_the_stored_floor() {
-        assert!((SILENCE_RMS - 10f32.powf(FLOOR_DB / 20.0)).abs() < 1e-9);
     }
 }

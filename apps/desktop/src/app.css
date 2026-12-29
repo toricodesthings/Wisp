@@ -483,7 +483,6 @@ kbd {
     gap: 12px;
 }
 
-/* A dot in the colour of --c. */
 @utility bead {
     display: inline-block;
     flex: none;

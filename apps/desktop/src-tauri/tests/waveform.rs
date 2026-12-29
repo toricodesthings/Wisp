@@ -1,8 +1,8 @@
 use std::collections::VecDeque;
 use wisp_lib::waveform::{
-    BUCKETS, CACHE_LIMIT, EnvelopeRecord, FFT_SIZE, Listen, MediaHint, SAMPLE_RATE, SmoothState, apply_media_hint,
-    apply_timeline_backfill, compute_spectrum_frame, decode_cache, encode_cache, latest_window, push_stereo_f32,
-    record_bucket,
+    BUCKETS, CACHE_LIMIT, EnvelopeRecord, FFT_SIZE, FLOOR_DB, Listen, MediaHint, SAMPLE_RATE, SILENCE_RMS, SmoothState,
+    apply_media_hint, apply_timeline_backfill, compute_spectrum_frame, decode_cache, encode_cache, latest_window,
+    push_stereo_f32, record_bucket,
 };
 
 fn sine_wave(freq_hz: f32, amp: f32) -> [f32; FFT_SIZE] {
@@ -317,4 +317,9 @@ fn a_listen_at_lower_player_volume_writes_on_the_first_listens_scale() {
         rec.peaks[40],
         reference.peaks[40]
     );
+}
+
+#[test]
+fn silence_is_cut_at_the_stored_floor() {
+    assert!((SILENCE_RMS - 10f32.powf(FLOOR_DB / 20.0)).abs() < 1e-9);
 }

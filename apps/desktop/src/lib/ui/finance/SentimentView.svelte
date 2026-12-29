@@ -273,7 +273,7 @@
                     { k: "Last week", v: sentiment.lastWeek ?? "—", pending: gaugePending },
                     { k: "VIX", v: vixText },
                 ]}
-                skeleton="2ch"
+                skeletonWidth="2ch"
             />
         </footer>
     </section>

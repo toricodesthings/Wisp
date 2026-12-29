@@ -626,7 +626,7 @@
 
                         <StatRow
                             items={detailStats.map(([k, v]) => ({ k, v, pending: !activeKnown }))}
-                            skeleton="5ch"
+                            skeletonWidth="5ch"
                             gap={12}
                             scrub={Boolean(scrubPoint)}
                         />
@@ -832,7 +832,7 @@
 
                             <StatRow
                                 items={assetStats.slice(0, 4).map(([k, v]) => ({ k, v, pending: !activeKnown }))}
-                                skeleton="5ch"
+                                skeletonWidth="5ch"
                             />
                         </section>
                     </div>
