@@ -1,6 +1,6 @@
 # apps/desktop — the island
 
-Tauri v2 desktop companion: Svelte 5 + Tailwind v4 UI in `src/`. Owns the island window UI, pages, modules, mascot rig, and primitives; never owns native OS, window, or network code (`src-tauri/` does) or marketing copy (`apps/landing/` does).
+Owns the island window UI, pages, modules, mascot rig and primitives, with tests mirroring `src/` under `tests/`. Never owns native OS, window or network code (`src-tauri/` does), so the UI stays testable in a plain browser, or marketing copy (`apps/landing/` does).
 
 ## Where to go
 
@@ -33,4 +33,4 @@ Tauri v2 desktop companion: Svelte 5 + Tailwind v4 UI in `src/`. Owns the island
 
 ## Svelte
 
-- Avoid `$effect`; use `$derived`, event handlers, `{#key}`, attachments, or actions. Only use `$effect` for external subscriptions or imperative third-party APIs, and explain why in a one-line comment.
+- Avoid `$effect`; use `$derived`, event handlers, `{#key}`, attachments, or actions. Only use `$effect` for external subscriptions or imperative third-party APIs.
