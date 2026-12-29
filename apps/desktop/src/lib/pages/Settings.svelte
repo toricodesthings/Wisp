@@ -751,6 +751,7 @@
                         <Icon name="chevron" size={16} />
                     </PrefRow>
                 {/snippet}
+                <img class="logo" src="/logo.svg" alt="Wisp logo" width="96" height="96" />
                 {@render group("Wisp", aboutGroup)}
             {/if}
         </div>
@@ -784,6 +785,11 @@
 
     .prefs.horizon {
         width: 560px;
+    }
+
+    .logo {
+        align-self: center;
+        flex: none;
     }
 
     .switch-gap {
