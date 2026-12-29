@@ -2,7 +2,6 @@ import { NEUTRAL, RANGES, type Param, type Params } from "./rig.ts";
 
 export type Face = Partial<Record<Param, number>>;
 
-// The resting face the user shapes; every emotion is drawn on top of it, so only poses Neutral already holds belong here.
 export const FACE: { title: string; items: { key: Param; label: string }[] }[] = [
     {
         title: "Eyes",

@@ -110,7 +110,6 @@
 
     let live: Editor | null = null;
 
-    // $effect: pushes the meta prop into the imperative editor, which only redraws its widget on a transaction
     $effect(() => {
         void meta;
         live?.view.dispatch(live.state.tr.setMeta("noteMeta", true));

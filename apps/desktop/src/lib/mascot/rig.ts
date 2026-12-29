@@ -1,4 +1,5 @@
 const RX = 11.5, RY = 12, EYE_X = 27, N = 36;
+const UP_GAZE_CAP = 0.62;
 const VIEWBOX = '-60 -38 120 62';
 
 export const NEUTRAL = Object.freeze({
@@ -44,7 +45,6 @@ export const EMOTIONS: Record<EmotionName, Emotion> = {
   puzzled: { label: 'Puzzled', transitional: true, hold: 380, params: { open: 0.9, pupil: 0.92, browSkew: -0.5, browTilt: 0.2, headTilt: 4, track: 0.5 } },
 };
 
-// Some changes pass through an in-between face first.
 const STOPOVERS: [EmotionName, (from: EmotionName) => boolean, EmotionName][] = [
   ['asleep', (from) => from !== 'drowsy' && from !== 'asleep', 'drowsy'],
   ['confused', (from) => from !== 'puzzled' && from !== 'confused', 'puzzled'],
@@ -344,7 +344,6 @@ function erf(x: number) {
   return x < 0 ? -y : y;
 }
 
-// How much of a unit-blurred ellipse reaches a point on its own axis; `along` is the radius on that axis, `across` the other.
 function blurredAt(d: number, along: number, across: number) {
   const n = 32;
   let sum = 0;
@@ -393,7 +392,6 @@ function irisLayer({ p, id, show, mv }: Paint, { e }: EyeSide) {
       + `<ellipse cx="${e.cx}" cy="9.5" rx="6.5" ry="3.5" fill="url(#${id}-iglow)" ${mv(1.5, 1)}/></g>`;
 }
 
-// The caller caps upward gaze at 0.62, which keeps the pupil's top under the lash belly.
 function pupilLayer({ p, id, rest, show, mv }: Paint, { e }: EyeSide) {
   const calm = 1 - ss(0.05, 0.5, p.swirl);
   if (!show('pupil') || calm <= 0.01) return '';
@@ -475,7 +473,7 @@ export function render(params: Partial<Params>, opts?: RenderOptions) {
 
 export function gazeFor(dx: number, dy: number): [number, number] {
   const nx = dx / 140, ny = dy / 110, k = 1 / (Math.hypot(nx, ny) + 1);
-  return [nx * k, ny * k * (ny < 0 ? 0.62 : 1)];
+  return [nx * k, ny * k * (ny < 0 ? UP_GAZE_CAP : 1)];
 }
 
 export const ATTENTION = { settle: 2400, held: 0.35 };

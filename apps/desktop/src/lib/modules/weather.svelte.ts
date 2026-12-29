@@ -21,7 +21,6 @@ import {
 
 const log = createLogger("weather");
 
-// A forecast cached under the old key lacks the wind, hourly temperature and week, so the new page would render half-empty.
 const CACHE_KEY = "wisp.weather.v2";
 const REFRESH_MS = 30 * 60_000;
 

@@ -15,7 +15,6 @@ export type WispOptions = {
     paused?: boolean;
 };
 
-// Cursor feeds and island morphs move the wisp for ~520 ms; a rect older than that is measured again.
 const RECT_TTL_MS = 520;
 const SHUT = 0.12;
 
@@ -48,7 +47,6 @@ const GROUPS: { keys: Param[]; delay: number }[] = [
 ];
 const KEYS = Object.keys(RANGES) as Param[];
 
-// Semi-implicit Euler is stable only while 4 − 2c·h − k·h² > 0 (h < ~29 ms for SNAP), so substep at ≤ 1/120 s.
 export function step(s: SpringState, sp: Spring, dt: number): boolean {
     const n = Math.ceil(dt * 120),
         h = dt / n;

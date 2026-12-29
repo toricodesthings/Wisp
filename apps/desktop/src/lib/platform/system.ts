@@ -4,6 +4,8 @@ import type { PowerModeId, Wire } from "../modules/system.ts";
 
 const log = createLogger("platform:system");
 
+const DECLINED = "declined";
+
 export type SpeedEvent =
     | { event: "server"; city: string }
     | { event: "ping"; ms: number; jitter: number }
@@ -58,13 +60,12 @@ export async function sensorsStatus(): Promise<SensorStatus> {
     });
 }
 
-/** Resolves to null when done, "declined" when the Windows prompt was declined, else a one-line reason. */
 export async function sensors(verb: "allow" | "remove"): Promise<string | null> {
     if (!isTauri()) return "CPU temperature needs the desktop app";
     return invoke(`sensors_${verb}`).then(
         () => null,
         (e) => {
-            if (String(e) !== "declined") {
+            if (String(e) !== DECLINED) {
                 log.error(`IPC sensors_${verb} failed`, e, { kind: "ipc", cmd: `sensors_${verb}` });
             }
             return String(e);

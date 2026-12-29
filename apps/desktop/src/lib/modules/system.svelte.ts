@@ -104,7 +104,6 @@ class System {
     now = $state(Date.now());
     ticks = $state(0);
 
-    // The browser preview has no sampler, so `?scene=` picks a fixture there; in the app the page waits for the first frame.
     private fixture: SystemFrame | null = (() => {
         if (!fixtures) return null;
         const asked = new URLSearchParams(location.search).get("scene");

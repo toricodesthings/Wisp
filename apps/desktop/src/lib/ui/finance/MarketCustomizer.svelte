@@ -223,7 +223,6 @@
         return () => window.removeEventListener("keydown", onKey, true);
     }
 
-    /** Arrow keys move by one tile, or by a row of three. */
     const TILE_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 };
 
     function onTileKeyDown(e: KeyboardEvent, index: number) {

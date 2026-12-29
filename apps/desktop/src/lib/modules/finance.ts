@@ -289,7 +289,6 @@ export function downsampleCandles(candles: readonly OhlcPoint[], maxBuckets = 12
     return out;
 }
 
-/** Largest-triangle-three-buckets on (t, close), always keeping the first, last, highest and lowest close. */
 function extremes(candles: readonly OhlcPoint[]): [number, number] {
     let hi = 0;
     let lo = 0;
@@ -326,6 +325,7 @@ function widestTriangle(
     return best;
 }
 
+/** Largest-triangle-three-buckets on (t, close), always keeping the first, last, highest and lowest close. */
 export function downsamplePoints(candles: readonly OhlcPoint[], maxPoints = 240): OhlcPoint[] {
     const n = candles.length;
     if (n <= maxPoints) return [...candles];

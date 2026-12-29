@@ -322,7 +322,6 @@
         holdFocus(false);
     }
 
-    /** What Escape closes first: list editing, then the detail view. */
     function escapeTarget(): (() => void) | undefined {
         if (editing) return () => setEditing(false);
         if (!detail) return undefined;

@@ -49,3 +49,10 @@ test("pose layers face and explicit params over Neutral", () => {
     assert.equal(p.glow, 0.2);
     assert.equal(p.open, NEUTRAL.open);
 });
+
+test("FACE offers no pose that Neutral leaves to the emotions", () => {
+    const keys = new Set<string>(FACE.flatMap((g) => g.items.map((i) => i.key)));
+    for (const live of ["gazeX", "gazeY", "sleep", "think", "swirl", "blush"]) {
+        assert.ok(!keys.has(live), live);
+    }
+});

@@ -3,6 +3,7 @@
   'use strict';
 
   const RX = 11.5, RY = 12, EYE_X = 27, N = 36;
+  const UP_GAZE_CAP = 0.62;
   const VIEWBOX = '-60 -38 120 62';
 
   const NEUTRAL = Object.freeze({
@@ -434,7 +435,7 @@
   // never overshoot; upward is scaled to 0.62, which keeps the pupil under the lash belly.
   function gazeFor(dx, dy) {
     const nx = dx / 140, ny = dy / 110, k = 1 / (Math.hypot(nx, ny) + 1);
-    return [nx * k, ny * k * (ny < 0 ? 0.62 : 1)];
+    return [nx * k, ny * k * (ny < 0 ? UP_GAZE_CAP : 1)];
   }
 
   // How much a still pointer still holds the gaze: the eyes notice movement, then relax instead of staring.

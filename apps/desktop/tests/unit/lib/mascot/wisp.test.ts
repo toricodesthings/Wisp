@@ -262,3 +262,9 @@ test("createWisp handles calm transitions, ambient z/dots updates, and gaze sett
         env.restore();
     }
 });
+
+test("step stays stable across a long stalled frame", () => {
+    const state = { x: 0, v: 0, t: 1 };
+    for (let i = 0; i < 20; i++) step(state, SNAP, 0.1);
+    assert.ok(Math.abs(state.x - 1) < 1e-3, String(state.x));
+});

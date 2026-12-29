@@ -177,7 +177,6 @@ export type FuseGeometry = {
 type FuseMarks = { ticks: FuseTick[]; labels: FuseLabel[] };
 type FuseScale = { x: (min: number) => number; scaleMax: number; tick: number; label: number; steps: number };
 
-/** A timer not yet started counts minutes from zero. */
 function durationMarks({ x, tick, label, steps }: FuseScale): FuseMarks {
     const marks: FuseMarks = { ticks: [], labels: [] };
     for (let idx = 0; idx <= steps; idx++) {
@@ -189,7 +188,6 @@ function durationMarks({ x, tick, label, steps }: FuseScale): FuseMarks {
     return marks;
 }
 
-/** A started timer shows wall-clock times. */
 function clockMarks(scale: FuseScale, startMin: number, locale?: string, format?: ClockFormat): FuseMarks {
     const { x, scaleMax, tick, label, steps } = scale;
     const marks: FuseMarks = { ticks: [], labels: [] };

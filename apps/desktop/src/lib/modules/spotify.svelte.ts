@@ -83,7 +83,6 @@ function cachedTracks(uri: string, snapshotId: string) {
 }
 
 export const spotify = {
-    /** Asks the backend for the sign-in state once, the first time a page that shows it mounts. */
     ensureStatus() {
         if (statusLoaded) return;
         statusLoaded = true;

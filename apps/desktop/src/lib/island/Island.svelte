@@ -81,7 +81,6 @@
     let pages = $state.raw<Partial<Loaded>>({});
     const loading = new Map<PageKey, Promise<void>>();
 
-    // Undefined when the page is already in memory, so callers can switch pages in the same frame.
     function preloadPage(id: PageKey): Promise<void> | undefined {
         if (id === "settings") void preloadPage("customize");
         if (pages[id]) return;
@@ -321,13 +320,11 @@
         if (backdrop.liveBlur) syncLiveBlur(allowed);
     }
 
-    // Tauri event subscription; nothing reactive to derive it from.
     $effect(() => {
         void backdropState().then(applyBackdrop);
         return onBackdrop(applyBackdrop);
     });
 
-    // Tauri event subscription; nothing reactive to derive it from.
     $effect(() =>
         onFullscreen((hidden) => {
             fullscreenHidden = hidden;
@@ -335,10 +332,8 @@
         }),
     );
 
-    // Tauri event subscription; nothing reactive to derive it from.
     $effect(() => onDisplayPower((on) => (displayOn = on)));
 
-    // Tauri event subscription; nothing reactive to derive it from.
     $effect(() =>
         onCursor((x, y) => {
             wispRef?.look(x, y);
@@ -346,7 +341,6 @@
         }),
     );
 
-    // Tauri event subscription; nothing reactive to derive it from.
     $effect(() =>
         onDesktopTyping(() => {
             desktopTyping = true;
@@ -449,7 +443,6 @@
         }
     }
 
-    // Subscribes to the timer and pomodoro completion listeners; nothing reactive to derive them from.
     $effect(() => {
         const stopTimer = onTimerDone((minutes) =>
             queueOrPlayGlance({ title: "Timer done", detail: `${minutes} min` }),
@@ -519,7 +512,6 @@
         height: Math.max(target.height, held.height),
     });
 
-    // Holds the largest size until the glass settles, which a derived value cannot remember.
     $effect(() => {
         if (target.width > held.width || target.height > held.height) {
             held = {
@@ -694,7 +686,6 @@
     function syncWatchOutside() {
         watchOutside(isOpen);
     }
-    // Tauri event subscription; nothing reactive to derive it from.
     $effect(() =>
         onOutside(() => {
             closedOutsideAt = Date.now();
@@ -702,7 +693,6 @@
         }),
     );
 
-    // Tauri event subscription. A tray click is also an outside click; without the grace it would reopen Wisp.
     $effect(() =>
         onToggle((keyboard) => {
             if (islandState === "rest" && Date.now() - closedOutsideAt < OUTSIDE_GRACE_MS) return;
@@ -820,7 +810,6 @@
         }
     }
 
-    /** Escape leaves the innermost view: eye customising, then settings, then the island. */
     function escape() {
         clearTyping();
         if (page !== "settings") return dispatch("close");

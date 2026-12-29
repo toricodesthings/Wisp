@@ -41,7 +41,6 @@ type NoteKeyOptions = {
     ondelete: (id: string) => void;
 };
 
-/** A single column wraps around; a grid stops at its edges. */
 function neighbour(index: number, delta: number, cols: number, count: number): number {
     return cols === 1 ? (index + delta + count) % count : Math.max(0, Math.min(count - 1, index + delta));
 }

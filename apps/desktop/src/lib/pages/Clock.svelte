@@ -37,6 +37,8 @@
     import WeatherGlyph from "../ui/WeatherGlyph.svelte";
     import Widget from "../ui/Widget.svelte";
 
+    type SegmentKind = "hours" | "minutes" | "seconds";
+
     type Props = {
         tool: ClockTool;
         ontool: (tool: ClockTool) => void;
@@ -53,7 +55,6 @@
     const tickSec = $derived(now("second"));
     const nowSecMs = $derived(tickSec.getTime());
 
-    // Browser frame loop with no element to attach to; runs only while Stopwatch is shown and running.
     let rafNow = $state(Date.now());
     $effect(() => {
         if (tool !== "stopwatch" || !stopwatch.running) return;
@@ -136,15 +137,15 @@
         holdFocus(true);
     }
 
-    function stepTimerSegment(kind: 0 | 1 | 2, delta: number) {
+    function stepTimerSegment(kind: SegmentKind, delta: number) {
         if (!timerUnstarted) return;
-        const stepMs = kind === 0 ? 3_600_000 : kind === 1 ? 60_000 : 1_000;
+        const stepMs = kind === "hours" ? 3_600_000 : kind === "minutes" ? 60_000 : 1_000;
         const nextMs = Math.min(MAX_DURATION_MS, Math.max(MIN_DURATION_MS, timerTotalMs + delta * stepMs));
         timer.setDuration(nextMs);
         if (editing) loadEditFields(nextMs);
     }
 
-    function onTimerSegmentWheel(e: WheelEvent, kind: 0 | 1 | 2) {
+    function onTimerSegmentWheel(e: WheelEvent, kind: SegmentKind) {
         if (!timerUnstarted) return;
         e.preventDefault();
         const dir = e.deltaY < 0 ? 1 : -1;
@@ -188,8 +189,8 @@
     }
 
     const segCount = () => (editShowH ? 3 : 2);
-    /** 0 hours, 1 minutes, 2 seconds. */
-    const editKind = () => (editShowH ? editIdx : editIdx + 1);
+    const EDIT_KINDS: readonly SegmentKind[] = ["hours", "minutes", "seconds"];
+    const editKind = () => EDIT_KINDS[editShowH ? editIdx : editIdx + 1];
 
     function selectSegment(idx: number) {
         editIdx = idx;
@@ -216,16 +217,16 @@
 
     function nudgeSegment(delta: number) {
         const kind = editKind();
-        if (kind === 0) editH = Math.max(0, Math.min(3, editH + delta));
-        else if (kind === 1) editM = (editM + delta + 60) % 60;
+        if (kind === "hours") editH = Math.max(0, Math.min(3, editH + delta));
+        else if (kind === "minutes") editM = (editM + delta + 60) % 60;
         else editS = (editS + delta + 60) % 60;
         commitSegments();
     }
 
     function clearSegment() {
         const kind = editKind();
-        if (kind === 0) editH = 0;
-        else if (kind === 1) editM = 0;
+        if (kind === "hours") editH = 0;
+        else if (kind === "minutes") editM = 0;
         else editS = 0;
         commitSegments();
     }
@@ -233,8 +234,8 @@
     function typeDigit(d: number) {
         const kind = editKind();
         const append = (value: number, max: number) => Math.min(max, editFresh ? d : (value % 10) * 10 + d);
-        if (kind === 0) editH = Math.min(3, editFresh ? d : editH * 10 + d);
-        else if (kind === 1) editM = append(editM, editShowH ? 59 : 99);
+        if (kind === "hours") editH = Math.min(3, editFresh ? d : editH * 10 + d);
+        else if (kind === "minutes") editM = append(editM, editShowH ? 59 : 99);
         else editS = append(editS, 59);
         editFresh = false;
         syncEditToTimer();
@@ -475,7 +476,7 @@
     </span>
 {/snippet}
 
-{#snippet timerDialSeg(value: string, kind: 0 | 1 | 2, active: boolean, label: string, onselect: () => void)}
+{#snippet timerDialSeg(value: string, kind: SegmentKind, active: boolean, label: string, onselect: () => void)}
     <DialSegment
         {value}
         {label}
@@ -557,14 +558,14 @@
                                     {@attach focusOnMount}
                                 >
                                     {#if editShowH}
-                                        {@render timerDialSeg(String(editH), 0, editIdx === 0, "hours", () => {
+                                        {@render timerDialSeg(String(editH), "hours", editIdx === 0, "hours", () => {
                                             editIdx = 0;
                                             editFresh = true;
                                         })}<span class="edit-colon">:</span>
                                     {/if}
                                     {@render timerDialSeg(
                                         pad2(editM),
-                                        1,
+                                        "minutes",
                                         editIdx === (editShowH ? 1 : 0),
                                         "minutes",
                                         () => {
@@ -574,7 +575,7 @@
                                     )}<span class="edit-colon">:</span>
                                     {@render timerDialSeg(
                                         pad2(editS),
-                                        2,
+                                        "seconds",
                                         editIdx === (editShowH ? 2 : 1),
                                         "seconds",
                                         () => {
@@ -586,14 +587,14 @@
                             {:else if timerUnstarted}
                                 <div class="display t hero-dial" role="group" aria-label="Timer duration">
                                     {#if timerDisplayH > 0}
-                                        {@render timerDialSeg(String(timerDisplayH), 0, false, "hours", () =>
+                                        {@render timerDialSeg(String(timerDisplayH), "hours", false, "hours", () =>
                                             startEdit(0),
                                         )}<span class="edit-colon">:</span>
                                     {/if}
-                                    {@render timerDialSeg(pad2(timerDisplayM), 1, false, "minutes", () =>
+                                    {@render timerDialSeg(pad2(timerDisplayM), "minutes", false, "minutes", () =>
                                         startEdit(timerDisplayH > 0 ? 1 : 0),
                                     )}<span class="edit-colon">:</span>
-                                    {@render timerDialSeg(pad2(timerDisplayS), 2, false, "seconds", () =>
+                                    {@render timerDialSeg(pad2(timerDisplayS), "seconds", false, "seconds", () =>
                                         startEdit(timerDisplayH > 0 ? 2 : 1),
                                     )}
                                 </div>

@@ -22,7 +22,6 @@ export const updates = {
     },
     check: () => void actions.check(),
     install: () => void actions.install(),
-    /** The island reports opening and closing: each open checks, each close lets an automatic update in. */
     setOpen(next: boolean) {
         open = next;
         void (next ? actions.check() : actions.autoInstall());

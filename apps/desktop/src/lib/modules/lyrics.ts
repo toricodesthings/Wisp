@@ -16,7 +16,6 @@ function parseStamped(line: string): { times: number[]; text: string } {
     return { times, text: line.slice(end).trim() };
 }
 
-/** Marks long instrumental gaps, including the intro, with a note. */
 function markGaps(found: readonly LyricLine[]): LyricLine[] {
     const lines: LyricLine[] = [];
     for (const [i, line] of found.entries()) {

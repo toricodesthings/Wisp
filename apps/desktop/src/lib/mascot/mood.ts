@@ -96,7 +96,6 @@ export function financeMood(input: FinanceMoodInput): EmotionName | null {
 
 const SHEET_MOOD = { ask: "curious", waiting: "thinking", declined: "content", error: "content" } as const;
 
-/** The consent sheet is something the person is doing right now, so it outranks heat and the speed test. */
 export function systemMood(input: {
     hot: boolean;
     testing: boolean;

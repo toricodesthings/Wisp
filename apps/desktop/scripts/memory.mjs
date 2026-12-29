@@ -1,4 +1,3 @@
-// Measures a Windows release build's whole process tree. Usage and the build command: src-tauri/AGENTS.md.
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,10 +19,10 @@ const { values, positionals } = parseArgs({
 const [exe] = positionals;
 if (!exe || process.platform !== "win32") throw new Error("Run on Windows: node memory.mjs <bench build of wisp.exe>");
 
-// Wisp turns on start-with-Windows on a profile's first run; the marker keeps a bench from touching that.
 const profile = join(process.env.APPDATA, "com.wisp.membench");
 mkdirSync(profile, { recursive: true });
-writeFileSync(join(profile, "first-run"), "");
+const skipAutostartOnFirstRun = join(profile, "first-run");
+writeFileSync(skipAutostartOnFirstRun, "");
 
 const helper = spawn(
     "powershell.exe",
@@ -59,7 +58,6 @@ async function page() {
     throw new Error("Wisp's page never appeared");
 }
 
-// Connects only for the length of one call, so an attached debugger never counts towards a sample.
 async function run(fn, ...args) {
     const socket = new WebSocket(await page());
     await new Promise((resolve, reject) => {
@@ -101,7 +99,6 @@ async function measure(state) {
     console.log(`  ${"total".padEnd(42)}${total}   cpu ${cpu.toFixed(0)} ms/s`);
 }
 
-// Runs in the page: resolves with the milliseconds from the input to the first frame that shows `selector`.
 const timeTo = (selector, type) =>
     new Promise((resolve) => {
         const island = document.querySelector(".island");
@@ -154,10 +151,9 @@ try {
     await run(seed, SETTINGS);
     await sleep(1500);
     const { outdated } = await run(() => window.__TAURI_INTERNALS__.invoke("sensors_status"));
-    // System would offer to update the sensor service, which raises a Windows prompt.
-    const pages = outdated ? "2347" : "234567";
+    const pagesWithoutAWindowsPrompt = outdated ? "2347" : "234567";
+    const pages = pagesWithoutAWindowsPrompt;
     await run(orbit);
-    // Wisp trims itself a few seconds after settling; a sample waits until the moving eyes have paged back in.
     await sleep(values.cooldown * 1000);
     await measure("1 cold rest");
 

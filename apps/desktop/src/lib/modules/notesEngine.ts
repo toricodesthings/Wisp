@@ -459,7 +459,6 @@ export class NotesEngine {
         this.emit();
     }
 
-    /** After the open note is deleted: the most recent one left, else a blank draft. */
     private async openNext(): Promise<void> {
         const { notes, recent } = this.index;
         if (notes.length > 0) return this.open(recent[0] ?? ordered(notes)[0].id, false);
