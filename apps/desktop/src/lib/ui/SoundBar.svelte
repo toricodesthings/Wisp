@@ -4,6 +4,7 @@
     import type { Layout } from "../settings.ts";
     import BottomBar from "./BottomBar.svelte";
     import Icon from "./Icon.svelte";
+    import MuteButton from "./MuteButton.svelte";
     import OutputPicker from "./OutputPicker.svelte";
     import Button from "./primitives/Button.svelte";
     import SlumberHorizon from "./SlumberHorizon.svelte";
@@ -102,14 +103,7 @@
         {/snippet}
 
         {#snippet center()}
-            <Button
-                size={46}
-                aria-label={sound.muted ? "Unmute" : "Mute"}
-                aria-pressed={sound.muted}
-                onclick={() => sound.toggleMute()}
-            >
-                <Icon name={sound.muted ? "muted" : "speaker"} size={18} />
-            </Button>
+            <MuteButton variant="control" size={46} icon={18} />
         {/snippet}
 
         {#snippet right()}

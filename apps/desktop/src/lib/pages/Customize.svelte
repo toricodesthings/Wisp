@@ -85,7 +85,7 @@
                 </Group>
             </div>
 
-            <div class="prefs">
+            <div class={["prefs", layout === "horizon" && "scroll-thin"]}>
                 <Group label="Eye colour">
                     <PrefRow
                         title="Match accent"
@@ -198,11 +198,6 @@
 
     .cust.horizon .prefs {
         max-height: 300px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        scrollbar-color: var(--glass-edge) transparent;
-        scrollbar-gutter: stable;
     }
 
     .faces {

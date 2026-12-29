@@ -12,6 +12,8 @@
     } from "../../modules/finance.ts";
     import Icon from "../Icon.svelte";
     import CardHead from "../CardHead.svelte";
+    import ScrollThumb from "../ScrollThumb.svelte";
+    import StatRow from "./StatRow.svelte";
     import Segmented from "../primitives/Segmented.svelte";
     import Skeleton from "../primitives/Skeleton.svelte";
     import AssetBadge from "./AssetBadge.svelte";
@@ -107,7 +109,7 @@
                                     <div class="story-emblem"><Skeleton w={26} h={26} r={999} /></div>
                                     <div class="story-body">
                                         <div class="story-hl"><Skeleton w="92%" /><Skeleton w="70%" /></div>
-                                        <div class="story-foot"><Skeleton w="9em" /></div>
+                                        <div class="story-foot caption"><Skeleton w="9em" /></div>
                                     </div>
                                 </div>
                             </article>
@@ -126,7 +128,7 @@
                             </div>
                             <div class="story-body">
                                 <div class="story-hl">{story.title}</div>
-                                <div class="story-foot">
+                                <div class="story-foot caption">
                                     <span class="story-by">
                                         <b>{story.symbol}</b>
                                         <span class="story-sep">·</span>
@@ -148,15 +150,7 @@
                     {/if}
                 {/each}
             </div>
-            {#if newsRail.thumbHeight > 0}
-                <div class="scroll-rail" aria-hidden="true">
-                    <div
-                        class={["scroll-thumb", newsRail.scrolling && "active"]}
-                        style:height="{newsRail.thumbHeight}px"
-                        style:transform="translateY({newsRail.thumbTop}px)"
-                    ></div>
-                </div>
-            {/if}
+            <ScrollThumb rail={newsRail} />
         </div>
     </section>
 
@@ -256,7 +250,7 @@
                 ] as m (m.label)
             }
                 {const mBand = $derived(m.score !== null ? sentimentBand(m.score) : "neutral")}
-                <div class="meter-card">
+                <div class="meter-card well">
                     <div class="meter-top">
                         <span>{m.label}</span>
                         <span class={["meter-val", mBand]}>
@@ -272,23 +266,15 @@
             {/each}
         </div>
 
-        <footer class="sent-foot">
-            <div class="stat-cell">
-                <span class="stat-k">Yesterday</span>
-                <span class="stat-v">
-                    {#if gaugePending}<Skeleton w="2ch" />{:else}{sentiment.yesterday ?? "—"}{/if}
-                </span>
-            </div>
-            <div class="stat-cell">
-                <span class="stat-k">Last week</span>
-                <span class="stat-v">
-                    {#if gaugePending}<Skeleton w="2ch" />{:else}{sentiment.lastWeek ?? "—"}{/if}
-                </span>
-            </div>
-            <div class="stat-cell">
-                <span class="stat-k">VIX</span>
-                <span class="stat-v">{vixText}</span>
-            </div>
+        <footer>
+            <StatRow
+                items={[
+                    { k: "Yesterday", v: sentiment.yesterday ?? "—", pending: gaugePending },
+                    { k: "Last week", v: sentiment.lastWeek ?? "—", pending: gaugePending },
+                    { k: "VIX", v: vixText },
+                ]}
+                skeleton="2ch"
+            />
         </footer>
     </section>
 </div>
@@ -355,6 +341,8 @@
     }
 
     .news-scroll-wrap {
+        --rail-top: 10px;
+        --rail-bottom: 8px;
         position: relative;
         flex: 1;
         min-height: 0;
@@ -376,28 +364,6 @@
 
     .news-scroll-wrap.has-more .news-list {
         mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 97%);
-    }
-
-    .scroll-rail {
-        position: absolute;
-        top: 10px;
-        right: 0;
-        bottom: 8px;
-        width: 3px;
-        border-radius: 999px;
-        background: color-mix(in oklab, var(--ink) 6%, transparent);
-        pointer-events: none;
-    }
-
-    .scroll-thumb {
-        width: 100%;
-        border-radius: 999px;
-        background: color-mix(in oklab, var(--ink-muted) 48%, transparent);
-        transition: background-color 180ms var(--ease-fold);
-    }
-
-    .scroll-thumb.active {
-        background: color-mix(in oklab, var(--accent) 55%, var(--ink-muted));
     }
 
     .story {
@@ -494,8 +460,6 @@
         justify-content: space-between;
         gap: 8px;
         height: 15px;
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
     }
 
     .story-by {
@@ -604,19 +568,9 @@
 
     .meter-card {
         padding: 8px 12px;
-        border-radius: 10px;
-        corner-shape: superellipse(1.3);
-        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
-        box-shadow: inset 0 0 0 1px var(--card-edge);
         display: flex;
         flex-direction: column;
         gap: 8px;
-    }
-
-    @media (prefers-color-scheme: light) {
-        .meter-card {
-            background: color-mix(in oklab, white 48%, transparent);
-        }
     }
 
     .meter-top {
@@ -661,40 +615,5 @@
         border-radius: 999px;
         transform: translate(-50%, -50%);
         background: var(--ink);
-    }
-
-    .sent-foot {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        padding-top: 12px;
-        border-top: 1px solid var(--card-edge);
-    }
-
-    .stat-cell {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    .stat-k {
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
-    }
-
-    .stat-v {
-        font: 500 var(--t-xs)/1 var(--font-sans);
-        font-variant-numeric: tabular-nums;
-        color: var(--ink);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .scroll-thumb {
-            transition-duration: 1ms;
-        }
-    }
-
-    :global(:root[data-calm="true"]) .scroll-thumb {
-        transition-duration: 1ms;
     }
 </style>

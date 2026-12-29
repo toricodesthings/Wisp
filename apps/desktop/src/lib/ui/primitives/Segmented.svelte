@@ -55,10 +55,10 @@
             onclick={() => onchange(item.id)}
         >
             {#if item.swatch}
-                <span class="swatch" style="--c:{item.swatch}" aria-hidden="true"></span>
+                <span class="swatch bead" style="--c:{item.swatch}" aria-hidden="true"></span>
             {:else}
                 {#if item.dot}
-                    <span class="dot" style="--c:{item.dot}" aria-hidden="true"></span>
+                    <span class="dot bead" style="--c:{item.dot}" aria-hidden="true"></span>
                 {:else if item.icon}
                     <Icon name={item.icon} size={15} />
                 {/if}
@@ -112,16 +112,6 @@
 
     .swatch-item {
         padding: 0 9px;
-    }
-
-    .swatch,
-    .dot {
-        display: inline-block;
-        flex: none;
-        width: 8px;
-        height: 8px;
-        border-radius: 999px;
-        background: var(--c);
     }
 
     .swatch {

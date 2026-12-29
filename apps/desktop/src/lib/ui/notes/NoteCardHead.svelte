@@ -18,7 +18,7 @@
 </script>
 
 <div class={["s1", large && "large"]}>
-    <span class="dot" aria-hidden="true"></span>
+    <span class="dot bead" aria-hidden="true"></span>
     <span class={["st", !note.title && "untitled"]}>
         {#each parts as part, i (i)}
             {#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}
@@ -50,15 +50,6 @@
         display: flex;
         align-items: center;
         gap: 8px;
-    }
-
-    .dot {
-        display: inline-block;
-        flex: none;
-        width: 8px;
-        height: 8px;
-        border-radius: 999px;
-        background: var(--c);
     }
 
     .st {

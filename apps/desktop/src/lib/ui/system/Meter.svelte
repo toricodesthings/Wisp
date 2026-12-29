@@ -42,7 +42,6 @@
     .full s {
         background: linear-gradient(90deg, color-mix(in oklab, var(--sys-warm) 40%, transparent), var(--sys-warm));
     }
-
     @media (prefers-reduced-motion: reduce) {
         s {
             transition-duration: 1ms;

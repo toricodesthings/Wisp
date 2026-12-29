@@ -1,8 +1,9 @@
 <script lang="ts">
     import { system } from "../../modules/system.svelte.ts";
-    import { agoLabel, peak, scrubAt, smooth } from "../../modules/system.ts";
+    import { agoLabel, peak, smooth } from "../../modules/system.ts";
     import CardHead from "../CardHead.svelte";
     import ScrubPill from "./ScrubPill.svelte";
+    import { Scrubber } from "./scrubber.svelte.ts";
 
     type Props = { series: readonly number[]; room?: boolean };
     let { series, room = false }: Props = $props();
@@ -18,24 +19,13 @@
     const step = $derived((W - PAD_L - 3) / (series.length - 1));
     const line = $derived(smooth(pts));
     const end = $derived(pts[pts.length - 1]);
-    let svg = $state<SVGSVGElement>();
-    let at = $state<number | null>(null);
-    const move = (e: PointerEvent) => (at = svg ? scrubAt(e, svg, PAD_L, W - PAD_L - 3, series.length) : null);
+    const scrub = new Scrubber(PAD_L, W - PAD_L - 3, () => series.length);
     const color = $derived(room ? "var(--sys-room)" : "var(--accent)");
 </script>
 
 <div class="minute carved">
     <CardHead title="Last minute"><span>Peak {peak(series)}%</span></CardHead>
-    <svg
-        bind:this={svg}
-        class="trace"
-        width={W}
-        height={H}
-        viewBox="0 0 {W} {H}"
-        aria-hidden="true"
-        onpointermove={move}
-        onpointerleave={() => (at = null)}
-    >
+    <svg class="trace" width={W} height={H} viewBox="0 0 {W} {H}" aria-hidden="true" {...scrub.on}>
         <defs>
             <linearGradient id="{id}-fill" x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0" stop-color={color} stop-opacity=".26" />
@@ -53,7 +43,8 @@
             <path d={line} fill="none" stroke={color} stroke-width="1.8" stroke-linecap="round" />
             <circle cx={end[0]} cy={end[1]} r="3.2" fill={color} stroke="var(--glass-fallback)" stroke-width="1.6" />
         </g>
-        {#if at !== null}
+        {#if scrub.at !== null}
+            {const at = $derived(scrub.at)}
             {const [x, py] = $derived(pts[at])}
             <line
                 x1={x}

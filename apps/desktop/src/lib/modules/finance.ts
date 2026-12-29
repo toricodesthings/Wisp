@@ -721,3 +721,16 @@ export function keepChart(charts: Record<string, ChartSeries>, key: string, seri
     const others = Object.entries(charts).filter(([k]) => k !== key);
     return Object.fromEntries([...others.slice(1 - CHARTS_KEPT), [key, series]]) as Record<string, ChartSeries>;
 }
+
+export function toSearchHit(q: AssetMeta & { price?: number }, withPrice = true): SearchHit {
+    return {
+        symbol: q.symbol,
+        yahooSymbol: q.yahooSymbol,
+        name: q.name,
+        market: q.market,
+        exchange: q.exchange,
+        instrumentType: q.instrumentType,
+        price: withPrice ? q.price : undefined,
+        currency: q.currency,
+    };
+}

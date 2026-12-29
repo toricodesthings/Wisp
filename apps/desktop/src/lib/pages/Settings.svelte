@@ -308,7 +308,7 @@
             />
         </div>
 
-        <div class={["prefs", layout]}>
+        <div class={["prefs scroll-thin", layout]}>
             {#if section === "general"}
                 {#snippet systemGroup()}
                     {@render toggleRow("Start with Windows", "", startWithWindows, () => void toggleAutostart())}
@@ -776,11 +776,6 @@
         flex-direction: column;
         gap: 16px;
         max-height: 340px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        scrollbar-color: var(--glass-edge) transparent;
-        scrollbar-gutter: stable;
     }
 
     .prefs.horizon {

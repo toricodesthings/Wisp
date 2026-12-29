@@ -16,13 +16,17 @@
     let { layout, wash = null, cols = "playing", popover, left, center, right, onopen }: Props = $props();
 </script>
 
+{#snippet openHit()}
+    {#if onopen}
+        <button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}></button><CornerLink />
+    {/if}
+{/snippet}
+
 {#if layout === "horizon"}
     <div class="hm-wrap">
         {@render popover?.()}
         <div class={["bar horizon", cols, wash && "tinted", onopen && "linked"]} style:--cover={wash ?? undefined}>
-            {#if onopen}
-                <button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}></button><CornerLink />
-            {/if}
+            {@render openHit()}
             <div class="slot-left">{@render left()}</div>
             <div class="slot-center">{@render center()}</div>
             <div class="slot-right">{@render right()}</div>
@@ -30,9 +34,7 @@
     </div>
 {:else}
     <div class={["bar vertical", wash && "tinted", onopen && "linked"]} style:--cover={wash ?? undefined}>
-        {#if onopen}
-            <button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}></button><CornerLink />
-        {/if}
+        {@render openHit()}
         <div class="slot-left">{@render left()}</div>
         <div class="slot-right">{@render right()}</div>
         <div class="slot-center">{@render center()}</div>
@@ -73,9 +75,7 @@
                 transparent 72%
             ),
             var(--hb-base);
-        box-shadow:
-            inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
-            inset 0 0 0 1px color-mix(in oklab, white 3.2%, transparent);
+        box-shadow: var(--rim-card);
     }
 
     .bar.horizon.idle {
@@ -108,9 +108,6 @@
             --hb-base: color-mix(in oklab, white 48%, transparent);
             --hb-idle-op: 5%;
             --hb-wash-op: 12%;
-            box-shadow:
-                inset 0 1px 0 color-mix(in oklab, white 90%, transparent),
-                inset 0 0 0 1px var(--row-hover);
         }
     }
 

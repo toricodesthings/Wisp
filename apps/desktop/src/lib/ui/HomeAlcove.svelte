@@ -57,10 +57,10 @@
         gap: 12px;
         overflow: hidden;
         isolation: isolate;
-        background: color-mix(in oklab, var(--ink) 4.2%, transparent);
-        box-shadow:
-            inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
-            inset 0 0 0 1px color-mix(in oklab, white 3.2%, transparent);
+        --alcove-base: color-mix(in oklab, var(--ink) 4.2%, transparent);
+        --alcove-wash-op: 12%;
+        background: var(--alcove-base);
+        box-shadow: var(--rim-card);
         transition:
             box-shadow 140ms var(--ease-fold),
             scale 100ms var(--ease-fold);
@@ -70,10 +70,10 @@
         background:
             radial-gradient(
                 88% 95% at var(--wash-x, 22%) 50%,
-                color-mix(in oklab, var(--alcove-wash, var(--accent)) 12%, transparent),
+                color-mix(in oklab, var(--alcove-wash, var(--accent)) var(--alcove-wash-op), transparent),
                 transparent 73%
             ),
-            color-mix(in oklab, var(--ink) 4.2%, transparent);
+            var(--alcove-base);
     }
 
     .alcove.r {
@@ -101,20 +101,8 @@
 
     @media (prefers-color-scheme: light) {
         .alcove {
-            background: color-mix(in oklab, white 48%, transparent);
-            box-shadow:
-                inset 0 1px 0 color-mix(in oklab, white 90%, transparent),
-                inset 0 0 0 1px var(--row-hover);
-        }
-
-        .alcove.washed {
-            background:
-                radial-gradient(
-                    88% 95% at var(--wash-x, 22%) 50%,
-                    color-mix(in oklab, var(--alcove-wash, var(--accent)) 10%, transparent),
-                    transparent 73%
-                ),
-                color-mix(in oklab, white 48%, transparent);
+            --alcove-base: color-mix(in oklab, white 48%, transparent);
+            --alcove-wash-op: 10%;
         }
     }
 

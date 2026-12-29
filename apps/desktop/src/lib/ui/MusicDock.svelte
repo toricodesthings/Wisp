@@ -5,8 +5,8 @@
 <script lang="ts">
     import { sound } from "../modules/sound.svelte.ts";
     import Icon from "./Icon.svelte";
+    import MuteButton from "./MuteButton.svelte";
     import OutputPicker from "./OutputPicker.svelte";
-    import Button from "./primitives/Button.svelte";
     import Segmented from "./primitives/Segmented.svelte";
     import VolumeSlider from "./VolumeSlider.svelte";
 
@@ -52,15 +52,7 @@
     </div>
 
     <div class="dock-r" onwheel={(e) => sound.wheel(e)}>
-        <Button
-            variant="ghost"
-            size={36}
-            aria-label={sound.muted ? "Unmute" : "Mute"}
-            aria-pressed={sound.muted}
-            onclick={() => sound.toggleMute()}
-        >
-            <Icon name={sound.muted ? "muted" : "speaker"} size={17} />
-        </Button>
+        <MuteButton size={36} icon={17} />
         <VolumeSlider compact />
         <span class="vol-pct">{sound.percent}%</span>
     </div>

@@ -92,6 +92,9 @@
     --rim-hover:
         inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
         inset 0 0 0 1px color-mix(in oklab, white 7%, transparent);
+    --rim-card:
+        inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
+        inset 0 0 0 1px color-mix(in oklab, white 3.2%, transparent);
     color-scheme: dark light;
     --ink: #ededed;
     --ink-soft: #bdbdbd;
@@ -177,6 +180,7 @@
 @media (prefers-color-scheme: light) {
     :root {
         --rim-hover: inset 0 1px 0 color-mix(in oklab, white 96%, transparent), inset 0 0 0 1px var(--glass-edge);
+        --rim-card: inset 0 1px 0 color-mix(in oklab, white 90%, transparent), inset 0 0 0 1px var(--row-hover);
         --ink: #1c1c1c;
         --ink-soft: #4a4a4a;
         --ink-muted: #5e5e5e;
@@ -438,6 +442,67 @@ kbd {
     box-shadow:
         inset 0 1px 0 var(--card-rim),
         inset 0 0 0 1px var(--card-edge);
+}
+
+@utility caption {
+    font: 400 var(--t-xs) / 1 var(--font-sans);
+    color: var(--ink-muted);
+}
+
+@utility atmos {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+}
+
+@utility well {
+    border-radius: 10px;
+    corner-shape: superellipse(1.3);
+    background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+    box-shadow: inset 0 0 0 1px var(--card-edge);
+    @media (prefers-color-scheme: light) {
+        background: color-mix(in oklab, white 48%, transparent);
+    }
+}
+
+@utility scroll-thin {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--glass-edge) transparent;
+    scrollbar-gutter: stable;
+}
+
+@utility sys-split {
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 12px;
+}
+
+/* A dot in the colour of --c. */
+@utility bead {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--c);
+}
+
+@utility cover-glow {
+    &::before {
+        content: "";
+        position: absolute;
+        background: radial-gradient(
+            circle closest-side,
+            color-mix(in oklab, var(--wash, var(--cover-wash)) var(--glow-op, 32%), transparent),
+            transparent 76%
+        );
+    }
 }
 
 @utility toggle {

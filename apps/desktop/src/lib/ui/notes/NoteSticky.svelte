@@ -59,7 +59,7 @@
         {/if}
     </div>
 
-    <div class="st-foot">{when}</div>
+    <div class="st-foot caption">{when}</div>
 </div>
 
 <style>
@@ -149,8 +149,6 @@
 
     .st-foot {
         margin-top: 8px;
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
     }
 
     @media (hover: hover) {

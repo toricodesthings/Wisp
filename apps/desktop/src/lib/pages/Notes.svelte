@@ -218,6 +218,22 @@
             void notes.flush();
         }
     }
+
+    const listProps = $derived({
+        notes: notes.index.notes,
+        inks: notes.index.inks,
+        menuId: menuNoteId,
+        inkFilter: notes.inkFilter,
+        query: notes.query,
+        hits: notes.hits,
+        ontoggleshelf: () => notes.toggleShelf(),
+        onopen: (id: string) => void notes.open(id),
+        onmenu: openNoteMenu,
+        oninkfilter: (ink: Parameters<typeof notes.setInkFilter>[0]) => notes.setInkFilter(ink),
+        onsearch: (q: string) => notes.search(q),
+        onmove: (id: string, to: number) => notes.move(id, to),
+        ondelete: (id: string) => void notes.remove(id),
+    });
 </script>
 
 {#snippet pageControls()}
@@ -306,43 +322,15 @@
             {#if notes.view === "board"}
                 <div class="view" out:hold>
                     <NoteBoard
-                        notes={notes.index.notes}
-                        inks={notes.index.inks}
-                        menuId={menuNoteId}
-                        inkFilter={notes.inkFilter}
-                        query={notes.query}
-                        hits={notes.hits}
+                        {...listProps}
                         bodyFor={(id) => notes.cachedBody(id)}
-                        ontoggleshelf={() => notes.toggleShelf()}
                         onleaveboard={() => notes.setBoard(false)}
-                        onopen={(id) => void notes.open(id)}
-                        onmenu={openNoteMenu}
-                        oninkfilter={(ink) => notes.setInkFilter(ink)}
-                        onsearch={(q) => notes.search(q)}
-                        onmove={(id, to) => notes.move(id, to)}
-                        ondelete={(id) => void notes.remove(id)}
                     />
                 </div>
             {:else if notes.view === "desk"}
                 <div class="view" out:hold>
                     <div class="split">
-                        <NoteShelf
-                            notes={notes.index.notes}
-                            inks={notes.index.inks}
-                            openId={notes.openId}
-                            menuId={menuNoteId}
-                            inkFilter={notes.inkFilter}
-                            query={notes.query}
-                            hits={notes.hits}
-                            ontoggleshelf={() => notes.toggleShelf()}
-                            onboard={() => notes.setBoard(true)}
-                            onopen={(id) => void notes.open(id)}
-                            onmenu={openNoteMenu}
-                            oninkfilter={(ink) => notes.setInkFilter(ink)}
-                            onsearch={(q) => notes.search(q)}
-                            onmove={(id, to) => notes.move(id, to)}
-                            ondelete={(id) => void notes.remove(id)}
-                        />
+                        <NoteShelf {...listProps} openId={notes.openId} onboard={() => notes.setBoard(true)} />
                         <section class="col page-col" aria-label={currentMeta?.title || "Note"}>
                             <div class="row34">
                                 {@render pageControls()}

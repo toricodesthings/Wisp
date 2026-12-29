@@ -117,7 +117,7 @@
             <BottomBar layout="horizon" cols="playing" {wash} popover={volumePopover} onopen={onopenmusic}>
                 {#snippet left()}
                     <div class="hm-id">
-                        <div class="hm-cover-halo" style:--wash={wash}>
+                        <div class="hm-cover-halo cover-glow" style:--wash={wash}>
                             {#if media.coverUrl}
                                 <img
                                     class="hm-art"
@@ -146,7 +146,7 @@
                 {/snippet}
 
                 {#snippet center()}
-                    {#if durationMs > 0}<span class="hm-time">{timing.elapsed}</span>{/if}
+                    {#if durationMs > 0}<span class="hm-time caption">{timing.elapsed}</span>{/if}
                     <SilkWave
                         variant="ribbon"
                         peaks={waveform.peaks}
@@ -159,7 +159,7 @@
                         {wash}
                         onseek={seekBar}
                     />
-                    {#if durationMs > 0}<span class="hm-time">{timing.remaining}</span>{/if}
+                    {#if durationMs > 0}<span class="hm-time caption">{timing.remaining}</span>{/if}
                 {/snippet}
 
                 {#snippet right()}
@@ -258,17 +258,10 @@
     }
 
     .hm-cover-halo::before {
-        content: "";
-        position: absolute;
         inset: -11px;
         z-index: 0;
         border-radius: 20px;
         pointer-events: none;
-        background: radial-gradient(
-            circle closest-side,
-            color-mix(in oklab, var(--wash, var(--cover-wash)) 32%, transparent),
-            transparent 76%
-        );
     }
 
     .hm-art {
@@ -325,8 +318,6 @@
 
     .hm-time {
         flex: none;
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
 
@@ -370,12 +361,8 @@
     }
 
     @media (prefers-color-scheme: light) {
-        .hm-cover-halo::before {
-            background: radial-gradient(
-                circle closest-side,
-                color-mix(in oklab, var(--wash, var(--cover-wash)) 20%, transparent),
-                transparent 76%
-            );
+        .hm-cover-halo {
+            --glow-op: 20%;
         }
 
         .hm-art {

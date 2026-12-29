@@ -810,6 +810,8 @@
         }
     }
 
+    const look = (x: number | null, y?: number) => wispRef?.look(x, y);
+
     function escape() {
         clearTyping();
         if (page !== "settings") return dispatch("close");
@@ -917,7 +919,7 @@
                         onnavigate={navigate}
                         onopenclock={openClock}
                         onopenlocation={openLocationInSettings}
-                        onlook={(x, y) => wispRef?.look(x, y)}
+                        onlook={look}
                     />
                 {:else if page === "clock" && pages.clock}
                     <pages.clock
@@ -925,22 +927,17 @@
                         ontool={(t) => (clockTool = t)}
                         onnavigate={navigate}
                         onopenlocation={openLocationInSettings}
-                        onlook={(x, y) => wispRef?.look(x, y)}
+                        onlook={look}
                         onblink={() => wispRef?.blink()}
                     />
                 {:else if page === "weather" && pages.weather}
-                    <pages.weather
-                        onnavigate={navigate}
-                        onlook={(x, y) => wispRef?.look(x, y)}
-                        onfeel={feel}
-                        oncue={cue}
-                    />
+                    <pages.weather onnavigate={navigate} onlook={look} onfeel={feel} oncue={cue} />
                 {:else if page === "music" && pages.music}
-                    <pages.music onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} onfeel={feel} />
+                    <pages.music onnavigate={navigate} onlook={look} onfeel={feel} />
                 {:else if page === "finance" && pages.finance}
                     <pages.finance
                         onnavigate={navigate}
-                        onlook={(x, y) => wispRef?.look(x, y)}
+                        onlook={look}
                         onfeel={feel}
                         oncue={cue}
                         hidden={fullscreenHidden}
@@ -949,13 +946,13 @@
                     <pages.system
                         onnavigate={navigate}
                         onclose={() => dispatch("close")}
-                        onlook={(x, y) => wispRef?.look(x, y)}
+                        onlook={look}
                         onfeel={feel}
                         oncue={cue}
                         hidden={fullscreenHidden}
                     />
                 {:else if page === "notes" && pages.notes}
-                    <pages.notes onnavigate={navigate} onlook={(x, y) => wispRef?.look(x, y)} />
+                    <pages.notes onnavigate={navigate} onlook={look} />
                 {:else if page === "settings" && customizing && pages.customize}
                     <pages.customize ondone={() => (customizing = false)} onpreview={playPreview} />
                 {:else if page === "settings" && !customizing && pages.settings}

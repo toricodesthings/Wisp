@@ -7,6 +7,16 @@ const log = createLogger("platform:window");
 let lastFitW = -1;
 let lastFitH = -1;
 
+function send(cmd: string, args: Record<string, unknown>) {
+    void invoke(cmd, args).catch((err) => log.error(`IPC ${cmd} failed`, err, { kind: "ipc", cmd }));
+}
+
+function onFlag(event: string, handler: (on: boolean) => void) {
+    if (!isTauri()) return;
+    const off = listen<boolean>(event, (e) => handler(Boolean(e.payload)));
+    return () => void off.then((unlisten) => unlisten());
+}
+
 export function fitSize(width: number, height: number) {
     if (!isTauri()) return;
     const w = Math.round(width);
@@ -89,30 +99,22 @@ export function onCursor(handler: (x: number, y: number) => void) {
 }
 
 export function onDisplayPower(handler: (on: boolean) => void) {
-    if (!isTauri()) return;
-    const off = listen<boolean>("display-power", (event) => handler(Boolean(event.payload)));
-    return () => void off.then((unlisten) => unlisten());
+    return onFlag("display-power", handler);
 }
 
 /** Tells the shell when it may trim or suspend the page: never while the island is in use or a countdown runs in it. */
 export function reportUse(inUse: boolean, counting: boolean) {
     if (!isTauri()) return;
-    void invoke("report_use", { inUse, counting }).catch((err) =>
-        log.error("IPC report_use failed", err, { kind: "ipc", cmd: "report_use" }),
-    );
+    send("report_use", { inUse, counting });
 }
 
 export function setHideFullscreen(on: boolean) {
     if (!isTauri()) return;
-    void invoke("set_hide_fullscreen", { on }).catch((err) =>
-        log.error("IPC set_hide_fullscreen failed", err, { kind: "ipc", cmd: "set_hide_fullscreen" }),
-    );
+    send("set_hide_fullscreen", { on });
 }
 
 export function onFullscreen(handler: (hidden: boolean) => void) {
-    if (!isTauri()) return;
-    const off = listen<boolean>("fullscreen", (event) => handler(Boolean(event.payload)));
-    return () => void off.then((unlisten) => unlisten());
+    return onFlag("fullscreen", handler);
 }
 
 export async function idleSeconds(): Promise<number> {

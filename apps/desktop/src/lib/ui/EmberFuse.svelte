@@ -81,6 +81,8 @@
               } as const)
             : ({ role: "img", "aria-label": "Timer progress" } as const),
     );
+
+    const lit = $derived({ x1: g.litA, x2: g.litB, y1: FUSE_Y, y2: FUSE_Y, stroke: `url(#${uid}-ember)` });
 </script>
 
 <svg
@@ -112,26 +114,8 @@
         stroke-width="5"
         stroke-linecap="round"
     />
-    <line
-        x1={g.litA}
-        x2={g.litB}
-        y1={FUSE_Y}
-        y2={FUSE_Y}
-        stroke="url(#{uid}-ember)"
-        stroke-width="11"
-        opacity={unstarted ? 0.22 : 0.3}
-        filter="url(#{uid}-soft)"
-    />
-    <line
-        x1={g.litA}
-        x2={g.litB}
-        y1={FUSE_Y}
-        y2={FUSE_Y}
-        stroke="url(#{uid}-ember)"
-        stroke-width="5"
-        stroke-linecap="round"
-        opacity={unstarted ? 0.85 : 1}
-    />
+    <line {...lit} stroke-width="11" opacity={unstarted ? 0.22 : 0.3} filter="url(#{uid}-soft)" />
+    <line {...lit} stroke-width="5" stroke-linecap="round" opacity={unstarted ? 0.85 : 1} />
 
     {#each g.ticks as t, i (i)}
         <line

@@ -179,20 +179,26 @@
         height: 36px;
         --py: calc((36px - 1lh) / 2);
         font: 520 var(--t-sm)/1 var(--font-display);
-        letter-spacing: 0.005em;
     }
 
     .md {
         height: 40px;
         --py: calc((40px - 1lh) / 2);
-        font: 520 var(--t-md)/1 var(--font-display);
-        letter-spacing: 0.005em;
     }
 
     .lg {
         height: 44px;
         --py: calc((44px - 1lh) / 2);
+    }
+
+    .md,
+    .lg {
         font: 520 var(--t-md)/1 var(--font-display);
+    }
+
+    .sm,
+    .md,
+    .lg {
         letter-spacing: 0.005em;
     }
 

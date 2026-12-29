@@ -37,7 +37,7 @@
             {/if}
         </Halo>
         <b class="name">{net.name}</b>
-        <span class="sub">{sub}</span>
+        <span class="sub caption">{sub}</span>
         <div class="hops">
             <span class="hop">
                 <Icon name="router" size={18} />Router{#if net.routerMs !== null}&nbsp;{net.routerMs} ms{/if}
@@ -102,8 +102,6 @@
 
     .sub {
         margin-top: 8px;
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }

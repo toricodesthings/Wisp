@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { PageProps } from "../island/pageProps.ts";
     import { untrack } from "svelte";
     import type { Page } from "../island/Shelf.svelte";
     import Shelf from "../island/Shelf.svelte";
@@ -28,14 +29,7 @@
     import PowerMode from "../ui/system/PowerMode.svelte";
     import SpeedTest from "../ui/system/SpeedTest.svelte";
 
-    type Props = {
-        onnavigate: (page: Page) => void;
-        onclose: () => void;
-        onlook?: (x: number | null, y?: number) => void;
-        onfeel?: (emotion: EmotionName | null) => void;
-        oncue?: (reaction: Reaction | null) => void;
-        hidden?: boolean;
-    };
+    type Props = PageProps & { onclose: () => void };
     let { onnavigate, onclose, onlook, onfeel, oncue }: Props = $props();
 
     function handOff(open: () => void) {

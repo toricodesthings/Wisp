@@ -1,6 +1,7 @@
 import {
     ASSET_META,
     matchAssets,
+    toSearchHit,
     type AssetMeta,
     type AssetQuote,
     type BtcDominance,
@@ -325,16 +326,7 @@ export function createFixtureSource(): FinanceDataSource {
             return { candles: buildFixtureCandles(q.spark, q.prevClose, tf), open: q.open };
         },
         async search(query) {
-            return matchAssets([...quotesMap.values()], query).map((q) => ({
-                symbol: q.symbol,
-                yahooSymbol: q.yahooSymbol,
-                name: q.name,
-                market: q.market,
-                exchange: q.exchange,
-                instrumentType: q.instrumentType,
-                price: q.price,
-                currency: q.currency,
-            }));
+            return matchAssets([...quotesMap.values()], query).map((q) => toSearchHit(q));
         },
         async btcDominance() {
             return FIXTURE_DOMINANCE.percent;

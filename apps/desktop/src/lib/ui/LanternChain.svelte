@@ -31,51 +31,22 @@
         {const col = $derived(isFocus ? "var(--accent)" : "var(--lunar)")}
         {const yTop = $derived(CHAIN_Y - seg.h / 2)}
         {const w = $derived(seg.x1 - seg.x0)}
+        {#snippet capsule(fill: string, opacity?: number)}
+            <rect x={seg.x0} y={yTop} width={w} height={seg.h} rx={seg.h / 2} {fill} {opacity} />
+        {/snippet}
         {#if seg.state === "done"}
-            <rect
-                x={seg.x0}
-                y={yTop}
-                width={w}
-                height={seg.h}
-                rx={seg.h / 2}
-                fill={col}
-                opacity={isFocus ? 0.55 : 0.45}
-            />
+            {@render capsule(col, isFocus ? 0.55 : 0.45)}
         {:else if seg.state === "active"}
-            <rect x={seg.x0} y={yTop} width={w} height={seg.h} rx={seg.h / 2} fill="var(--track)" />
-            <line
-                x1={seg.remX}
-                x2={seg.x1}
-                y1={CHAIN_Y}
-                y2={CHAIN_Y}
-                stroke={col}
-                stroke-width="11"
-                opacity="0.28"
-                filter="url(#{uid}-soft)"
-            />
-            <line
-                x1={seg.remX}
-                x2={seg.x1}
-                y1={CHAIN_Y}
-                y2={CHAIN_Y}
-                stroke={col}
-                stroke-width={seg.h}
-                stroke-linecap="round"
-            />
+            {@render capsule("var(--track)")}
+            {const rem = $derived({ x1: seg.remX, x2: seg.x1, y1: CHAIN_Y, y2: CHAIN_Y, stroke: col })}
+            <line {...rem} stroke-width="11" opacity="0.28" filter="url(#{uid}-soft)" />
+            <line {...rem} stroke-width={seg.h} stroke-linecap="round" />
         {:else if seg.state === "previewFirst"}
-            <rect x={seg.x0} y={yTop} width={w} height={seg.h} rx={seg.h / 2} fill="var(--accent)" opacity="0.85" />
+            {@render capsule("var(--accent)", 0.85)}
         {:else if seg.state === "preview"}
-            <rect
-                x={seg.x0}
-                y={yTop}
-                width={w}
-                height={seg.h}
-                rx={seg.h / 2}
-                fill={col}
-                opacity={isFocus ? 0.24 : 0.22}
-            />
+            {@render capsule(col, isFocus ? 0.24 : 0.22)}
         {:else}
-            <rect x={seg.x0} y={yTop} width={w} height={seg.h} rx={seg.h / 2} fill="var(--track)" />
+            {@render capsule("var(--track)")}
         {/if}
 
         {#if seg.label}

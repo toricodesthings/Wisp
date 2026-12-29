@@ -16,19 +16,19 @@
 </script>
 
 {#if !net}
-    <div class="detail" role="status" aria-label="Loading system">
+    <div class="detail sys-split" role="status" aria-label="Loading system">
         <Skeleton w="100%" h="100%" r={18} />
         <Skeleton w="100%" h="100%" r={18} />
     </div>
 {:else}
-    <div class="detail">
+    <div class="detail sys-split">
         <Connection {net} />
         <div class="right carved">
             <CardHead title="Last minute" />
             <TwinMinute {down} {up} />
             <div class="foot">
                 {#if offline}
-                    <span class="last">
+                    <span class="last caption">
                         Speed test
                         <b>Needs the internet</b>
                     </span>
@@ -37,7 +37,7 @@
                         <span>Network settings</span>
                     </Button>
                 {:else}
-                    <span class="last">
+                    <span class="last caption">
                         {net.last ? `Last test · ${net.last.ago}` : "No test yet"}
                         {#if net.last}
                             <span class="vals">
@@ -59,14 +59,6 @@
 {/if}
 
 <style>
-    .detail {
-        height: 100%;
-        min-height: 0;
-        display: grid;
-        grid-template-columns: 300px minmax(0, 1fr);
-        gap: 12px;
-    }
-
     .right {
         height: 100%;
         min-height: 0;
@@ -98,8 +90,6 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
     }
 
     .vals {

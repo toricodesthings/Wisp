@@ -67,7 +67,6 @@
         flex: 1;
         align-items: flex-end;
     }
-
     @media (prefers-reduced-motion: reduce) {
         s {
             transition-duration: 1ms;

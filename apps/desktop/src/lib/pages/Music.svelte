@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { PageProps } from "../island/pageProps.ts";
     import { flushSync, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
     import Shelf, { type Page } from "../island/Shelf.svelte";
@@ -37,12 +38,9 @@
     import Search from "../ui/Search.svelte";
     import SilkWave from "../ui/SilkWave.svelte";
     import SlumberHorizon from "../ui/SlumberHorizon.svelte";
+    import ScrollThumb from "../ui/ScrollThumb.svelte";
 
-    type Props = {
-        onnavigate: (page: Page) => void;
-        onlook?: (x: number | null, y?: number) => void;
-        onfeel?: (emotion: EmotionName | null) => void;
-    };
+    type Props = Pick<PageProps, "onnavigate" | "onlook" | "onfeel">;
 
     let { onnavigate, onlook, onfeel }: Props = $props();
 
@@ -321,6 +319,61 @@
     const validId = $derived(/^[0-9a-f]{32}$/i.test(clientId.trim()));
 </script>
 
+{#snippet cover(size: number, icon: number)}
+    {#if coverUrl}
+        <img
+            class="art"
+            src={coverUrl}
+            alt=""
+            width={size}
+            height={size}
+            decoding="async"
+            style:view-transition-name={vt("music-art")}
+        />
+    {:else}
+        <div class="art placeholder" aria-hidden="true" style:view-transition-name={vt("music-art")}>
+            <Icon name="music" size={icon} />
+        </div>
+    {/if}
+{/snippet}
+
+{#snippet wave(track: NonNullable<typeof playback>, mini: boolean)}
+    <SilkWave
+        {mini}
+        peaks={waveform.peaks}
+        observed={waveform.observed}
+        trackKey={waveform.loadedHash}
+        playing={track.playing}
+        frac={timing.frac}
+        {durationMs}
+        canSeek={track.canSeek}
+        {wash}
+        onseek={seek}
+    />
+{/snippet}
+
+{#snippet skipButton(action: "previous" | "next", icon: number)}
+    <Button
+        variant="ghost"
+        size={44}
+        aria-label={action === "next" ? "Next" : "Previous"}
+        style={morphing ? `view-transition-name: music-${action === "next" ? "next" : "prev"}` : undefined}
+        onclick={() => control(action)}
+    >
+        <Icon name={action === "next" ? "next" : "prev"} size={icon} />
+    </Button>
+{/snippet}
+
+{#snippet transport(track: NonNullable<typeof playback>, stepIcon: number, size: number, icon: number)}
+    {@render skipButton("previous", stepIcon)}
+    <span class="vt-play" style:view-transition-name={vt("music-play")}>
+        <Button variant="lit" {size} aria-label={track.playing ? "Pause" : "Play"} onclick={() => control("toggle")}>
+            <Icon name={track.playing ? "pause" : "play"} size={icon} />
+        </Button>
+    </span>
+    {@render skipButton("next", stepIcon)}
+{/snippet}
+
 {#snippet art(card: SpotifyCard, morphs = false)}
     <span class="art-box">
         <span class="art-frame" style:view-transition-name={morphs ? vt("pl-cover") : null}>
@@ -331,18 +384,6 @@
             {/if}
         </span>
     </span>
-{/snippet}
-
-{#snippet railBar()}
-    {#if rail.thumbHeight > 0}
-        <div class="scroll-rail" aria-hidden="true">
-            <div
-                class={["scroll-thumb", rail.scrolling && "active"]}
-                style:height="{rail.thumbHeight}px"
-                style:transform="translateY({rail.thumbTop}px)"
-            ></div>
-        </div>
-    {/if}
 {/snippet}
 
 {#snippet trackRow(t: SpotifyCard, n: number, live: boolean, onplay: () => void)}
@@ -370,18 +411,18 @@
             <span class="t2 truncate">{t.subline}</span>
         </span>
         <span class="al truncate">{t.album}</span>
-        <span class="du">{clockText(t.durationMs).main}</span>
+        <span class="du caption">{clockText(t.durationMs).main}</span>
     </button>
 {/snippet}
 
 <Shelf layout="horizon" page="music" wide compactBottom {onnavigate} {onlook}>
     {#snippet backdrop()}
         {#if playback && shown !== "browse" && shown !== "connect"}
-            <div class="cover-atmos" style:--wash={wash}></div>
+            <div class="cover-atmos atmos" style:--wash={wash}></div>
         {:else}
             <div
                 class={[
-                    "sanctuary-atmos",
+                    "sanctuary-atmos atmos",
                     shown === "connect" && "auth",
                     shown === "connect" && (phase === "error" || phase === "byo1" || phase === "byo2") && "calm",
                 ]}
@@ -427,26 +468,8 @@
             {:else if shown === "playing" && playback}
                 <div class={["hero-band", stale && "stale"]}>
                     <div class="hero-main">
-                        <div class="art-halo" style:--wash={wash}>
-                            {#if coverUrl}
-                                <img
-                                    class="art"
-                                    src={coverUrl}
-                                    alt=""
-                                    width="86"
-                                    height="86"
-                                    decoding="async"
-                                    style:view-transition-name={vt("music-art")}
-                                />
-                            {:else}
-                                <div
-                                    class="art placeholder"
-                                    aria-hidden="true"
-                                    style:view-transition-name={vt("music-art")}
-                                >
-                                    <Icon name="music" size={28} />
-                                </div>
-                            {/if}
+                        <div class="art-halo cover-glow" style:--wash={wash}>
+                            {@render cover(86, 28)}
                         </div>
                         <div class="meta">
                             <span class="source-tag">
@@ -507,17 +530,7 @@
                 </div>
 
                 <div class="silk-block" style:view-transition-name={vt("music-wave")}>
-                    <SilkWave
-                        peaks={waveform.peaks}
-                        observed={waveform.observed}
-                        trackKey={waveform.loadedHash}
-                        playing={playback.playing}
-                        frac={timing.frac}
-                        {durationMs}
-                        canSeek={playback.canSeek}
-                        {wash}
-                        onseek={seek}
-                    />
+                    {@render wave(playback, false)}
                     <div
                         class={["silk-times", durationMs <= 0 && "no-duration"]}
                         aria-hidden={durationMs <= 0 || undefined}
@@ -539,34 +552,7 @@
                             <Icon name="shuffle" size={17} />
                         </Button>
                     {/if}
-                    <Button
-                        variant="ghost"
-                        size={44}
-                        aria-label="Previous"
-                        style={morphing ? "view-transition-name: music-prev" : undefined}
-                        onclick={() => control("previous")}
-                    >
-                        <Icon name="prev" size={23} />
-                    </Button>
-                    <span class="vt-play" style:view-transition-name={vt("music-play")}>
-                        <Button
-                            variant="lit"
-                            size={46}
-                            aria-label={playback.playing ? "Pause" : "Play"}
-                            onclick={() => control("toggle")}
-                        >
-                            <Icon name={playback.playing ? "pause" : "play"} size={22} />
-                        </Button>
-                    </span>
-                    <Button
-                        variant="ghost"
-                        size={44}
-                        aria-label="Next"
-                        style={morphing ? "view-transition-name: music-next" : undefined}
-                        onclick={() => control("next")}
-                    >
-                        <Icon name="next" size={23} />
-                    </Button>
+                    {@render transport(playback, 23, 46, 22)}
                     {#if rich}
                         <Button
                             variant="ghost"
@@ -592,25 +578,7 @@
             {:else if shown === "lyrics" && playback}
                 <div class="mini-bar">
                     <div class="mini-track">
-                        {#if coverUrl}
-                            <img
-                                class="art"
-                                src={coverUrl}
-                                alt=""
-                                width="36"
-                                height="36"
-                                decoding="async"
-                                style:view-transition-name={vt("music-art")}
-                            />
-                        {:else}
-                            <div
-                                class="art placeholder"
-                                aria-hidden="true"
-                                style:view-transition-name={vt("music-art")}
-                            >
-                                <Icon name="music" size={16} />
-                            </div>
-                        {/if}
+                        {@render cover(36, 16)}
                         <div class="min-w-0">
                             <span class="mini-title" style:view-transition-name={vt("music-title")}>
                                 <Marquee text={playback.title} />
@@ -622,49 +590,11 @@
                     </div>
                     <div class="mini-scrub" style:view-transition-name={vt("music-wave")}>
                         {#if durationMs > 0}<span>{timing.elapsed}</span>{/if}
-                        <SilkWave
-                            mini
-                            peaks={waveform.peaks}
-                            observed={waveform.observed}
-                            trackKey={waveform.loadedHash}
-                            playing={playback.playing}
-                            frac={timing.frac}
-                            {durationMs}
-                            canSeek={playback.canSeek}
-                            {wash}
-                            onseek={seek}
-                        />
+                        {@render wave(playback, true)}
                         {#if durationMs > 0}<span>{timing.remaining}</span>{/if}
                     </div>
                     <div class="mini-ctl">
-                        <Button
-                            variant="ghost"
-                            size={44}
-                            aria-label="Previous"
-                            style={morphing ? "view-transition-name: music-prev" : undefined}
-                            onclick={() => control("previous")}
-                        >
-                            <Icon name="prev" size={18} />
-                        </Button>
-                        <span class="vt-play" style:view-transition-name={vt("music-play")}>
-                            <Button
-                                variant="lit"
-                                size={34}
-                                aria-label={playback.playing ? "Pause" : "Play"}
-                                onclick={() => control("toggle")}
-                            >
-                                <Icon name={playback.playing ? "pause" : "play"} size={16} />
-                            </Button>
-                        </span>
-                        <Button
-                            variant="ghost"
-                            size={44}
-                            aria-label="Next"
-                            style={morphing ? "view-transition-name: music-next" : undefined}
-                            onclick={() => control("next")}
-                        >
-                            <Icon name="next" size={18} />
-                        </Button>
+                        {@render transport(playback, 18, 34, 16)}
                     </div>
                 </div>
 
@@ -771,7 +701,9 @@
                     </Button>
                 </div>
                 <div class="pl-head" aria-hidden="true">
-                    <span class="ix">#</span><span class="tt">Title</span><span class="al">Album</span><span class="du">
+                    <span class="ix">#</span><span class="tt">Title</span><span class="al">Album</span><span
+                        class="du caption"
+                    >
                         Time
                     </span>
                 </div>
@@ -803,7 +735,7 @@
                                             <span class="t2"><Skeleton w="45%" /></span>
                                         </span>
                                         <span class="al"><Skeleton w="60%" /></span>
-                                        <span class="du"><Skeleton w="4ch" /></span>
+                                        <span class="du caption"><Skeleton w="4ch" /></span>
                                     </div>
                                 {/each}
                             {:else}
@@ -821,7 +753,7 @@
                             {/if}
                         {/each}
                     </div>
-                    {@render railBar()}
+                    <ScrollThumb {rail} />
                 </div>
             {:else if shown === "browse"}
                 <div class="browse-top">
@@ -907,7 +839,7 @@
                                 <div class="quiet"><span class="muted">Nothing queued</span></div>
                             {/each}
                         </div>
-                        {@render railBar()}
+                        <ScrollThumb {rail} />
                     </div>
                 {:else}
                     <div
@@ -1178,11 +1110,6 @@
 <style>
     .cover-atmos {
         --music-wash-op: 16%;
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        border-radius: inherit;
         background:
             radial-gradient(
                 62% 72% at 36% 46%,
@@ -1194,11 +1121,6 @@
     }
 
     .sanctuary-atmos {
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        border-radius: inherit;
         background: radial-gradient(
             40% 56% at 50% 42%,
             color-mix(in oklab, var(--accent) 6.5%, transparent),
@@ -1251,16 +1173,9 @@
     }
 
     .art-halo::before {
-        content: "";
-        position: absolute;
         inset: -16px;
         z-index: -1;
         border-radius: 30px;
-        background: radial-gradient(
-            circle closest-side,
-            color-mix(in oklab, var(--wash, var(--cover-wash)) 32%, transparent),
-            transparent 76%
-        );
     }
 
     .art {
@@ -1416,12 +1331,6 @@
         mask-image: radial-gradient(circle, black 55%, transparent 100%);
     }
 
-    .sanctuary-title {
-        font: 500 var(--t-lg)/1.15 var(--font-display);
-        letter-spacing: -0.015em;
-        color: var(--ink);
-    }
-
     .sanctuary-sub {
         font: 400 var(--t-xs)/1.3 var(--font-sans);
         color: var(--ink-muted);
@@ -1440,6 +1349,10 @@
         corner-shape: superellipse(1.3);
         text-align: left;
         cursor: pointer;
+    }
+
+    .upnext,
+    .card {
         background: color-mix(in oklab, var(--ink) 4%, transparent);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
     }
@@ -1520,11 +1433,6 @@
         color: var(--ink);
     }
 
-    .mini-sub {
-        font: 400 var(--t-xs)/1.2 var(--font-sans);
-        color: var(--ink-soft);
-    }
-
     .mini-bar {
         display: flex;
         align-items: center;
@@ -1555,6 +1463,10 @@
 
     .mini-artist {
         margin-top: 2px;
+    }
+
+    .mini-sub,
+    .mini-artist {
         font: 400 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-soft);
     }
@@ -1595,9 +1507,6 @@
         overflow-y: auto;
         scrollbar-width: none;
         gap: 8px;
-        text-align: center;
-        font: 400 var(--t-sm)/1.4 var(--font-sans);
-        color: var(--ink-soft);
         mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
     }
 
@@ -1650,11 +1559,15 @@
         }
     }
 
+    .lyric-stream.plain,
     .quiet {
-        margin: auto;
         text-align: center;
         font: 400 var(--t-sm)/1.4 var(--font-sans);
         color: var(--ink-soft);
+    }
+
+    .quiet {
+        margin: auto;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -1708,8 +1621,6 @@
         text-align: left;
         min-width: 0;
         cursor: pointer;
-        background: color-mix(in oklab, var(--ink) 4%, transparent);
-        box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
         transition: scale 160ms var(--ease-fold);
     }
 
@@ -1855,12 +1766,6 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .pl-count {
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
-        font-variant-numeric: tabular-nums;
-    }
-
     .pl-head,
     .trk {
         display: flex;
@@ -1905,28 +1810,6 @@
         min-width: 7rem;
         max-width: 14rem;
         margin-left: auto;
-    }
-
-    .scroll-rail {
-        position: absolute;
-        top: 4px;
-        right: 0;
-        bottom: 6px;
-        width: 3px;
-        border-radius: 999px;
-        background: color-mix(in oklab, var(--ink) 6%, transparent);
-        pointer-events: none;
-    }
-
-    .scroll-thumb {
-        width: 100%;
-        border-radius: 999px;
-        background: color-mix(in oklab, var(--ink-muted) 48%, transparent);
-        transition: background-color 180ms var(--ease-fold);
-    }
-
-    .scroll-thumb.active {
-        background: color-mix(in oklab, var(--accent) 55%, var(--ink-muted));
     }
 
     .pl-rows {
@@ -2024,8 +1907,10 @@
         flex: none;
         width: 34px;
         text-align: right;
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
+    }
+
+    .pl-count,
+    .du {
         font-variant-numeric: tabular-nums;
     }
 
@@ -2095,6 +1980,7 @@
         gap: 4px;
     }
 
+    .sanctuary-title,
     .connect-title {
         font: 500 var(--t-lg)/1.15 var(--font-display);
         letter-spacing: -0.015em;
@@ -2249,12 +2135,8 @@
             );
         }
 
-        .art-halo::before {
-            background: radial-gradient(
-                circle closest-side,
-                color-mix(in oklab, var(--wash, var(--cover-wash)) 22%, transparent),
-                transparent 76%
-            );
+        .art-halo {
+            --glow-op: 22%;
         }
 
         .art {

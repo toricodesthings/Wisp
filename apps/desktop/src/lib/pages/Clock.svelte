@@ -253,8 +253,10 @@
         Backspace: () => clearSegment(),
     };
 
-    function onEditKeyDown(e: KeyboardEvent) {
-        const action = EDIT_KEYS[e.key] ?? (/^[0-9]$/.test(e.key) ? () => typeDigit(Number(e.key)) : undefined);
+    type KeyMap = Record<string, (e: KeyboardEvent) => void>;
+
+    function runKey(e: KeyboardEvent, keys: KeyMap, digit: (d: number) => void) {
+        const action = keys[e.key] ?? (/^[0-9]$/.test(e.key) ? () => digit(Number(e.key)) : undefined);
         if (!action) return;
         e.preventDefault();
         e.stopPropagation();
@@ -412,14 +414,6 @@
         ArrowDown: (e) => nudgeSlot(-1, e.shiftKey),
     };
 
-    function onPomoEditKeyDown(e: KeyboardEvent) {
-        const action = POMO_KEYS[e.key] ?? (/^[0-9]$/.test(e.key) ? () => typeSlotDigit(Number(e.key)) : undefined);
-        if (!action) return;
-        e.preventDefault();
-        e.stopPropagation();
-        action(e);
-    }
-
     const orbSize = 38;
     const orbIcon = 18;
 
@@ -449,6 +443,32 @@
         onblink?.();
     }
 </script>
+
+{#snippet startButton(running: boolean, label: string, onclick: () => void)}
+    <Button variant="lit" size="lg" {onclick}>
+        <Icon name={running ? "pause" : "play"} size={15} />
+        {label}
+    </Button>
+{/snippet}
+
+{#snippet bigStartButton(running: boolean, label: string, onclick: () => void)}
+    <Button variant="lit" size={58} aria-label={label} {onclick}>
+        <Icon name={running ? "pause" : "play"} size={22} />
+    </Button>
+{/snippet}
+
+{#snippet resetButton(disabled: boolean, onclick: () => void)}
+    <Button size="lg" {disabled} {onclick}>
+        <Icon name="reset" size={15} />
+        Reset
+    </Button>
+{/snippet}
+
+{#snippet roundButton(label: string, icon: IconName, disabled: boolean, onclick: () => void)}
+    <Button size={44} aria-label={label} {disabled} {onclick}>
+        <Icon name={icon} size={18} />
+    </Button>
+{/snippet}
 
 {#snippet toolSwitcher()}
     <div class={["switch", layout === "horizon" && "horizon-switch"]}>
@@ -553,7 +573,7 @@
                                     role="toolbar"
                                     aria-label="Timer duration"
                                     tabindex="0"
-                                    onkeydown={onEditKeyDown}
+                                    onkeydown={(e) => runKey(e, EDIT_KEYS, typeDigit)}
                                     onblur={() => commitEdit(false)}
                                     {@attach focusOnMount}
                                 >
@@ -632,23 +652,17 @@
                     </div>
                     <div class="act">
                         <span class="act-l">
-                            <Button size="lg" disabled={timerUnstarted} onclick={() => timer.reset()}>
-                                <Icon name="reset" size={15} />
-                                Reset
-                            </Button>
+                            {@render resetButton(timerUnstarted, () => timer.reset())}
                         </span>
                         <span class="act-c">
-                            <Button
-                                variant="lit"
-                                size="lg"
-                                onclick={() => {
+                            {@render startButton(
+                                timerRunning,
+                                timerRunning ? "Pause" : timerStatus === "paused" ? "Resume" : "Start",
+                                () => {
                                     if (editActive) commitEdit(true);
                                     else timer.toggle();
-                                }}
-                            >
-                                <Icon name={timerRunning ? "pause" : "play"} size={15} />
-                                {timerRunning ? "Pause" : timerStatus === "paused" ? "Resume" : "Start"}
-                            </Button>
+                                },
+                            )}
                         </span>
                         <span class="act-r">
                             <Button
@@ -675,7 +689,7 @@
                                     role="toolbar"
                                     aria-label="Custom Pomodoro cadence"
                                     tabindex="0"
-                                    onkeydown={onPomoEditKeyDown}
+                                    onkeydown={(e) => runKey(e, POMO_KEYS, typeSlotDigit)}
                                     {@attach focusOnMount}
                                 >
                                     {#each POMO_SLOTS as slot, idx (slot.key)}
@@ -704,7 +718,7 @@
                                                 }}
                                                 onwheel={(e) => onPomoSlotWheel(e, idx)}
                                             />
-                                            <span class="cadence-lbl">{slot.label}</span>
+                                            <span class="cadence-lbl caption">{slot.label}</span>
                                         </span>
                                     {/each}
                                 </div>
@@ -742,40 +756,27 @@
                                 <Button size="lg" onclick={cancelPomoCustom}>Cancel</Button>
                             </span>
                             <span class="act-c">
-                                <Button variant="lit" size="lg" onclick={() => commitPomoCustom(true)}>
-                                    <Icon name="play" size={15} />
-                                    Start
-                                </Button>
+                                {@render startButton(false, "Start", () => commitPomoCustom(true))}
                             </span>
                             <span class="act-r">
                                 <Button size="lg" onclick={() => commitPomoCustom(false)}>Done</Button>
                             </span>
                         {:else}
                             <span class="act-l">
-                                <Button
-                                    size="lg"
-                                    disabled={pomoFresh}
-                                    onclick={() => {
-                                        cadenceMenuOpen = false;
-                                        pomodoro.reset();
-                                    }}
-                                >
-                                    <Icon name="reset" size={15} />
-                                    Reset
-                                </Button>
+                                {@render resetButton(pomoFresh, () => {
+                                    cadenceMenuOpen = false;
+                                    pomodoro.reset();
+                                })}
                             </span>
                             <span class="act-c">
-                                <Button
-                                    variant="lit"
-                                    size="lg"
-                                    onclick={() => {
+                                {@render startButton(
+                                    pomoRunning,
+                                    pomoRunning ? "Pause" : pomoStatus === "paused" ? "Resume" : "Start",
+                                    () => {
                                         cadenceMenuOpen = false;
                                         pomodoro.toggle();
-                                    }}
-                                >
-                                    <Icon name={pomoRunning ? "pause" : "play"} size={15} />
-                                    {pomoRunning ? "Pause" : pomoStatus === "paused" ? "Resume" : "Start"}
-                                </Button>
+                                    },
+                                )}
                             </span>
                             <span class="act-r menu-anchor">
                                 {#if pomoFresh}
@@ -829,23 +830,15 @@
                     </div>
                     <div class="act">
                         <span class="act-l">
-                            <Button
-                                size="lg"
-                                disabled={!swCanReset}
-                                onclick={() => {
-                                    scrubbedLap = null;
-                                    stopwatch.reset();
-                                }}
-                            >
-                                <Icon name="reset" size={15} />
-                                Reset
-                            </Button>
+                            {@render resetButton(!swCanReset, () => {
+                                scrubbedLap = null;
+                                stopwatch.reset();
+                            })}
                         </span>
                         <span class="act-c">
-                            <Button variant="lit" size="lg" onclick={() => stopwatch.toggle()}>
-                                <Icon name={stopwatch.running ? "pause" : "play"} size={15} />
-                                {stopwatch.running ? "Pause" : "Start"}
-                            </Button>
+                            {@render startButton(stopwatch.running, stopwatch.running ? "Pause" : "Start", () =>
+                                stopwatch.toggle(),
+                            )}
                         </span>
                         <span class="act-r">
                             <Button size="lg" aria-label="Lap" disabled={!stopwatch.running} onclick={recordLap}>
@@ -934,17 +927,12 @@
 
         {#snippet body()}
             <div class="v-controls">
-                <Button size={44} aria-label="Reset" disabled={timerStatus === "ready"} onclick={() => timer.reset()}>
-                    <Icon name="reset" size={18} />
-                </Button>
-                <Button
-                    variant="lit"
-                    size={58}
-                    aria-label={timerRunning ? "Pause" : timerStatus === "paused" ? "Resume" : "Start"}
-                    onclick={() => timer.toggle()}
-                >
-                    <Icon name={timerRunning ? "pause" : "play"} size={22} />
-                </Button>
+                {@render roundButton("Reset", "reset", timerStatus === "ready", () => timer.reset())}
+                {@render bigStartButton(
+                    timerRunning,
+                    timerRunning ? "Pause" : timerStatus === "paused" ? "Resume" : "Start",
+                    () => timer.toggle(),
+                )}
                 <Button size={44} aria-label="Add 5 minutes" onclick={() => timer.add5()}>+5</Button>
             </div>
         {/snippet}
@@ -976,28 +964,18 @@
 
         {#snippet body()}
             <div class="v-controls">
-                <Button
-                    size={44}
-                    aria-label="Reset"
-                    disabled={pomoFresh}
-                    onclick={() => {
-                        cadenceMenuOpen = false;
-                        pomodoro.reset();
-                    }}
-                >
-                    <Icon name="reset" size={18} />
-                </Button>
-                <Button
-                    variant="lit"
-                    size={58}
-                    aria-label={pomoRunning ? "Pause" : pomoStatus === "paused" ? "Resume" : "Start"}
-                    onclick={() => {
+                {@render roundButton("Reset", "reset", pomoFresh, () => {
+                    cadenceMenuOpen = false;
+                    pomodoro.reset();
+                })}
+                {@render bigStartButton(
+                    pomoRunning,
+                    pomoRunning ? "Pause" : pomoStatus === "paused" ? "Resume" : "Start",
+                    () => {
                         cadenceMenuOpen = false;
                         pomodoro.toggle();
-                    }}
-                >
-                    <Icon name={pomoRunning ? "pause" : "play"} size={22} />
-                </Button>
+                    },
+                )}
                 <span class="menu-anchor">
                     {#if pomoFresh}
                         <Button
@@ -1020,9 +998,7 @@
                             />
                         {/if}
                     {:else}
-                        <Button size={44} aria-label="Skip phase" onclick={() => pomodoro.skip()}>
-                            <Icon name="next" size={18} />
-                        </Button>
+                        {@render roundButton("Skip phase", "next", false, () => pomodoro.skip())}
                     {/if}
                 </span>
             </div>
@@ -1040,20 +1016,11 @@
 
         {#snippet body()}
             <div class="v-controls">
-                <Button size={44} aria-label="Reset" disabled={!swCanReset} onclick={() => stopwatch.reset()}>
-                    <Icon name="reset" size={18} />
-                </Button>
-                <Button
-                    variant="lit"
-                    size={58}
-                    aria-label={stopwatch.running ? "Pause" : "Start"}
-                    onclick={() => stopwatch.toggle()}
-                >
-                    <Icon name={stopwatch.running ? "pause" : "play"} size={22} />
-                </Button>
-                <Button size={44} aria-label="Lap" disabled={!stopwatch.running} onclick={recordLap}>
-                    <Icon name="flag" size={18} />
-                </Button>
+                {@render roundButton("Reset", "reset", !swCanReset, () => stopwatch.reset())}
+                {@render bigStartButton(stopwatch.running, stopwatch.running ? "Pause" : "Start", () =>
+                    stopwatch.toggle(),
+                )}
+                {@render roundButton("Lap", "flag", !stopwatch.running, recordLap)}
             </div>
             {#if stopwatch.hasUndo}
                 <div class="v-chips">{@render undoLine("Stopwatch", () => stopwatch.undo())}</div>
@@ -1287,11 +1254,6 @@
         flex-direction: column;
         align-items: center;
         gap: 2px;
-    }
-
-    .cadence-lbl {
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
     }
 
     .cadence-slash {

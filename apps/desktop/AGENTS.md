@@ -10,7 +10,7 @@ Owns the island window UI, pages, modules, mascot rig and primitives, with tests
 ## Window and island
 
 - Never define, size, or place the window in `src-tauri/tauri.conf.json`; `src-tauri/src/island.rs` owns it, and `src/lib/platform/` wraps Tauri IPC (`fitWindow` calls `fit`).
-- Tokens and shared surface utilities (`glass`, `float`, `orb`, `row`, `toggle`) live in `src/app.css`.
+- Tokens and shared surface utilities (`glass`, `float`, `orb`, `row`, `toggle`, `caption`, `atmos`, `well`, `scroll-thin`, `bead`, `cover-glow`, `sys-split`) live in `src/app.css`.
 - `src/lib/island/notch.ts` owns state dimensions and `src/lib/island/state.ts` owns transitions (`tests/unit/lib/island/notch.test.ts` guards mascot fit).
 - `--ease-unfold` and `--ease-fold` in `src/app.css` intentionally exceed Tori's 0.15 bounce cap (`tests/unit/app.test.ts` bounds them); the window holds the larger size until the glass settles.
 
@@ -26,7 +26,7 @@ Owns the island window UI, pages, modules, mascot rig and primitives, with tests
 ## UI primitives and components
 
 - Primitives in `src/lib/ui/primitives/`: `Button`, `Segmented`, `Slider`, `Skeleton`, `Mark`, `Plate`, `Glide`, `HoverPlate`, `arrows.ts`, and `reorder.ts`.
-- Shared components in `src/lib/ui/`: `Tabs` (page shelf with `Menu` overflow, not `Segmented`), `Search`, `Menu`, `OutputPicker` (the only audio output menu), `Group`, and `PrefRow`.
+- Shared components in `src/lib/ui/`: `Tabs` (page shelf with `Menu` overflow, not `Segmented`), `Search`, `Menu`, `OutputPicker` (the only audio output menu), `Group`, `PrefRow`, `ScrollThumb`, and `MuteButton`.
 - Use `row` or `HoverPlate` for hover plates, `float` for floating surfaces, and `Skeleton` (via `pending` on `Widget`, `Anchor`, and `HomeAlcove`) for loading states.
 - Keep one control size and icon treatment per layout across all pages.
 - Put component styling in scoped `<style>`; use Tailwind classes only for layout (`min-w-0`, `truncate`, flex, gap, margin).

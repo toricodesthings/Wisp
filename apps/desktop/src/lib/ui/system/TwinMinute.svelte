@@ -1,7 +1,8 @@
 <script lang="ts">
     import { system } from "../../modules/system.svelte.ts";
-    import { agoLabel, rate, scrubAt, smooth } from "../../modules/system.ts";
+    import { agoLabel, rate, smooth } from "../../modules/system.ts";
     import ScrubPill from "./ScrubPill.svelte";
+    import { Scrubber } from "./scrubber.svelte.ts";
 
     type Props = { down: readonly number[]; up: readonly number[] };
     let { down, up }: Props = $props();
@@ -18,23 +19,12 @@
     };
     const d = $derived(half(down, 1));
     const u = $derived(half(up, -1));
-    let svg = $state<SVGSVGElement>();
-    let at = $state<number | null>(null);
-    const move = (e: PointerEvent) => (at = svg ? scrubAt(e, svg, 2, W - 4, down.length) : null);
+    const scrub = new Scrubber(2, W - 4, () => down.length);
     const dl = $derived(smooth(d));
     const ul = $derived(smooth(u));
 </script>
 
-<svg
-    bind:this={svg}
-    class="twin"
-    width={W}
-    height={H}
-    viewBox="0 0 {W} {H}"
-    aria-hidden="true"
-    onpointermove={move}
-    onpointerleave={() => (at = null)}
->
+<svg class="twin" width={W} height={H} viewBox="0 0 {W} {H}" aria-hidden="true" {...scrub.on}>
     <defs>
         <linearGradient id="{id}-d" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stop-color="var(--accent)" stop-opacity=".3" />
@@ -62,7 +52,8 @@
     </g>
     <text x="2" y="10" class="tl">↓ Download · peak {rate(Math.max(...down))}</text>
     <text x="2" y={H - 2} class="tl">↑ Upload · peak {rate(Math.max(...up))}</text>
-    {#if at !== null}
+    {#if scrub.at !== null}
+        {const at = $derived(scrub.at)}
         {const x = $derived(d[at][0])}
         <line x1={x} x2={x} y1="14" y2={H - 14} stroke="var(--ink)" stroke-opacity=".2" stroke-dasharray="2.5 3" />
         <circle cx={x} cy={d[at][1]} r="4" fill="var(--accent)" stroke="var(--glass-fallback)" stroke-width="1.8" />

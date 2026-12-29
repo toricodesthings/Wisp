@@ -17,7 +17,7 @@
     const series = $derived(system.series(tab));
 </script>
 
-<div class="detail" role={frame ? undefined : "status"} aria-label={frame ? undefined : "Loading system"}>
+<div class="detail sys-split" role={frame ? undefined : "status"} aria-label={frame ? undefined : "Loading system"}>
     <div class="bd">
         {#if !frame || !m}
             <div class="lead">
@@ -97,14 +97,6 @@
 </div>
 
 <style>
-    .detail {
-        height: 100%;
-        min-height: 0;
-        display: grid;
-        grid-template-columns: 300px minmax(0, 1fr);
-        gap: 12px;
-    }
-
     .bd {
         min-height: 0;
         display: flex;

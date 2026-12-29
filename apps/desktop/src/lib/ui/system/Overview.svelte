@@ -43,7 +43,7 @@
                 {#if p.ghz}<span class="ghz">{p.ghz.toFixed(2)} GHz</span>{/if}
             {/if}
         </div>
-        <div class="model">
+        <div class="model caption">
             <Marquee
                 text={tab === "mem" ? `of ${frame.mem.totalGb} GB` : frame[tab].name.replace(/^(AMD|NVIDIA) /, "")}
             />
@@ -63,7 +63,7 @@
             <Skeleton w={144} h={144} r={999} />
         {/if}
         <div class="meta"><Skeleton w="4ch" /></div>
-        <div class="model"><Skeleton w="9em" /></div>
+        <div class="model caption"><Skeleton w="9em" /></div>
     </div>
 {/snippet}
 
@@ -233,8 +233,6 @@
 
     .model {
         margin-top: 8px;
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
         width: 100%;
     }
 
