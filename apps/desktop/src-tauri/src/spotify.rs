@@ -630,37 +630,11 @@ impl SpotifyState {
     }
 
     async fn token_request(&self, form: &[(&str, &str)], previous: &str) -> Result<Tokens, (u16, String)> {
-        let started = std::time::Instant::now();
-        let r = match crate::http::client()
-            .post(TOKEN_URL)
-            .form(form)
-            .timeout(HTTP_TIMEOUT)
-            .send()
+        let request = crate::http::client().post(TOKEN_URL).form(form).timeout(HTTP_TIMEOUT);
+        let r = crate::http::logged_send("spotify", "spotify-auth", "POST", TOKEN_URL, request)
             .await
-        {
-            Ok(r) => r,
-            Err(e) => {
-                let err_str = e.to_string();
-                crate::logging::http_done(
-                    "spotify",
-                    "spotify-auth",
-                    "POST",
-                    TOKEN_URL,
-                    Err(&err_str),
-                    started.elapsed().as_millis() as u64,
-                );
-                return Err((0, err_str));
-            }
-        };
+            .map_err(|e| (0, e.to_string()))?;
         let status = r.status().as_u16();
-        crate::logging::http_done(
-            "spotify",
-            "spotify-auth",
-            "POST",
-            TOKEN_URL,
-            Ok(status),
-            started.elapsed().as_millis() as u64,
-        );
         let body = r.text().await.map_err(|e| (status, e.to_string()))?;
         if status != 200 {
             return Err((status, body));
@@ -727,31 +701,10 @@ impl SpotifyState {
                 None if method != Method::GET => req.header("Content-Length", "0"),
                 None => req,
             };
-            let started = std::time::Instant::now();
-            let r = match req.send().await {
-                Ok(r) => r,
-                Err(e) => {
-                    let err_str = e.to_string();
-                    crate::logging::http_done(
-                        "spotify",
-                        "spotify-api",
-                        method.as_str(),
-                        url,
-                        Err(&err_str),
-                        started.elapsed().as_millis() as u64,
-                    );
-                    return Err(err_str);
-                }
-            };
+            let r = crate::http::logged_send("spotify", "spotify-api", method.as_str(), url, req)
+                .await
+                .map_err(|e| e.to_string())?;
             let status = r.status().as_u16();
-            crate::logging::http_done(
-                "spotify",
-                "spotify-api",
-                method.as_str(),
-                url,
-                Ok(status),
-                started.elapsed().as_millis() as u64,
-            );
             if status == 429 {
                 let retry = r
                     .headers()

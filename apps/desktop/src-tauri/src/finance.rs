@@ -210,12 +210,16 @@ pub fn parse_kraken_ohlc(body: &str, keep: Option<usize>) -> Option<ChartPayload
     if candles.is_empty() {
         return None;
     }
+    keep_last(&mut candles, keep);
+    Some(ChartPayload { candles, open: true })
+}
+
+fn keep_last(candles: &mut Vec<Candle>, keep: Option<usize>) {
     if let Some(n) = keep
         && candles.len() > n
     {
-        candles = candles.split_off(candles.len() - n);
+        *candles = candles.split_off(candles.len() - n);
     }
-    Some(ChartPayload { candles, open: true })
 }
 
 fn chart_ttl(tf: &str) -> Duration {
@@ -273,15 +277,17 @@ fn session_open(meta: &Value, now_sec: i64) -> bool {
     matches!((start, end), (Some(s), Some(e)) if s <= now_sec && now_sec < e)
 }
 
+fn json_array(body: &str, pointer: &str) -> Vec<Value> {
+    let value = serde_json::from_str::<Value>(body).ok();
+    match value.and_then(|mut v| v.pointer_mut(pointer).map(Value::take)) {
+        Some(Value::Array(items)) => items,
+        _ => Vec::new(),
+    }
+}
+
 pub fn parse_spark(body: &str, now_sec: i64) -> Vec<Quote> {
-    let Ok(v) = serde_json::from_str::<Value>(body) else {
-        return Vec::new();
-    };
-    let Some(results) = v.pointer("/spark/result").and_then(Value::as_array) else {
-        return Vec::new();
-    };
     let mut out = Vec::new();
-    for item in results {
+    for item in &json_array(body, "/spark/result") {
         let Some(resp) = item.pointer("/response/0") else {
             continue;
         };
@@ -372,21 +378,12 @@ pub fn parse_chart(body: &str, keep: Option<usize>, now_sec: i64) -> Option<Char
             c,
         });
     }
-    if let Some(n) = keep
-        && candles.len() > n
-    {
-        candles = candles.split_off(candles.len() - n);
-    }
+    keep_last(&mut candles, keep);
     Some(ChartPayload { candles, open })
 }
 
 pub fn parse_search(body: &str) -> Vec<SearchHit> {
-    let Ok(v) = serde_json::from_str::<Value>(body) else {
-        return Vec::new();
-    };
-    let Some(quotes) = v.get("quotes").and_then(Value::as_array) else {
-        return Vec::new();
-    };
+    let quotes = json_array(body, "/quotes");
     let mut out = Vec::new();
     for q in quotes {
         let Some(qt) = q.get("quoteType").and_then(Value::as_str) else {
@@ -633,13 +630,8 @@ pub fn parse_paprika(body: &str) -> Option<f64> {
 }
 
 pub fn parse_fng(body: &str) -> Vec<u8> {
-    let Ok(v) = serde_json::from_str::<Value>(body) else {
-        return Vec::new();
-    };
-    let Some(data) = v.get("data").and_then(Value::as_array) else {
-        return Vec::new();
-    };
-    data.iter()
+    json_array(body, "/data")
+        .iter()
         .filter_map(|d| {
             d.get("value")
                 .and_then(Value::as_str)
@@ -1760,10 +1752,7 @@ async fn load_chart(state: &FinanceState, key: String, symbol: String, tf: Strin
     )
     .await
     .map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(format!("chart status {}", resp.status()));
-    }
-    let body = resp.text().await.map_err(|e| e.to_string())?;
+    let body = ok_text(resp, "chart").await?;
     let payload = parse_chart(&body, keep, now_secs()).ok_or_else(|| {
         tracing::warn!(scope = "finance", service = "yahoo-chart", symbol = %symbol, tf = %tf, "bad chart body");
         "bad chart body".to_string()
@@ -1790,10 +1779,7 @@ pub async fn finance_search(state: State<'_, FinanceState>, q: String) -> Result
     )
     .await
     .map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(format!("search status {}", resp.status()));
-    }
-    let body = resp.text().await.map_err(|e| e.to_string())?;
+    let body = ok_text(resp, "search").await?;
     Ok(parse_search(&body))
 }
 
@@ -1832,27 +1818,30 @@ pub async fn finance_btc_dominance(state: State<'_, FinanceState>) -> Result<Opt
     Ok(val)
 }
 
-async fn fetch_close_series(http: &reqwest::Client, symbol: &str, url_sym: &str, range: &str) -> Option<Vec<f64>> {
-    let url = format!("{YAHOO_CHART}/{url_sym}");
-    let r = crate::http::logged_send(
-        "finance",
-        "yahoo-chart",
-        "GET",
-        &url,
-        http.get(&url).query(&[("range", range), ("interval", "1d")]),
-    )
-    .await
-    .ok()?;
+async fn ok_text(resp: reqwest::Response, what: &str) -> Result<String, String> {
+    if !resp.status().is_success() {
+        return Err(format!("{what} status {}", resp.status()));
+    }
+    resp.text().await.map_err(|e| e.to_string())
+}
+
+async fn sentiment_body(service: &'static str, url: &str, req: reqwest::RequestBuilder) -> Option<String> {
+    let r = crate::http::logged_send("finance", service, "GET", url, req)
+        .await
+        .ok()?;
     if !r.status().is_success() {
         return None;
     }
-    let body = match r.text().await {
-        Ok(b) => b,
-        Err(e) => {
-            tracing::warn!(scope = "finance", service = "yahoo-chart", symbol = symbol, err = %e, "sentiment body read failed");
-            return None;
-        }
-    };
+    r.text()
+        .await
+        .inspect_err(|e| tracing::warn!(scope = "finance", service, url, err = %e, "sentiment body read failed"))
+        .ok()
+}
+
+async fn fetch_close_series(http: &reqwest::Client, symbol: &str, url_sym: &str, range: &str) -> Option<Vec<f64>> {
+    let url = format!("{YAHOO_CHART}/{url_sym}");
+    let req = http.get(&url).query(&[("range", range), ("interval", "1d")]);
+    let body = sentiment_body("yahoo-chart", &url, req).await?;
     let Some(chart) = parse_chart(&body, None, now_secs()) else {
         tracing::warn!(
             scope = "finance",
@@ -1877,25 +1866,7 @@ pub async fn finance_sentiment(state: State<'_, FinanceState>) -> Result<Option<
     let spy_fut = fetch_close_series(&http, "SPY", "SPY", "1y");
     let vix_fut = fetch_close_series(&http, "^VIX", "%5EVIX", "3mo");
     let fng_fut = async {
-        let r = crate::http::logged_send(
-            "finance",
-            "alternative-fng",
-            "GET",
-            ALTERNATIVE_FNG,
-            stateless_get(ALTERNATIVE_FNG),
-        )
-        .await
-        .ok()?;
-        if !r.status().is_success() {
-            return None;
-        }
-        let body = match r.text().await {
-            Ok(b) => b,
-            Err(e) => {
-                tracing::warn!(scope = "finance", service = "alternative-fng", err = %e, "fng body read failed");
-                return None;
-            }
-        };
+        let body = sentiment_body("alternative-fng", ALTERNATIVE_FNG, stateless_get(ALTERNATIVE_FNG)).await?;
         Some(parse_fng(&body))
     };
     let (spy, vix, fng) = tokio::join!(spy_fut, vix_fut, fng_fut);

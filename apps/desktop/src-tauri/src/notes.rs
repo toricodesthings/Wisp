@@ -300,6 +300,12 @@ impl Store {
         changed
     }
 
+    fn write_index(&self, index: &Value, durable: bool) -> Result<String, String> {
+        let text = serde_json::to_string(index).map_err(|e| e.to_string())?;
+        let _ = write_atomic(&self.dir, "index.json", text.as_bytes(), durable);
+        Ok(text)
+    }
+
     pub fn load(&self, state: &NotesState) -> Result<String, String> {
         let _guard = state.lock();
         self.clean_tmps();
@@ -309,9 +315,7 @@ impl Store {
             if rebuilt["notes"].as_array().is_none_or(Vec::is_empty) {
                 return Ok(EMPTY_INDEX.into());
             }
-            let text = serde_json::to_string(&rebuilt).map_err(|e| e.to_string())?;
-            let _ = write_atomic(&self.dir, "index.json", text.as_bytes(), true);
-            return Ok(text);
+            return self.write_index(&rebuilt, true);
         }
         let raw = fs::read_to_string(&index_path).map_err(|e| format!("could not read notes index: {e}"))?;
         let parsed = serde_json::from_str::<Value>(&raw).ok().filter(|v| {
@@ -325,16 +329,11 @@ impl Store {
             None => {
                 let corrupt = self.dir.join(format!("index.corrupt-{}.json", now_unix()));
                 let _ = fs::rename(&index_path, &corrupt);
-                let rebuilt = self.rebuild_index();
-                let text = serde_json::to_string(&rebuilt).map_err(|e| e.to_string())?;
-                let _ = write_atomic(&self.dir, "index.json", text.as_bytes(), true);
-                return Ok(text);
+                return self.write_index(&self.rebuild_index(), true);
             }
         };
         if self.reconcile(&mut index) {
-            let text = serde_json::to_string(&index).map_err(|e| e.to_string())?;
-            let _ = write_atomic(&self.dir, "index.json", text.as_bytes(), false);
-            return Ok(text);
+            return self.write_index(&index, false);
         }
         Ok(raw)
     }

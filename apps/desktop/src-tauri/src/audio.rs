@@ -100,22 +100,25 @@ mod imp {
     #[implement(IMMNotificationClient)]
     struct DeviceNotify(Sender<Cmd>);
 
+    impl DeviceNotify_Impl {
+        fn refresh(&self) -> WinResult<()> {
+            let _ = self.0.send(Cmd::Refresh);
+            Ok(())
+        }
+    }
+
     impl IMMNotificationClient_Impl for DeviceNotify_Impl {
         fn OnDeviceStateChanged(&self, _: &PCWSTR, _: DEVICE_STATE) -> WinResult<()> {
-            let _ = self.0.send(Cmd::Refresh);
-            Ok(())
+            self.refresh()
         }
         fn OnDeviceAdded(&self, _: &PCWSTR) -> WinResult<()> {
-            let _ = self.0.send(Cmd::Refresh);
-            Ok(())
+            self.refresh()
         }
         fn OnDeviceRemoved(&self, _: &PCWSTR) -> WinResult<()> {
-            let _ = self.0.send(Cmd::Refresh);
-            Ok(())
+            self.refresh()
         }
         fn OnDefaultDeviceChanged(&self, _: EDataFlow, _: ERole, _: &PCWSTR) -> WinResult<()> {
-            let _ = self.0.send(Cmd::Refresh);
-            Ok(())
+            self.refresh()
         }
         fn OnPropertyValueChanged(&self, _: &PCWSTR, _: &PROPERTYKEY) -> WinResult<()> {
             Ok(())

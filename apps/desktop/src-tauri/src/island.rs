@@ -303,6 +303,7 @@ fn run_ll_hook(
     let _ = unsafe { UnhookWindowsHookEx(hook) };
 }
 
+#[cfg_attr(not(windows), allow(unused_variables))]
 #[tauri::command]
 pub async fn watch_outside(window: WebviewWindow, on: bool, watch: State<'_, OutsideWatch>) -> Result<(), String> {
     #[cfg(windows)]
@@ -330,8 +331,6 @@ pub async fn watch_outside(window: WebviewWindow, on: bool, watch: State<'_, Out
         )
         .await;
     }
-    #[cfg(not(windows))]
-    let _ = (window, on, watch);
     Ok(())
 }
 
@@ -351,6 +350,7 @@ unsafe extern "system" fn on_mouse(code: i32, wparam: WPARAM, lparam: LPARAM) ->
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
+#[cfg_attr(not(windows), allow(unused_variables))]
 #[tauri::command]
 pub async fn watch_typing(window: WebviewWindow, on: bool, watch: State<'_, TypingWatch>) -> Result<(), String> {
     #[cfg(windows)]
@@ -376,8 +376,6 @@ pub async fn watch_typing(window: WebviewWindow, on: bool, watch: State<'_, Typi
         )
         .await;
     }
-    #[cfg(not(windows))]
-    let _ = (window, on, watch);
     Ok(())
 }
 

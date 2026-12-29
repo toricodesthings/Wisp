@@ -83,19 +83,13 @@ pub fn crop_rect(
     let mon_y1 = strip_h;
 
     let (ix0, iy0, ix1, iy1) = match fit {
-        WallpaperFit::Fill | WallpaperFit::Span => {
-            let s = (mw / iw).max(mh / ih);
-            let ox = (mw - iw * s) * 0.5;
-            let oy = (mh - ih * s) * 0.5;
-            (
-                (mon_x0 - ox) / s,
-                (mon_y0 - oy) / s,
-                (mon_x1 - ox) / s,
-                (mon_y1 - oy) / s,
-            )
-        }
-        WallpaperFit::Fit => {
-            let s = (mw / iw).min(mh / ih);
+        WallpaperFit::Fill | WallpaperFit::Span | WallpaperFit::Fit => {
+            let (rx, ry) = (mw / iw, mh / ih);
+            let s = if matches!(fit, WallpaperFit::Fit) {
+                rx.min(ry)
+            } else {
+                rx.max(ry)
+            };
             let ox = (mw - iw * s) * 0.5;
             let oy = (mh - ih * s) * 0.5;
             (
@@ -348,7 +342,7 @@ mod win {
     use windows::UI::Composition::Desktop::DesktopWindowTarget;
     use windows::UI::Composition::{
         CompositionBackdropBrush, CompositionBrush, CompositionEffectBrush, CompositionEffectSourceParameter,
-        CompositionRoundedRectangleGeometry, Compositor, ContainerVisual, LinearEasingFunction,
+        CompositionRoundedRectangleGeometry, Compositor, ContainerVisual, KeyFrameAnimation, LinearEasingFunction,
         ScalarKeyFrameAnimation, SpriteVisual, Vector2KeyFrameAnimation,
     };
     use windows::UI::ViewManagement::UISettings;
@@ -478,6 +472,21 @@ mod win {
 
     const EASE_EXPR: &str = "this.StartingValue + (t - this.StartingValue) * ";
 
+    fn key_frames(
+        anim: &KeyFrameAnimation,
+        linear: &LinearEasingFunction,
+        ms: i64,
+        curve: &[f32],
+    ) -> windows_core::Result<()> {
+        anim.SetDuration(TimeSpan { Duration: ms * 10_000 })?;
+        let last = (curve.len() - 1) as f32;
+        for (i, &s) in curve.iter().enumerate() {
+            let expr = HSTRING::from(format!("{EASE_EXPR}{s}"));
+            anim.InsertExpressionKeyFrameWithEasingFunction(i as f32 / last, &expr, linear)?;
+        }
+        Ok(())
+    }
+
     fn scalar_template(
         c: &Compositor,
         linear: &LinearEasingFunction,
@@ -485,13 +494,8 @@ mod win {
         curve: &[f32],
     ) -> windows_core::Result<ScalarKeyFrameAnimation> {
         let anim = c.CreateScalarKeyFrameAnimation()?;
-        anim.SetDuration(TimeSpan { Duration: ms * 10_000 })?;
         anim.SetScalarParameter(h!("t"), 0.0)?;
-        let last = (curve.len() - 1) as f32;
-        for (i, &s) in curve.iter().enumerate() {
-            let expr = HSTRING::from(format!("{EASE_EXPR}{s}"));
-            anim.InsertExpressionKeyFrameWithEasingFunction(i as f32 / last, &expr, linear)?;
-        }
+        key_frames(&anim.cast()?, linear, ms, curve)?;
         Ok(anim)
     }
 
@@ -502,13 +506,8 @@ mod win {
         curve: &[f32],
     ) -> windows_core::Result<Vector2KeyFrameAnimation> {
         let anim = c.CreateVector2KeyFrameAnimation()?;
-        anim.SetDuration(TimeSpan { Duration: ms * 10_000 })?;
         anim.SetVector2Parameter(h!("t"), Vector2::new(0.0, 0.0))?;
-        let last = (curve.len() - 1) as f32;
-        for (i, &s) in curve.iter().enumerate() {
-            let expr = HSTRING::from(format!("{EASE_EXPR}{s}"));
-            anim.InsertExpressionKeyFrameWithEasingFunction(i as f32 / last, &expr, linear)?;
-        }
+        key_frames(&anim.cast()?, linear, ms, curve)?;
         Ok(anim)
     }
 
