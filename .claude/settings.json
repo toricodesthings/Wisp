@@ -15,7 +15,9 @@
       "Bash(git push * --force*)",
       "Bash(git push * -f*)",
       "Bash(gh pr merge*)",
-      "Bash(gh api *merge*)"
+      "Bash(gh api *merge*)",
+      "Edit(//mnt/c/dev/Wisp/**)",
+      "Write(//mnt/c/dev/Wisp/**)"
     ],
     "ask": [
       "Bash(git push*)",

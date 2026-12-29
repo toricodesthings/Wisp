@@ -14,6 +14,7 @@
             "error",
             {
                 "patterns": [
+                    { "regex": "(^|/)Cadence/", "message": "Cadence is a sibling to match, never to import." },
                     {
                         "regex": "^(bits-ui|melt-ui|@melt-ui/|@ark-ui/|@zag-js/)",
                         "message": "Headless bases are wrapped in src/lib/ui/primitives/."
@@ -40,6 +41,7 @@
                                 "regex": "^@tauri-apps/",
                                 "message": "Tauri lives behind src/lib/platform/."
                             },
+                            { "regex": "(^|/)Cadence/", "message": "Cadence is a sibling to match, never to import." },
                             {
                                 "regex": "^(bits-ui|melt-ui|@melt-ui/|@ark-ui/|@zag-js/)",
                                 "message": "Headless bases are wrapped in src/lib/ui/primitives/."
@@ -62,6 +64,21 @@
                 "wisp/switcher": "error",
                 "wisp/no-arbitrary": "error",
                 "wisp/no-loading-copy": "error"
+            }
+        },
+        {
+            "files": ["apps/landing/src/**"],
+            "rules": {
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            { "regex": "^@tauri-apps/", "message": "The website has no Tauri." },
+                            { "regex": "(^|/)Cadence/", "message": "Cadence is a sibling to match, never to import." },
+                            { "regex": "(desktop/src|@wisp/desktop)", "message": "The website builds without the app." }
+                        ]
+                    }
+                ]
             }
         },
         {

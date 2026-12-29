@@ -111,3 +111,8 @@ test("the feed keyframes stay twins, so alternating data-tick restarts the same 
     const body = (name: string) => css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`))![1];
     assert.equal(body("feed-a"), body("feed-b"));
 });
+
+test("tauri.conf.json leaves the window to island.rs", () => {
+    const conf = JSON.parse(readFileSync(new URL("../../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
+    assert.deepEqual(conf.app.windows, []);
+});
