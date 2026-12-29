@@ -1,0 +1,301 @@
+/* Shared Spotify Library wireframe styles: fixed stage, shelf chips, search capsule, cards with hover play, track rows. */
+.stage {
+    position: relative;
+    width: 688px;
+    height: 268px;
+    margin: 8px auto 0;
+    display: flex;
+    flex-direction: column;
+}
+.measure {
+    width: 632px;
+    margin: 0 auto;
+}
+.lib-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+}
+.lib-top .grow {
+    flex: 1;
+}
+
+/* Shelf chips behave like Segmented: one sliding mark, hover plate on the rest. */
+.lib-seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--item);
+}
+.lib-seg > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font: 500 12px/1 var(--font-display);
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+.lib-seg > span.on {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--ink) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
+}
+.lib-seg > span.on svg {
+    color: var(--accent);
+}
+:root[data-theme="day"] .lib-seg > span.on {
+    background: color-mix(in oklab, white 72%, transparent);
+    box-shadow:
+        inset 0 1px 0 white,
+        0 1px 3px rgb(60 40 10 / 0.08);
+}
+
+.lib-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--item);
+    color: var(--ink-muted);
+    font: 400 12px/1 var(--font-sans);
+    flex: none;
+}
+.lib-search .q {
+    color: var(--ink);
+}
+.lib-search.focus {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
+}
+.lib-search.focus > svg {
+    color: var(--accent);
+}
+.lib-search .caret {
+    width: 1px;
+    height: 13px;
+    margin-left: -6px;
+    background: var(--accent);
+}
+.lib-search .n {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Small chip button (sort, count) on the same 28 px line. */
+.lib-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font: 500 12px/1 var(--font-display);
+    color: var(--ink-soft);
+    background: var(--item);
+    white-space: nowrap;
+}
+.lib-chip.open {
+    color: var(--ink);
+    background: var(--row-hover);
+    box-shadow: inset 0 0 0 1px var(--glass-edge-hi);
+}
+.lib-chip svg {
+    color: var(--ink-muted);
+}
+.lib-orb {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: 999px;
+    color: var(--ink-soft);
+    background: var(--item);
+}
+
+.lib-menu {
+    top: calc(100% + 8px);
+    bottom: auto;
+    left: auto;
+    right: 0;
+    width: 168px;
+}
+
+/* ---- Cards ---- */
+.lib-card {
+    position: relative;
+    flex: none;
+    width: calc(var(--art) + 20px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px;
+    border-radius: 20px;
+    corner-shape: superellipse(1.3);
+    background: color-mix(in oklab, var(--ink) 3.6%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+}
+:root[data-theme="day"] .lib-card {
+    background: color-mix(in oklab, white 46%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 85%, transparent);
+}
+.lib-card.hover {
+    background: color-mix(in oklab, var(--row-hover), color-mix(in oklab, var(--ink) 6%, transparent));
+}
+:root[data-theme="day"] .lib-card.hover {
+    background: color-mix(in oklab, white 66%, transparent);
+}
+.lib-card.on {
+    background: color-mix(in oklab, var(--accent) 8%, color-mix(in oklab, var(--ink) 7%, transparent));
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, var(--glass-rim)),
+        inset 0 0 0 1px color-mix(in oklab, var(--accent) 18%, var(--glass-edge));
+}
+.lib-art {
+    position: relative;
+    margin-bottom: 5px;
+}
+.lib-art > .art {
+    overflow: hidden;
+}
+.lib-card.hover .lib-art > .art > svg {
+    scale: 1.045;
+}
+.fab {
+    position: absolute;
+    right: 7px;
+    bottom: 7px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+}
+.lib-name {
+    font: 500 13px/1.2 var(--font-display);
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.lib-sub {
+    font: 400 11px/1.2 var(--font-sans);
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---- Track rows ---- */
+.trk {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    height: 42px;
+    padding: 0 10px;
+    border-radius: 13px;
+    corner-shape: superellipse(1.3);
+}
+.trk.hover {
+    background: var(--row-hover);
+}
+.trk.on {
+    background: color-mix(in oklab, var(--accent) 8%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent);
+}
+.trk .ix {
+    width: 18px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    font: 500 11.5px/1 var(--font-sans);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+.trk.on .ix,
+.trk.on .t1 {
+    color: var(--accent);
+}
+.trk.hover .ix {
+    color: var(--ink);
+}
+.trk .tt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.trk .t1 {
+    font: 500 13px/1.2 var(--font-display);
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.trk .t2,
+.trk .al {
+    font: 400 11.5px/1.2 var(--font-sans);
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.trk .al {
+    width: 150px;
+    flex: none;
+}
+.trk .du {
+    flex: none;
+    width: 34px;
+    text-align: right;
+    font: 400 11.5px/1 var(--font-sans);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+mark {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--accent) 22%, transparent);
+    border-radius: 4px;
+    padding: 0 1px;
+}
+
+/* Feathered scroll edges + thin rail, shared by every scrolling list. */
+.fade-y {
+    mask-image: linear-gradient(to bottom, black calc(100% - 34px), transparent);
+}
+.fade-x {
+    mask-image: linear-gradient(to right, black calc(100% - 56px), transparent);
+}
+.rail-y {
+    position: absolute;
+    right: -10px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--track);
+}
+.rail-y > i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-radius: 999px;
+    background: var(--ink-muted);
+}
+.note {
+    font: 400 11.5px/1.2 var(--font-sans);
+    color: var(--ink-muted);
+}
+.empty {
+    margin: auto;
+    text-align: center;
+    font: 400 13px/1.4 var(--font-sans);
+    color: var(--ink-soft);
+}

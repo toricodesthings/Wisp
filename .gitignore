@@ -7,6 +7,13 @@ dist
 !.env.example
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
-/developer-docs/
+/developer-docs/updates/*
+!/developer-docs/updates/AGENTS.md
+!/developer-docs/updates/CLAUDE.md
+/developer-docs/archive/*
+!/developer-docs/archive/.gitkeep
+/developer-docs/trails/
 /.playwright-mcp/
 /.agents/skills/tori-*
+# shortcut: design screenshots stay local (about 300 MB), use LFS or a release asset if a clone ever needs them
+/developer-docs/design/**/*.png

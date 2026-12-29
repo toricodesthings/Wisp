@@ -1,0 +1,187 @@
+/* The Open shelf as built in 0.2.0 (Horizon): corners on the eye line, anchor on the axis, mirrored wings. */
+.shelf {
+    --eye: 43px;
+    position: relative;
+    width: 720px;
+    padding: 4px 16px 16px;
+    border-radius: 0 0 34px 34px;
+    corner-shape: superellipse(1.3);
+}
+.corner {
+    position: absolute;
+    top: var(--eye);
+    translate: 0 -50%;
+    display: flex;
+    gap: 4px;
+    z-index: 1;
+}
+.corner.l {
+    left: 22px;
+}
+.corner.r {
+    right: 22px;
+}
+.tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--ink) 4%, transparent);
+    box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+.tab {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 8.5px;
+    border-radius: 999px;
+    color: var(--ink-muted);
+    font: 500 14px/1 var(--font-display);
+}
+.tab.on {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--ink) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
+}
+.tab .text {
+    padding: 0 4px 0 6px;
+    white-space: nowrap;
+}
+.core {
+    width: 260px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.anchor {
+    font-size: 56px;
+    font-weight: 450;
+    margin-top: 10px;
+    white-space: nowrap;
+}
+.sub {
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-muted);
+    letter-spacing: 0;
+    margin-left: 5px;
+}
+.sub.ghost {
+    visibility: hidden;
+    margin: 0 5px 0 0;
+}
+.base {
+    display: inline-block;
+    width: 0;
+    height: 0;
+}
+.under {
+    width: max-content;
+    margin-top: 10px;
+    min-height: 13px;
+    display: grid;
+    place-items: center;
+}
+.wing {
+    position: absolute;
+    top: 0;
+    width: 210px;
+    display: flex;
+    flex-direction: column;
+}
+.wing.l {
+    left: 28px;
+}
+.wing.r {
+    right: 28px;
+    align-items: flex-end;
+    text-align: right;
+}
+.w-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.wing.r .w-top {
+    flex-direction: row-reverse;
+}
+.fig {
+    font-size: 36px;
+    font-weight: 450;
+    white-space: nowrap;
+}
+.fig .sub {
+    font-size: 15px;
+    margin-left: 4px;
+}
+.w-line {
+    font-size: 13px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+}
+.orb.big {
+    width: 40px;
+    height: 40px;
+}
+.bottom {
+    margin-top: 22px;
+}
+.switch {
+    display: flex;
+    justify-content: center;
+}
+.switch .seg > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    font: 500 13px/1 var(--font-display);
+}
+.switch .seg > span.on svg {
+    color: var(--accent);
+}
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font: 500 12px/1 var(--font-display);
+    white-space: nowrap;
+}
+.stale .wing,
+.stale .anchor,
+.stale .body {
+    opacity: 0.55;
+}
+.guide {
+    position: absolute;
+    pointer-events: none;
+    border: 0 dashed var(--redline);
+    opacity: 0.8;
+}
+.guide.h {
+    left: 0;
+    right: 0;
+    border-top-width: 1px;
+}
+.guide.v {
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left-width: 1px;
+}
+.guide span {
+    position: absolute;
+    right: -2px;
+    translate: 100% -50%;
+    font: 600 10px/1 var(--font-sans);
+    color: #04121a;
+    background: var(--redline);
+    padding: 3px 5px;
+    border-radius: 4px;
+    white-space: nowrap;
+}

@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Clock 03, sky dome</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/sky.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/clock.css" />
+<style>
+    :root {
+        --lunar: #c8daf5;
+    }
+    :root[data-theme="day"] {
+        --lunar: #4e6d99;
+    }
+    .top {
+        display: flex;
+        justify-content: center;
+    }
+    /* Fixed stage height across Clock, Timer and Stopwatch so the tool switcher never jumps. */
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 264px;
+        margin: 12px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .stage.clock-stage {
+        display: block;
+    }
+    .stage.clock-stage > svg.full {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+    }
+    .upper {
+        position: relative;
+        width: 688px;
+        height: 178px;
+    }
+    .readout {
+        position: absolute;
+        left: 50%;
+        top: 72px;
+        translate: -50% 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+    .readout.analog {
+        top: 52px;
+    }
+    .readout .t,
+    .hero-block .t {
+        font-size: 56px;
+        font-weight: 450;
+        white-space: nowrap;
+    }
+    .readout .t small,
+    .hero-block .t small {
+        font-size: 22px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+        letter-spacing: 0;
+    }
+    .readout .t .sub {
+        font-size: 18px;
+    }
+    .clock-below {
+        position: absolute;
+        left: 50%;
+        top: 192px;
+        translate: -50% 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+    .clock-below.analog-below {
+        top: 180px;
+    }
+    .date-hero {
+        font: 500 19px/1.15 var(--font-display);
+        color: var(--ink);
+        letter-spacing: -0.015em;
+        white-space: nowrap;
+    }
+    .meta-line {
+        font: 400 13.5px/1.2 var(--font-sans);
+        color: var(--ink-soft);
+        white-space: nowrap;
+    }
+    .meta-line b {
+        font-weight: 500;
+        color: var(--accent);
+    }
+    .hero-block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding-top: 8px;
+    }
+    /* Frameless segment editing: soft highlight pill + bottom bar on the active segment, no web-form boxes. */
+    .edit-digits {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 2px;
+    }
+    .seg-digit {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 72px;
+        padding: 2px 8px 4px;
+        border-radius: 12px;
+        corner-shape: superellipse(1.3);
+        color: var(--ink);
+    }
+    .seg-digit.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+    .seg-digit.active::after {
+        content: "";
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 1px;
+        height: 2px;
+        border-radius: 999px;
+        background: var(--accent);
+    }
+    .edit-colon {
+        color: var(--ink-muted);
+        padding: 0 2px;
+    }
+    .lower {
+        height: 82px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    /* Locked 3-column axis: Reset always left, primary Start/Pause dead-center, tool action right. */
+    .act {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 12px;
+    }
+    .act-l {
+        justify-self: end;
+    }
+    .act-c {
+        justify-self: center;
+    }
+    .act-r {
+        justify-self: start;
+    }
+    /* Semantic muted-disabled surface instead of raw 0.4 container opacity. */
+    .btn.muted-off {
+        opacity: 1;
+        background: var(--track);
+        box-shadow: none;
+        color: color-mix(in oklab, var(--ink-muted) 62%, transparent);
+    }
+    .subrow {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 26px;
+    }
+    .lapstrip {
+        display: flex;
+        gap: 14px;
+        font: 400 12.5px/1 var(--font-sans);
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+    }
+    .lapstrip .best {
+        color: var(--accent);
+        font-weight: 500;
+    }
+    .lapstrip .sep {
+        color: var(--ink-muted);
+        opacity: 0.6;
+    }
+    svg .foot-tag {
+        font: 500 12px var(--font-sans);
+        fill: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+    }
+    svg .fuse-lbl {
+        font: 500 12px var(--font-sans);
+        fill: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+    }
+    .tools {
+        margin-top: 14px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/weather.js"></script>
+<script src="../../../app-kit/legacy/sky.js"></script>
+<script src="../../../app-kit/legacy/clock.js"></script>
+<script>
+    const { caption, legend, mount, icon, wisp, theme } = Kit;
+    const { corners, shelf } = Shell;
+    const C = Clock;
+    const isDay = theme === "day";
+
+    const W = 688;
+    const STAGE_H = 264;
+    const HZ = 166;
+    const PAD = 36;
+    const X_RISE = 128;
+    const X_SET = 560;
+    const ARCH_H = 132;
+    const NIGHT_DIP = 32;
+
+    const glyph = (name, x, y, s = 16) =>
+        `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 24 24">${Sky.wx(name, s).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg>`;
+    const head = (pose, gaze = { gazeY: 0.85 }) => corners("Clock") + `<div class="top">${wisp(pose, 64, gaze)}</div>`;
+    const lunarDot = (cx, cy, r = 5.8) =>
+        `<circle cx="${cx}" cy="${cy}" r="${r * 2.5}" fill="var(--lunar)" opacity=".32" filter="url(#bloom)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--lunar)"/><circle cx="${cx}" cy="${cy}" r="${r * 0.46}" fill="${C.ground}"/>`;
+
+    // Continuous 24 h horizon curve: gentle ~43° sunrise/sunset crossing + dotted below-horizon night tails.
+    function skyPoint(h) {
+        if (h <= C.SUNRISE) {
+            const v = Math.max(0, h) / C.SUNRISE;
+            return [+(PAD + v * (X_RISE - PAD)).toFixed(2), +(HZ + NIGHT_DIP * Math.cos((Math.PI / 2) * v)).toFixed(2)];
+        }
+        if (h <= C.SUNSET) {
+            const u = (h - C.SUNRISE) / (C.SUNSET - C.SUNRISE);
+            return [+(X_RISE + u * (X_SET - X_RISE)).toFixed(2), +(HZ - ARCH_H * Math.sin(Math.PI * u)).toFixed(2)];
+        }
+        const v = Math.min(1, (h - C.SUNSET) / (24 - C.SUNSET));
+        return [+(X_SET + v * (W - PAD - X_SET)).toFixed(2), +(HZ + NIGHT_DIP * Math.sin((Math.PI / 2) * v)).toFixed(2)];
+    }
+
+    function skyPath(h0, h1, step = 0.15) {
+        const pts = [];
+        for (let h = h0; h < h1; h += step) pts.push(skyPoint(h).join(","));
+        pts.push(skyPoint(h1).join(","));
+        return `M${pts.join(" L")}`;
+    }
+
+    // ---- Clock: continuous 24 h horizon wave, Date locked to Time, frameless 102 px analog with 3/6/9, cool lunar night & post-midnight support.
+    function clock({ h24 = false, analog = false, night = false, noloc = false } = {}) {
+        const nowH = night ? 22 : C.NOW.h;
+        const nowM = night ? 30 : C.NOW.m;
+        const nowS = night ? 12 : C.NOW.s;
+        const hours = nowH + nowM / 60 + nowS / 3600;
+        const [tm, suf] = C.hm(nowH, nowM, h24);
+        const [rise, rs] = C.hm(7, 12, h24);
+        const [set, ss] = C.hm(16, 44, h24);
+
+        const vaultColor = night ? "var(--lunar)" : "var(--sky-calm)";
+        const vaultOp = night ? ".11" : isDay ? ".14" : ".13";
+        const stars =
+            !isDay && !noloc
+                ? (night
+                      ? [[76, 62], [112, 34], [194, 48], [244, 28], [446, 30], [496, 48], [580, 36], [616, 64], [64, 114], [624, 112]]
+                      : [[72, 58], [104, 88], [586, 58], [620, 90]]
+                  )
+                      .map(([sx, sy], i) => `<circle cx="${sx}" cy="${sy}" r="${0.85 + (i % 3) * 0.3}" fill="var(--ink)" opacity="${night ? 0.55 : 0.3}"/>`)
+                      .join("")
+                : "";
+
+        let curveSvg = "";
+        if (noloc) {
+            curveSvg = `
+                <defs><clipPath id="above-hz"><rect width="${W}" height="${HZ}"/></clipPath></defs>
+                <ellipse cx="${W / 2}" cy="${HZ}" rx="250" ry="86" fill="url(#vault)" clip-path="url(#above-hz)"/>
+                <line x1="28" x2="${W - 28}" y1="${HZ}" y2="${HZ}" stroke="url(#hz)"/>`;
+        } else {
+            const [nx, ny] = skyPoint(hours);
+            const dayFull = skyPath(C.SUNRISE, C.SUNSET);
+            const nightL = skyPath(0, C.SUNRISE);
+            const nightR = skyPath(C.SUNSET, 24);
+            const hourDots = Array.from({ length: 9 }, (_, i) => 8 + i)
+                .map((h) => {
+                    const [x, y] = skyPoint(h);
+                    const lived = !night && h <= hours;
+                    return `<circle cx="${x}" cy="${y}" r="${h === 12 ? 2.4 : 1.5}" fill="var(--ink-soft)" opacity="${night ? 0.32 : lived ? 0.85 : 0.42}"/>`;
+                })
+                .join("");
+            const sunStartOp = isDay ? ".58" : ".48";
+            // Support both evening (SUNSET -> 24) and post-midnight (SUNSET -> 24 plus 0 -> hours).
+            const nightSegments = hours >= C.SUNSET ? [skyPath(C.SUNSET, hours)] : [skyPath(C.SUNSET, 24), skyPath(0, hours)];
+            const activeArc = night
+                ? `<path d="${dayFull}" fill="none" stroke="var(--track)" stroke-width="2" stroke-dasharray="1.5 6" stroke-linecap="round"/>` +
+                  nightSegments
+                      .map(
+                          (d) =>
+                              `<path d="${d}" fill="none" stroke="var(--lunar)" stroke-width="8" opacity=".26" filter="url(#soft)"/>` +
+                              `<path d="${d}" fill="none" stroke="var(--lunar)" stroke-width="2.5" stroke-linecap="round"/>`,
+                      )
+                      .join("")
+                : `<path d="${dayFull}" fill="none" stroke="var(--track)" stroke-width="2" stroke-dasharray="1.5 6" stroke-linecap="round"/>
+                   <path d="${skyPath(C.SUNRISE, hours)}" fill="none" stroke="url(#sunline)" stroke-width="8" opacity="${isDay ? 0.28 : 0.32}" filter="url(#soft)"/>
+                   <path d="${skyPath(C.SUNRISE, hours)}" fill="none" stroke="url(#sunline)" stroke-width="2.6" stroke-linecap="round"/>`;
+            const [mLx, mLy] = skyPoint(0);
+            const [mRx, mRy] = skyPoint(24);
+            curveSvg = `
+                <defs>
+                    <linearGradient id="sunline" gradientUnits="userSpaceOnUse" x1="${X_RISE}" x2="${nx}">
+                        <stop offset="0" stop-color="var(--wx-sun-low)" stop-opacity="${sunStartOp}"/>
+                        <stop offset="1" stop-color="var(--wx-sun-top)"/>
+                    </linearGradient>
+                </defs>
+                <path d="${dayFull} Z" fill="url(#vault)"/>
+                <ellipse cx="${X_RISE}" cy="${HZ}" rx="68" ry="30" fill="url(#dusk)" opacity="${night ? 0.35 : 1}"/>
+                <ellipse cx="${X_SET}" cy="${HZ}" rx="68" ry="30" fill="url(#dusk)" opacity="${night ? 0.35 : 1}"/>
+                ${stars}
+                <line x1="28" x2="${W - 28}" y1="${HZ}" y2="${HZ}" stroke="url(#hz)"/>
+                <path d="${nightL}" fill="none" stroke="var(--ink-muted)" stroke-opacity="${isDay ? 0.45 : 0.55}" stroke-width="1.6" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>
+                <path d="${nightR}" fill="none" stroke="var(--ink-muted)" stroke-opacity="${isDay ? 0.45 : 0.55}" stroke-width="1.6" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>
+                <circle cx="${mLx}" cy="${mLy}" r="1.8" fill="var(--ink-muted)" opacity=".55"/>
+                <circle cx="${mRx}" cy="${mRy}" r="1.8" fill="var(--ink-muted)" opacity=".55"/>
+                ${activeArc}
+                ${hourDots}
+                <circle cx="${X_RISE}" cy="${HZ}" r="3" fill="${night ? "var(--ink-muted)" : "var(--wx-sun-low)"}"/>
+                <circle cx="${X_SET}" cy="${HZ}" r="3" fill="${night ? "var(--lunar)" : "var(--sky-dusk)"}"/>
+                ${night ? lunarDot(nx, ny, 5.8) : C.lantern(nx, ny, 5.8)}
+                ${glyph("sunrise", X_RISE - 26, HZ - 26, 16)}
+                ${glyph("sunset", X_SET + 10, HZ - 26, 16)}
+                <text class="foot-tag" x="${X_RISE}" y="${HZ + 24}" text-anchor="middle">${rise}${rs ? ` ${rs}` : ""}</text>
+                <text class="foot-tag" x="${X_SET}" y="${HZ + 24}" text-anchor="middle">${set}${ss ? ` ${ss}` : ""}</text>`;
+        }
+
+        const svg = `<svg class="full" viewBox="0 0 ${W} ${STAGE_H}" width="${W}" height="${STAGE_H}" data-spec="24 h horizon wave · ${W} × ${STAGE_H}">
+            <defs>${C.bloom}
+                <linearGradient id="hz" gradientUnits="userSpaceOnUse" x1="28" x2="${W - 28}">
+                    <stop offset="0" stop-color="var(--ink)" stop-opacity="0"/>
+                    <stop offset=".14" stop-color="var(--ink)" stop-opacity=".18"/>
+                    <stop offset=".86" stop-color="var(--ink)" stop-opacity=".18"/>
+                    <stop offset="1" stop-color="var(--ink)" stop-opacity="0"/>
+                </linearGradient>
+                <radialGradient id="vault" cx=".5" cy="1" r=".72"><stop offset="0" stop-color="${vaultColor}" stop-opacity="${vaultOp}"/><stop offset="1" stop-color="${vaultColor}" stop-opacity="0"/></radialGradient>
+                <radialGradient id="dusk"><stop offset="0" stop-color="var(--sky-dusk)" stop-opacity=".28"/><stop offset=".6" stop-color="var(--sky-dusk)" stop-opacity=".07"/><stop offset="1" stop-color="var(--sky-dusk)" stop-opacity="0"/></radialGradient>
+                <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter>
+            </defs>
+            ${curveSvg}
+        </svg>`;
+
+        const meta = noloc
+            ? `Location off · <b>Set a place</b> for sunrise &amp; sunset`
+            : night
+              ? `Toronto · Sunrise in 8 h 42 min`
+              : `Toronto · Sunset in 2 h 12 min`;
+
+        const read = analog
+            ? `<div class="readout analog" data-spec="Face · frameless 102 with 3/6/9">${C.face({ size: 102, h: nowH, m: nowM, s: nowS, disc: false, numerals: true })}</div>`
+            : `<div class="readout" data-spec="Time + Date · Outfit 56 + 19">
+                <span class="display t">${tm}<small>:${C.pad(nowS)}</small>${suf ? `<span class="sub">${suf}</span>` : ""}</span>
+                <span class="date-hero">Friday, 27 November</span>
+               </div>`;
+
+        const below = analog
+            ? `<div class="clock-below analog-below" data-spec="Date · Outfit 19 below horizon">
+                <span class="date-hero">Friday, 27 November</span>
+                <span class="meta-line">${meta}</span>
+               </div>`
+            : `<div class="clock-below"><span class="meta-line">${meta}</span></div>`;
+
+        return shelf(
+            head(night ? "drowsy" : "neutral", { gazeY: night ? 0.65 : 0.85 }) +
+                `<div class="stage clock-stage" data-spec="Stage · fixed 264 px">${svg}${read}${below}</div>` +
+                C.tools("Clock", ["Timer"]),
+        );
+    }
+
+    // Dynamic tick & label stride so any custom duration (1 min .. 3 h) renders 4-6 clean labels.
+    function fuseSteps(spanMin) {
+        if (spanMin <= 5) return { tick: 0.5, label: 1 };
+        if (spanMin <= 10) return { tick: 1, label: 2 };
+        if (spanMin <= 35) return { tick: 1, label: 5 };
+        if (spanMin <= 65) return { tick: 5, label: 15 };
+        if (spanMin <= 125) return { tick: 5, label: 30 };
+        return { tick: 15, label: 30 };
+    }
+
+    // ---- Timer: tactile ember fuse with adaptive ticks, end-tip duration handle when unstarted, and frameless segment edit.
+    function timer({ ready = false, edit = false } = {}) {
+        const totalMin = edit ? 12.5 : 25;
+        const unstarted = ready || edit;
+        const scaleMax = unstarted ? Math.max(60, Math.ceil(totalMin / 15) * 15) : totalMin;
+        const spent = unstarted ? 0 : (C.TIMER.total - C.TIMER.left) / 60;
+        const FUSE_H = 74;
+        const Y = 22;
+        const X0 = 64;
+        const X1 = W - 64;
+        const x = (min) => +(X0 + (min / scaleMax) * (X1 - X0)).toFixed(2);
+        const startMin = unstarted ? 32 : 26;
+        const { tick, label } = fuseSteps(scaleMax);
+
+        const ticks = [];
+        const labels = [];
+        const steps = Math.round(scaleMax / tick);
+        if (unstarted) {
+            // Fixed duration scale (e.g. 0 .. 60m) so dragging the end lantern maps cleanly to duration.
+            for (let idx = 0; idx <= steps; idx++) {
+                const m = +(idx * tick).toFixed(4);
+                const isMajor = Math.abs(m % label) < 1e-3 || idx === 0 || idx === steps;
+                const tx = x(m);
+                ticks.push(
+                    `<line x1="${tx}" x2="${tx}" y1="${Y + 12}" y2="${Y + (isMajor ? 20 : 16)}" stroke="var(--ink-muted)" stroke-opacity="${isMajor ? 0.78 : 0.36}" stroke-width="${isMajor ? 1.3 : 1}" stroke-linecap="round"/>`,
+                );
+                if (Math.abs(m % label) < 1e-3) {
+                    const txt = m === 0 ? "0" : `${Math.round(m)}m`;
+                    labels.push(`<text class="fuse-lbl" x="${tx}" y="${Y + 38}" text-anchor="middle">${txt}</text>`);
+                }
+            }
+        } else {
+            // Running: real clock-time marks aligned to clean multiples of `label` regardless of start minute.
+            for (let idx = 0; idx <= steps; idx++) {
+                const m = +(idx * tick).toFixed(4);
+                const absMin = startMin + m;
+                const isEdge = idx === 0 || idx === steps;
+                const isMajor = Math.abs(absMin % label) < 1e-3 || isEdge;
+                const tx = x(m);
+                ticks.push(
+                    `<line x1="${tx}" x2="${tx}" y1="${Y + 12}" y2="${Y + (isMajor ? 20 : 16)}" stroke="var(--ink-muted)" stroke-opacity="${isMajor ? 0.78 : 0.36}" stroke-width="${isMajor ? 1.3 : 1}" stroke-linecap="round"/>`,
+                );
+            }
+            const firstLabel = Math.ceil(startMin / label) * label;
+            for (let absMin = firstLabel; absMin <= startMin + scaleMax; absMin += label) {
+                const tx = x(absMin - startMin);
+                const [t] = C.hm(14 + Math.floor(absMin / 60), absMin % 60);
+                labels.push(`<text class="fuse-lbl" x="${tx}" y="${Y + 38}" text-anchor="middle">${t}</text>`);
+            }
+        }
+
+        // Unstarted: ember fills Now -> duration, with the draggable lantern on the right (end-time) tip.
+        // Running: ember fills spent -> totalMin, with the lantern tracking live progress.
+        const litA = unstarted ? x(0) : x(spent);
+        const litB = x(totalMin);
+        const handleX = unstarted ? litB : litA;
+
+        const fuseSvg = `<svg viewBox="0 0 ${W} ${FUSE_H}" width="${W}" height="${FUSE_H}" style="display:block;overflow:visible;margin-top:8px" data-spec="Ember fuse · adaptive ticks, end-tip handle">
+            <defs>${C.bloom}
+                <linearGradient id="ember" gradientUnits="userSpaceOnUse" x1="${litA}" x2="${litB}">
+                    <stop offset="0" stop-color="var(--accent)" stop-opacity="${unstarted ? (isDay ? 0.56 : 0.62) : 1}"/>
+                    <stop offset="1" stop-color="var(--accent)" stop-opacity="${unstarted ? 1 : isDay ? 0.52 : 0.58}"/>
+                </linearGradient>
+                <filter id="soft" x="-10%" y="-150%" width="120%" height="400%"><feGaussianBlur stdDeviation="3.8"/></filter>
+            </defs>
+            <line x1="${X0}" x2="${X1}" y1="${Y}" y2="${Y}" stroke="var(--track)" stroke-width="5" stroke-linecap="round"/>
+            <line x1="${litA}" x2="${litB}" y1="${Y}" y2="${Y}" stroke="url(#ember)" stroke-width="11" opacity="${unstarted ? 0.22 : 0.3}" filter="url(#soft)"/>
+            <line x1="${litA}" x2="${litB}" y1="${Y}" y2="${Y}" stroke="url(#ember)" stroke-width="5" stroke-linecap="round" opacity="${unstarted ? 0.85 : 1}"/>
+            ${ticks.join("")}${labels.join("")}
+            <circle cx="${handleX}" cy="${Y}" r="12.5" fill="none" stroke="var(--accent)" stroke-opacity="${edit ? 0.68 : 0.34}" stroke-width="1.2"/>
+            ${C.lantern(handleX, Y, 6.2)}
+        </svg>`;
+
+        const hero = edit
+            ? `<div class="hero-block" data-spec="Custom edit · frameless segments">
+                <div class="display t edit-digits"><span class="seg-digit active">12</span><span class="edit-colon">:</span><span class="seg-digit">30</span></div>
+                <span class="meta-line">Ends 2:44 pm · Type digits or drag the end lantern</span>
+               </div>`
+            : `<div class="hero-block">
+                <span class="display t${ready ? "" : " acc"}">${ready ? "25:00" : "18:42"}</span>
+                <span class="meta-line">${ready ? "25 min timer · Ends 2:57 pm if started now" : "Ends 2:51 pm · 25 min timer"}</span>
+               </div>`;
+
+        const resetCls = unstarted ? " muted-off" : "";
+        const resetBtn = `<span class="pill control btn${resetCls}" style="height:42px;width:42px" aria-label="Reset">${icon("reset", 17)}</span>`;
+        const primaryBtn = C.lit(unstarted ? "play" : "pause", unstarted ? "Start" : "Pause", 44);
+        const rightBtn = C.ctl("+5 min", 42, { aria: "Add 5 minutes", wide: true });
+        const chipsHtml = `<span class="chips">${[5, 15, 25]
+            .map((n) => `<span class="pill control chipbtn${!edit && n === 25 ? " on" : ""}">${n} min</span>`)
+            .join("")}<span class="pill control chipbtn${edit ? " on" : ""}">Custom</span></span>`;
+
+        return shelf(
+            head(unstarted ? "neutral" : "focused") +
+                `<div class="stage" data-spec="Stage · fixed 264 px">
+                    <div class="upper">${hero}${fuseSvg}</div>
+                    <div class="lower">
+                        <div class="act" data-spec="Controls · locked Jakob's Law axis">
+                            <span class="act-l">${resetBtn}</span>
+                            <span class="act-c">${primaryBtn}</span>
+                            <span class="act-r">${rightBtn}</span>
+                        </div>
+                        <div class="subrow">${chipsHtml}</div>
+                    </div>
+                </div>` +
+                C.tools("Timer", ["Stopwatch"]),
+        );
+    }
+
+    // ---- Stopwatch: clean horizontal split ribbon (matching Timer's axis & lantern grammar, zero bar-chart text clutter).
+    function stopwatch({ lap1 = false } = {}) {
+        const [m, cs] = lap1 ? ["0:18", ".42"] : C.sw(C.ELAPSED);
+        const sub = lap1 ? "Lap 1" : `Lap ${C.LAPS.length + 1} · ${C.swText(C.LAP)}`;
+
+        const TRACK_H = 74;
+        const Y = 30;
+        const X0 = 64;
+        const X1 = W - 64;
+        const SPAN = X1 - X0;
+        const SEG_GAP = 5;
+
+        let ribbon = "";
+        if (lap1) {
+            const tipX = +(X0 + SPAN * 0.32).toFixed(2);
+            ribbon = `
+                <defs>${C.bloom}
+                    <linearGradient id="swrail" gradientUnits="userSpaceOnUse" x1="${X0}" x2="${X1}">
+                        <stop offset="0" stop-color="var(--ink)" stop-opacity=".14"/>
+                        <stop offset=".82" stop-color="var(--ink)" stop-opacity=".1"/>
+                        <stop offset="1" stop-color="var(--ink)" stop-opacity="0"/>
+                    </linearGradient>
+                    <linearGradient id="swlive" gradientUnits="userSpaceOnUse" x1="${X0}" x2="${tipX}">
+                        <stop offset="0" stop-color="var(--accent)" stop-opacity="${isDay ? 0.45 : 0.42}"/>
+                        <stop offset="1" stop-color="var(--accent)"/>
+                    </linearGradient>
+                    <filter id="soft" x="-10%" y="-150%" width="120%" height="400%"><feGaussianBlur stdDeviation="3.8"/></filter>
+                </defs>
+                <line x1="${X0}" x2="${X1}" y1="${Y}" y2="${Y}" stroke="url(#swrail)" stroke-width="4" stroke-linecap="round"/>
+                <line x1="${X0}" x2="${tipX}" y1="${Y}" y2="${Y}" stroke="url(#swlive)" stroke-width="10" opacity=".26" filter="url(#soft)"/>
+                <line x1="${X0}" x2="${tipX}" y1="${Y}" y2="${Y}" stroke="url(#swlive)" stroke-width="5" stroke-linecap="round"/>
+                ${C.lantern(tipX, Y, 6)}`;
+        } else {
+            // Leave quiet open runway on the right (~16%) so the ribbon visibly feels still growing.
+            const activeW = SPAN * 0.84;
+            const totalSec = C.ELAPSED;
+            const segs = [
+                ...C.LAPS.map((sec) => ({ sec, best: sec === C.BEST, live: false })),
+                { sec: C.LAP, best: false, live: true },
+            ];
+            const usableW = activeW - SEG_GAP * (segs.length - 1);
+            let cursor = X0;
+            let liveX0 = X0;
+            let liveX1 = X0;
+            const parts = [];
+            for (const s of segs) {
+                const w = Math.max(10, (s.sec / totalSec) * usableW);
+                const xA = +cursor.toFixed(2);
+                const xB = +(cursor + w).toFixed(2);
+                if (s.live) {
+                    liveX0 = xA;
+                    liveX1 = xB;
+                } else if (s.best) {
+                    const mx = +((xA + xB) / 2).toFixed(2);
+                    parts.push(
+                        `<rect x="${xA}" y="${Y - 3}" width="${(xB - xA).toFixed(2)}" height="6" rx="3" fill="var(--accent)" opacity="${isDay ? 0.78 : 0.75}"/>`,
+                        `<circle cx="${mx}" cy="${Y - 12}" r="2.2" fill="var(--accent)"/>`,
+                    );
+                } else {
+                    parts.push(
+                        `<rect x="${xA}" y="${Y - 3}" width="${(xB - xA).toFixed(2)}" height="6" rx="3" fill="var(--ink)" opacity="${isDay ? 0.18 : 0.22}"/>`,
+                    );
+                }
+                cursor += w + SEG_GAP;
+            }
+            ribbon = `
+                <defs>${C.bloom}
+                    <linearGradient id="swrail" gradientUnits="userSpaceOnUse" x1="${X0}" x2="${X1}">
+                        <stop offset="0" stop-color="var(--ink)" stop-opacity=".12"/>
+                        <stop offset=".85" stop-color="var(--ink)" stop-opacity=".1"/>
+                        <stop offset="1" stop-color="var(--ink)" stop-opacity="0"/>
+                    </linearGradient>
+                    <linearGradient id="swlive" gradientUnits="userSpaceOnUse" x1="${liveX0}" x2="${liveX1}">
+                        <stop offset="0" stop-color="var(--accent)" stop-opacity="${isDay ? 0.55 : 0.52}"/>
+                        <stop offset="1" stop-color="var(--accent)"/>
+                    </linearGradient>
+                    <filter id="soft" x="-10%" y="-150%" width="120%" height="400%"><feGaussianBlur stdDeviation="3.8"/></filter>
+                </defs>
+                <line x1="${X0}" x2="${X1}" y1="${Y}" y2="${Y}" stroke="url(#swrail)" stroke-width="2" stroke-linecap="round"/>
+                ${parts.join("")}
+                <line x1="${liveX0}" x2="${liveX1}" y1="${Y}" y2="${Y}" stroke="url(#swlive)" stroke-width="10" opacity=".28" filter="url(#soft)"/>
+                <line x1="${liveX0}" x2="${liveX1}" y1="${Y}" y2="${Y}" stroke="url(#swlive)" stroke-width="5" stroke-linecap="round"/>
+                ${C.lantern(liveX1, Y, 6)}`;
+        }
+
+        const trackSvg = `<svg viewBox="0 0 ${W} ${TRACK_H}" width="${W}" height="${TRACK_H}" style="display:block;overflow:visible;margin-top:8px" data-spec="Split ribbon · proportional laps, hover to inspect">${ribbon}</svg>`;
+
+        // Consistent with Timer: Reset is enabled whenever elapsed > 0 and backed by Stopwatch reset · Undo.
+        const resetBtn = `<span class="pill control btn" style="height:42px;width:42px" aria-label="Reset">${icon("reset", 17)}</span>`;
+        const primaryBtn = C.lit("pause", "Pause", 44);
+        const lapBtn = C.ctl(`${icon("flag", 15)}Lap`, 42, { aria: "Lap", wide: true });
+        const lastLap = C.LAPS[C.LAPS.length - 1];
+        const summary = lap1
+            ? ""
+            : `<span class="lapstrip"><span class="best">Best ${C.swText(C.BEST)}</span><span class="sep">·</span><span>Last ${C.swText(lastLap)}</span><span class="sep">·</span><span>${C.LAPS.length} laps</span></span>`;
+
+        return shelf(
+            head("focused") +
+                `<div class="stage" data-spec="Stage · fixed 264 px">
+                    <div class="upper">
+                        <div class="hero-block">
+                            <span class="display t">${m}<small>${cs}</small></span>
+                            <span class="meta-line">${sub}</span>
+                        </div>
+                        ${trackSvg}
+                    </div>
+                    <div class="lower">
+                        <div class="act" data-spec="Controls · locked Jakob's Law axis">
+                            <span class="act-l">${resetBtn}</span>
+                            <span class="act-c">${primaryBtn}</span>
+                            <span class="act-r">${lapBtn}</span>
+                        </div>
+                        <div class="subrow">${summary}</div>
+                    </div>
+                </div>` +
+                C.tools("Stopwatch", ["Timer"]),
+        );
+    }
+
+    const pages = {
+        clock: () => ({
+            island: clock(),
+            caption: caption("Clock 03 — Sky dome (v3)", [
+                "Date promoted to 19 px Outfit 500 and locked 8 px under the clock inside the vault above an unbroken horizon; location & sunset sit calmly in the open center bay below.",
+                "Sunrise/sunset times center directly under their horizon dots; 264 px fixed stage keeps zero height jump across Clock, Timer and Stopwatch.",
+            ]),
+            legend:
+                legend({ left: 24, top: 470 }, [
+                    ["Layout", [["Stage", "688 × 264 fixed across all 3 tools (0 px jump)"], ["Curve", "sine daylight arch (~43° entry) + dotted night tails"], ["Time + Date", "Outfit 56 / 450 + Outfit 19 / 500 locked inside vault"], ["Solar line", "Sora 13.5 --ink-soft centered below unbroken horizon"]]],
+                    ["Controls", [["Axis", "3-col grid: Reset left · Start/Pause centre · +5 / Lap right"], ["Undo", "Reset enabled when elapsed > 0 in both Timer & Stopwatch"]]],
+                ]) + legend({ right: 16, top: 470, width: 270 }, [["Instruments", [["Clock", "24 h horizon wave + cool lunar night + 102 px analog"], ["Timer", "adaptive ember fuse + end-tip handle + frameless edit"], ["Stopwatch", "horizontal split ribbon + lantern tip + quiet summary"]]]]),
+        }),
+        "clock-face": () => ({
+            island: clock({ analog: true, h24: true }),
+            caption: caption("Clock 03 — Frameless analog, 24 h", [
+                "102 px frameless face with 3 / 6 / 9 numerals and the 12 o'clock star sits cleanly above the unbroken horizon line.",
+                "19 px Outfit date sits 14 px below 6 o'clock with the solar line underneath.",
+            ]),
+        }),
+        "clock-night": () => ({
+            island: clock({ night: true }),
+            caption: caption("Clock 03 — Night (10:30 pm)", [
+                "Cool lunar silver-blue trail and marker replace daytime amber; supports both evening (sunset → midnight) and post-midnight (00:00 → sunrise) segments without colliding with end ticks.",
+            ]),
+        }),
+        "clock-noloc": () => ({
+            island: clock({ noloc: true }),
+            caption: caption("Clock 03 — No location (fallback)", [
+                "Without a location, Time and 19 px Outfit Date stay locked together above a calm, level horizon — no fake sunrise or sunset.",
+            ]),
+        }),
+        timer: () => ({
+            island: timer(),
+            caption: caption("Clock 03 — Timer running", [
+                "Adaptive tick/label stride scales cleanly from 1 min to 3 h (4–6 labels). Matched 56 px Outfit hero baseline across Timer and Stopwatch.",
+            ]),
+        }),
+        "timer-ready": () => ({
+            island: timer({ ready: true }),
+            caption: caption("Clock 03 — Timer ready", [
+                "Unstarted fuse uses a 60 min duration scale with the draggable lantern on the right (end-time) tip — dragging extends or shortens the timer honestly.",
+            ]),
+        }),
+        "timer-edit": () => ({
+            island: timer({ edit: true }),
+            caption: caption("Clock 03 — Timer custom duration", [
+                "Frameless 56 px Outfit digits with a soft accent pill and bottom bar on the active segment (no web-form boxes), paired with the end-tip duration handle.",
+            ]),
+        }),
+        stopwatch: () => ({
+            island: stopwatch(),
+            caption: caption("Clock 03 — Stopwatch", [
+                "Horizontal split ribbon shares Timer's exact track axis and lantern grammar: completed laps sit as quiet proportional segments (Best lit with a small dot), and the live lap grows into the lantern.",
+                "Zero floating bar-chart labels — hovering any segment inspects that split in the subtitle, while one quiet line below gives Best, Last, and lap count.",
+            ]),
+        }),
+        "stopwatch-lap1": () => ({
+            island: stopwatch({ lap1: true }),
+            caption: caption("Clock 03 — Stopwatch (Lap 1)", [
+                "Before any split is marked, one calm growing ribbon leads into the lantern with zero duplicated figures or filler copy.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

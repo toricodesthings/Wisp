@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-preview>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wisp — component catalogue</title>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+  import "/apps/desktop/src/app.css";
+  import { mount } from "svelte";
+  import Catalogue from "./Catalogue.svelte";
+  mount(Catalogue, { target: document.getElementById("root") });
+</script>
+</body>
+</html>

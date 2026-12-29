@@ -1,0 +1,335 @@
+/* Shared approved Home 04 Celestial Alcoves top stage + carved-glass music widget base for Home Music drafts. */
+.shelf.home-shelf {
+    padding: 4px 16px 16px;
+    overflow: hidden;
+}
+
+.home-bottom {
+    margin-top: 12px;
+    height: auto;
+}
+
+/* Approved 04-celestial-alcoves stage: 688 × 138 px (232 card · 204 open · 232 card, gap 10 px). */
+.stage {
+    position: relative;
+    width: 688px;
+    height: 138px;
+    margin: 4px auto 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 204px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+}
+
+.alcove {
+    position: relative;
+    height: 118px;
+    padding: 0 16px;
+    border-radius: 22px;
+    corner-shape: superellipse(1.3);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+    background: color-mix(in oklab, var(--ink) 4.2%, transparent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
+        inset 0 0 0 1px color-mix(in oklab, white 3.2%, transparent);
+}
+:root[data-theme="day"] .alcove {
+    background: color-mix(in oklab, white 48%, transparent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, white 90%, transparent),
+        inset 0 0 0 1px rgb(60 40 10 / 0.05);
+}
+.alcove.l.active {
+    background:
+        radial-gradient(88% 95% at 22% 50%, color-mix(in oklab, var(--accent) 11%, transparent), transparent 72%),
+        color-mix(in oklab, var(--ink) 4.4%, transparent);
+}
+:root[data-theme="day"] .alcove.l.active {
+    background:
+        radial-gradient(88% 95% at 22% 50%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 72%),
+        color-mix(in oklab, white 48%, transparent);
+}
+.alcove.r {
+    flex-direction: row-reverse;
+    text-align: right;
+    background:
+        radial-gradient(88% 95% at 78% 50%, color-mix(in oklab, var(--wx-wash, var(--sky-calm)) 13%, transparent), transparent 74%),
+        color-mix(in oklab, var(--ink) 4.2%, transparent);
+}
+:root[data-theme="day"] .alcove.r {
+    background:
+        radial-gradient(88% 95% at 78% 50%, color-mix(in oklab, var(--wx-wash, var(--sky-calm)) 11%, transparent), transparent 74%),
+        color-mix(in oklab, white 48%, transparent);
+}
+.alcove.r .atmos {
+    mask-image: linear-gradient(to left, #000 35%, transparent 98%);
+}
+
+.dial {
+    position: relative;
+    z-index: 1;
+    width: 68px;
+    height: 68px;
+    flex: none;
+    display: grid;
+    place-items: center;
+}
+.dial::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: radial-gradient(
+        circle closest-side,
+        color-mix(in oklab, var(--dial-glow, var(--accent)) var(--dial-glow-pct, 26%), transparent) 0%,
+        color-mix(in oklab, var(--dial-glow, var(--accent)) 8%, transparent) 52%,
+        transparent 100%
+    );
+}
+:root[data-theme="day"] .dial::before {
+    background: radial-gradient(
+        circle closest-side,
+        color-mix(in oklab, var(--dial-glow, var(--accent)) var(--dial-glow-day, 18%), transparent) 0%,
+        color-mix(in oklab, var(--dial-glow, var(--accent)) 5%, transparent) 55%,
+        transparent 100%
+    );
+}
+.dial > svg.ring {
+    position: relative;
+    z-index: 1;
+    overflow: visible;
+}
+.dial-core {
+    position: absolute;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+}
+.dial-core.soft-act {
+    background: color-mix(in oklab, var(--accent) 17%, var(--item));
+    color: var(--accent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--accent) 28%, transparent);
+}
+
+.copy {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.alcove.r .copy {
+    align-items: flex-end;
+}
+.fig {
+    font-size: 30px;
+    font-weight: 450;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ink);
+}
+.fig.acc {
+    color: var(--accent);
+}
+.fig .u {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink-muted);
+    margin-left: 3px;
+    letter-spacing: 0;
+}
+.fig .deg-u {
+    margin-left: -1px;
+    letter-spacing: -0.02em;
+}
+.sub-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 400 12px/1.2 var(--font-sans);
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+.sub-dot {
+    color: var(--ink-muted);
+    opacity: 0.65;
+}
+.sub-p {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 600;
+    color: var(--wx-rain);
+}
+.sub-p.snow {
+    color: var(--wx-snow);
+}
+
+.center {
+    position: relative;
+    height: 138px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.center > svg.crest {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+}
+.c-stack {
+    position: relative;
+    z-index: 1;
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+.c-stack.analog {
+    margin-top: 2px;
+    gap: 6px;
+}
+.analog-halo {
+    position: relative;
+    display: grid;
+    place-items: center;
+}
+.analog-halo::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: radial-gradient(
+        circle closest-side,
+        color-mix(in oklab, var(--analog-glow, var(--accent)) 22%, transparent) 0%,
+        color-mix(in oklab, var(--analog-glow, var(--accent)) 7%, transparent) 55%,
+        transparent 100%
+    );
+}
+:root[data-theme="day"] .analog-halo::before {
+    background: radial-gradient(
+        circle closest-side,
+        color-mix(in oklab, var(--analog-glow, var(--accent)) 15%, transparent) 0%,
+        transparent 74%
+    );
+}
+.c-num {
+    font-size: 50px;
+    font-weight: 450;
+    white-space: nowrap;
+    color: var(--ink);
+}
+.c-num .sub {
+    font-size: 16px;
+    margin-left: 4px;
+}
+.c-num .sub.ghost {
+    margin: 0 4px 0 0;
+}
+.c-date {
+    font: 500 14.5px/1.15 var(--font-display);
+    color: var(--ink);
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+}
+.c-solar {
+    font: 400 11.5px/1 var(--font-sans);
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+/* Shared carved-glass music widget base harmonizing with 04-celestial-alcoves & 04-silk-hearth. */
+.hm-card {
+    position: relative;
+    width: 100%;
+    border-radius: 22px;
+    corner-shape: superellipse(1.3);
+    overflow: hidden;
+    background:
+        radial-gradient(56% 180% at 8% 50%, color-mix(in oklab, var(--wash, var(--cover-wash)) 16%, transparent), transparent 72%),
+        color-mix(in oklab, var(--ink) 4.2%, transparent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
+        inset 0 0 0 1px color-mix(in oklab, white 3.2%, transparent);
+}
+:root[data-theme="day"] .hm-card {
+    background:
+        radial-gradient(56% 180% at 8% 50%, color-mix(in oklab, var(--wash, var(--cover-wash)) 12%, transparent), transparent 72%),
+        color-mix(in oklab, white 48%, transparent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, white 90%, transparent),
+        inset 0 0 0 1px rgb(60 40 10 / 0.05);
+}
+
+.hm-cover-halo {
+    position: relative;
+    flex: none;
+}
+.hm-cover-halo::before {
+    content: "";
+    position: absolute;
+    inset: -11px;
+    z-index: 0;
+    border-radius: 20px;
+    pointer-events: none;
+    background: radial-gradient(circle closest-side, color-mix(in oklab, var(--wash, var(--cover-wash)) 32%, transparent), transparent 76%);
+}
+:root[data-theme="day"] .hm-cover-halo::before {
+    background: radial-gradient(circle closest-side, color-mix(in oklab, var(--wash, var(--cover-wash)) 20%, transparent), transparent 76%);
+}
+.hm-cover-halo > .art {
+    position: relative;
+    z-index: 1;
+}
+
+.hm-play-halo {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+}
+.hm-play-halo::before {
+    content: "";
+    position: absolute;
+    inset: -11px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: radial-gradient(circle closest-side, color-mix(in oklab, var(--accent) 26%, transparent), transparent 75%);
+}
+:root[data-theme="day"] .hm-play-halo::before {
+    background: radial-gradient(circle closest-side, color-mix(in oklab, var(--accent) 16%, transparent), transparent 75%);
+}
+.hm-play-halo > .play-orb {
+    position: relative;
+    z-index: 1;
+}
+
+.hm-time {
+    flex: none;
+    font: 400 11px/1 var(--font-sans);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.hm-src-dot {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink-muted);
+    opacity: 0.85;
+    flex: none;
+}

@@ -1,0 +1,308 @@
+/* Shared Music wireframe tokens (exact match to apps/desktop/src/app.css), shell chrome, and reusable controls. */
+:root {
+    --cover-wash: #c98a5a;
+    --cover-art:
+        radial-gradient(70% 70% at 30% 25%, #f4c48a, transparent 70%),
+        linear-gradient(150deg, #5b3f7a, #1e3a5c);
+    --lunar: #c8daf5;
+    --music-wash-op: 16%;
+}
+:root[data-theme="day"] {
+    --lunar: #4e6d99;
+    --music-wash-op: 13%;
+}
+
+.music-shelf {
+    overflow: hidden;
+    padding: 4px 16px 16px;
+}
+
+/* Soft atmospheric album wash painted inside the glass, clearing the top row so Wisp & tabs stay pristine. */
+.cover-atmos {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        radial-gradient(62% 72% at var(--wash-x, 50%) var(--wash-y, 58%), color-mix(in oklab, var(--wash, var(--cover-wash)) var(--music-wash-op), transparent), transparent 72%),
+        radial-gradient(48% 55% at calc(100% - var(--wash-x, 50%)) 88%, color-mix(in oklab, var(--accent) 7%, transparent), transparent 75%);
+    mask-image: linear-gradient(to bottom, transparent 46px, #000 130px);
+}
+
+.music-top {
+    display: flex;
+    justify-content: center;
+}
+
+/* Frameless icon controls (Image 1 & 2 restraint: no boxed chrome around secondary playback actions). */
+.ghost-btn {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    color: var(--ink-soft);
+    flex: none;
+}
+.ghost-btn.on {
+    color: var(--accent);
+}
+.ghost-btn.muted {
+    color: var(--ink-muted);
+    opacity: 0.72;
+}
+.ghost-btn.soft-bg {
+    background: color-mix(in oklab, var(--ink) 6%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+}
+:root[data-theme="day"] .ghost-btn.soft-bg {
+    background: color-mix(in oklab, white 45%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 80%, transparent);
+}
+
+/* Sculptural lit play/pause button with soft warm lantern halo. */
+.play-orb {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    flex: none;
+}
+
+/* Painterly SVG album artwork container with subtle glass rim & warm shadow. */
+.art {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    background: var(--cover-art);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in oklab, white 16%, transparent),
+        0 14px 30px -12px rgb(2 6 16 / 0.58);
+}
+:root[data-theme="day"] .art {
+    box-shadow:
+        inset 0 0 0 1px color-mix(in oklab, white 65%, transparent),
+        0 12px 24px -10px rgb(94 72 41 / 0.28);
+}
+.art > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Clear, calm source indicator (Spotify or SMTC app name) — flat, never masquerading as a button. */
+.source-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 12.5px/1 var(--font-sans);
+    letter-spacing: 0.01em;
+    color: var(--ink-soft);
+}
+.source-tag svg {
+    color: var(--ink-soft);
+    opacity: 0.92;
+}
+.source-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    opacity: 0.85;
+}
+
+/* Quiet bottom dock: compact output pill left, optional center slot, sleek volume strip right. */
+.dock {
+    position: relative;
+    margin-top: 14px;
+    height: 38px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+}
+.dock-l {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-self: start;
+}
+.dock-c {
+    display: flex;
+    align-items: center;
+    justify-self: center;
+}
+.dock-r {
+    display: flex;
+    align-items: center;
+    justify-self: end;
+    gap: 8px;
+}
+
+/* Compact output pill matching Wisp's SoundBar grammar at calmer visual weight. */
+.out-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 11px 0 6px;
+    border-radius: 999px;
+    background: var(--item);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    color: var(--ink);
+    font: 400 12.5px/1 var(--font-sans);
+    white-space: nowrap;
+}
+:root[data-theme="day"] .out-pill {
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 75%, transparent);
+}
+.out-pill .out-orb {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+    color: var(--ink-soft);
+}
+.out-pill .chev {
+    color: var(--ink-muted);
+    margin-left: -2px;
+}
+
+/* Sleek inline volume track. */
+.vol-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-soft);
+}
+.vol-track {
+    position: relative;
+    width: 88px;
+    height: 3.5px;
+    border-radius: 999px;
+    background: var(--track);
+}
+.vol-track i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+    background: var(--ink-soft);
+}
+.vol-track b {
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    translate: -50% -50%;
+    border-radius: 999px;
+    background: var(--ink);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+.vol-pct {
+    font: 400 11.5px/1 var(--font-sans);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    min-width: 28px;
+    text-align: right;
+}
+
+/* Sub-view segmented pill (matches Clock's Segmented md, sleekened slightly for Music dock). */
+.m-seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--item);
+    box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+.m-seg > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 13px;
+    border-radius: 999px;
+    font: 500 12.5px/1 var(--font-display);
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+.m-seg > span.on {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--ink) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
+}
+.m-seg > span.on svg {
+    color: var(--accent);
+}
+:root[data-theme="day"] .m-seg > span.on {
+    background: color-mix(in oklab, white 72%, transparent);
+    box-shadow:
+        inset 0 1px 0 white,
+        0 1px 3px rgb(60 40 10 / 0.08);
+}
+
+/* Output menu styling tuned for Music dock (opens upward cleanly without clipping). */
+.music-menu {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    z-index: 6;
+    width: 236px;
+    padding: 4px;
+    border-radius: 16px;
+    corner-shape: superellipse(1.3);
+    background: var(--surface-menu);
+    backdrop-filter: blur(22px) saturate(1.7);
+    box-shadow:
+        inset 0 1px 0 var(--glass-rim),
+        inset 0 0 0 1px var(--glass-edge),
+        0 20px 44px -16px rgb(2 6 16 / 0.72);
+    text-align: left;
+}
+:root[data-theme="day"] .music-menu {
+    box-shadow:
+        inset 0 1px 0 white,
+        inset 0 0 0 1px var(--glass-edge),
+        0 18px 36px -14px rgb(94 72 41 / 0.32);
+}
+.music-menu .row {
+    padding: 8px 10px;
+    gap: 10px;
+    font-size: 13.5px;
+    border-radius: 11px;
+}
+.music-menu .row.on {
+    background: var(--row-hover);
+}
+.music-menu .row .s {
+    font-size: 11.5px;
+    margin-top: 1px;
+}
+.music-menu .row .check {
+    margin-left: auto;
+    color: var(--accent);
+}
+
+/* Quiet filter chips for Spotify Browse. */
+.b-chips {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.b-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: var(--item);
+    font: 500 12px/1 var(--font-display);
+    color: var(--ink-muted);
+}
+.b-chip.on {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--accent) 12%, var(--item));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
+}

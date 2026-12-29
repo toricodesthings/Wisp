@@ -1,0 +1,5 @@
+/* One icon box everywhere. Tabs uses 19px in Horizon today; the build changes it there. */
+.tabs .icon {
+    width: 18px;
+    height: 18px;
+}

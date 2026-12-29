@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Home 07, woven hearth (music bar)</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/sky.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/clock.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/home.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/home-stage.css" />
+<style>
+    /* Option 07 — Woven Hearth: slightly taller 76 px carved-glass sanctuary pairing a richer 52 px haloed cover
+       with a two-tier body — quiet track identity + compact transport above, full-sweep 516 px Silk Wave below. */
+    .hm-woven {
+        height: 76px;
+        padding: 0 16px 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .hm-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .hm-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 0;
+    }
+    .hm-inline-meta {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow: hidden;
+    }
+    .hm-title {
+        font: 500 15px/1.15 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 0 1 auto;
+    }
+    .hm-sep {
+        color: var(--ink-muted);
+        opacity: 0.55;
+        font-size: 12px;
+        margin: 0 -1px;
+        flex: none;
+    }
+    .hm-artist {
+        font: 400 12.5px/1.15 var(--font-sans);
+        color: var(--ink-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 0 1 auto;
+    }
+    .hm-src-inline {
+        display: inline-flex;
+        align-items: center;
+        align-self: center;
+        color: var(--ink-muted);
+        opacity: 0.88;
+        flex: none;
+    }
+    .hm-heart-inline {
+        align-self: center;
+        flex: none;
+    }
+
+    .hm-ctl {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .hm-wave-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .hm-wave-svg {
+        display: block;
+        flex: 1;
+        height: 22px;
+        overflow: visible;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/weather.js"></script>
+<script src="../../../app-kit/legacy/sky.js"></script>
+<script src="../../../app-kit/legacy/clock.js"></script>
+<script src="../../../app-kit/legacy/home.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script src="../../../app-kit/legacy/home-stage.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const M = MusicKit;
+    const { renderHomeShell, silkWaveSvg } = HomeStage;
+
+    function musicWidget({ smtc = false } = {}) {
+        const t = smtc ? M.TRACK.smtc : M.TRACK.spotify;
+        const srcIcon = smtc ? M.icon("music", 12) : M.icon("spotify", 13);
+        const heart = smtc
+            ? ""
+            : `<span class="ghost-btn hm-heart-inline${t.liked ? " on" : ""}" style="width:22px;height:22px" aria-label="Saved">${M.icon(t.liked ? "heartFill" : "heart", 14)}</span>`;
+
+        return `<div class="hm-card hm-woven" style="--wash:${t.wash}" data-spec="Home Music · 76 px two-tier carved hearth">
+            <div class="hm-cover-halo" style="--wash:${t.wash}">${M.art(t.cover, 52, 13)}</div>
+            <div class="hm-body">
+                <div class="hm-top-row">
+                    <div class="hm-inline-meta" data-spec="52 px art + single-line track identity">
+                        <span class="hm-src-inline">${srcIcon}</span>
+                        <span class="hm-title">${t.title}</span>
+                        ${heart}
+                        <span class="hm-sep">·</span>
+                        <span class="hm-artist">${t.artist}</span>
+                    </div>
+                    <div class="hm-ctl" data-spec="Compact frameless transport">
+                        <span class="ghost-btn" style="width:26px;height:26px" aria-label="Previous">${M.icon("prev", 14)}</span>
+                        <span class="hm-play-halo"><span class="play-orb lit" style="width:32px;height:32px" aria-label="Pause">${M.icon("pause", 13)}</span></span>
+                        <span class="ghost-btn" style="width:26px;height:26px" aria-label="Next">${M.icon("next", 14)}</span>
+                    </div>
+                </div>
+                <div class="hm-wave-row" data-spec="Wide Silk Wave · 516 × 22 px · effortless drag-to-seek" data-spec-tag="below">
+                    <span class="hm-time">${t.elapsed}</span>
+                    ${silkWaveSvg(t.frac, t.wash, { width: 516, height: 22, samples: 44, barCount: 68, barW: 1.9, amp: 9.2, dotR: 3.2 })}
+                    <span class="hm-time">${t.remaining}</span>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    const pages = {
+        home: () => ({
+            island: renderHomeShell("home", musicWidget()),
+            caption: caption("Home Music 07 — Woven Hearth (Wide Silk Floor)", [
+                "Uses a serene 76 px (+16 px) carved-glass hearth so the Harmonic Silk Wave stretches a full 516 px across the bottom — making drag-to-seek genuinely tactile right from Home.",
+                "52 px painterly cover art balances the visual weight of the 68 px Timer & Weather dials above, while Title · Artist and compact transport share one crisp upper line.",
+                "Only Play/Pause uses .lit; zero extra chrome or controls compete with the top alcoves.",
+            ]),
+            legend: legend({ left: 24, top: 394 }, [
+                ["Surface & Rhythm", [["Card", "688 × 76 px carved glass (22 px superellipse, +16 px height)"], ["Artwork", "52 × 52 px superellipse(1.3) cover with radial --wash backglow"], ["Top row", "Source + 15 px Outfit title + Heart · Artist left; compact transport right"]]],
+                ["Wide Silk Scrubber", [["Wave", "516 × 22 px Harmonic Silk Wave wrapping 68 soft centered capsule bars"], ["Precision", "More than 2× scrubbing precision compared to single-row widgets"], ["SMTC", "Drops Heart cleanly; swaps Spotify mark for subtle music glyph"]]],
+            ]),
+        }),
+        "home-smtc": () => ({
+            island: renderHomeShell("home", musicWidget({ smtc: true })),
+            caption: caption("Home Music 07 — Windows SMTC (No Dead Chrome)", [
+                "Longer SMTC titles ('Midnight Rain in Kyoto · Haru Ambient') breathe effortlessly across the single-line header above the full-width silk wave.",
+            ]),
+        }),
+        "home-analog": () => ({
+            island: renderHomeShell("home-analog", musicWidget()),
+            caption: caption("Home Music 07 — Paired with Analog Clock & Clear Sky", [
+                "Wide horizontal silk wave anchors the bottom of the island like a glowing musical horizon beneath the three circular instruments.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

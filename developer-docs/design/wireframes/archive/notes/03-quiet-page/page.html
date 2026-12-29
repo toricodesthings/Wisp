@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Notes 03, quiet page</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/notes.css" />
+<style>
+    .n-stage {
+        height: 436px;
+        display: flex;
+        flex-direction: column;
+    }
+    /* Top line mirrors the dock: list on the left, open notes in the middle, trust on the right. */
+    .strip {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        height: 34px;
+    }
+    .strip > :last-child {
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .strip .left {
+        justify-self: start;
+        display: flex;
+        gap: 6px;
+    }
+    .drawer-btn {
+        height: 34px;
+        padding: 0 14px 0 10px;
+        gap: 8px;
+        font-size: 13px;
+    }
+    .drawer-btn b {
+        font-weight: 500;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .drawer-btn.on {
+        background: color-mix(in oklab, var(--ink) 14%, transparent);
+    }
+    .recent {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .recent .seg {
+        height: 34px;
+        box-sizing: border-box;
+    }
+    .recent .seg > span {
+        gap: 8px;
+        max-width: 150px;
+        padding: 0 12px;
+    }
+    .recent .seg > span em {
+        font-style: normal;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .add {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        background: var(--item);
+        color: var(--ink-soft);
+    }
+    .strip .tool {
+        color: var(--ink-muted);
+    }
+
+    /* ---- The page: no card, the words sit on the glass ---- */
+    .sheet {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 620px;
+        margin: 14px auto 0;
+        overflow: hidden;
+        mask-image: linear-gradient(180deg, black 84%, transparent);
+    }
+    .sheet .meta-line {
+        margin: 0 0 14px;
+    }
+    .ghost {
+        color: var(--ink-muted);
+    }
+    .ghost.title {
+        opacity: 0.55;
+    }
+
+    /* ---- Dock: the format bar, centred where Clock keeps its switcher ---- */
+    .dock {
+        display: flex;
+        justify-content: center;
+        margin-top: 8px;
+    }
+    .dock .fmt {
+        border-radius: 16px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+    }
+    .typing .dock .fmt .tool:not(.on),
+    .typing .dock .fmt .style-btn,
+    .typing .dock .fmt .tsep {
+        opacity: 0.45;
+    }
+    .typing .strip {
+        opacity: 0.5;
+    }
+
+    /* ---- Drawer: every note, over the page, from the side the button sits ---- */
+    .drawer {
+        position: absolute;
+        z-index: 3;
+        top: 44px;
+        left: 0;
+        bottom: 0;
+        width: 300px;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 6px 6px;
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, #191919 95%, transparent);
+    }
+    :root[data-theme="day"] .drawer {
+        background: color-mix(in oklab, #f7f6f3 96%, transparent);
+    }
+    .drawer .n-search {
+        margin: 0 4px;
+    }
+    .drawer .list {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        mask-image: linear-gradient(180deg, black 86%, transparent);
+    }
+    .sect {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 12px 10px 4px;
+        font: 500 11.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .nrow {
+        align-items: flex-start;
+        gap: 10px;
+        padding: 8px 10px;
+        color: var(--ink-soft);
+    }
+    .nrow .ink-dot {
+        margin-top: 5px;
+    }
+    .nrow.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 9%, transparent);
+    }
+    .nt {
+        min-width: 0;
+        flex: 1;
+    }
+    .t1 {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+    }
+    .t1 .tt {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 500 14px/1.3 var(--font-sans);
+    }
+    .t1 .tm {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .pv {
+        margin-top: 3px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 400 12px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .hits {
+        margin: 12px 10px 2px;
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .scrim {
+        position: absolute;
+        z-index: 2;
+        inset: 44px 0 0 0;
+        border-radius: 20px;
+        background: color-mix(in oklab, black 18%, transparent);
+    }
+    :root[data-theme="day"] .scrim {
+        background: color-mix(in oklab, white 30%, transparent);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/notes.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { icon, head, NOTES, byId, doc, toolbar, tool, styleMenu, saved, search, dot, mark } = Notes;
+
+    // The three notes you had open last, newest first; the open one is lit.
+    const RECENT = ["plan", "groceries", "landlord"];
+
+    const strip = (open, { drawer = false, state = "saved", fresh = false } = {}) => {
+        const ids = fresh ? ["new", ...RECENT.slice(0, 2)] : RECENT.includes(open) ? RECENT : [open, ...RECENT.slice(0, 2)];
+        return `<div class="strip">
+            <span class="left"><span class="pill control drawer-btn${drawer ? " on" : ""}" role="button" aria-expanded="${drawer}" data-spec="All notes · opens the drawer">${icon("notes", 16)}All notes <b>${NOTES.length}</b></span><span class="add" role="button" aria-label="New note (Ctrl+N)">${icon("plus", 17)}</span></span>
+            <div class="recent" data-spec="Recent · the last three you opened"><span class="seg" role="tablist">${ids
+                .map((id) => {
+                    const n = id === "new" ? { title: "New note", ink: null } : byId(id);
+                    const on = id === (fresh ? "new" : open);
+                    return `<span class="${on ? "on" : ""}" role="tab" aria-selected="${on}">${dot(n.ink)}<em>${n.title}</em></span>`;
+                })
+                .join("")}</span></div>
+            <span>${saved(state)}${tool("kebab", "Note options")}</span></div>`;
+    };
+
+    const row = (n, { on, q } = {}) =>
+        `<div class="row nrow${on ? " on" : ""}" role="option" aria-selected="${!!on}">${dot(n.ink)}<div class="nt"><div class="t1"><span class="tt">${mark(n.title, q)}</span><span class="tm">${n.when}</span></div><div class="pv">${mark(n.preview, q)}</div></div></div>`;
+    function drawer(open, q = "") {
+        let list;
+        if (q) {
+            const hits = NOTES.filter((n) => (n.title + n.preview).toLowerCase().includes(q.toLowerCase()));
+            list = `<div class="hits">${hits.length} notes match</div>${hits.map((n) => row(n, { on: n.id === open, q })).join("")}`;
+        } else {
+            list = `<div class="sect">${icon("tack", 13)}Pinned</div>${NOTES.filter((n) => n.pinned)
+                .map((n) => row(n, { on: n.id === open }))
+                .join("")}<div class="sect">All notes</div>${NOTES.filter((n) => !n.pinned)
+                .map((n) => row(n))
+                .join("")}`;
+        }
+        return `<div class="scrim"></div><div class="drawer float" role="dialog" aria-label="All notes" data-spec="Drawer · 300 · over the page, Esc closes">${search(q)}<div class="list" role="listbox">${list}</div></div>`;
+    }
+
+    function page({ open = "plan", pose = "neutral", typing = false, state = "saved", on = [], style = "Body", styleOpen = false, drawerOpen = false, q = "", caret, fresh = false } = {}) {
+        const n = byId(open);
+        const body = fresh
+            ? `<span class="title ghost">Title</span><p class="ghost"><i class="caret" style="margin:0 2px -3px 0"></i>Start writing. It saves as you go.</p>`
+            : `<span class="title" data-spec="Title · Outfit 26">${n.title}</span><div class="meta-line">${dot(n.ink, 7)}<span>${n.book}</span><span>·</span><span>Edited ${n.when}</span></div>${doc(n, { caret })}`;
+        return `<div class="shelf glass notes${typing ? " typing" : ""}">${head(pose, typing ? { gazeY: 0.9 } : undefined)}
+            <div class="n-stage">${strip(open, { drawer: drawerOpen, state, fresh })}
+                <div class="sheet doc" data-spec="Page · measure 620, on the glass">${body}</div>
+                <div class="dock">${toolbar({ on, style, open: styleOpen, undo: true })}</div>
+                ${styleOpen ? styleMenu(style, "left:118px;bottom:52px") : ""}${drawerOpen ? drawer(open, q) : ""}</div></div>`;
+    }
+
+    const pages = {
+        notes: () => ({
+            island: page(),
+            caption: caption("Notes 03 — Quiet page", [
+                "One note at a time, written straight onto the glass with nothing boxed around it. The island grows to 880 so the line reads comfortably.",
+                "The top line: All notes and New on the left, the last three notes you opened on the wisp's axis, Saved on the right.",
+                "Formatting lives in the dock, centred where Clock keeps its switcher: style, emphasis, highlight, lists, link, More, undo and redo.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Layout", [["Island", "880 wide on Notes only; stage 436"], ["Top line", "All notes + New · recent ×3 on the axis · Saved ⋮ (34 tall)"], ["Page", "measure 620 centred, no card"], ["Dock", "format bar 40, centred, squircle 16"]]],
+                ["Drawer", [["Panel", "300 wide, float glass, over a soft scrim"], ["Rows", "ink dot 8 · title 14/500 · preview 12 · time 11.5"]]],
+                ["Tokens", [["--accent", "caret, checked boxes, Saving dot"], ["--note-*", "ink dots only"]]],
+            ]),
+        }),
+        typing: () => ({
+            island: page({ pose: "focused", typing: true, state: "saving", on: ["bold"], caret: "small and calm</b>" }),
+            caption: caption("Notes 03 — Writing", [
+                "As you type, everything but the words steps back: the top line and the idle tools dim, the tools in use stay bright. The wisp watches the page.",
+                "Moving the pointer brings it all back.",
+            ]),
+        }),
+        drawer: () => ({
+            island: page({ drawerOpen: true }),
+            caption: caption("Notes 03 — All notes", [
+                "The drawer opens over the page from the button's side, searchable at once: Pinned first, then everything by last edit. Picking a note closes it.",
+                "Ctrl O opens it from the keyboard; Esc or a click on the page closes it.",
+            ]),
+        }),
+        "drawer-search": () => ({
+            island: page({ drawerOpen: true, q: "lemon", open: "pasta" }),
+            caption: caption("Notes 03 — Searching", ["Typing in the drawer narrows the list and lights the match in titles and previews."]),
+        }),
+        style: () => ({
+            island: page({ styleOpen: true, style: "Heading" }),
+            caption: caption("Notes 03 — Text style", ["The style menu opens upward from the dock, each style shown in its own type."]),
+        }),
+        checklist: () => ({
+            island: page({ open: "groceries", on: ["todo"] }),
+            caption: caption("Notes 03 — A checklist", ["Groceries came from the recent strip in one click. Ticked items stay in place, struck through."]),
+        }),
+        empty: () => ({
+            island: page({ fresh: true, state: "saved" }),
+            caption: caption("Notes 03 — First visit", [
+                "No empty state to read: Notes opens on a fresh page with the caret already blinking. Type, and it's a note.",
+                "A blank page that's never typed in isn't kept.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wireframe — Notifications 03-who-first</title>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+  import { mount } from "/developer-docs/design/wireframes/app-kit/mount";
+  import Option from "./Option.svelte";
+  mount({
+    name: "03 Who first", app: Option,
+    options: ["01-ribbon", "02-lantern-card", "03-who-first"],
+    caption: "This option bets that you only need to know who. The words wait until you hover, so nothing private shows on a shared screen. It costs one more move.",
+  });
+</script>
+</body>
+</html>

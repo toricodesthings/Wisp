@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Notes 04, lantern notes</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/notes.css" />
+<style>
+    .n-stage {
+        height: 436px;
+    }
+    .split {
+        display: grid;
+        grid-template-columns: 236px minmax(0, 1fr);
+        column-gap: 16px;
+        height: 100%;
+    }
+    .col {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+    }
+    .row34 {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        flex: none;
+    }
+    .icon-btn.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 14%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
+    }
+    .new-round {
+        position: absolute;
+        z-index: 3;
+        right: 0;
+        bottom: 0;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        color: var(--accent-ink);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 35%, transparent),
+            0 6px 16px color-mix(in oklab, black 28%, transparent);
+    }
+    .right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .right .tool {
+        color: var(--ink-muted);
+    }
+
+    /* ---- The shelf: notes as small slips of paper, not rows in a table ---- */
+    .ink-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 10px;
+        flex: none;
+    }
+    .inkf.seg {
+        height: 30px;
+        box-sizing: border-box;
+    }
+    .inkf.seg > span {
+        padding: 0 9px;
+    }
+    .ink-row .icon-btn {
+        width: 30px;
+        height: 30px;
+    }
+    .slips {
+        flex: 1;
+        min-height: 0;
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-bottom: 48px;
+        overflow: hidden;
+        mask-image: linear-gradient(180deg, black 82%, transparent);
+    }
+    .slips .gap {
+        flex: none;
+        height: 8px;
+    }
+    .slip {
+        position: relative;
+        flex: none;
+        padding: 9px 12px 10px;
+        border-radius: 14px;
+        box-shadow: none;
+        background: radial-gradient(110% 120% at 0% 0%, color-mix(in oklab, var(--c) 15%, transparent), transparent 62%);
+    }
+    :root[data-theme="day"] .slip {
+        background: radial-gradient(110% 120% at 0% 0%, color-mix(in oklab, var(--c) 13%, transparent), transparent 62%);
+    }
+    .s1 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .s1 .st {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 550 14px/1.3 var(--font-display);
+        color: var(--ink-soft);
+    }
+    .s1 .pin {
+        display: inline-flex;
+        color: var(--ink-muted);
+    }
+    .s1 .sw {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    .s1 .kb {
+        display: none;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        margin: -4px -6px -4px 0;
+        border-radius: 999px;
+        background: var(--item);
+        color: var(--ink-soft);
+    }
+    .sp {
+        margin: 3px 0 0 16px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 400 12px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .slip.on {
+        background:
+            radial-gradient(110% 120% at 0% 0%, color-mix(in oklab, var(--c) 22%, transparent), transparent 66%),
+            var(--card-hi);
+        box-shadow:
+            inset 0 1px 0 var(--card-rim),
+            inset 0 0 0 1px color-mix(in oklab, var(--c) 38%, transparent);
+    }
+    .slip.on .st {
+        color: var(--ink);
+    }
+    .slip.hover {
+        background:
+            radial-gradient(110% 120% at 0% 0%, color-mix(in oklab, var(--c) 20%, transparent), transparent 66%),
+            var(--card-hi);
+    }
+    .slip.hover .kb {
+        display: grid;
+    }
+    .slip.hover .sw,
+    .slip.hover .pin {
+        display: none;
+    }
+    .hits {
+        margin: 2px 4px 2px;
+        font: 400 12px/1.4 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .typing .shelf-col {
+        opacity: 0.5;
+    }
+
+    /* ---- The page: words on the glass, the dock under them ---- */
+    .sheet {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: 620px;
+        margin: 6px auto 0;
+        overflow: hidden;
+        mask-image: linear-gradient(180deg, black 84%, transparent);
+    }
+    .open .sheet {
+        max-width: 556px;
+        margin-top: 2px;
+    }
+    .sheet .meta-line {
+        margin: 0 0 14px;
+    }
+    .ghost {
+        color: var(--ink-muted);
+    }
+    .ghost.title {
+        opacity: 0.55;
+    }
+    .dock {
+        display: flex;
+        justify-content: center;
+        margin-top: 8px;
+        flex: none;
+    }
+    .dock .fmt {
+        border-radius: 16px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+    }
+    .typing .dock .fmt .tool:not(.on),
+    .typing .dock .fmt .style-btn,
+    .typing .dock .fmt .tsep,
+    .typing .strip {
+        opacity: 0.45;
+    }
+
+    /* Closed shelf: the top line of the quiet page, recent notes on the wisp's axis. */
+    .strip {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        height: 34px;
+    }
+    .strip > :first-child {
+        display: flex;
+        gap: 6px;
+    }
+    .recent .seg {
+        height: 34px;
+        box-sizing: border-box;
+    }
+    .recent .seg > span {
+        gap: 8px;
+        max-width: 150px;
+        padding: 0 12px;
+    }
+    .recent .seg > span em {
+        font-style: normal;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* ---- Board: the shelf grown to the whole stage ---- */
+    .board {
+        position: relative;
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: 184px;
+        gap: 12px;
+    }
+    .bar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        height: 34px;
+    }
+    .bar > :first-child {
+        display: flex;
+        gap: 6px;
+    }
+    .bar .n-search {
+        width: 220px;
+    }
+    .sticky {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 14px 16px 12px;
+        overflow: hidden;
+        background:
+            radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--c) 17%, transparent), transparent 70%),
+            var(--card);
+    }
+    :root[data-theme="day"] .sticky {
+        background:
+            radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--c) 14%, transparent), transparent 70%),
+            var(--card);
+    }
+    .sticky .s1 .st {
+        font-size: 15px;
+        color: var(--ink);
+    }
+    .sticky .st-body {
+        flex: 1;
+        min-height: 0;
+        margin-top: 8px;
+        overflow: hidden;
+        font: 400 12.5px/1.55 var(--font-sans);
+        color: var(--ink-soft);
+        mask-image: linear-gradient(180deg, black 70%, transparent);
+    }
+    .sticky .st-body .todo {
+        margin: 0;
+        padding: 0;
+    }
+    .sticky .st-body .todo li {
+        min-height: 22px;
+        gap: 8px;
+    }
+    .sticky .st-body .cb {
+        width: 14px;
+        height: 14px;
+        border-radius: 5px;
+    }
+    .sticky .st-foot {
+        margin-top: 8px;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .sticky.hover {
+        background:
+            radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--c) 22%, transparent), transparent 70%),
+            var(--card-hi);
+    }
+    .sticky.hover .kb {
+        display: grid;
+    }
+    .sticky.hover .pin {
+        display: none;
+    }
+    .sticky.lift {
+        z-index: 2;
+        scale: 1.04;
+        translate: 14px -8px;
+        box-shadow:
+            inset 0 1px 0 var(--card-rim),
+            var(--shadow-float);
+        background:
+            radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--c) 22%, transparent), transparent 70%),
+            var(--glass-fallback, #1c2028);
+    }
+    .slot {
+        height: 100%;
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--accent) 8%, transparent);
+        box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 40%, transparent);
+    }
+
+    /* ---- Menus and the undo line ---- */
+    .note-menu {
+        bottom: auto;
+        z-index: 4;
+        width: 216px;
+    }
+    .note-menu .inks {
+        display: flex;
+        gap: 6px;
+        padding: 8px 10px 4px;
+    }
+    .note-menu .ink-name {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 10px 8px;
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .note-menu .ink-name b {
+        font: 500 12.5px/1 var(--font-display);
+        color: var(--ink);
+    }
+    .note-menu .ink-name b.act {
+        color: var(--accent);
+    }
+    .ink-label {
+        font: 500 12.5px/1 var(--font-display);
+        color: var(--ink);
+    }
+    .swatch {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--c);
+    }
+    .swatch.none {
+        background: none;
+        box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 30%, transparent);
+    }
+    .swatch.on {
+        box-shadow:
+            0 0 0 2px var(--surface-menu),
+            0 0 0 3.5px var(--c);
+    }
+    .note-menu hr {
+        border: 0;
+        height: 1px;
+        margin: 4px 6px;
+        background: color-mix(in oklab, var(--ink) 8%, transparent);
+    }
+    .note-menu .row {
+        gap: 10px;
+    }
+    .export-menu {
+        bottom: auto;
+        z-index: 5;
+        width: 236px;
+    }
+    .export-menu .cap {
+        padding: 8px 12px 4px;
+        font: 500 11.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .export-menu .row {
+        gap: 10px;
+    }
+    .export-menu .ext {
+        margin-left: auto;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .export-menu hr {
+        border: 0;
+        height: 1px;
+        margin: 4px 6px;
+        background: color-mix(in oklab, var(--ink) 8%, transparent);
+    }
+    .note-menu .row .go {
+        margin-left: auto;
+        display: inline-flex;
+        color: var(--ink-muted);
+    }
+    .toast.up {
+        left: 0;
+        bottom: 52px;
+        translate: none;
+    }
+    .toast {
+        position: absolute;
+        z-index: 4;
+        left: 50%;
+        bottom: 6px;
+        translate: -50% 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        height: 40px;
+        padding: 0 5px 0 14px;
+        border-radius: 999px;
+        font: 400 13px/1 var(--font-sans);
+        white-space: nowrap;
+    }
+    .toast .pill {
+        height: 30px;
+        padding: 0 14px;
+        font-size: 13px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/notes.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { icon, head, NOTES, INKS, inkVar, byId, doc, todo, toolbar, tool, styleMenu, saved, search, dot, mark } = Notes;
+
+    // An ink can carry a name; named inks are how notes group, so there's no second notebook concept.
+    const NAMES = { blue: "Work", green: "Home", pink: "Personal" };
+    const RECENT = ["plan", "groceries", "landlord"];
+
+    const toggle = (on) =>
+        `<span class="icon-btn${on ? " on" : ""}" role="button" aria-label="${on ? "Hide" : "Show"} notes (Ctrl \\)" aria-expanded="${on}" data-spec="Shelf · opens and closes, Ctrl \\">${icon("panel", 17)}</span>`;
+    const newBtn = `<span class="pill lit new-round" role="button" aria-label="New note (Ctrl N)" data-spec="New · lit, bottom right like mobile, Ctrl N">${icon("plus", 18)}</span>`;
+    const boardBtn = (on) =>
+        `<span class="icon-btn${on ? " on" : ""}" role="button" aria-label="${on ? "Back to the page" : "Board: arrange every note"}" aria-pressed="${on}" data-spec="Board · the shelf grows to the stage">${icon("board", 16)}</span>`;
+    const inkFilter = (on = "all") =>
+        `<span class="seg inkf" role="radiogroup" aria-label="Show ink" data-spec="Ink filter · dots; a named ink says its name">
+            <span class="${on === "all" ? "on" : ""}" role="radio" aria-checked="${on === "all"}">All</span>${INKS.map(
+                ([k, l]) => `<span class="${on === k ? "on" : ""}" role="radio" aria-checked="${on === k}" aria-label="${NAMES[k] || l}">${dot(k, 10)}</span>`,
+            ).join("")}</span>`;
+
+    const slip = (n, { on, hover, q } = {}) =>
+        `<div class="slip card${on ? " on" : ""}${hover ? " hover" : ""}" style="--c:${inkVar(n.ink)}" role="option" aria-selected="${!!on}">
+            <div class="s1">${dot(n.ink)}<span class="st">${mark(n.title, q)}</span>${n.pinned ? `<span class="pin" aria-label="Pinned">${icon("tack", 13)}</span>` : ""}<span class="sw">${n.when}</span><span class="kb" role="button" aria-label="Note options">${icon("kebab", 15)}</span></div>
+            <div class="sp">${mark(n.preview, q)}</div></div>`;
+
+    const noteMenu = (n, pos, exp = false) =>
+        `<div class="menu float note-menu" role="menu" style="${pos}" data-spec="Note menu · same on slips, stickies and ⋮">
+            <div class="inks" role="radiogroup" aria-label="Ink">${[[null, "None"], ...INKS]
+                .map(([k, l]) => `<span class="swatch${k ? "" : " none"}${k === n.ink ? " on" : ""}" style="--c:${inkVar(k)}" role="radio" aria-checked="${k === n.ink}" aria-label="${NAMES[k] || l}"></span>`)
+                .join("")}</div>
+            <div class="ink-name"><span>${n.ink ? INKS.find(([k]) => k === n.ink)[1] : "No ink"}</span>${n.ink ? (NAMES[n.ink] ? `<b>${NAMES[n.ink]}</b>` : `<b class="act" role="button">Name it</b>`) : ""}</div><hr />
+            <div class="row" role="menuitem">${icon("tack", 16)}<span>${n.pinned ? "Unpin" : "Pin to top"}</span></div>
+            <div class="row${exp ? " hover" : ""}" role="menuitem" aria-haspopup="menu" data-spec="Export · opens the same menu as the page's export button">${icon("export", 16)}<span>Export</span><span class="go">${icon("chev", 14)}</span></div>
+            <div class="row" role="menuitem">${icon("copy", 16)}<span>Duplicate</span></div><hr />
+            <div class="row" role="menuitem" style="color:var(--ink-soft)">${icon("trash", 16)}<span>Delete</span></div></div>`;
+    const toast = (n) => `<div class="toast float" role="status" data-spec="Undo · until the next action">Deleted “${n.title}”<span class="pill control" role="button">Undo</span></div>`;
+
+    const exportBtn = (on) =>
+        `<span class="tool${on ? " on" : ""}" role="button" aria-label="Export" aria-haspopup="menu" aria-expanded="${!!on}" data-spec="Export · one tap, left of ⋮">${icon("export", 17)}</span>`;
+    const exportMenu = (pos) =>
+        `<div class="menu float export-menu" role="menu" style="${pos}" data-spec="Export menu · 236 · copy first, then files">
+            <div class="cap">Copy</div>
+            <div class="row" role="menuitem">${icon("copy", 16)}<span>Copy as Markdown</span></div>
+            <div class="row" role="menuitem">${icon("copy", 16)}<span>Copy as text</span></div>
+            <div class="row" role="menuitem">${icon("copy", 16)}<span>Copy with formatting</span></div><hr />
+            <div class="cap">Save as file</div>
+            ${[["Markdown", ".md"], ["Plain text", ".txt"], ["Word", ".docx"], ["PDF", ".pdf"]].map(([l, e]) => `<div class="row" role="menuitem">${icon("file", 16)}<span>${l}</span><span class="ext">${e}</span></div>`).join("")}</div>`;
+    const note = (text, action) => `<div class="toast up float" role="status" data-spec="Result · same toast slot as Undo">${text}${action ? `<span class="pill control" role="button">${action}</span>` : ""}</div>`;
+
+    function shelf({ open, q = "", ink = "all", hover, menu, gone, toastHtml, exp } = {}) {
+        const list = NOTES.filter((n) => (ink === "all" || n.ink === ink) && n.id !== gone);
+        let slips;
+        if (q) {
+            const hits = list.filter((n) => (n.title + n.preview).toLowerCase().includes(q.toLowerCase()));
+            slips = `<div class="hits">${hits.length} notes match</div>${hits.map((n) => slip(n, { on: n.id === open, q })).join("")}`;
+        } else {
+            const pinned = list.filter((n) => n.pinned);
+            const rest = list.filter((n) => !n.pinned);
+            const one = (n) => slip(n, { on: n.id === open, hover: n.id === hover || n.id === menu });
+            slips = pinned.map(one).join("") + (pinned.length && rest.length ? `<div class="gap" aria-hidden="true"></div>` : "") + rest.map(one).join("");
+            if (ink !== "all") slips = `<div class="hits"><b class="ink-label">${NAMES[ink] || INKS.find(([k]) => k === ink)[1]}</b> · ${list.length} notes</div>` + slips;
+        }
+        return `<aside class="col shelf-col" aria-label="Notes" data-spec="Shelf · 236 · slips, pinned first, then your order">
+            <div class="row34">${toggle(true)}${search(q, "Search", "flex:1;min-width:0")}</div>
+            <div class="ink-row">${inkFilter(ink)}${boardBtn(false)}</div>
+            <div class="slips" role="listbox" aria-label="Notes">${slips}</div>
+            ${newBtn}${menu ? noteMenu(byId(menu), `left:150px;top:${menu === "landlord" ? 236 : 170}px`, exp) : ""}${gone ? toast(byId(gone)) : ""}${toastHtml || ""}</aside>`;
+    }
+
+    const body = (n, { caret, fresh } = {}) =>
+        fresh
+            ? `<span class="title ghost">Title</span><p class="ghost"><i class="caret" style="margin:0 2px -3px 0"></i>Start writing. It saves as you go.</p>`
+            : `<span class="title" data-spec="Title · Outfit 26">${n.title}</span><div class="meta-line">${dot(n.ink, 7)}${NAMES[n.ink] ? `<span>${NAMES[n.ink]}</span><span>·</span>` : ""}<span>Edited ${n.when}</span></div>${doc(n, { caret })}`;
+
+    // Shelf open: slips on the left, the page beside them.
+    function desk({ open = "plan", pose = "neutral", state = "saved", on = [], style = "Body", styleOpen = false, q, ink, hover, menu, gone, caret, exportOpen = false, exp = false, toastHtml } = {}) {
+        const n = byId(open);
+        return `<div class="shelf glass notes">${head(pose)}<div class="n-stage"><div class="split">
+            ${shelf({ open, q, ink, hover, menu, gone, toastHtml, exp })}${exp ? exportMenu("left:390px;top:150px") : ""}
+            <section class="col open" aria-label="${n.title}">
+                <div class="row34"><span class="right">${saved(state)}${exportBtn(exportOpen)}${tool("kebab", "Note options")}</span></div>
+                ${exportOpen ? exportMenu("left:348px;top:40px") : ""}
+                <div class="sheet doc" data-spec="Page · measure 556 beside the shelf">${body(n, { caret })}</div>
+                <div class="dock">${toolbar({ on, style, open: styleOpen, undo: true })}</div>
+                ${styleOpen ? styleMenu(style, "left:6px;bottom:52px") : ""}
+            </section></div></div></div>`;
+    }
+
+    // Shelf closed: the quiet page, recent notes on the axis.
+    function page({ open = "plan", pose = "neutral", typing = false, state = "saved", on = [], caret, fresh = false } = {}) {
+        const ids = fresh ? [] : RECENT.includes(open) ? RECENT : [open, ...RECENT.slice(0, 2)];
+        const recent = ids.length
+            ? `<div class="recent" data-spec="Recent · the last three you opened"><span class="seg" role="tablist">${ids
+                  .map((id) => `<span class="${id === open ? "on" : ""}" role="tab" aria-selected="${id === open}">${dot(byId(id).ink)}<em>${byId(id).title}</em></span>`)
+                  .join("")}</span></div>`
+            : "<span></span>";
+        return `<div class="shelf glass notes${typing ? " typing" : ""}">${head(pose, typing ? { gazeY: 0.9 } : undefined)}
+            <div class="n-stage"><div class="col" style="height:100%">
+                <div class="strip"><span>${toggle(false)}</span>${recent}<span class="right">${saved(state)}${exportBtn(false)}${tool("kebab", "Note options")}</span></div>
+                <div class="sheet doc" data-spec="Page · measure 620 when the shelf is closed">${body(byId(open), { caret, fresh })}</div>
+                <div class="dock">${toolbar({ on, undo: true })}</div>${newBtn}</div></div></div>`;
+    }
+
+    function sticky(n, { hover, lift, spec } = {}) {
+        const inner = n.todo ? todo(n.todo.slice(0, 5)) : `<p style="margin:0">${n.preview}</p>`;
+        return `<div class="card sticky${hover ? " hover" : ""}${lift ? " lift" : ""}" style="--c:${inkVar(n.ink)}" role="button" aria-label="Open ${n.title}"${spec ? ` data-spec="${spec}"` : ""}>
+            <div class="s1">${dot(n.ink)}<span class="st">${n.title}</span>${n.pinned ? `<span class="pin" aria-label="Pinned">${icon("tack", 14)}</span>` : ""}<span class="kb" role="button" aria-label="Note options">${icon("kebab", 16)}</span></div>
+            <div class="st-body">${inner}</div><div class="st-foot">${n.when}</div></div>`;
+    }
+
+    // Board: the same shelf head stays put; the slips spread into stickies across the stage.
+    function board({ ink = "all", hover, drag, menu, pose = "neutral" } = {}) {
+        const list = NOTES.filter((n) => ink === "all" || n.ink === ink);
+        const cells = list.map((n, i) => sticky(n, { hover: n.id === hover || n.id === menu, spec: i === 0 ? "Sticky · {w}×{h} · ink wash from its corner" : "" }));
+        if (drag) {
+            cells.splice(list.findIndex((n) => n.id === drag), 1);
+            cells.splice(2, 0, `<div style="position:relative"><div class="slot" data-spec="Drop here · accent outline"></div><div style="position:absolute;inset:0;display:grid">${sticky(byId(drag), { lift: true })}</div></div>`);
+        }
+        return `<div class="shelf glass notes">${head(pose)}<div class="n-stage">
+            <div class="bar"><span>${toggle(true)}${search("", "Search", "width:220px")}</span>${inkFilter(ink)}<span class="right">${boardBtn(true)}</span></div>
+            <div class="board" data-spec="Board · 4 columns · drag to arrange">${cells.join("")}${menu ? noteMenu(byId(menu), "left:420px;top:44px") : ""}</div>${newBtn}</div></div>`;
+    }
+
+    const pages = {
+        notes: () => ({
+            island: desk(),
+            caption: caption("Notes 04 — Lantern notes", [
+                "One page for writing, with a shelf of notes beside it. Close the shelf and the page takes the whole island; open the board and the shelf takes it instead.",
+                "Notes on the shelf are small slips of paper, each tinted by its ink. Pinned slips lead, a breath of space, then the rest in your order. No headers, no columns.",
+                "Ink is the only organiser: an ink can carry a name (blue is Work here), so colour and group are one idea.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Layout", [["Island", "880 on Notes; all seven pages in the bar"], ["Shelf", "236 · head 34 (toggle + Search) · ink row 30 · slips 56"], ["Page", "measure 556 beside the shelf, 620 alone"], ["Dock", "format bar 40, centred under the page"], ["New", "round 40, lit, bottom right on every view"]]],
+                ["Slips", [["Slip", "no box: ink wash 15 % from its corner on the glass"], ["Text", "title Outfit 14/550 · preview 12 · time 11.5"], ["Open", "card-hi + a 1 px rim in its ink"]]],
+                ["Tokens", [["--accent", "New, caret, checked boxes, Saving, drop slot"], ["--note-*", "dots, washes, the open slip's rim"]]],
+            ]),
+        }),
+        page: () => ({
+            island: page(),
+            caption: caption("Notes 04 — Shelf closed", [
+                "Ctrl \\ or the shelf button folds the slips away and the page widens to 620. The last three notes you opened sit on the wisp's axis, so switching is still one click.",
+                "The shelf button stays put, and New floats at the bottom right, beside the dock, in the same place on every view.",
+            ]),
+        }),
+        writing: () => ({
+            island: page({ pose: "focused", typing: true, state: "saving", on: ["bold"], caret: "small and calm</b>" }),
+            caption: caption("Notes 04 — Writing", [
+                "While you type, everything but the words steps back; the tools in use stay bright. Moving the pointer brings it all back.",
+                "Saving is one quiet word, top right. There is no Save button.",
+            ]),
+        }),
+        style: () => ({
+            island: desk({ styleOpen: true, style: "Heading" }),
+            caption: caption("Notes 04 — Text style", ["The style menu opens upward from the dock, each style shown in its own type with its shortcut."]),
+        }),
+        find: () => ({
+            island: desk({ q: "lemon", open: "pasta" }),
+            caption: caption("Notes 04 — Searching", ["Search filters the slips in place and lights the match in titles and previews. Esc clears it."]),
+        }),
+        filter: () => ({
+            island: desk({ ink: "blue" }),
+            caption: caption("Notes 04 — One ink", [
+                "Picking an ink shows only its slips, headed by the ink's name if it has one. Blue is Work, so it reads like a notebook without being a second idea.",
+                "A new note made here starts in that ink.",
+            ]),
+        }),
+        board: () => ({
+            island: board({ hover: "landlord" }),
+            caption: caption("Notes 04 — Board", [
+                "The board button grows the shelf across the stage: every note as a sticky, the ink filter on the axis. The shelf button and Search don't move, and New stays at the bottom right.",
+                "Clicking a sticky opens it on the page with the shelf beside it. The board button or Esc folds it back.",
+            ]),
+        }),
+        drag: () => ({
+            island: board({ drag: "gifts" }),
+            caption: caption("Notes 04 — Arranging", [
+                "Drag a sticky and it lifts under the pointer; an accent outline shows where it lands. The order is the same one the shelf shows.",
+                "Slips drag the same way on the shelf. Keyboard path: focus a note, Alt + arrows moves it.",
+            ]),
+        }),
+        menu: () => ({
+            island: desk({ menu: "landlord" }),
+            caption: caption("Notes 04 — Note menu", [
+                "Every note has the same menu, on a slip, a sticky or the page's ⋮: ink, the ink's name, pin, duplicate, delete.",
+                "Orange has no name yet: Name it names orange for every orange note. Names are optional; an ink works without one.",
+            ]),
+        }),
+        undo: () => ({
+            island: desk({ gone: "gifts" }),
+            caption: caption("Notes 04 — Deleted, undoable", ["Delete never asks. The slips close the gap and one line offers Undo until your next action."]),
+        }),
+        export: () => ({
+            island: desk({ exportOpen: true }),
+            caption: caption("Notes 04 — Export", [
+                "The export button sits left of ⋮: one tap. The menu leads with copying (Markdown, plain text, or formatted for pasting into Word and mail), then four files: Markdown, text, Word, PDF.",
+                "Word and PDF are made on this PC and open anywhere; nothing is uploaded.",
+            ]),
+        }),
+        exportmenu: () => ({
+            island: desk({ menu: "landlord", exp: true }),
+            caption: caption("Notes 04 — Export from a note", ["Every note's menu has an Export row, so any slip or sticky exports without opening it. It opens the same menu beside it."]),
+        }),
+        exported: () => ({
+            island: desk({ toastHtml: note("Saved Plan.docx") }),
+            caption: caption("Notes 04 — Exported", [
+                "Results use the same quiet line as Undo: “Copied as Markdown”, “Saved Plan.docx”. Cancelling the file dialog says nothing.",
+                "The file dialog is the system's own; Wisp stays open behind it.",
+            ]),
+        }),
+        exportfail: () => ({
+            island: desk({ toastHtml: note("Couldn't make the PDF", "Try again") }),
+            caption: caption("Notes 04 — Export failed", ["Failure is neutral: one plain line and one next step. The note itself is untouched."]),
+        }),
+        failed: () => ({
+            island: desk({ state: "failed" }),
+            caption: caption("Notes 04 — Couldn't save", ["If the disk says no, the top-right word says so, once, in a muted tone. The words stay on the page and saving retries by itself."]),
+        }),
+        empty: () => ({
+            island: page({ fresh: true, pose: "curious" }),
+            caption: caption("Notes 04 — First visit", [
+                "No empty state to read: Notes opens on a fresh page with the shelf closed and the caret already blinking. Type, and it's a note.",
+                "A blank page that's never typed in isn't kept.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — System 03, anchor tiers</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/system.css" />
+<style>
+    .body {
+        width: 688px;
+        margin: 20px auto 0;
+        height: 150px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+    /* Threads: a skyline of 16 slim lanterns, each filling from the floor. */
+    .threads {
+        height: 112px;
+        display: grid;
+        grid-template-columns: repeat(16, 1fr);
+        gap: 8px;
+    }
+    .threads > span {
+        position: relative;
+        border-radius: 9px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+        overflow: hidden;
+    }
+    .threads > span > s {
+        position: absolute;
+        inset: auto 0 0 0;
+        border-radius: 9px;
+        background: linear-gradient(180deg, var(--sys-work), color-mix(in oklab, var(--ink) 30%, transparent));
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 40%, transparent);
+    }
+    .foot {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+    }
+    .vram {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 12px;
+        font: 500 12px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+        white-space: nowrap;
+    }
+    .vram .muted {
+        color: var(--ink-muted);
+        font-weight: 400;
+    }
+    /* Memory: one long bar split into what's in use, what Windows keeps cached, and what's free. */
+    .compo {
+        display: flex;
+        height: 14px;
+        gap: 3px;
+    }
+    .compo > s {
+        border-radius: 999px;
+    }
+    .compo .use {
+        background: var(--sys-work);
+    }
+    .compo .cache {
+        background: color-mix(in oklab, var(--ink) 30%, transparent);
+    }
+    .compo .free {
+        background: var(--track);
+    }
+    .keys {
+        margin-top: 12px;
+        display: flex;
+        gap: 3px;
+    }
+    .keys > span {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    .keys b {
+        font: 550 13.5px/1 var(--font-display);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+    }
+    .keys > span:last-child {
+        align-items: flex-end;
+    }
+    .rows {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .rows .drive {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+        padding: 0 14px;
+        height: 44px;
+    }
+    .rows .drive .d-top {
+        width: 168px;
+    }
+    .rows .drive .d-top .icon:last-child:not(:first-child) {
+        display: none;
+    }
+    .rows .drive .sbar {
+        flex: 1;
+    }
+    .rows .drive .d-bot {
+        width: 196px;
+        gap: 6px;
+    }
+    .wing .fig.heat-fig {
+        color: var(--h);
+    }
+    .wing .w-line .h {
+        color: var(--h);
+    }
+    .wing .w-line a {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 500;
+    }
+    .orb.big.heat-orb {
+        color: var(--h);
+        background: color-mix(in oklab, var(--h) 14%, var(--item));
+    }
+    .s-dock .seg > span {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 14px;
+        font: 500 12.5px/1 var(--font-display);
+    }
+    .s-dock .seg > span.on svg {
+        color: var(--accent);
+    }
+    .s-dock .seg .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--h);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/system.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { align, anchor, core, widget, shelf } = Shell;
+    const { icon, corners, SCENES, size, freeAll, heat, deg, word, hot, drive, history, trace, bar, live, taskManager } = Sys;
+
+    const orb = (i, cls = "", style = "") => `<div class="orb big ${cls}" style="${style}">${icon(i, 19)}</div>`;
+    const heatWing = (t) =>
+        widget(
+            "l",
+            orb("thermo", "heat-orb", `--h:${heat(t)}`),
+            `<span class="heat-fig" style="--h:${heat(t)};color:var(--h)">${deg(t)}</span>`,
+            "",
+            t == null ? `No reading · <a>Allow</a>` : `<span class="h" style="--h:${heat(t)}">${word(t)}</span>`,
+            "Heat · glyph, degrees, word",
+        );
+    const speedWing = (p) => widget("r", orb("pulse"), p.ghz, "GHz", "Speed", "Speed · mirrors heat");
+    const split = (v) => {
+        const [a, b] = String(v).split(" ");
+        return anchor(a, b);
+    };
+
+    const VIEWS = [
+        ["cpu", "system", "Processor"],
+        ["gpu", "gpu", "Graphics"],
+        ["mem", "memory", "Memory"],
+        ["drives", "drive", "Storage"],
+    ];
+    const switcher = (s, on) =>
+        `<span class="seg" data-spec="Views · Clock's switcher">${VIEWS.map(([k, i, l]) => {
+            const t = s[k] && s[k].temp;
+            const dot = t >= 85 && k !== on ? `<span class="dot" style="--h:${heat(t)}" aria-label="Running hot"></span>` : "";
+            return `<span class="${k === on ? "on" : ""}">${icon(i, 15)}${l}${dot}</span>`;
+        }).join("")}</span>`;
+
+    function view(key, s) {
+        if (key === "cpu" || key === "gpu") {
+            const p = s[key];
+            const top = core("neutral", {}, split(`${p.load} %`), `<span class="soft" style="font-size:13px">${p.maker} ${p.model}</span>`) + heatWing(p.temp) + speedWing(p);
+            const body =
+                key === "cpu"
+                    ? `<div class="threads" data-spec="${p.threads.length} threads · fill from the floor · {w}×{h}">${p.threads.map((t) => `<span><s style="height:${t}%"></s></span>`).join("")}</div>
+                       <div class="foot"><span>${p.cores} cores · ${p.threads.length} threads</span><span>Peak, 1 min · ${p.peak}%</span></div>`
+                    : `<div data-spec="Usage · last minute · {w}×{h}">${trace(history(9, 60, p.load), 688, 92, { grid: true })}</div>
+                       <div class="vram" data-spec="Video memory · room, so a bar"><span>Video memory</span>${bar(Math.round((p.vram[0] / p.vram[1]) * 100), "thick")}<span>${p.vram[0]} GB <span class="muted">of ${p.vram[1]} GB</span></span></div>`;
+            return { top, body };
+        }
+        if (key === "mem") {
+            const m = s.mem;
+            const freeGb = +(m.total - m.used - m.cached).toFixed(1);
+            const w = (g) => `${(g / m.total) * 100}%`;
+            return {
+                top: core("neutral", {}, split(`${Math.round((m.used / m.total) * 100)} %`), `<span class="soft" style="font-size:13px">of ${m.total} GB in use</span>`),
+                body: `<div data-spec="Memory · in use · cached · free · {w}" style="margin-bottom:auto;margin-top:28px"><div class="compo"><s class="use" style="width:${w(m.used)}"></s><s class="cache" style="width:${w(m.cached)}"></s><s class="free" style="flex:1"></s></div>
+                    <div class="keys"><span style="width:${w(m.used)}">In use<b>${m.used} GB</b></span><span style="width:${w(m.cached)}">Cached<b>${m.cached} GB</b></span><span style="flex:1">Free<b>${freeGb} GB</b></span></div></div>
+                    <div class="foot" style="margin-top:22px"><span>DDR5 · ${m.speed} MT/s</span><span>${m.slots} slots</span></div>`,
+            };
+        }
+        return {
+            top: core("neutral", {}, split(`${freeAll(s).replace(" ", " ")}`), `<span class="soft" style="font-size:13px">free across ${s.drives.length} drives</span>`),
+            body: `<div class="rows" data-spec="Drives · one row each · {w}">${s.drives.map((d) => drive(d, { on: d.used / d.total >= 0.9 })).join("")}</div>`,
+        };
+    }
+
+    function system({ scene = "calm", pick = "cpu" } = {}) {
+        const s = SCENES[scene];
+        const face = hot(s) ? "focused" : scene === "nosensor" ? "thinking" : "neutral";
+        const { top, body } = view(pick, s);
+        return shelf(
+            corners() + top.replace(/<div class="wisp-slot"[\s\S]*?<\/div>/, (m) => Kit.wisp(face, 64)) + `<div class="body">${body}</div>
+            <div class="s-dock">${live(s)}${switcher(s, pick)}${taskManager(false)}</div>`,
+            hot(s) ? "hot" : "",
+        );
+    }
+
+    const pages = {
+        system: () => ({
+            island: system(),
+            after: align,
+            caption: caption("System 03 — Anchor Tiers", [
+                "One part at a time, in Clock's and Weather's shape: the big figure sits on the wisp's axis, heat on the left wing, speed on the right, mirrored.",
+                "The body shows what's inside: the processor's 16 threads as a skyline of slim lanterns, each filling from the floor.",
+                "The dock switches Processor · Graphics · Memory · Storage, with Live on the left and Task Manager on the right.",
+            ]),
+            legend: legend({ left: 24, top: 560 }, [
+                ["Layout", [["Shelf", "Home's anchor + wings: anchor 56/450 on the axis, wings 36/450 on its baseline"], ["Body", "688 × 150, bottom-aligned; threads 16 columns, gap 8, squircle 9"], ["Dock", "Live · switcher · round Task Manager (32)"]]],
+                ["Heat", [["Wing", "orb + figure + word in the ramp colour"], ["Elsewhere", "a 6 px dot on a hot part's tab, labelled Running hot"]]],
+            ]),
+        }),
+        "system-hot": () => ({
+            island: system({ scene: "hot" }),
+            after: align,
+            caption: caption("System 03 — Under load", [
+                "The skyline fills, the left wing turns ember and says Hot, and the glass warms faintly.",
+                "Graphics is warm too, but only Hot earns a dot on its tab, so you see it from any other view.",
+            ]),
+        }),
+        "system-storage": () => ({
+            island: system({ scene: "full", pick: "drives" }),
+            after: align,
+            caption: caption("System 03 — Storage", ["The anchor is what you care about: free space. Each drive is one row; the almost-full one lifts, turns lantern-gold and says what's left."]),
+        }),
+        "system-gpu": () => ({
+            island: system({ pick: "gpu" }),
+            after: align,
+            caption: caption("System 03 — Graphics", ["Same anchor and wings. The body is the last minute of work, with video memory as a bar underneath, because it's room."]),
+        }),
+        "system-memory": () => ({
+            island: system({ pick: "mem" }),
+            after: align,
+            caption: caption("System 03 — Memory", ["No wings: memory is one story. The anchor says how full it is; one long bar splits in use, cached and free, each labelled in GB under its own piece."]),
+        }),
+        "system-nosensor": () => ({
+            island: system({ scene: "nosensor" }),
+            after: align,
+            caption: caption("System 03 — No temperature readings", ["The heat wing shows a dash and says No reading, with Allow right where the answer would be."]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Home 04, celestial alcoves (hybrid)</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/sky.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/clock.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/home.css" />
+<style>
+    .shelf {
+        padding: 4px 16px 16px;
+    }
+    .home-bottom {
+        margin-top: 12px;
+    }
+
+    /* Hybrid stage: softly carved flanking alcoves (01) framing an open, crest-crowned Center Clock (03). */
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 138px;
+        margin: 4px auto 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 204px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+    }
+
+    /* Flanking carved glass alcoves: no SaaS borders, just specular top rim and soft atmospheric wash. */
+    .alcove {
+        position: relative;
+        height: 118px;
+        padding: 0 16px;
+        border-radius: 22px;
+        corner-shape: superellipse(1.3);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        overflow: hidden;
+        background: color-mix(in oklab, var(--ink) 4.2%, transparent);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, white 3.2%, transparent);
+    }
+    :root[data-theme="day"] .alcove {
+        background: color-mix(in oklab, white 48%, transparent);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 90%, transparent),
+            inset 0 0 0 1px rgb(60 40 10 / 0.05);
+    }
+    .alcove.l.active {
+        background:
+            radial-gradient(88% 95% at 22% 50%, color-mix(in oklab, var(--accent) 11%, transparent), transparent 72%),
+            color-mix(in oklab, var(--ink) 4.4%, transparent);
+    }
+    :root[data-theme="day"] .alcove.l.active {
+        background:
+            radial-gradient(88% 95% at 22% 50%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 72%),
+            color-mix(in oklab, white 48%, transparent);
+    }
+    .alcove.r {
+        flex-direction: row-reverse;
+        text-align: right;
+        background:
+            radial-gradient(88% 95% at 78% 50%, color-mix(in oklab, var(--wx-wash, var(--sky-calm)) 13%, transparent), transparent 74%),
+            color-mix(in oklab, var(--ink) 4.2%, transparent);
+    }
+    :root[data-theme="day"] .alcove.r {
+        background:
+            radial-gradient(88% 95% at 78% 50%, color-mix(in oklab, var(--wx-wash, var(--sky-calm)) 11%, transparent), transparent 74%),
+            color-mix(in oklab, white 48%, transparent);
+    }
+    /* Localized weather drift inside the Weather alcove only, keeping the open Center Clock crystal-clear. */
+    .alcove.r .atmos {
+        mask-image: linear-gradient(to left, #000 35%, transparent 98%);
+    }
+
+    /* Mirrored 68×68 backlit circular instruments (Ember Ring left, Sky Medallion right). */
+    .dial {
+        position: relative;
+        z-index: 1;
+        width: 68px;
+        height: 68px;
+        flex: none;
+        display: grid;
+        place-items: center;
+    }
+    .dial::before {
+        content: "";
+        position: absolute;
+        inset: -16px;
+        border-radius: 999px;
+        pointer-events: none;
+        background: radial-gradient(
+            circle closest-side,
+            color-mix(in oklab, var(--dial-glow, var(--accent)) var(--dial-glow-pct, 26%), transparent) 0%,
+            color-mix(in oklab, var(--dial-glow, var(--accent)) 8%, transparent) 52%,
+            transparent 100%
+        );
+    }
+    :root[data-theme="day"] .dial::before {
+        background: radial-gradient(
+            circle closest-side,
+            color-mix(in oklab, var(--dial-glow, var(--accent)) var(--dial-glow-day, 18%), transparent) 0%,
+            color-mix(in oklab, var(--dial-glow, var(--accent)) 5%, transparent) 55%,
+            transparent 100%
+        );
+    }
+    .dial > svg.ring {
+        position: relative;
+        z-index: 1;
+        overflow: visible;
+    }
+    .dial-core {
+        position: absolute;
+        z-index: 2;
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+    }
+    .dial-core.soft-act {
+        background: color-mix(in oklab, var(--accent) 17%, var(--item));
+        color: var(--accent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, var(--accent) 28%, transparent);
+    }
+
+    /* Crisp 2-line mirrored copy stacks inside the flanking alcoves. */
+    .copy {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+    .alcove.r .copy {
+        align-items: flex-end;
+    }
+    .fig {
+        font-size: 30px;
+        font-weight: 450;
+        line-height: 1;
+        white-space: nowrap;
+        color: var(--ink);
+    }
+    .fig.acc {
+        color: var(--accent);
+    }
+    .fig .u {
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--ink-muted);
+        margin-left: 3px;
+        letter-spacing: 0;
+    }
+    /* Weather unit (°C) matches the exact cap-height, weight and ink luminance of the temperature figure. */
+    .fig .deg-u {
+        margin-left: -1px;
+        letter-spacing: -0.02em;
+    }
+    .sub-line {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font: 400 12px/1.2 var(--font-sans);
+        color: var(--ink-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+    .sub-dot {
+        color: var(--ink-muted);
+        opacity: 0.65;
+    }
+    .sub-p {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        font-weight: 600;
+        color: var(--wx-rain);
+    }
+    .sub-p.snow {
+        color: var(--wx-snow);
+    }
+
+    /* Open Center Clock (from 03): no card, separated cleanly by its soft celestial arch. */
+    .center {
+        position: relative;
+        height: 138px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    .center > svg.crest {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+        pointer-events: none;
+    }
+    .c-stack {
+        position: relative;
+        z-index: 1;
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+    .c-stack.analog {
+        margin-top: 2px;
+        gap: 6px;
+    }
+    /* Subtle circular backglow behind the frameless analog clock face as well. */
+    .analog-halo {
+        position: relative;
+        display: grid;
+        place-items: center;
+    }
+    .analog-halo::before {
+        content: "";
+        position: absolute;
+        inset: -16px;
+        border-radius: 999px;
+        pointer-events: none;
+        background: radial-gradient(
+            circle closest-side,
+            color-mix(in oklab, var(--analog-glow, var(--accent)) 22%, transparent) 0%,
+            color-mix(in oklab, var(--analog-glow, var(--accent)) 7%, transparent) 55%,
+            transparent 100%
+        );
+    }
+    :root[data-theme="day"] .analog-halo::before {
+        background: radial-gradient(
+            circle closest-side,
+            color-mix(in oklab, var(--analog-glow, var(--accent)) 15%, transparent) 0%,
+            transparent 74%
+        );
+    }
+    .c-num {
+        font-size: 50px;
+        font-weight: 450;
+        white-space: nowrap;
+        color: var(--ink);
+    }
+    .c-num .sub {
+        font-size: 16px;
+        margin-left: 4px;
+    }
+    .c-num .sub.ghost {
+        margin: 0 4px 0 0;
+    }
+    .c-date {
+        font: 500 14.5px/1.15 var(--font-display);
+        color: var(--ink);
+        letter-spacing: -0.015em;
+        white-space: nowrap;
+    }
+    .c-solar {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/weather.js"></script>
+<script src="../../../app-kit/legacy/sky.js"></script>
+<script src="../../../app-kit/legacy/clock.js"></script>
+<script src="../../../app-kit/legacy/home.js"></script>
+<script>
+    const { icon, caption, legend, mount } = Kit;
+    const { shelf } = Shell;
+    const { wx, ramp, atmos } = Sky;
+    const C = Clock;
+    const H = HomeKit;
+    const isDay = H.isDay;
+
+    // Polar helper in a 68×68 box (center 34, 34). 0° = 12 o'clock, clockwise.
+    const polar = (cx, cy, r, deg) => {
+        const a = ((deg - 90) * Math.PI) / 180;
+        return [+(cx + r * Math.cos(a)).toFixed(2), +(cy + r * Math.sin(a)).toFixed(2)];
+    };
+    const arcPath = (cx, cy, r, a0, a1) => {
+        const [x0, y0] = polar(cx, cy, r, a0);
+        const [x1, y1] = polar(cx, cy, r, a1);
+        const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+        const sweep = a1 >= a0 ? 1 : 0;
+        return `M${x0},${y0} A${r},${r} 0 ${large} ${sweep} ${x1},${y1}`;
+    };
+
+    // Left 68×68 Radial Ember Ring (Timer) or Radial Split Ring (Stopwatch).
+    function leftDialSvg(L) {
+        const cx = 34;
+        const cy = 34;
+        const r = 28.5;
+        const ticks = Array.from({ length: 12 }, (_, i) => {
+            const [x1, y1] = polar(cx, cy, r - 4.2, i * 30);
+            const [x2, y2] = polar(cx, cy, r - 2.2, i * 30);
+            return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink-muted)" stroke-opacity="${i % 3 === 0 ? ".42" : ".2"}" stroke-width="1" stroke-linecap="round"/>`;
+        }).join("");
+
+        if (L.kind === "stopwatch") {
+            const total = L.laps.reduce((a, b) => a + b, 0) + L.live;
+            const span = 310;
+            const gap = 8;
+            const avail = span - gap * L.laps.length;
+            let a = 0;
+            const segs = L.laps
+                .map((sec, i) => {
+                    const da = Math.max(24, (sec / total) * avail);
+                    const best = i === L.bestIdx;
+                    const out = `<path d="${arcPath(cx, cy, r, a, a + da)}" fill="none" stroke="${best ? "var(--accent)" : "var(--ink)"}" stroke-opacity="${best ? ".82" : isDay ? ".22" : ".26"}" stroke-width="3.5" stroke-linecap="round"/>`;
+                    a += da + gap;
+                    return out;
+                })
+                .join("");
+            const liveA = Math.max(26, (L.live / total) * avail);
+            const [tx, ty] = polar(cx, cy, r, a + liveA);
+            return `<svg class="ring" width="68" height="68" viewBox="0 0 68 68" aria-hidden="true">
+                <defs>${H.bloomDef("rb4", 2.4)}</defs>
+                <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--track)" stroke-width="2.8"/>
+                ${ticks}${segs}
+                <path d="${arcPath(cx, cy, r, a, a + liveA)}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/>
+                ${H.dot(tx, ty, 3.6, "var(--accent)", "rb4")}
+            </svg>`;
+        }
+
+        const running = L.status === "running";
+        const paused = L.status === "paused";
+        const sweep = L.status === "ready" ? 270 : Math.max(12, Math.min(352, L.frac * 360));
+        const [tx, ty] = polar(cx, cy, r, sweep);
+        const col = running ? "url(#remb4)" : paused ? "var(--ink-soft)" : "var(--accent)";
+        const op = running ? 1 : paused ? 0.55 : 0.36;
+        return `<svg class="ring" width="68" height="68" viewBox="0 0 68 68" aria-hidden="true">
+            <defs>
+                ${H.bloomDef("rb4", 2.5)}
+                <linearGradient id="remb4" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="var(--wx-sun-top)"/><stop offset="1" stop-color="var(--wx-sun-low)"/></linearGradient>
+            </defs>
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--track)" stroke-width="2.8"/>
+            ${ticks}
+            <path d="${arcPath(cx, cy, r, 0, sweep)}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="3.3" stroke-linecap="round"/>
+            ${H.dot(tx, ty, running ? 3.8 : 3.2, running ? "var(--accent)" : paused ? "var(--ink-soft)" : "var(--accent)", "rb4")}
+        </svg>`;
+    }
+
+    // Right 68×68 Sky Medallion: translucent atmospheric window + open-bottom 250° thermal range arc + Now dot.
+    function rightDialSvg(Wx, wxWash) {
+        const cx = 34;
+        const cy = 34;
+        const r = 29;
+        const a0 = -125;
+        const a1 = 125;
+        const p = H.rangePct(Wx.temp, Wx.lo, Wx.hi) / 100;
+        const aNow = a0 + p * (a1 - a0);
+        const [nx, ny] = polar(cx, cy, r, aNow);
+        const nowCol = ramp(Wx.temp);
+        return `<svg class="ring" width="68" height="68" viewBox="0 0 68 68" aria-hidden="true">
+            <defs>
+                ${H.bloomDef("wb4", 2.5)}
+                <radialGradient id="skyLens4" cx=".5" cy=".35" r=".7">
+                    <stop offset="0" stop-color="${wxWash}" stop-opacity="${isDay ? ".22" : ".28"}"/>
+                    <stop offset="1" stop-color="${wxWash}" stop-opacity="${isDay ? ".04" : ".06"}"/>
+                </radialGradient>
+                <linearGradient id="thArc4" x1="0" x2="1" y1="1" y2="0">
+                    <stop offset="0" stop-color="${ramp(Wx.lo)}"/>
+                    <stop offset="1" stop-color="${ramp(Wx.hi)}"/>
+                </linearGradient>
+            </defs>
+            <circle cx="${cx}" cy="${cy}" r="23" fill="url(#skyLens4)"/>
+            <circle cx="${cx}" cy="${cy}" r="23" fill="none" stroke="var(--glass-rim)" stroke-opacity="${isDay ? ".6" : ".34"}" stroke-width="1"/>
+            <path d="${arcPath(cx, cy, r, a0, a1)}" fill="none" stroke="var(--track)" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="${arcPath(cx, cy, r, a0, a1)}" fill="none" stroke="url(#thArc4)" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+            ${H.dot(nx, ny, 3.6, nowCol, "wb4")}
+        </svg>`;
+    }
+
+    // Center Celestial Crest (from 03): gentle meridian arch above the open clock with 4-point zenith star and sun/moon lantern.
+    function centerCrestSvg(t) {
+        const W = 204;
+        const HH = 138;
+        const cx = W / 2;
+        const cy = 112;
+        const r = 102;
+        const a0 = -58;
+        const a1 = 58;
+        const frac = t.night
+            ? t.hours >= t.set
+                ? (t.hours - t.set) / (24 - t.set + t.rise)
+                : (24 - t.set + t.hours) / (24 - t.set + t.rise)
+            : (t.hours - t.rise) / (t.set - t.rise);
+        const u = Math.max(0.05, Math.min(0.95, frac));
+        const aNow = a0 + u * (a1 - a0);
+        const [nx, ny] = polar(cx, cy, r, aNow);
+        const col = t.night ? "var(--lunar)" : "var(--accent)";
+        const [zx, zy] = polar(cx, cy, r, 0);
+        const star = `<path d="M${zx} ${zy - 4.2}Q${zx} ${zy} ${zx + 4.2} ${zy}Q${zx} ${zy} ${zx} ${zy + 4.2}Q${zx} ${zy} ${zx - 4.2} ${zy}Q${zx} ${zy} ${zx} ${zy - 4.2}Z" fill="${col}" opacity=".78"/>`;
+        return `<svg class="crest" width="${W}" height="${HH}" viewBox="0 0 ${W} ${HH}" aria-hidden="true">
+            <defs>
+                ${H.bloomDef("cb4", 2.8)}
+                <linearGradient id="crestG4" x1="0" x2="1">
+                    <stop offset="0" stop-color="${col}" stop-opacity=".26"/>
+                    <stop offset="1" stop-color="${col}"/>
+                </linearGradient>
+                <radialGradient id="crestGlow4" cx=".5" cy=".08" r=".72">
+                    <stop offset="0" stop-color="${col}" stop-opacity="${isDay ? ".07" : ".09"}"/>
+                    <stop offset="1" stop-color="${col}" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <ellipse cx="${cx}" cy="44" rx="84" ry="38" fill="url(#crestGlow4)"/>
+            <path d="${arcPath(cx, cy, r, a0, a1)}" fill="none" stroke="var(--ink-muted)" stroke-opacity=".26" stroke-width="1.3" stroke-dasharray="2 4.5" stroke-linecap="round"/>
+            <path d="${arcPath(cx, cy, r, a0, aNow)}" fill="none" stroke="url(#crestG4)" stroke-width="2" stroke-linecap="round"/>
+            ${star}
+            ${H.dot(nx, ny, 4.2, col, "cb4")}
+        </svg>`;
+    }
+
+    function render(key) {
+        const s = H.SCENARIOS[key];
+        const L = s.left;
+        const Wx = s.weather;
+        const washMap = { rain: "var(--wx-rain)", snow: "var(--wx-snow)", cloud: "var(--atmos-fog)", partly: "var(--wx-sun)" };
+        const wxWash = washMap[Wx.glyph] || "var(--sky-calm)";
+        const coreCls = L.status === "running" ? "dial-core soft-act" : "dial-core lit";
+
+        const leftSub =
+            L.kind === "stopwatch"
+                ? L.label
+                : L.status === "running"
+                  ? L.label
+                  : L.status === "paused"
+                    ? "Paused"
+                    : "Timer";
+
+        const leftGlowPct = L.status === "running" ? "26%" : "20%";
+        const leftCard = `<div class="alcove l${L.status === "running" ? " active" : ""}" data-spec="Left alcove · Radial Ember Dial · {w}×{h}">
+            <div class="dial" style="--dial-glow:var(--accent);--dial-glow-pct:${leftGlowPct};--dial-glow-day:16%">
+                ${leftDialSvg(L)}
+                <span class="${coreCls}" aria-label="${L.status === "running" ? "Pause" : "Start"}">${icon(L.status === "running" ? "pause" : "play", 15)}</span>
+            </div>
+            <div class="copy">
+                <div class="display fig${L.status === "running" ? " acc" : ""}">${L.figure}${L.unit ? `<span class="u">${L.unit}</span>` : ""}</div>
+                <div class="sub-line">${leftSub}</div>
+            </div>
+        </div>`;
+
+        const centerBay = `<div class="center" data-spec="Center · Open Celestial Crest · {w}×{h}">
+            ${centerCrestSvg(s.time)}
+            ${
+                s.analog
+                    ? `<div class="c-stack analog">
+                           <div class="analog-halo" style="--analog-glow:${s.time.night ? "var(--lunar)" : "var(--accent)"}">${C.face({ size: 78, h: s.time.h, m: s.time.m, s: s.time.s, disc: false, numerals: true })}</div>
+                           <div class="c-date">${s.date}</div>
+                       </div>`
+                    : `<div class="c-stack">
+                           <div class="display c-num"><span class="sub ghost" aria-hidden="true">${s.time.suffix}</span>${s.time.main}<span class="sub">${s.time.suffix}</span></div>
+                           <div class="c-date">${s.date}</div>
+                           <div class="c-solar">${s.solar}</div>
+                       </div>`
+            }
+        </div>`;
+
+        const precipChip =
+            Wx.rainPct >= 30
+                ? `<span class="sub-dot">·</span><span class="sub-p${Wx.phase === "snow" ? " snow" : ""}">${wx(Wx.phase === "snow" ? "flake" : "drop", 10)}${Wx.rainPct}%</span>`
+                : "";
+
+        const rightCard = `<div class="alcove r" style="--wx-wash:${wxWash}" data-spec="Right alcove · Sky Medallion · {w}×{h}">
+            ${Wx.sky ? atmos(...Wx.sky).replace(/ data-spec="[^"]*"/, "") : ""}
+            <div class="dial" style="--dial-glow:${wxWash};--dial-glow-pct:32%;--dial-glow-day:22%">
+                ${rightDialSvg(Wx, wxWash)}
+                <span class="dial-core" style="pointer-events:none">${wx(Wx.glyph, 28)}</span>
+            </div>
+            <div class="copy">
+                <div class="display fig">${H.deg(Wx.temp)}<span class="deg-u">${Wx.unit}</span></div>
+                <div class="sub-line"><span>${Wx.cond}</span>${precipChip}</div>
+            </div>
+        </div>`;
+
+        return shelf(H.head(s) + `<div class="stage">${leftCard}${centerBay}${rightCard}</div>` + H.bottom(s.bottom), "home-shelf");
+    }
+
+    const pages = {
+        home: () => ({
+            island: render("home"),
+            caption: caption("Home 04 — Celestial Alcoves (Hybrid of 01 + 03)", [
+                "Carved glass alcove cards (01) cleanly contain the switchable Left and Right widgets, while the Center Clock stays open and cardless under 03's soft star-crowned meridian arch.",
+                "Each circular element carries a soft lantern backglow (amber Ember Ring on the left, weather-tinted Sky Medallion on the right, subtle aura behind the analog face).",
+                "Weather unifies 8°C at full figure weight and trims copy down to two serene lines — matching Left's two-line rhythm with zero clutter or overflow.",
+            ]),
+            legend: legend({ left: 24, top: 375 }, [
+                ["Composition", [["Stage", "688 × 138 · 232 (card) · 204 (open) · 232 (card), gap 10 px"], ["Alcoves", "232 × 118 px borderless superellipse(1.3) glass with specular crown"], ["Center", "Cardless open bay separated by 116° meridian arch + 4-point zenith star"]]],
+                ["Instruments & Type", [["Circular dials", "Mirrored 68 px backlit gauges (Ember Ring & Sky Medallion)"], ["Copy rhythm", "Strict 2 lines: 30 px Outfit figure (full-weight °C) + 12 px Sora status"], ["Weather drift", "Localized Sky.atmos clipped softly inside the Right alcove only"]]],
+            ]),
+        }),
+        "home-night": () => ({
+            island: render("home-night"),
+            caption: caption("Home 04 — Night, Paused & Fog (before/after match)", [
+                "Direct match to the current screenshot (11:35 pm, 24:56 Paused, 3°C Fog · 55%, Sound bar 68%).",
+                "Lunar silver arch frames the open clock without a box; both side alcoves sit quietly balanced with backlit dials and minimal two-line copy.",
+            ]),
+        }),
+        "home-analog": () => ({
+            island: render("home-analog"),
+            caption: caption("Home 04 — Analog Clock, Timer Ready & Clear Sky", [
+                "Three softly backlit circles across the shelf — Ember Ring (left), frameless star-12 analog clock (center, open), and sunlit Sky Medallion (right) with calm 'Mostly clear' copy.",
+            ]),
+        }),
+        "home-snow": () => ({
+            island: render("home-snow"),
+            caption: caption("Home 04 — Switchable Widgets (Stopwatch + Snow)", [
+                "Stopwatch swaps cleanly into the Left alcove as segmented radial lap arcs; Snow fills only the Right alcove with drifting crystals and an ice-blue backlit medallion.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

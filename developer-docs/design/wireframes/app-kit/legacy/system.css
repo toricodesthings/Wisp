@@ -1,0 +1,269 @@
+/* System tokens, named as they'd land in app.css beside --wx-* and --fin-*.
+   Work (rings, traces, threads) is the user's light: --accent. Room (memory, drives, video memory) is ink.
+   Heat owns four tokens, one per word, independent of the eye tint. */
+:root {
+    --sys-work: var(--accent);
+    --sys-work-soft: color-mix(in oklab, var(--accent) 34%, transparent);
+    --sys-room: color-mix(in oklab, var(--ink) 62%, transparent);
+    --sys-room-soft: color-mix(in oklab, var(--ink) 26%, transparent);
+    --sys-cool: #8ab8ee;
+    --sys-mild: #9dd6c6;
+    --sys-warm: #f2c86b;
+    --sys-hot: #f39a5b;
+    /* The wireframe kit's ground; app.css already has it. */
+    --glass-fallback: #1c2028;
+    /* Shared card ladder: today app.css calls these --fin-card*; promote them when a second page uses them. */
+    --card: color-mix(in oklab, var(--ink) 4.2%, transparent);
+    --card-hi: color-mix(in oklab, var(--ink) 7.5%, transparent);
+    --card-rim: color-mix(in oklab, white 9%, transparent);
+    --card-edge: color-mix(in oklab, white 4.5%, transparent);
+}
+:root[data-theme="day"] {
+    --sys-room: color-mix(in oklab, var(--ink) 58%, transparent);
+    --sys-room-soft: color-mix(in oklab, var(--ink) 20%, transparent);
+    --sys-cool: #2f6fb4;
+    --sys-mild: #2a7d6e;
+    --sys-warm: #9a6508;
+    --sys-hot: #b4501a;
+    --glass-fallback: #f5f3ef;
+    --card: color-mix(in oklab, white 50%, transparent);
+    --card-hi: color-mix(in oklab, white 74%, transparent);
+    --card-rim: color-mix(in oklab, white 88%, transparent);
+    --card-edge: rgb(60 40 10 / 0.065);
+}
+
+/* While something runs hot, the glass takes on a faint ember glow from below: the colour of what's going on. */
+.shelf.hot {
+    --glass-glow: color-mix(in oklab, var(--sys-hot) 15%, transparent);
+}
+
+.sys-top {
+    display: flex;
+    justify-content: center;
+}
+.stage {
+    position: relative;
+    width: 688px;
+    margin: 10px auto 0;
+}
+.card {
+    border-radius: 18px;
+    corner-shape: superellipse(1.3);
+    background: var(--card);
+    box-shadow:
+        inset 0 1px 0 var(--card-rim),
+        inset 0 0 0 1px var(--card-edge);
+}
+.micro-l {
+    font: 500 10px/1 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+.num {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Heat chip: glyph + figure + word, all in the ramp colour, so colour never carries the meaning alone. */
+.heat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 9px 0 7px;
+    border-radius: 999px;
+    color: var(--h);
+    background: color-mix(in oklab, var(--h) 13%, transparent);
+    font: 500 12px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.heat b {
+    font-weight: 600;
+}
+.heat i {
+    font-style: normal;
+    opacity: 0.86;
+}
+.heat.none {
+    color: var(--ink-muted);
+    background: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+.heat a {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* Room bars: a quiet capsule that fills; almost full turns lantern-gold and says so in words. */
+.sbar {
+    position: relative;
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--track);
+    overflow: hidden;
+}
+.sbar s {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--sys-room-soft), var(--sys-room));
+}
+.sbar.full s {
+    background: linear-gradient(90deg, color-mix(in oklab, var(--sys-warm) 40%, transparent), var(--sys-warm));
+}
+.sbar.thick {
+    height: 10px;
+}
+/* Load is work, so its bar takes the eyes' light like the rings and threads. */
+.sbar.work s {
+    background: linear-gradient(90deg, var(--sys-work-soft), var(--sys-work));
+}
+
+/* Stat glyph: Home's dial glow (radial, closest-side, fading out) behind a bare stroke icon in the same colour. */
+.halo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    color: var(--g);
+}
+.halo::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: radial-gradient(
+        circle closest-side,
+        color-mix(in oklab, var(--g) 36%, transparent) 0%,
+        color-mix(in oklab, var(--g) 8%, transparent) 52%,
+        transparent 100%
+    );
+}
+:root[data-theme="day"] .halo::before {
+    background: radial-gradient(circle closest-side, color-mix(in oklab, var(--g) 20%, transparent) 0%, color-mix(in oklab, var(--g) 5%, transparent) 55%, transparent 100%);
+}
+.halo > .icon {
+    position: relative;
+    color: var(--g);
+}
+.full-word {
+    color: var(--sys-warm);
+}
+
+/* Dock: status once in the middle, the way out to Task Manager on the right. */
+.s-dock {
+    margin-top: 12px;
+    height: 36px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+}
+.s-dock > :first-child {
+    justify-self: start;
+}
+.s-dock > :last-child {
+    justify-self: end;
+}
+/* Round 1's status dot (archived drafts only). */
+.live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 500 12.5px/1 var(--font-display);
+    color: var(--ink-soft);
+}
+.live > i {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--sys-mild);
+}
+/* Power mode: the dock's utility. Opens the shared menu upward; the current mode carries the accent check. */
+.power {
+    position: relative;
+}
+.power .s-btn .icon:first-child {
+    color: var(--accent);
+}
+.power .menu {
+    width: 250px;
+}
+.power .menu .row {
+    font: 500 13px/1 var(--font-display);
+}
+.power .menu .row .s {
+    margin-top: 4px;
+    font: 400 11px/1 var(--font-sans);
+    color: var(--ink-muted);
+}
+.s-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--item);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    color: var(--ink-soft);
+    font: 500 12.5px/1 var(--font-display);
+    white-space: nowrap;
+}
+.s-btn.round {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+}
+
+/* One drive: letter and name, kind, capacity bar, free space. Shared by every draft so storage compares 1:1. */
+.drive {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 13px 12px;
+}
+.drive .d-top,
+.drive .d-bot {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+.drive .d-top b {
+    font: 600 13.5px/1 var(--font-display);
+}
+.drive .d-top .n {
+    font: 400 12.5px/1 var(--font-sans);
+    color: var(--ink-soft);
+}
+.drive .d-top .k {
+    margin-left: auto;
+    font: 500 10px/1 var(--font-display);
+    letter-spacing: 0.04em;
+    padding: 3px 6px;
+    border-radius: 6px;
+    color: var(--ink-muted);
+    background: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+.drive .d-bot {
+    font: 500 12px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+.drive .d-bot .of {
+    margin-left: auto;
+    color: var(--ink-muted);
+    font-weight: 400;
+}
+.drive.on {
+    background: var(--card-hi);
+}
+.drive .icon {
+    color: var(--ink-muted);
+}

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Weather 02, ledger</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<style>
+    .body {
+        margin: 18px 12px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .day {
+        display: grid;
+        grid-template-columns: 1fr 240px 1fr;
+        align-items: center;
+        gap: 14px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        font-size: 14px;
+    }
+    .day.today {
+        background: color-mix(in oklab, var(--ink) 8%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 6%, transparent);
+    }
+    .day.open {
+        border-radius: 14px 14px 0 0;
+    }
+    .side {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+    .side.r {
+        justify-content: flex-start;
+    }
+    .name {
+        width: 62px;
+        font: 500 14px/1 var(--font-display);
+    }
+    .day.today .name {
+        color: var(--ink);
+    }
+    .ico {
+        color: var(--ink-soft);
+    }
+    .words {
+        color: var(--ink-muted);
+        font-size: 12.5px;
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .lo,
+    .hi {
+        width: 34px;
+        font: 450 15px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .lo {
+        margin-left: auto;
+        text-align: right;
+        color: var(--ink-muted);
+    }
+    .rain {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        width: 44px;
+        justify-content: flex-end;
+        font: 500 11.5px/1 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .range {
+        position: relative;
+        height: 6px;
+        border-radius: 6px;
+        background: var(--track);
+    }
+    .range i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #8fb6e6, #c9d6c8 50%, var(--accent));
+        background-size: var(--full) 100%;
+        background-position: var(--from) 0;
+    }
+    :root[data-theme="day"] .range i {
+        background-image: linear-gradient(90deg, #3f78b8, #8a9a7c 50%, #c06a1e);
+    }
+    .range b {
+        position: absolute;
+        top: 50%;
+        width: 12px;
+        height: 12px;
+        translate: -50% -50%;
+        border-radius: 999px;
+        background: var(--ink);
+        box-shadow: 0 0 0 3px color-mix(in oklab, #070e1a 70%, transparent);
+    }
+    :root[data-theme="day"] .range b {
+        box-shadow: 0 0 0 3px #f8f6f3;
+    }
+    .hours {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        padding: 10px 14px 12px;
+        border-radius: 0 0 14px 14px;
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+        margin-bottom: 4px;
+    }
+    .hours > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        color: var(--ink-soft);
+        font-size: 11.5px;
+    }
+    .hours .t {
+        font: 450 15px/1 var(--font-display);
+        color: var(--ink);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/weather.js"></script>
+<script>
+    const { icon, caption, legend, mount } = Kit;
+    const { align, corners, anchor, core, orb, widget, shelf, deg } = Shell;
+    const { now, today, hours, days, fields } = Sample;
+
+    const MIN = Math.min(...days.map((d) => d[3]));
+    const MAX = Math.max(...days.map((d) => d[2]));
+    const pct = (c) => ((c - MIN) / (MAX - MIN)) * 100;
+
+    function row([d, ic, hi, lo, p, words], i, open) {
+        const from = pct(lo);
+        const to = pct(hi);
+        const w = to - from;
+        // The gradient spans the whole week so each bar shows where its days sit between coldest and warmest.
+        const style = `left:${from}%;width:${w}%;--full:${(100 / w) * 100}%;--from:${(from / (100 - w || 1)) * 100}%`;
+        return `<div class="day${i === 0 ? " today" : ""}${open ? " open" : ""}"${i === 0 ? ' data-spec="Today · lifted row, dot = now"' : ""}>
+            <div class="side"><span class="name">${d}</span><span class="ico">${icon(ic, 18)}</span><span class="lo">${deg(lo)}</span></div>
+            <div class="range"${i === 3 ? ' data-spec="Range · week min to max, on the axis"' : ""}><i style="${style}"></i>${i === 0 ? `<b style="left:${pct(now.temp)}%"></b>` : ""}</div>
+            <div class="side r"><span class="hi">${deg(hi)}</span><span class="words">${words}</span><span class="rain">${p >= 30 ? `${icon("drop", 12)}${p}%` : ""}</span></div>
+        </div>${
+            open
+                ? `<div class="hours" data-spec="Today's hours · opens in place">${hours
+                      .filter((h) => h[1] !== "sunset")
+                      .slice(0, 8)
+                      .map(([t, ic, c]) => `<div><span>${t}</span>${icon(ic, 16)}<span class="t">${deg(c)}</span></div>`)
+                      .join("")}</div>`
+                : ""
+        }`;
+    }
+
+    function weather(open = false, stale = false) {
+        const under = stale
+            ? `<div class="micro" style="display:flex;gap:10px;align-items:center">Offline · updated 3 h ago<span class="chip control" style="letter-spacing:0;text-transform:none">Try again</span></div>`
+            : `<div class="micro">${now.label} · clears by 4 pm</div>`;
+        return shelf(
+            corners("Weather") +
+                widget("l", orb("thermo"), `${now.feels}°`, "", "Feels like", "Widget L · feels like") +
+                core("neutral", { gazeY: 0.75 }, anchor(`${now.temp}`, "°C"), under) +
+                widget("r", orb("wind"), `${now.wind}`, "km/h", `Wind from the west`, "Widget R · wind") +
+                `<div class="body" data-spec="7 days · one row each · {w}">${days.map((d, i) => row(d, i, open && i === 0)).join("")}</div>`,
+            stale ? "stale" : "",
+        );
+    }
+
+    const pages = {
+        weather: () => ({
+            island: weather(),
+            after: align,
+            caption: caption("Weather 02 — Ledger", [
+                "The whole week at once, no switching: one row per day, each bar on the wisp's axis.",
+                "Bars share one scale (coldest to warmest this week), so cold days read as short and blue at a glance.",
+                "Hours live inside today's row: tapping a day opens its hours in place.",
+            ]),
+            legend:
+                legend({ left: 24, top: 500 }, [
+                    ["Layout", [["Island", "720 wide, ~530 tall"], ["Rows", "40 tall, radius 14; side · 240 bar · side"], ["Today", "ink 8 % lift; white dot = now"], ["Colour", "never alone: every bar has its numbers"]]],
+                ]) + legend({ left: 700, top: 500 }, [["Open-Meteo request", fields]]),
+        }),
+        "weather-alt": () => ({
+            island: weather(true),
+            after: align,
+            caption: caption("Weather 02 — Today opened", [
+                "A tap on a row opens its hours underneath (one open at a time). Tap again to fold it.",
+                "The wisp looks down at the list while it's open.",
+            ]),
+        }),
+        "weather-stale": () => ({
+            island: weather(false, true),
+            after: align,
+            caption: caption("Weather 02 — Offline", [
+                "The last week stays, dimmed. The condition line turns into the status line with one next step.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

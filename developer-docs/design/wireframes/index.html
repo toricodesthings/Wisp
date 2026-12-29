@@ -1,0 +1,1744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wisp Wireframes</title>
+<style>
+    @font-face {
+        font-family: "Outfit Variable";
+        src: url("/apps/desktop/node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+    }
+    @font-face {
+        font-family: "Sora Variable";
+        src: url("/apps/desktop/node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 800;
+        font-display: swap;
+    }
+
+    :root {
+        --font-display: "Outfit Variable", system-ui, -apple-system, sans-serif;
+        --font-sans: "Sora Variable", system-ui, -apple-system, sans-serif;
+        --bg-deep: #070e1a;
+        --bg-base: #0a1628;
+        --surface-1: color-mix(in oklab, #11203b 78%, transparent);
+        --surface-2: color-mix(in oklab, #172a4a 84%, transparent);
+        --surface-hover: color-mix(in oklab, #e8edf5 7%, transparent);
+        --glass-fill: color-mix(in oklab, #070e1a 78%, transparent);
+        --glass-rim: rgb(255 255 255 / 0.14);
+        --glass-edge: rgb(255 255 255 / 0.08);
+        --ink: #e8edf5;
+        --ink-soft: #b8c5d4;
+        --ink-muted: #8899b0;
+        --accent: #ffc98a;
+        --accent-ink: #2a1608;
+        --accent-soft: color-mix(in oklab, #ffc98a 14%, transparent);
+        --dev: #7ee0d4;
+        --dev-soft: color-mix(in oklab, #7ee0d4 14%, transparent);
+        --warn: #f59e6c;
+        --warn-soft: color-mix(in oklab, #f59e6c 15%, transparent);
+        --shadow: 0 24px 60px -24px rgb(2 6 16 / 0.78);
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        color-scheme: dark;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    html {
+        background: var(--bg-deep);
+        scroll-behavior: smooth;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        font: 400 14px/1.55 var(--font-sans);
+        color: var(--ink);
+        background:
+            radial-gradient(64% 42% at 50% -8%, color-mix(in oklab, #253d68 48%, transparent), transparent 72%),
+            radial-gradient(36% 28% at 88% 4%, color-mix(in oklab, #ffc98a 7%, transparent), transparent 70%),
+            linear-gradient(180deg, var(--bg-base) 0%, var(--bg-deep) 440px);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* Top bar */
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: color-mix(in oklab, #070e1a 82%, transparent);
+        backdrop-filter: blur(22px) saturate(1.4);
+        border-bottom: 1px solid var(--glass-edge);
+    }
+
+    .topbar-inner {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 16px 28px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+    }
+
+    .brand h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 550;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+    }
+
+    .brand .sub {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+    }
+
+    .cmd-hint {
+        font-size: 12px;
+        color: var(--ink-muted);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cmd-hint code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        color: var(--ink-soft);
+        background: var(--surface-1);
+        padding: 4px 10px;
+        border-radius: 999px;
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+    }
+
+    /* Rule violation banner */
+    .violation-banner {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        corner-shape: superellipse(1.3);
+        background: var(--warn-soft);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warn) 38%, transparent);
+        color: var(--ink);
+        font-size: 13px;
+    }
+
+    .violation-banner strong {
+        color: var(--warn);
+        font-weight: 600;
+    }
+
+    /* Page navigation pills */
+    .nav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+
+    .nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-sep {
+        width: 1px;
+        height: 18px;
+        background: var(--glass-edge);
+        margin: 0 4px;
+        flex: none;
+    }
+
+    .nav-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 999px;
+        font-family: var(--font-display);
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--ink-soft);
+        white-space: nowrap;
+        flex: none;
+        transition: background-color 160ms var(--ease), color 160ms var(--ease);
+    }
+
+    .nav-pill:hover {
+        background: var(--surface-hover);
+        color: var(--ink);
+    }
+
+    .nav-pill[aria-current="page"] {
+        background: var(--surface-2);
+        color: var(--ink);
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge);
+    }
+
+    .nav-pill .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        flex: none;
+    }
+
+    .nav-pill .dot.review {
+        background: var(--accent);
+        box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 65%, transparent);
+    }
+
+    .nav-pill .dot.dev {
+        background: var(--dev);
+        box-shadow: 0 0 8px color-mix(in oklab, var(--dev) 55%, transparent);
+    }
+
+    .nav-pill .count {
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+    }
+
+    /* Main container */
+    main {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 32px 28px 80px;
+    }
+
+    .page-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+        flex-wrap: wrap;
+    }
+
+    .page-head h2 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+    }
+
+    .page-head p {
+        margin: 6px 0 0;
+        font-size: 13.5px;
+        color: var(--ink-muted);
+    }
+
+    .filter-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .chip {
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        color: var(--ink-soft);
+        background: var(--surface-1);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .chip:hover {
+        background: var(--surface-2);
+        color: var(--ink);
+    }
+
+    .chip[aria-pressed="true"] {
+        background: var(--accent-soft);
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+    }
+
+    /* Empty state */
+    .empty-card {
+        max-width: 560px;
+        margin: 48px auto 0;
+        padding: 36px 32px;
+        border-radius: 22px;
+        corner-shape: superellipse(1.3);
+        background: radial-gradient(110% 120% at 50% 0%, color-mix(in oklab, var(--accent) 7%, transparent), transparent 62%), var(--surface-1);
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge),
+            var(--shadow);
+        text-align: center;
+    }
+
+    .empty-card h3 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: -0.015em;
+    }
+
+    .empty-card p {
+        margin: 0 0 22px;
+        color: var(--ink-soft);
+        font-size: 13.5px;
+    }
+
+    .empty-actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 18px;
+        border-radius: 999px;
+        font-family: var(--font-display);
+        font-size: 13.5px;
+        font-weight: 550;
+        color: var(--accent-ink);
+        background: linear-gradient(180deg, color-mix(in oklab, var(--accent), white 14%), var(--accent) 60%, color-mix(in oklab, var(--accent), black 6%));
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.42), 0 8px 20px -8px color-mix(in oklab, var(--accent) 65%, transparent);
+        transition: transform 140ms var(--ease);
+    }
+
+    .btn-primary:active {
+        transform: scale(0.98);
+    }
+
+    .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 999px;
+        font-family: var(--font-display);
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--ink);
+        background: var(--surface-2);
+        box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-edge);
+        transition: background-color 140ms var(--ease), transform 140ms var(--ease);
+    }
+
+    .btn-secondary:hover {
+        background: color-mix(in oklab, #1e355c 92%, transparent);
+    }
+
+    .btn-secondary:active {
+        transform: scale(0.98);
+    }
+
+    /* Set cards */
+    .set-list {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .set-card {
+        border-radius: 22px;
+        corner-shape: superellipse(1.3);
+        background: var(--surface-1);
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge),
+            var(--shadow);
+        overflow: hidden;
+    }
+
+    .set-card[data-status="review"] {
+        background: radial-gradient(120% 90% at 10% 0%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 55%), var(--surface-1);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 28%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 18%, transparent),
+            var(--shadow);
+    }
+
+    .set-card[data-status="dev"] {
+        background: radial-gradient(120% 90% at 10% 0%, color-mix(in oklab, var(--dev) 8%, transparent), transparent 55%), var(--surface-1);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--dev) 28%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, var(--dev) 18%, transparent),
+            var(--shadow);
+    }
+
+    .set-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 22px 24px;
+        flex-wrap: wrap;
+    }
+
+    .set-head.collapsible {
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 140ms var(--ease);
+    }
+
+    .set-head.collapsible:hover {
+        background: var(--surface-hover);
+    }
+
+    .set-title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .set-meta-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .set-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 550;
+        letter-spacing: -0.018em;
+        line-height: 1.2;
+    }
+
+    .set-sub {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink-muted);
+    }
+
+    .set-note {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--ink-soft);
+    }
+
+    .set-head-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: none;
+    }
+
+    .shot-count {
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+    }
+
+    .chevron {
+        width: 18px;
+        height: 18px;
+        color: var(--ink-muted);
+        transition: transform 200ms var(--ease);
+    }
+
+    .set-card[data-open="true"] .chevron {
+        transform: rotate(180deg);
+    }
+
+    /* Status badges */
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+    }
+
+    .badge.review {
+        background: var(--accent-soft);
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 28%, transparent);
+    }
+
+    .badge.dev {
+        background: var(--dev-soft);
+        color: var(--dev);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--dev) 28%, transparent);
+    }
+
+    .badge.archive {
+        background: color-mix(in oklab, var(--ink-muted) 14%, transparent);
+        color: var(--ink-soft);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+    }
+
+    .reason-tag {
+        font-size: 12px;
+        color: var(--ink-muted);
+    }
+
+    .page-tag {
+        font-size: 11.5px;
+        color: var(--ink-muted);
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--surface-2);
+    }
+
+    /* Gallery body */
+    .set-body {
+        padding: 0 24px 26px;
+        border-top: 1px solid var(--glass-edge);
+    }
+
+    .set-card[data-open="false"] .set-body {
+        display: none;
+    }
+
+    .shot-group {
+        margin-top: 24px;
+    }
+
+    .shot-group:first-child {
+        margin-top: 20px;
+    }
+
+    .shot-label {
+        margin: 0 0 10px;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+    }
+
+    .shot-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+    }
+
+    .shot-row.cols-1 {
+        grid-template-columns: minmax(0, 960px);
+    }
+
+    .shot-row.cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .shot-row.cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    @media (max-width: 900px) {
+        .shot-row.cols-2,
+        .shot-row.cols-3 {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .shot-figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .shot-btn {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        overflow: hidden;
+        background: var(--bg-deep);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        position: relative;
+        transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+
+    .shot-btn:hover {
+        transform: translateY(-2px);
+        box-shadow:
+            inset 0 0 0 1px var(--glass-rim),
+            0 16px 36px -18px rgb(0 0 0 / 0.85);
+    }
+
+    .shot-btn img {
+        display: block;
+        width: 100%;
+        height: auto;
+        vertical-align: top;
+    }
+
+    .shot-caption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--ink-muted);
+        padding: 0 2px;
+    }
+
+    .section-divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 36px 0 18px;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+    }
+
+    .section-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--glass-edge);
+    }
+
+    /* Fullscreen Lightbox (<dialog>) */
+    dialog.lightbox {
+        width: 100vw;
+        height: 100vh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: color-mix(in oklab, #050a14 94%, transparent);
+        color: var(--ink);
+        overflow: hidden;
+    }
+
+    dialog.lightbox[open] {
+        display: grid;
+        grid-template-rows: auto 1fr;
+    }
+
+    dialog.lightbox::backdrop {
+        background: rgb(2 6 16 / 0.88);
+        backdrop-filter: blur(16px);
+    }
+
+    .lb-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 22px;
+        background: color-mix(in oklab, #0a1628 84%, transparent);
+        border-bottom: 1px solid var(--glass-edge);
+        z-index: 2;
+    }
+
+    .lb-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+
+    .lb-set {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 550;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .lb-sep {
+        color: var(--ink-muted);
+        opacity: 0.5;
+    }
+
+    .lb-detail {
+        font-size: 13px;
+        color: var(--ink-soft);
+        white-space: nowrap;
+    }
+
+    .lb-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+    }
+
+    .lb-pos {
+        font-size: 12.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+        margin-right: 6px;
+    }
+
+    .lb-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        color: var(--ink-soft);
+        background: var(--surface-1);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .lb-btn:hover:not(:disabled) {
+        background: var(--surface-2);
+        color: var(--ink);
+    }
+
+    .lb-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+    .lb-btn.icon-only {
+        width: 36px;
+        padding: 0;
+    }
+
+    .lb-btn[aria-pressed="true"] {
+        background: var(--accent-soft);
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+    }
+
+    .lb-btn kbd {
+        font-family: var(--font-sans);
+        font-size: 11px;
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: color-mix(in oklab, var(--ink) 10%, transparent);
+        color: var(--ink-muted);
+    }
+
+    .lb-stage {
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        padding: 24px 72px;
+        min-height: 0;
+    }
+
+    .lb-stage.zoomed {
+        overflow: auto;
+        place-items: start center;
+        padding: 24px;
+    }
+
+    .lb-img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        border-radius: 12px;
+        box-shadow: 0 28px 80px -20px rgb(0 0 0 / 0.85), 0 0 0 1px var(--glass-edge);
+        cursor: zoom-in;
+        user-select: none;
+    }
+
+    .lb-stage.zoomed .lb-img {
+        max-width: none;
+        max-height: none;
+        cursor: zoom-out;
+    }
+
+    .lb-nav {
+        position: fixed;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in oklab, #11203b 86%, transparent);
+        backdrop-filter: blur(12px);
+        box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-edge), var(--shadow);
+        color: var(--ink);
+        z-index: 3;
+        transition: background-color 140ms var(--ease), opacity 140ms var(--ease);
+    }
+
+    .lb-nav:hover:not(:disabled) {
+        background: var(--surface-2);
+    }
+
+    .lb-nav:disabled {
+        opacity: 0.25;
+        cursor: default;
+    }
+
+    .lb-nav.prev {
+        left: 18px;
+    }
+
+    .lb-nav.next {
+        right: 18px;
+    }
+
+    .icon {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            transition: none !important;
+            scroll-behavior: auto !important;
+        }
+    }
+</style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand-row">
+                <div class="brand">
+                    <h1>Wisp Wireframes</h1>
+                    <span class="sub">One active set at a time · click any frame to inspect</span>
+                </div>
+                <div class="cmd-hint">
+                    <span>Render:</span>
+                    <code>node developer-docs/design/wireframes/app-kit/legacy/shoot.mjs &lt;feature&gt;/&lt;NN-name&gt;</code>
+                </div>
+            </div>
+            <div id="violation"></div>
+            <nav class="nav" id="nav" aria-label="Wireframe pages"></nav>
+        </div>
+    </header>
+
+    <main id="app"></main>
+
+    <dialog class="lightbox" id="lightbox" aria-label="Wireframe viewer">
+        <div class="lb-bar">
+            <div class="lb-meta">
+                <span class="lb-set" id="lb-set"></span>
+                <span class="badge" id="lb-badge"></span>
+                <span class="lb-sep">/</span>
+                <span class="lb-detail" id="lb-shot"></span>
+                <span class="lb-sep">·</span>
+                <span class="lb-detail" id="lb-option"></span>
+            </div>
+            <div class="lb-controls">
+                <span class="lb-pos" id="lb-pos"></span>
+                <button type="button" class="lb-btn" id="lb-zoom" aria-pressed="false" aria-label="Toggle 1:1 zoom">
+                    <span id="lb-zoom-label">Fit</span>
+                    <kbd>Z</kbd>
+                </button>
+                <button type="button" class="lb-btn icon-only" id="lb-close" aria-label="Close viewer">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="lb-stage" id="lb-stage">
+            <img class="lb-img" id="lb-img" alt="" />
+            <button type="button" class="lb-nav prev" id="lb-prev" aria-label="Previous image">
+                <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button type="button" class="lb-nav next" id="lb-next" aria-label="Next image">
+                <svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+        </div>
+    </dialog>
+
+<script>
+    const NOTES_HYBRID = ["01-notes", "02-notes-day", "03-page", "04-writing", "05-format", "06-find", "07-ink", "08-board", "09-arrange", "10-menu", "11-undo", "12-empty", "13-board-day", "14-spec", "15-export", "16-export-note", "17-exported", "18-export-failed", "19-save-failed", "20-export-day"];
+    const NOTES = ["01-notes", "02-notes-day", "03-writing", "04-format", "05-find", "06-organise", "07-more", "08-empty", "09-spec"];
+    const MAIN = ["00-states", "01-home", "02-home-empty", "03-home-day", "04-clock", "05-timer", "06-stopwatch", "07-settings", "08-settings-wisp", "09-spec-home", "10-spec-timer", "11-spec-settings", "12-home-output"];
+    const WEATHER = ["01-weather", "02-weather-day", "03-weather-alt", "04-weather-stale", "05-spec"];
+    const SKYLINE = ["01-weather", "02-weather-day", "03-weather-alt", "05-weather-edge", "04-weather-stale", "06-spec"];
+    const CLOCK = ["01-clock", "02-clock-day", "03-clock-face", "04-clock-night", "05-clock-noloc", "06-timer", "07-timer-ready", "08-timer-edit", "09-stopwatch", "10-stopwatch-day", "11-stopwatch-lap1", "12-spec"];
+    const HOME_WIDGETS = ["01-home", "02-home-day", "03-home-night", "04-home-analog", "05-home-snow", "06-spec"];
+    const HOME_MUSIC = ["01-home", "02-home-day", "03-home-smtc", "04-home-analog", "05-spec"];
+    const HOME_RIBBON = ["01-home", "02-home-day", "03-home-smtc", "04-home-volume", "05-home-idle", "06-home-idle-day", "07-home-idle-output", "08-home-idle-plain", "09-spec", "10-spec-idle"];
+    const MUSIC = ["01-music", "02-music-day", "03-music-lyrics", "04-music-browse", "05-music-output", "06-music-smtc", "07-music-idle", "08-spec"];
+    const MUSIC_HYBRID = ["01-music", "02-music-day", "03-music-lyrics", "04-music-browse", "05-music-output", "06-music-smtc", "07-music-idle", "09-spec", "10-spec-lyrics"];
+    const FINANCE = ["01-finance", "02-finance-day", "03-finance-detail", "04-finance-crypto", "05-finance-customize", "06-finance-stale", "07-spec"];
+    const FINANCE_R2 = ["01-finance", "02-finance-day", "03-finance-detail", "04-finance-stocks", "05-finance-crypto", "06-finance-sentiment", "07-finance-customize", "08-finance-stale", "09-spec"];
+    const FINANCE_R3 = ["01-finance", "02-finance-day", "03-finance-detail", "04-finance-search", "05-finance-stocks", "06-finance-crypto", "07-finance-sentiment", "08-finance-edit", "09-finance-edit-search", "10-finance-offline", "11-finance-unavailable", "12-spec"];
+    const SPOTIFY_LIBRARY = ["01-shelf", "02-shelf-day", "03-shelf-sort", "04-playlist", "05-playlist-search", "06-playlist-day", "07-spec-shelf", "08-spec-playlist"];
+    const SPOTIFY_OAUTH = ["01-flow-map", "02-connect-ready", "03-connect-day", "04-connect-waiting", "05-browser-success", "06-browser-denied", "07-connect-success", "08-byo-step1-guide", "09-byo-step2-paste", "10-error-timeout", "11-runtime-ratelimit", "12-runtime-expired", "13-settings-disconnected", "14-settings-connected", "15-spec-auth", "16-connect-hint"];
+    const POMODORO = ["01-focus", "02-focus-day", "03-break", "04-ready", "05-custom", "06-spec"];
+    const SYSTEM = ["01-system", "02-system-day", "03-system-hot", "04-system-storage", "05-system-gpu", "06-system-memory", "07-system-nosensor", "08-spec"];
+    const NETWORK_HYBRID = ["01-network", "02-network-day", "03-busy", "04-no-internet", "05-ethernet", "06-speed-ready", "07-speed-testing", "08-speed-result", "09-speed-day", "10-spec-network", "11-spec-speed"];
+    const NETWORK = ["01-network", "02-network-day", "03-busy", "04-testing", "05-result", "06-no-internet", "07-ethernet", "08-spec"];
+    const SYSTEM_CONSENT = ["01-ask", "02-ask-day", "03-waiting", "04-done", "05-declined", "06-settings", "07-settings-day", "08-settings-other", "09-spec-ask"];
+    const SYSTEM_HYBRID = ["01-overview", "02-overview-day", "03-overview-hover", "04-overview-hot", "05-overview-full", "06-power-menu", "07-cpu", "08-cpu-day", "09-cpu-hot", "10-cpu-performance", "11-gpu", "12-gpu-hotdot", "13-memory", "14-nosensor", "15-tint-tide", "16-tint-tide-cpu", "17-tint-ember-hot", "18-spec-overview", "19-spec-cpu"];
+    const POMODORO_HYBRID = ["01-pomo-focus", "02-pomo-focus-day", "03-pomo-break", "04-pomo-ready", "05-pomo-menu", "06-pomo-custom", "07-timer-ready", "08-timer-edit", "09-timer-running", "10-spec"];
+
+    const NOTIFICATIONS = ["01-arrives", "02-arrives-day", "03-hover", "04-call", "05-three-at-once", "06-bell", "07-centre", "08-centre-day", "09-empty", "10-vertical"];
+
+    // Strict single-active rule: at most ONE set may have status "review" or "dev" at a time.
+    // All other sets must have status "archive".
+    const SETS = [
+        {
+            id: "notifications-round-2",
+            page: "notifications",
+            title: "Notifications · round 2 (Lantern card, refined)",
+            status: "dev",
+            version: "1.6.0",
+            note: "The picked Lantern card with one icon size, the sender's name leading, Open on hover (from 03), and a clear button on every notification.",
+            stage: "final",
+            feature: "notifications",
+            options: ["04-lantern-card"],
+            shots: [...NOTIFICATIONS, "11-open-on-hover", "12-one-cleared", "13-vertical-hover"],
+        },
+        {
+            id: "notifications-round-1",
+            page: "notifications",
+            title: "Notifications · round 1 (Ribbon, Lantern card, Who first)",
+            status: "archive",
+            archiveReason: "02 picked · refined in round 2",
+            version: "1.6.0",
+            note: "Notifications arrive at the top instead of the bottom right, then the notch rests again; a bell left of Settings keeps them. 01 is one line beside the eyes, with a pop-over list. 02 is the whole message on lit glass, with a page grouped by app. 03 shows only who until you hover, with a list and a reading pane.",
+            stage: "archive",
+            feature: "notifications",
+            options: ["01-ribbon", "02-lantern-card", "03-who-first"],
+            shots: NOTIFICATIONS,
+        },
+        {
+            id: "notes-round-2",
+            page: "notes",
+            title: "Notes · round 2 (Lantern Notes, the merge)",
+            status: "archive",
+            archiveReason: "Approved · 1.2.0",
+            version: "1.2.0",
+            note: "One direction from all three: 03's quiet page is the main look; a shelf of ink-tinted slips (01's list, un-boxed) opens beside it and closes for the full page; the board button grows the shelf into 02's stickies for arranging. Inks can carry a name, so they replace notebooks. All seven pages sit in the bar.",
+            stage: "final",
+            feature: "notes",
+            options: ["04-lantern-notes"],
+            shots: NOTES_HYBRID,
+        },
+        {
+            id: "notes-round-1",
+            page: "notes",
+            title: "Notes · round 1 (Lantern Notebook, Sticky Board, Quiet Page)",
+            status: "archive",
+            archiveReason: "Round 1 · merged into 04",
+            version: "1.2.0",
+            note: "A new page for notes that save as you type, with Word-style formatting; the island grows to 880 on Notes only. 01 is the familiar split (list + page, notebooks); 02 shows every note as a sticky, organised by ink and drag; 03 is one quiet page with recent notes on the axis, the list in a drawer and formatting in the dock.",
+            stage: "archive",
+            feature: "notes",
+            options: ["01-lantern-notebook", "02-sticky-board", "03-quiet-page"],
+            shots: NOTES,
+        },
+        {
+            id: "system-network-hybrid",
+            page: "system",
+            title: "System · Network tab, hybrid (06 layout + 07 dial as the speed test view)",
+            status: "archive",
+            archiveReason: "Approved · 1.0.0",
+            version: "1.0.0",
+            note: "Network keeps 04's split: the connection is the left centrepiece (Wi-Fi mark lit per signal bar, reach to router and internet, what's moving right now), the last minute on the right. Speed test opens its own view from the footer, like Browse in Music: 07's speedometer with ping and upload as wings, ‹ Network to return.",
+            stage: "final",
+            feature: "system",
+            options: ["09-tide-dial"],
+            shots: NETWORK_HYBRID,
+        },
+        {
+            id: "system-network-round-1",
+            page: "system",
+            title: "System · Network tab, round 1 (Twin Tide, Speed Dial, Path Line)",
+            status: "archive",
+            archiveReason: "Round 1 · merged 06 layout + 07 dial into 09",
+            version: "1.0.0",
+            note: "Fifth System tab: live download/upload, connectivity that says where it breaks, and a built-in speed test (Cloudflare, only on tap). 06 keeps 04's detail grammar with a mirrored minute; 07 makes the speed test a hero dial with mirrored wings; 08 draws the route PC → router → internet with latency per link.",
+            stage: "archive",
+            feature: "system",
+            options: ["06-twin-tide", "07-speed-dial", "08-path-line"],
+            shots: NETWORK,
+        },
+        {
+            id: "system-sensor-consent",
+            page: "system",
+            title: "System · CPU temperature consent (Allow → PawnIO + sensor service)",
+            status: "archive",
+            archiveReason: "Approved · 1.0.0",
+            version: "1.0.0",
+            note: "One sheet says what turns on, what's installed (PawnIO + Wisp sensor service), what's read, that Windows asks once, and how to undo. Waiting, reading, declined, Settings › Privacy (switch + Remove).",
+            stage: "final",
+            feature: "system",
+            options: ["05-sensor-consent"],
+            shots: SYSTEM_CONSENT,
+        },
+        {
+            id: "system-lantern-overview",
+            page: "system",
+            title: "System · Lantern Overview hybrid (Overview · CPU · GPU · Memory)",
+            status: "archive",
+            archiveReason: "Approved · 1.0.0",
+            version: "0.10.0",
+            note: "01 becomes Overview; clicking an alcove opens its tab. Detail tabs: 03's breakdown left, 02's last minute right. Drives stay on Overview. Dock: Power mode · tabs · Task Manager. Work takes the eyes' accent; room is ink; heat has its own --sys-* tokens.",
+            stage: "final",
+            feature: "system",
+            options: ["04-lantern-overview"],
+            shots: SYSTEM_HYBRID,
+        },
+        {
+            id: "system-round-1",
+            page: "system",
+            title: "System · Round 1 (Lantern Dials, Vitals Ledger, Anchor Tiers)",
+            status: "archive",
+            archiveReason: "Round 1 · merged 01 Overview + 02 last minute + 03 breakdown into 04",
+            version: "0.10.0",
+            note: "Sixth page: CPU, GPU, memory and storage. 01 everything at once (rings for work, bars for room), 02 Finance-style list + focus with a live minute, 03 Clock-style views with anchor + wings and a thread skyline. Heat is one ramp plus a word, never red.",
+            stage: "archive",
+            feature: "system",
+            options: ["01-lantern-dials", "02-vitals-ledger", "03-anchor-tiers"],
+            shots: SYSTEM,
+        },
+        {
+            id: "pomodoro-lantern-hybrid",
+            page: "clock",
+            title: "Pomodoro + Refined Timer · Lantern Hybrid (3 controls, progressive disclosure)",
+            status: "archive",
+            archiveReason: "Shipped · 0.9.0",
+            version: "0.9.0",
+            note: "Approved hybrid: 02's dedicated Pomodoro tab + 01's Lantern Chain bar, zero repeated 'Focus X of X' text, 3 controls only (no bottom preset row), cadence Menu + inline Custom, and directly interactive big Timer hero.",
+            stage: "final",
+            feature: "pomodoro",
+            options: ["04-lantern-pomodoro"],
+            shots: POMODORO_HYBRID,
+        },
+        {
+            id: "pomodoro-round-1",
+            page: "clock",
+            title: "Pomodoro · Round 1 (Lantern Chain, Ember Beads, Horizon Arc)",
+            status: "archive",
+            archiveReason: "Round 1 · merged 01 bar + 02 tab into 04; 03 scrapped",
+            version: "0.9.0",
+            note: "Three options expanding Timer with Pomodoro: 01 Lantern Chain (embedded mode + whole-session chain), 02 Ember Beads (4th tool + shared EmberFuse & cycle beads), 03 Horizon Arc (Sky Dome-inspired focus arc / lunar break trough).",
+            stage: "archive",
+            feature: "pomodoro",
+            options: ["01-lantern-chain", "02-ember-beads", "03-horizon-arc"],
+            shots: POMODORO,
+        },
+        {
+            id: "spotify-library",
+            page: "spotify",
+            title: "Spotify Library · Playlist shelf, sorting & playlist browser",
+            status: "archive",
+            archiveReason: "Shipped · 0.7.0 (01 shelf + 02 scroll and playlist view)",
+            version: "0.7.0",
+            note: "Built as 01 Drift Rail's shelf and sort menu, 02 Lantern Grid's vertical scroll and header-band playlist view with in-playlist search.",
+            stage: "archive",
+            feature: "spotify-library",
+            options: ["01-drift-rail", "02-lantern-grid", "03-cover-ledger"],
+            shots: SPOTIFY_LIBRARY,
+        },
+        {
+            id: "finance-lantern-ledger-r3",
+            page: "finance",
+            title: "Finance page · Lantern Ledger round 4 (Stocks · Crypto split, edit search)",
+            status: "archive",
+            archiveReason: "Approved · 0.8.0",
+            version: "0.8.0",
+            note: "Revision of approved 04: All · Stocks · Crypto · Sentiment views, Recent on top of Stocks/Crypto, BTC Dom in the Crypto dock, split headlines, edit search tray, flat rows, honest stale states (Offline → Confused, Unavailable → Thinking), hollow candles, intent icons.",
+            stage: "final",
+            feature: "finance",
+            options: ["05-lantern-ledger"],
+            shots: FINANCE_R3,
+        },
+        {
+            id: "spotify-oauth-flow",
+            page: "spotify",
+            title: "Spotify OAuth · Sign-in, Connection & Failure States",
+            status: "archive",
+            archiveReason: "Shipped · 0.7.0",
+            version: "0.7.0",
+            note: "Complete PKCE loopback flow, browser callback pages, inline BYO Client ID fallback, neutral error recovery, runtime trust states, and Settings › Privacy.",
+            stage: "archive",
+            feature: "spotify",
+            options: ["01-oauth-flow"],
+            shots: SPOTIFY_OAUTH,
+        },
+        {
+            id: "finance-lantern-ledger",
+            page: "finance",
+            title: "Finance page · Lantern Ledger",
+            status: "archive",
+            version: "0.8.0",
+            archiveReason: "Round 2 · superseded by 05",
+            note: "Option 04 chosen; merges round 1 customizer & BTC dominance.",
+            stage: "archive",
+            feature: "finance",
+            options: ["04-lantern-ledger"],
+            shots: FINANCE_R2,
+        },
+        {
+            id: "home-silk-ribbon",
+            page: "home",
+            title: "Home music widget · Silk Ribbon",
+            status: "archive",
+            version: "0.7.0",
+            archiveReason: "Approved · 0.7.0",
+            stage: "final",
+            feature: "home",
+            options: ["05-silk-ribbon"],
+            shots: HOME_RIBBON,
+        },
+        {
+            id: "music-silk-hearth",
+            page: "music",
+            title: "Music page · Silk Hearth",
+            status: "archive",
+            version: "0.7.0",
+            archiveReason: "Approved · 0.7.0",
+            stage: "final",
+            feature: "music",
+            options: ["04-silk-hearth"],
+            shots: MUSIC_HYBRID,
+        },
+        {
+            id: "home-celestial-alcoves",
+            page: "home",
+            title: "Home widgets · Celestial Alcoves",
+            status: "archive",
+            version: "0.6.0",
+            archiveReason: "Shipped · 0.6.0",
+            stage: "final",
+            feature: "home",
+            options: ["04-celestial-alcoves"],
+            shots: HOME_WIDGETS,
+        },
+        {
+            id: "clock-sky-dome",
+            page: "clock",
+            title: "Clock page · Sky Dome",
+            status: "archive",
+            version: "0.5.0",
+            archiveReason: "Shipped · 0.5.0",
+            stage: "final",
+            feature: "clock",
+            options: ["03-sky-dome"],
+            shots: CLOCK,
+        },
+        {
+            id: "weather-skyline-tiers",
+            page: "weather",
+            title: "Weather page · Skyline Tiers",
+            status: "archive",
+            version: "0.4.0",
+            archiveReason: "Shipped · 0.4.0",
+            stage: "final",
+            feature: "weather",
+            options: ["04-skyline-tiers"],
+            shots: [...SKYLINE.slice(0, 5), "07-weather-pick", "08-weather-snow", "09-weather-snow-day", "10-weather-freezing", "11-weather-fog", "06-spec"],
+        },
+        {
+            id: "finance-round-1",
+            page: "finance",
+            title: "Finance page · Round 1",
+            status: "archive",
+            version: "0.8.0",
+            archiveReason: "Round 1 · superseded",
+            note: "01 + 03 customizer & BTC Dom merged into 04; 02 scrapped.",
+            stage: "archive",
+            feature: "finance",
+            options: ["01-lantern-ledger", "02-horizon-tape", "03-market-observatory"],
+            shots: FINANCE,
+        },
+        {
+            id: "home-music-round-1",
+            page: "home",
+            title: "Home music widget · Round 1",
+            status: "archive",
+            version: "0.7.0",
+            archiveReason: "Round 1 · superseded",
+            note: "06 & 07 scrapped in favour of 05 Silk Ribbon.",
+            stage: "archive",
+            feature: "home",
+            options: ["06-hearth-console", "07-woven-hearth"],
+            shots: HOME_MUSIC,
+        },
+        {
+            id: "music-round-1",
+            page: "music",
+            title: "Music page · Round 1",
+            status: "archive",
+            version: "0.7.0",
+            archiveReason: "Round 1 · superseded",
+            note: "01 + 02 merged into 04 Silk Hearth; 03 scrapped.",
+            stage: "archive",
+            feature: "music",
+            options: ["01-hearth-stage", "02-split-alcoves", "03-lantern-resonance"],
+            shots: MUSIC,
+        },
+        {
+            id: "home-widgets-round-1",
+            page: "home",
+            title: "Home widgets · Round 1",
+            status: "archive",
+            version: "0.6.0",
+            archiveReason: "Round 1 · superseded",
+            note: "01 + 03 merged into 04 Celestial Alcoves; 02 scrapped.",
+            stage: "archive",
+            feature: "home",
+            options: ["01-painted-alcoves", "02-shared-horizon", "03-celestial-instruments"],
+            shots: HOME_WIDGETS,
+        },
+        {
+            id: "weather-skyline-round-2",
+            page: "weather",
+            title: "Weather page · Skyline, Round 2",
+            status: "archive",
+            version: "0.4.0",
+            archiveReason: "Round 2 · superseded",
+            note: "05 and 06 archived in favour of 04 Skyline Tiers.",
+            stage: "archive",
+            feature: "weather",
+            options: ["05-skyline-ranges", "06-skyline-track"],
+            shots: SKYLINE,
+        },
+        {
+            id: "weather-round-1",
+            page: "weather",
+            title: "Weather page · Round 1",
+            status: "archive",
+            version: "0.4.0",
+            archiveReason: "Round 1 · superseded",
+            note: "Skyline chosen as direction.",
+            stage: "archive",
+            feature: "weather",
+            options: ["01-capsules", "02-ledger", "03-skyline"],
+            shots: WEATHER,
+        },
+        {
+            id: "main-pages",
+            page: "main",
+            title: "Main pages",
+            status: "archive",
+            version: "0.2.0",
+            archiveReason: "Shipped · 0.2.0",
+            stage: "archive",
+            feature: "main",
+            options: ["04-horizon-pages", "05-vertical-pages"],
+            shots: MAIN,
+        },
+    ];
+
+    const STATUS_LABEL = {
+        review: "In Review",
+        dev: "In Development",
+        archive: "Archived",
+    };
+
+    const state = {
+        page: "active",
+        archiveFilter: "all",
+        openSets: new Set(),
+        lightbox: {
+            items: [],
+            index: 0,
+            zoomed: false,
+            opener: null,
+        },
+    };
+
+    function isActive(set) {
+        return set.status === "review" || set.status === "dev";
+    }
+
+    function activeSets() {
+        return SETS.filter(isActive);
+    }
+
+    function featurePages() {
+        const ordered = [];
+        for (const s of [...SETS.filter(isActive), ...SETS]) {
+            if (!ordered.includes(s.page)) ordered.push(s.page);
+        }
+        return ordered;
+    }
+
+    function pageLabel(key) {
+        if (key === "active") return "Active";
+        if (key === "archives") return "Archives";
+        return key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+
+    function shotLabel(shot) {
+        return shot.replace(/^\d+-/, "").replace(/-/g, " ");
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function setItems(set) {
+        const items = [];
+        for (const shot of set.shots) {
+            for (const option of set.options) {
+                items.push({
+                    src: `${set.stage}/${set.feature}/${option}/${shot}.png`,
+                    shot: shotLabel(shot),
+                    option,
+                    setTitle: set.title,
+                    status: set.status,
+                });
+            }
+        }
+        return items;
+    }
+
+    function readHashPage() {
+        const match = location.hash.match(/(?:^#|&)page=([a-z0-9-]+)/i);
+        const raw = match ? match[1].toLowerCase() : "active";
+        const valid = new Set(["active", "archives", ...featurePages()]);
+        return valid.has(raw) ? raw : "active";
+    }
+
+    function navigate(page) {
+        state.page = page;
+        const targetHash = `#page=${page}`;
+        if (location.hash !== targetHash) {
+            history.pushState(null, "", targetHash);
+        }
+        render();
+        window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function renderViolation() {
+        const active = activeSets();
+        const host = document.getElementById("violation");
+        if (active.length <= 1) {
+            host.innerHTML = "";
+            return;
+        }
+        const ids = active.map((s) => `<code>${escapeHtml(s.id)}</code>`).join(", ");
+        host.innerHTML = `<div class="violation-banner" role="alert"><strong>Single-active rule violated:</strong> ${active.length} sets are marked active (${ids}). At most one set may be <code>review</code> or <code>dev</code> at a time.</div>`;
+    }
+
+    function renderNav() {
+        const active = activeSets();
+        const features = featurePages();
+        const archivedCount = SETS.filter((s) => !isActive(s)).length;
+        const nav = document.getElementById("nav");
+
+        const pill = (key, extra = "") => {
+            const current = state.page === key ? ' aria-current="page"' : "";
+            return `<button type="button" class="nav-pill" data-nav="${escapeHtml(key)}"${current}>${escapeHtml(pageLabel(key))}${extra}</button>`;
+        };
+
+        const activeDot = active.length > 0
+            ? `<span class="dot ${active[0].status}" aria-hidden="true"></span>`
+            : `<span class="count">0</span>`;
+
+        const featureHtml = features
+            .map((p) => {
+                const count = SETS.filter((s) => s.page === p).length;
+                const live = SETS.find((s) => s.page === p && isActive(s));
+                const badge = live
+                    ? `<span class="dot ${live.status}" aria-hidden="true"></span>`
+                    : `<span class="count">${count}</span>`;
+                return pill(p, badge);
+            })
+            .join("");
+
+        nav.innerHTML = [
+            pill("active", activeDot),
+            `<span class="nav-sep" aria-hidden="true"></span>`,
+            featureHtml,
+            `<span class="nav-sep" aria-hidden="true"></span>`,
+            pill("archives", `<span class="count">${archivedCount}</span>`),
+        ].join("");
+    }
+
+    function renderSetCard(set, { collapsible = false, defaultOpen = true, showPageTag = false } = {}) {
+        const isOpen = collapsible ? state.openSets.has(set.id) || (defaultOpen && !state.openSets.has(`closed:${set.id}`)) : true;
+        const totalFrames = set.shots.length * set.options.length;
+        const colClass = set.options.length <= 3 ? `cols-${set.options.length}` : "";
+
+        const shotsHtml = set.shots
+            .map((shot, sIdx) => {
+                const figures = set.options
+                    .map((opt, oIdx) => {
+                        const flatIndex = sIdx * set.options.length + oIdx;
+                        const src = `${set.stage}/${set.feature}/${opt}/${shot}.png`;
+                        return `
+                            <figure class="shot-figure">
+                                <button type="button" class="shot-btn" data-open-set="${escapeHtml(set.id)}" data-open-idx="${flatIndex}" aria-label="Inspect ${escapeHtml(shotLabel(shot))} — ${escapeHtml(opt)}">
+                                    <img src="${escapeHtml(src)}" alt="${escapeHtml(set.title)} · ${escapeHtml(shotLabel(shot))} · ${escapeHtml(opt)}" loading="lazy" />
+                                </button>
+                                <figcaption class="shot-caption">
+                                    <span>${escapeHtml(opt)}</span>
+                                    <span>${escapeHtml(shotLabel(shot))}</span>
+                                </figcaption>
+                            </figure>`;
+                    })
+                    .join("");
+                return `
+                    <div class="shot-group">
+                        <h4 class="shot-label">${escapeHtml(shotLabel(shot))}</h4>
+                        <div class="shot-row ${colClass}">${figures}</div>
+                    </div>`;
+            })
+            .join("");
+
+        const reasonHtml = set.archiveReason ? `<span class="reason-tag">${escapeHtml(set.archiveReason)}</span>` : "";
+        const versionHtml = !set.archiveReason && set.version ? `<span class="reason-tag">v${escapeHtml(set.version)}</span>` : "";
+        const pageTagHtml = showPageTag ? `<span class="page-tag">${escapeHtml(pageLabel(set.page))}</span>` : "";
+        const noteHtml = set.note ? `<p class="set-note">${escapeHtml(set.note)}</p>` : "";
+        const chevronHtml = collapsible
+            ? `<svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`
+            : "";
+
+        return `
+            <article class="set-card" data-status="${escapeHtml(set.status)}" data-open="${isOpen}">
+                <div class="set-head${collapsible ? " collapsible" : ""}"${collapsible ? ` data-toggle-set="${escapeHtml(set.id)}" role="button" tabindex="0" aria-expanded="${isOpen}"` : ""}>
+                    <div class="set-title-group">
+                        <div class="set-meta-top">
+                            <span class="badge ${escapeHtml(set.status)}">${escapeHtml(STATUS_LABEL[set.status] || set.status)}</span>
+                            ${pageTagHtml}
+                            ${reasonHtml}${versionHtml}
+                        </div>
+                        <h3 class="set-title">${escapeHtml(set.title)}</h3>
+                        <p class="set-sub">${escapeHtml(set.options.join(" · "))}</p>
+                        ${noteHtml}
+                    </div>
+                    <div class="set-head-right">
+                        <span class="shot-count">${totalFrames} ${totalFrames === 1 ? "frame" : "frames"}</span>
+                        ${chevronHtml}
+                    </div>
+                </div>
+                <div class="set-body">${shotsHtml}</div>
+            </article>`;
+    }
+
+    function renderActivePage() {
+        const active = activeSets();
+        if (active.length === 0) {
+            const recent = SETS.slice(0, 3);
+            const quickButtons = recent
+                .map((s) => `<button type="button" class="btn-secondary" data-nav="${escapeHtml(s.page)}">${escapeHtml(pageLabel(s.page))} · ${escapeHtml(s.version || "archive")}</button>`)
+                .join("");
+            return `
+                <section class="empty-card">
+                    <h3>No active wireframe set</h3>
+                    <p>Nothing is currently in review or in development. All completed and superseded iterations live in their feature pages and Archives.</p>
+                    <div class="empty-actions">
+                        <button type="button" class="btn-primary" data-nav="archives">Browse Archives</button>
+                        ${quickButtons}
+                    </div>
+                </section>`;
+        }
+
+        const heading = active.length === 1
+            ? STATUS_LABEL[active[0].status]
+            : `Active (${active.length} — conflict)`;
+
+        return `
+            <div class="page-head">
+                <div>
+                    <h2>${escapeHtml(heading)}</h2>
+                    <p>Current focus. Only one set may be in review or development at a time.</p>
+                </div>
+            </div>
+            <div class="set-list">
+                ${active.map((s) => renderSetCard(s, { collapsible: false, defaultOpen: true, showPageTag: true })).join("")}
+            </div>`;
+    }
+
+    function renderFeaturePage(page) {
+        const matching = SETS.filter((s) => s.page === page);
+        const live = matching.filter(isActive);
+        const archived = matching.filter((s) => !isActive(s));
+
+        const parts = [];
+        parts.push(`
+            <div class="page-head">
+                <div>
+                    <h2>${escapeHtml(pageLabel(page))}</h2>
+                    <p>${matching.length} ${matching.length === 1 ? "set" : "sets"} · ${live.length ? "1 active" : "all archived"}</p>
+                </div>
+            </div>`);
+
+        if (live.length > 0) {
+            parts.push(`<div class="set-list">${live.map((s) => renderSetCard(s, { collapsible: false, defaultOpen: true })).join("")}</div>`);
+        }
+
+        if (archived.length > 0) {
+            if (live.length > 0) {
+                parts.push(`<div class="section-divider">Archived iterations</div>`);
+            }
+            const archivedHtml = archived
+                .map((s, idx) => renderSetCard(s, { collapsible: true, defaultOpen: live.length === 0 && idx === 0 }))
+                .join("");
+            parts.push(`<div class="set-list">${archivedHtml}</div>`);
+        }
+
+        return parts.join("");
+    }
+
+    function renderArchivesPage() {
+        const archived = SETS.filter((s) => !isActive(s));
+        const features = featurePages().filter((p) => archived.some((s) => s.page === p));
+        const filtered = state.archiveFilter === "all"
+            ? archived
+            : archived.filter((s) => s.page === state.archiveFilter);
+
+        const chips = [
+            `<button type="button" class="chip" data-archive-filter="all" aria-pressed="${state.archiveFilter === "all"}">All (${archived.length})</button>`,
+            ...features.map((p) => {
+                const count = archived.filter((s) => s.page === p).length;
+                return `<button type="button" class="chip" data-archive-filter="${escapeHtml(p)}" aria-pressed="${state.archiveFilter === p}">${escapeHtml(pageLabel(p))} (${count})</button>`;
+            }),
+        ].join("");
+
+        return `
+            <div class="page-head">
+                <div>
+                    <h2>Archives</h2>
+                    <p>Approved, shipped, and superseded wireframe iterations. Expand any set to inspect its frames.</p>
+                </div>
+                <div class="filter-row" role="group" aria-label="Filter archives by feature">${chips}</div>
+            </div>
+            <div class="set-list">
+                ${filtered.map((s) => renderSetCard(s, { collapsible: true, defaultOpen: false, showPageTag: true })).join("")}
+            </div>`;
+    }
+
+    function render() {
+        renderViolation();
+        renderNav();
+        const app = document.getElementById("app");
+        if (state.page === "active") {
+            app.innerHTML = renderActivePage();
+        } else if (state.page === "archives") {
+            app.innerHTML = renderArchivesPage();
+        } else {
+            app.innerHTML = renderFeaturePage(state.page);
+        }
+    }
+
+    // Lightbox controller
+    const dialog = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbStage = document.getElementById("lb-stage");
+    const lbSet = document.getElementById("lb-set");
+    const lbBadge = document.getElementById("lb-badge");
+    const lbShot = document.getElementById("lb-shot");
+    const lbOption = document.getElementById("lb-option");
+    const lbPos = document.getElementById("lb-pos");
+    const lbZoom = document.getElementById("lb-zoom");
+    const lbZoomLabel = document.getElementById("lb-zoom-label");
+    const lbPrev = document.getElementById("lb-prev");
+    const lbNext = document.getElementById("lb-next");
+    const lbClose = document.getElementById("lb-close");
+
+    function updateLightbox() {
+        const { items, index, zoomed } = state.lightbox;
+        const item = items[index];
+        if (!item) return;
+
+        lbImg.src = item.src;
+        lbImg.alt = `${item.setTitle} · ${item.shot} · ${item.option}`;
+        lbSet.textContent = item.setTitle;
+        lbBadge.textContent = STATUS_LABEL[item.status] || item.status;
+        lbBadge.className = `badge ${item.status}`;
+        lbShot.textContent = item.shot;
+        lbOption.textContent = item.option;
+        lbPos.textContent = `${index + 1} / ${items.length}`;
+
+        lbStage.classList.toggle("zoomed", zoomed);
+        lbZoom.setAttribute("aria-pressed", String(zoomed));
+        lbZoomLabel.textContent = zoomed ? "1:1" : "Fit";
+
+        lbPrev.disabled = index <= 0;
+        lbNext.disabled = index >= items.length - 1;
+    }
+
+    function openLightbox(setId, index, opener) {
+        const set = SETS.find((s) => s.id === setId);
+        if (!set) return;
+        state.lightbox.items = setItems(set);
+        state.lightbox.index = Math.max(0, Math.min(index, state.lightbox.items.length - 1));
+        state.lightbox.zoomed = false;
+        state.lightbox.opener = opener || null;
+        updateLightbox();
+        if (!dialog.open) dialog.showModal();
+        lbClose.focus();
+    }
+
+    function closeLightbox() {
+        if (dialog.open) dialog.close();
+    }
+
+    function stepLightbox(delta) {
+        const next = state.lightbox.index + delta;
+        if (next < 0 || next >= state.lightbox.items.length) return;
+        state.lightbox.index = next;
+        state.lightbox.zoomed = false;
+        lbStage.scrollTo(0, 0);
+        updateLightbox();
+    }
+
+    function toggleZoom() {
+        state.lightbox.zoomed = !state.lightbox.zoomed;
+        updateLightbox();
+    }
+
+    dialog.addEventListener("close", () => {
+        if (state.lightbox.opener && document.contains(state.lightbox.opener)) {
+            state.lightbox.opener.focus();
+        }
+        state.lightbox.opener = null;
+    });
+
+    lbClose.addEventListener("click", closeLightbox);
+    lbPrev.addEventListener("click", () => stepLightbox(-1));
+    lbNext.addEventListener("click", () => stepLightbox(1));
+    lbZoom.addEventListener("click", toggleZoom);
+    lbImg.addEventListener("click", toggleZoom);
+
+    lbStage.addEventListener("click", (e) => {
+        if (e.target === lbStage) closeLightbox();
+    });
+
+    dialog.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            stepLightbox(-1);
+        } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            stepLightbox(1);
+        } else if (e.key === "z" || e.key === "Z") {
+            e.preventDefault();
+            toggleZoom();
+        }
+    });
+
+    // Global delegated clicks
+    document.addEventListener("click", (e) => {
+        const navBtn = e.target.closest("[data-nav]");
+        if (navBtn) {
+            navigate(navBtn.dataset.nav);
+            return;
+        }
+
+        const filterBtn = e.target.closest("[data-archive-filter]");
+        if (filterBtn) {
+            state.archiveFilter = filterBtn.dataset.archiveFilter;
+            render();
+            return;
+        }
+
+        const shotBtn = e.target.closest("[data-open-set]");
+        if (shotBtn) {
+            openLightbox(shotBtn.dataset.openSet, Number(shotBtn.dataset.openIdx), shotBtn);
+            return;
+        }
+
+        const toggleHead = e.target.closest("[data-toggle-set]");
+        if (toggleHead) {
+            toggleSetCard(toggleHead);
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const toggleHead = e.target.closest("[data-toggle-set]");
+        if (toggleHead) {
+            e.preventDefault();
+            toggleSetCard(toggleHead);
+        }
+    });
+
+    function toggleSetCard(headEl) {
+        const id = headEl.dataset.toggleSet;
+        const card = headEl.closest(".set-card");
+        const nextOpen = card.dataset.open !== "true";
+        card.dataset.open = String(nextOpen);
+        headEl.setAttribute("aria-expanded", String(nextOpen));
+        if (nextOpen) {
+            state.openSets.add(id);
+            state.openSets.delete(`closed:${id}`);
+        } else {
+            state.openSets.delete(id);
+            state.openSets.add(`closed:${id}`);
+        }
+    }
+
+    window.addEventListener("hashchange", () => {
+        state.page = readHashPage();
+        render();
+    });
+
+    state.page = readHashPage();
+    render();
+</script>
+</body>
+</html>

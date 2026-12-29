@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Notes 02, sticky board</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/notes.css" />
+<style>
+    .n-stage {
+        height: 436px;
+    }
+    .bar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        height: 34px;
+    }
+    .bar > :last-child {
+        justify-self: end;
+    }
+    .bar .n-search {
+        width: 236px;
+    }
+    .inkf.seg {
+        height: 34px;
+        box-sizing: border-box;
+    }
+    .inkf.seg > span {
+        padding: 0 10px;
+    }
+    .inkf.seg > span.dotonly {
+        padding: 0 9px;
+    }
+
+    /* ---- The board: four columns of stickies, pinned first, then your order ---- */
+    .board {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: 184px;
+        gap: 12px;
+    }
+    .sticky {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 14px 16px 12px;
+        overflow: hidden;
+        background:
+            radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--c) 17%, transparent), transparent 70%),
+            var(--card);
+    }
+    :root[data-theme="day"] .sticky {
+        background:
+            radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--c) 14%, transparent), transparent 70%),
+            var(--card);
+    }
+    .sticky .st-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .sticky .st-title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 550 15px/1.25 var(--font-display);
+    }
+    .sticky .pin {
+        color: var(--ink-muted);
+        display: inline-flex;
+    }
+    .sticky .st-body {
+        flex: 1;
+        min-height: 0;
+        margin-top: 8px;
+        overflow: hidden;
+        font: 400 12.5px/1.55 var(--font-sans);
+        color: var(--ink-soft);
+        mask-image: linear-gradient(180deg, black 70%, transparent);
+    }
+    .sticky .st-body .todo {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .sticky .st-body .todo li {
+        min-height: 22px;
+        gap: 8px;
+    }
+    .sticky .st-body .cb {
+        width: 14px;
+        height: 14px;
+        border-radius: 5px;
+    }
+    .sticky .st-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .sticky.hover {
+        background:
+            radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--c) 22%, transparent), transparent 70%),
+            var(--card-hi);
+    }
+    .sticky .kb {
+        display: none;
+        width: 26px;
+        height: 26px;
+        margin: -4px -6px -4px 0;
+        place-items: center;
+        border-radius: 999px;
+        color: var(--ink-soft);
+    }
+    .sticky.hover .kb {
+        display: grid;
+        background: var(--item);
+    }
+    .sticky.hover .pin {
+        display: none;
+    }
+    .sticky.lift {
+        z-index: 2;
+        scale: 1.04;
+        translate: 14px -8px;
+        box-shadow:
+            inset 0 1px 0 var(--card-rim),
+            var(--shadow-float);
+        background:
+            radial-gradient(120% 70% at 0% 0%, color-mix(in oklab, var(--c) 22%, transparent), transparent 70%),
+            var(--glass-fallback, #1c2028);
+    }
+    .slot {
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--accent) 8%, transparent);
+        box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 40%, transparent);
+    }
+    .card-menu {
+        top: 46px;
+        left: auto;
+        right: -8px;
+        bottom: auto;
+        width: 208px;
+    }
+    .card-menu .inks {
+        display: flex;
+        gap: 6px;
+        padding: 8px 10px 10px;
+    }
+    .swatch {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--c);
+    }
+    .swatch.none {
+        background: none;
+        box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 30%, transparent);
+    }
+    .swatch.on {
+        box-shadow:
+            0 0 0 2px var(--surface-menu),
+            0 0 0 3.5px var(--c);
+    }
+    .card-menu hr {
+        border: 0;
+        height: 1px;
+        margin: 4px 6px;
+        background: color-mix(in oklab, var(--ink) 8%, transparent);
+    }
+    .card-menu .row {
+        gap: 10px;
+    }
+    .toast {
+        position: absolute;
+        left: 50%;
+        bottom: 6px;
+        translate: -50% 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        height: 40px;
+        padding: 0 6px 0 16px;
+        border-radius: 999px;
+        font: 400 13px/1 var(--font-sans);
+    }
+    .toast .pill {
+        height: 30px;
+        padding: 0 14px;
+        font-size: 13px;
+    }
+
+    /* ---- An open sticky: the card grows to fill the stage, keeping its ink wash ---- */
+    .sheet {
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        background:
+            radial-gradient(70% 40% at 0% 0%, color-mix(in oklab, var(--c) 13%, transparent), transparent 70%),
+            var(--paper);
+    }
+    .sh-top {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        padding: 10px 10px 0 10px;
+    }
+    .sh-top .right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .back {
+        height: 34px;
+        padding: 0 14px 0 8px;
+        gap: 4px;
+        font-size: 13px;
+        justify-self: start;
+    }
+    .sh-body {
+        flex: 1;
+        min-height: 0;
+        width: 600px;
+        margin: 4px auto 0;
+        overflow: hidden;
+        mask-image: linear-gradient(180deg, black 86%, transparent);
+    }
+    .sh-body .title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .bubble {
+        position: absolute;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+    }
+    .bubble .tool {
+        width: 30px;
+        height: 30px;
+    }
+    .aa {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 14px 0 10px;
+        font-size: 13px;
+    }
+    .aa.on {
+        background: color-mix(in oklab, var(--ink) 14%, transparent);
+    }
+    .dockbar {
+        position: absolute;
+        left: 50%;
+        bottom: 10px;
+        translate: -50% 0;
+        z-index: 3;
+        border-radius: 16px;
+        corner-shape: superellipse(1.3);
+    }
+    .filter-note {
+        grid-column: 3 / span 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 400 13px/1.5 var(--font-sans);
+        color: var(--ink-muted);
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/notes.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { icon, head, NOTES, INKS, inkVar, byId, doc, todo, toolbar, tool, styleMenu, saved, search, dot } = Notes;
+
+    const inkFilter = (on = "all") =>
+        `<span class="seg inkf" role="radiogroup" aria-label="Show ink" data-spec="Ink filter · Clock's switcher">
+            <span class="${on === "all" ? "on" : ""}">All</span>${INKS.map(([k, l]) => `<span class="dotonly${on === k ? " on" : ""}" role="radio" aria-label="${l}">${dot(k, 10)}</span>`).join("")}</span>`;
+    const bar = (q = "", ink = "all") =>
+        `<div class="bar">${search(q)}${inkFilter(ink)}<span class="pill lit new-btn" role="button" aria-label="New note (Ctrl+N)" data-spec="New · lit, the one primary">${icon("plus", 16)}New note</span></div>`;
+
+    function sticky(n, { hover, lift, menu, spec } = {}) {
+        const body = n.todo ? todo(n.todo.slice(0, 5)) : `<p style="margin:0">${n.preview}</p>`;
+        return `<div class="card sticky${hover || menu ? " hover" : ""}${lift ? " lift" : ""}" style="--c:${inkVar(n.ink)}" role="button" aria-label="Open ${n.title}"${spec ? ` data-spec="${spec}"` : ""}>
+            <div class="st-top">${dot(n.ink)}<span class="st-title">${n.title}</span>${n.pinned ? `<span class="pin" aria-label="Pinned">${icon("tack", 14)}</span>` : ""}<span class="kb" role="button" aria-label="Note options">${icon("kebab", 16)}</span></div>
+            <div class="st-body">${body}</div><div class="st-foot"><span>${n.when}</span></div></div>`;
+    }
+    const cardMenu = (n) =>
+        `<div class="menu float card-menu" role="menu" style="right:auto;left:${menuLeft}px" data-spec="Card menu">
+            <div class="inks" role="radiogroup" aria-label="Ink">${[[null, "None"], ...INKS]
+                .map(([k, l]) => `<span class="swatch${k ? "" : " none"}${k === n.ink ? " on" : ""}" style="--c:${inkVar(k)}" role="radio" aria-checked="${k === n.ink}" aria-label="${l}"></span>`)
+                .join("")}</div><hr />
+            <div class="row" role="menuitem">${icon("tack", 16)}<span>${n.pinned ? "Unpin" : "Pin to top"}</span></div>
+            <div class="row" role="menuitem">${icon("copy", 16)}<span>Duplicate</span></div><hr />
+            <div class="row" role="menuitem" style="color:var(--ink-soft)">${icon("trash", 16)}<span>Delete</span></div></div>`;
+    let menuLeft = 0;
+
+    function board({ q = "", ink = "all", hover, drag, menu, gone, pose = "neutral" } = {}) {
+        const list = NOTES.filter((n) => (ink === "all" || n.ink === ink) && n.id !== gone);
+        const cells = list.map((n, i) => sticky(n, { hover: n.id === hover, menu: n.id === menu, spec: i === 0 ? "Sticky · {w}×{h} · ink wash from its corner" : "" }));
+        if (drag) {
+            // Mid-drag: the card floats over the outlined slot it will drop into, right after Groceries.
+            cells.splice(list.findIndex((n) => n.id === drag), 1);
+            cells.splice(2, 0, `<div style="position:relative"><div class="slot" style="height:100%" data-spec="Drop here · accent outline"></div><div style="position:absolute;inset:0;display:grid">${sticky(byId(drag), { lift: true })}</div></div>`);
+        }
+        if (ink !== "all") cells.push(`<div class="filter-note">Only ${ink} notes. New ones made here take ${ink}.</div>`);
+        if (menu) {
+            const i = list.findIndex((n) => n.id === menu);
+            menuLeft = ((i % 4) + 1) * 215 - 220;
+        }
+        return `<div class="shelf glass notes">${head(pose)}<div class="n-stage">${bar(q, ink)}<div class="board" style="position:relative" data-spec="Board · 4 columns · pinned first, then your order">${cells.join("")}${menu ? cardMenu(byId(menu)) : ""}</div>${
+            gone ? `<div class="toast float" role="status" data-spec="Undo · until the next action">Deleted “${byId(gone).title}”<span class="pill control" role="button">Undo</span></div>` : ""
+        }</div></div>`;
+    }
+
+    function open({ format = false, styleOpen = false, pose = "focused", sel = "small and calm" } = {}) {
+        const n = byId("plan");
+        const bubble = !format
+            ? `<div class="bubble float" style="left:350px;top:38px" role="toolbar" aria-label="Format selection" data-spec="Selection bubble · appears over selected text">
+                ${tool("bold", "Bold", true)}${tool("italic", "Italic")}${tool("underline", "Underline")}${tool("strike", "Strikethrough")}<span class="tsep"></span>${tool("highlight", "Highlight")}${tool("link", "Link")}</div>`
+            : "";
+        return `<div class="shelf glass notes">${head(pose, { gazeY: 0.9 })}<div class="n-stage">
+            <div class="card sheet" style="--c:${inkVar(n.ink)}" data-spec="Open sticky · fills the stage · {w}×{h}">
+                <div class="sh-top"><span class="pill control back" role="button" data-spec="Back to the board · Esc">${icon("back", 16)}All notes</span><span class="right">${saved()}${tool("kebab", "Note options")}</span></div>
+                <div class="sh-body doc"><span class="title">${dot(n.ink, 10)}${n.title}</span>${doc(n, { sel: format ? "" : sel, caret: format ? "small and calm</b>" : "" })}</div>
+                <span class="pill control aa${format ? " on" : ""}" role="button" aria-expanded="${format}" data-spec="Format · opens the full bar">${icon("type", 15)}Format</span>
+                ${format ? `<div class="dockbar float" data-spec="Full format bar · floats above the page">${toolbar({ on: ["bold"], open: styleOpen, undo: true })}</div>${styleOpen ? styleMenu("Body", "left:136px;bottom:64px") : ""}` : ""}
+            </div>${bubble}</div></div>`;
+    }
+
+    const pages = {
+        notes: () => ({
+            island: board({ hover: "landlord" }),
+            caption: caption("Notes 02 — Sticky board", [
+                "Every note is a sticky you can see at once: the title, the first lines, a checklist's boxes. Pinned stickies lead; after that, the order is yours: drag to rearrange.",
+                "Ink is the organiser. Each sticky carries a soft wash of its colour from the corner, and the filter above shows one ink at a time.",
+                "Hovering a sticky lifts it and brings its ⋮ menu; clicking opens it.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Board", [["Island", "880 wide on Notes only; stage 436"], ["Bar", "Search 236 · ink filter · New note"], ["Grid", "4 × 184, gap 12; squircle 20"], ["Sticky", "title Outfit 15/550 · body 12.5 soft, 5 lines · time 11.5"]]],
+                ["Open", [["Sheet", "the sticky grows to the stage; measure 600 centred"], ["Selection", "bubble: B I U S · highlight · link"], ["Format", "bottom-left; opens the full bar above the page"]]],
+                ["Tokens", [["--note-*", "dot + 17 % corner wash"], ["--accent", "New, drop slot, checked boxes, caret"]]],
+            ]),
+        }),
+        open: () => ({
+            island: open(),
+            caption: caption("Notes 02 — Writing in a sticky", [
+                "The sticky grows to fill the stage, keeping its ink wash so you know which one you're in. All notes (or Esc) folds it back to its place.",
+                "Select text and a small bubble offers the everyday formatting right there. No bar sits between you and the page.",
+            ]),
+        }),
+        format: () => ({
+            island: open({ format: true, styleOpen: true }),
+            caption: caption("Notes 02 — The full bar", [
+                "Format opens the complete bar above the page: text style, emphasis, highlight, lists, link, More, undo and redo. Text style is open here.",
+                "It stays until you close it, so heavy formatting doesn't need reselecting.",
+            ]),
+        }),
+        filter: () => ({
+            island: board({ ink: "blue" }),
+            caption: caption("Notes 02 — One ink", ["Picking blue shows only blue stickies, and says so once in plain words. A new note made here starts blue."]),
+        }),
+        drag: () => ({
+            island: board({ drag: "gifts" }),
+            caption: caption("Notes 02 — Rearranging", [
+                "Drag a sticky and it lifts under the pointer; an accent outline shows where it lands. The rest make way on springs.",
+                "Keyboard path: focus a sticky, Alt + arrows moves it.",
+            ]),
+        }),
+        "card-menu": () => ({
+            island: board({ menu: "landlord" }),
+            caption: caption("Notes 02 — Sticky menu", ["Ink, pin, duplicate and delete, without opening the sticky. The same menu sits behind ⋮ inside an open note."]),
+        }),
+        undo: () => ({
+            island: board({ gone: "gifts" }),
+            caption: caption("Notes 02 — Deleted, undoable", ["Delete never asks. The board closes the gap and one line offers Undo until your next action."]),
+        }),
+        empty: () => ({
+            island: `<div class="shelf glass notes">${head("curious")}<div class="n-stage">${bar()}<div class="empty" style="height:380px" data-spec="Empty · one line, one action"><b>Your board is empty</b><span>Notes stay on this PC and save as you type</span></div></div></div>`,
+            caption: caption("Notes 02 — First visit", ["The bar is already in place, so the first action is where it will always be: New note."]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Spotify Library 01, drift rail</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/library.css" />
+<style>
+    /* Shelf: one horizontal rail; the fifth card peeks so "there is more" reads without a label. */
+    .rail-wrap {
+        position: relative;
+        margin-top: 14px;
+    }
+    .rail {
+        display: flex;
+        gap: 12px;
+        overflow: hidden;
+    }
+    .edge {
+        position: absolute;
+        top: 58px;
+        right: -14px;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--ink);
+        background: var(--surface-menu);
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge),
+            0 8px 18px -8px rgb(2 6 16 / 0.6);
+    }
+    .edge.l {
+        right: auto;
+        left: -14px;
+    }
+    .progress {
+        position: relative;
+        width: 120px;
+        height: 3px;
+        margin: 10px auto 0;
+        border-radius: 999px;
+        background: var(--track);
+    }
+    .progress > i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 40%;
+        border-radius: 999px;
+        background: var(--ink-muted);
+    }
+
+    /* Playlist: cover column left, searchable tracks right. */
+    .split {
+        display: grid;
+        grid-template-columns: 168px 1fr;
+        gap: 24px;
+        margin-top: 2px;
+        height: 100%;
+    }
+    .side {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .crumb {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px 0 7px;
+        margin: 2px 0 10px -4px;
+        border-radius: 999px;
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-soft);
+        background: var(--item);
+    }
+    .pl-title {
+        margin-top: 10px;
+        font: 500 17px/1.15 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+    .pl-meta {
+        margin-top: 3px;
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .acts {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+    }
+    .play-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 30px;
+        padding: 0 14px 0 12px;
+        border-radius: 999px;
+        font: 600 12.5px/1 var(--font-display);
+    }
+    .list {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    .rows {
+        position: relative;
+        margin-top: 8px;
+        height: 214px;
+        overflow: hidden;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script src="../../../app-kit/legacy/library.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const M = MusicKit;
+    const L = LibraryKit;
+
+    function shelfView({ sortOpen = false, hover = 2, scrolled = false } = {}) {
+        const cards = L.PLAYLISTS.slice(scrolled ? 3 : 0, scrolled ? 8 : 5)
+            .map((p, i) => L.card(p, { size: 118, hover: i === hover }))
+            .join("");
+        const stage = `<div class="stage"><div class="measure">
+            <div class="lib-top">
+                ${L.chips("Playlists")}
+                <span class="grow"></span>
+                <span class="lib-chip${sortOpen ? " open" : ""}" data-spec="Sort · menu chip">${L.ic("sort", 13)}Recent${M.icon("down", 12)}${sortOpen ? L.sortMenu("Recent") : ""}</span>
+                ${L.search()}
+            </div>
+            <div class="rail-wrap">
+                <div class="rail fade-x" data-spec="Rail · 138 px cards, 5th peeks">${cards}</div>
+                ${scrolled ? `<span class="edge l">${L.ic("back", 14)}</span>` : ""}
+                <span class="edge" data-spec="Edge orb · on hover">${M.icon("chevron", 14)}</span>
+            </div>
+            <div class="progress" data-spec="Position · 10 playlists"><i style="${scrolled ? "left:30%" : ""}"></i></div>
+        </div></div>`;
+        return L.frame(stage);
+    }
+
+    function playlistView({ q = "" } = {}) {
+        const p = L.PLAYLISTS[0];
+        const hits = q ? L.TRACKS.filter((t) => (t.title + t.artist).toLowerCase().includes(q)) : L.TRACKS;
+        const rows = hits
+            .slice(0, 6)
+            .map((t, i) => L.row(t, i, { album: false, hover: !q && i === 2, q }))
+            .join("");
+        const stage = `<div class="stage"><div class="measure split">
+            <div class="side">
+                <span class="crumb" data-spec="Back to shelf · Esc">${L.ic("back", 13)}Playlists</span>
+                ${M.art(p.cover, 112, 16)}
+                <div class="pl-title">${p.name}</div>
+                <div class="pl-meta">${p.count} tracks · ${p.len}</div>
+                <div class="acts">
+                    <span class="play-pill lit" data-spec="Play playlist">${M.icon("playSm", 13)}Play</span>
+                    <span class="lib-orb" aria-label="Shuffle">${M.icon("shuffle", 14)}</span>
+                </div>
+            </div>
+            <div class="list">
+                ${L.search(q, { placeholder: "Search in " + p.name + "…", width: 440, focused: !!q, count: q ? `${hits.length} of ${p.count}` : "" })}
+                <div class="rows${hits.length > 5 ? " fade-y" : ""}" data-spec="Tracks · 42 px rows">${rows}${
+                    hits.length > 5 ? '<span class="rail-y" style="top:4px;height:200px"><i style="top:0;height:52px"></i></span>' : ""
+                }</div>
+            </div>
+        </div></div>`;
+        return L.frame(stage, { pose: q ? "focused" : "content", gazeY: 0.75 });
+    }
+
+    const pages = {
+        shelf: () => ({
+            island: shelfView(),
+            caption: caption("Library 01 — Drift Rail", [
+                "Playlists sit on one horizontal rail. Four cards fit; the fifth peeks under a soft right fade, so more is obvious without a count.",
+                "Hover lifts the card plate (sliding between cards), zooms the art 4.5% and raises a lit play button. Click the button to play; click the card to open it.",
+                "Wheel, trackpad or the edge orb glides the rail one card at a time; a 120 px hairline shows where you are.",
+            ]),
+            legend: legend({ left: 24, top: 454 }, [
+                ["Shelf", [["Rail", "138 px cards (118 art), 12 px gap, 5th card peeks"], ["Sort", "Recent · A–Z · Most tracks, menu chip, remembered"], ["Hover", "Sliding plate · 1.045 art zoom · 30 px lit play"]]],
+            ]),
+        }),
+        "shelf-sort": () => ({
+            island: shelfView({ sortOpen: true, hover: -1, scrolled: true }),
+            caption: caption("Library 01 — Sort Menu & Scrolled Rail", [
+                "The sort chip opens a small frosted menu under itself. The choice is remembered and applies to Playlists only.",
+                "Scrolled away from the start, a left edge orb appears so the way back is as obvious as the way forward.",
+            ]),
+        }),
+        playlist: () => ({
+            island: playlistView(),
+            caption: caption("Library 01 — Playlist, Split Cover", [
+                "Opening a playlist swaps the rail for a cover column (112 px art, name, length, lit Play + Shuffle) beside its tracks.",
+                "The tracks are one calm scrolling list; the playing track is tinted and shows live bars, hover swaps the number for a play glyph.",
+            ]),
+            legend: legend({ left: 24, top: 454 }, [
+                ["Playlist", [["Column", "168 px: back chip · 112 art · Outfit 17 name · Play / Shuffle"], ["Tracks", "440 px list, 42 px rows, feathered bottom + 3 px rail"], ["Search", "Filters this playlist as you type · count n of N"]]],
+            ]),
+        }),
+        "playlist-search": () => ({
+            island: playlistView({ q: "rain" }),
+            caption: caption("Library 01 — Search Inside a Playlist", [
+                "Typing filters only this playlist, instantly and offline. Matches are lightly marked and the capsule shows how many of the playlist matched.",
+                "Esc clears the search; a second Esc goes back to the shelf.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

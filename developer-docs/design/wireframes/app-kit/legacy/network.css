@@ -1,0 +1,88 @@
+/* Shared Network-tab styles on top of system.css: dock tabs, signal bars, mirrored trace labels, the test bar. */
+.stage.net {
+    height: 284px;
+}
+.s-dock .seg > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 11px;
+    font: 500 12.5px/1 var(--font-display);
+}
+.s-dock .seg > span.on svg {
+    color: var(--accent);
+}
+.sig {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 13px;
+}
+.sig i {
+    width: 3px;
+    border-radius: 1px;
+    background: var(--track);
+}
+.sig i.on {
+    background: var(--ink-soft);
+}
+.twin .tl {
+    font: 500 10.5px var(--font-display);
+    fill: var(--ink-muted);
+}
+.phases {
+    display: grid;
+    grid-template-columns: 1fr 2fr 2fr;
+    gap: 6px;
+}
+.phases > span {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.phases > span::before {
+    content: "";
+    height: 5px;
+    border-radius: 999px;
+    background: var(--track);
+}
+.phases s {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--accent);
+}
+.phases em {
+    font: 500 11px/1 var(--font-display);
+    font-style: normal;
+    color: var(--ink-muted);
+}
+.phases .now em {
+    color: var(--ink);
+}
+.test-btn {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 13px;
+}
+.test-btn.control {
+    color: var(--ink-soft);
+}
+.test-btn .icon {
+    color: var(--accent);
+}
+.test-btn.lit .icon {
+    color: inherit;
+}
+.ok {
+    color: var(--sys-mild);
+}
+.warn {
+    color: var(--sys-warm);
+}
+.u-mut {
+    color: var(--ink-muted);
+}

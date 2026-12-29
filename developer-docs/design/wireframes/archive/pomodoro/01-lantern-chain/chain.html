@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Pomodoro 01, Lantern Chain</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/clock.css" />
+<style>
+    :root {
+        --lunar: #c8daf5;
+        --lunar-soft: color-mix(in oklab, #c8daf5 15%, transparent);
+    }
+    :root[data-theme="day"] {
+        --lunar: #4e6d99;
+        --lunar-soft: color-mix(in oklab, #4e6d99 13%, transparent);
+    }
+    .top {
+        display: flex;
+        justify-content: center;
+    }
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 264px;
+        margin: 12px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .upper {
+        position: relative;
+        width: 688px;
+        height: 178px;
+    }
+    .hero-block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding-top: 8px;
+    }
+    .hero-block .t {
+        font-size: 56px;
+        font-weight: 450;
+        white-space: nowrap;
+    }
+    .hero-block .t.lunar {
+        color: var(--lunar);
+    }
+    .meta-line {
+        font: 400 13.5px/1.2 var(--font-sans);
+        color: var(--ink-soft);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .meta-line .phase-tag {
+        font-weight: 500;
+        color: var(--accent);
+    }
+    .meta-line .phase-tag.lunar {
+        color: var(--lunar);
+    }
+    .meta-line .sep {
+        color: var(--ink-muted);
+        opacity: 0.6;
+        margin: 0 5px;
+    }
+    /* Inline frameless cadence editor: matches Timer's segment edit, zero web-form boxes. */
+    .cadence-edit {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 14px;
+        padding-top: 6px;
+    }
+    .cadence-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+    .cadence-val {
+        position: relative;
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 2px;
+        min-width: 68px;
+        padding: 4px 10px 6px;
+        border-radius: 12px;
+        corner-shape: superellipse(1.3);
+        font: 450 34px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+    }
+    .cadence-val small {
+        font-size: 14px;
+        color: var(--ink-muted);
+        font-weight: 400;
+    }
+    .cadence-val.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+    .cadence-val.active::after {
+        content: "";
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 1px;
+        height: 2px;
+        border-radius: 999px;
+        background: var(--accent);
+    }
+    .cadence-lbl {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .cadence-slash {
+        font: 400 24px/1 var(--font-display);
+        color: var(--ink-muted);
+        opacity: 0.45;
+        align-self: flex-start;
+        margin-top: 10px;
+    }
+    .lower {
+        height: 82px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    .act {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 12px;
+    }
+    .act-l {
+        justify-self: end;
+    }
+    .act-c {
+        justify-self: center;
+    }
+    .act-r {
+        justify-self: start;
+    }
+    .btn.muted-off {
+        opacity: 1;
+        background: var(--track);
+        box-shadow: none;
+        color: color-mix(in oklab, var(--ink-muted) 62%, transparent);
+    }
+    .subrow {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        min-height: 26px;
+    }
+    .mode-sep {
+        width: 1px;
+        height: 14px;
+        background: var(--glass-edge);
+    }
+    .chipbtn.mode-on {
+        background: var(--accent-soft);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
+        color: var(--accent);
+    }
+    svg .chain-lbl {
+        font: 500 11.5px var(--font-sans);
+        fill: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    svg .chain-lbl.active {
+        fill: var(--ink-soft);
+    }
+    .tools {
+        margin-top: 14px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/clock.js"></script>
+<script>
+    const { caption, legend, mount, icon, wisp, theme } = Kit;
+    const { corners, shelf } = Shell;
+    const C = Clock;
+    const isDay = theme === "day";
+
+    const W = 688;
+    const head = (pose, gaze = { gazeY: 0.85 }) => corners("Clock") + `<div class="top">${wisp(pose, 64, gaze)}</div>`;
+    const lunarLantern = (cx, cy, r = 6.2) =>
+        `<circle cx="${cx}" cy="${cy}" r="${r * 2.5}" fill="var(--lunar)" opacity=".34" filter="url(#bloom)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--lunar)"/><circle cx="${cx}" cy="${cy}" r="${r * 0.46}" fill="${C.ground}"/>`;
+
+    // Whole-session Lantern Chain: 4 focus bars + 3 short break gaps + 1 long break tail along X0..X1.
+    function chainSvg({ phase = "focus", round = 2, progress = 0.252, ready = false, custom = false } = {}) {
+        const H = 74;
+        const Y = 24;
+        const X0 = 64;
+        const X1 = W - 64;
+        const SPAN = X1 - X0;
+        const GAP = 6;
+        // Relative weights: 4 focus blocks (25m), 3 short breaks (5m), 1 long break (15m).
+        const segs = [
+            { kind: "focus", round: 1, min: 25 },
+            { kind: "break", round: 1, min: 5 },
+            { kind: "focus", round: 2, min: 25 },
+            { kind: "break", round: 2, min: 5 },
+            { kind: "focus", round: 3, min: 25 },
+            { kind: "break", round: 3, min: 5 },
+            { kind: "focus", round: 4, min: 25 },
+            { kind: "long", round: 4, min: 15 },
+        ];
+        const totalMin = segs.reduce((a, s) => a + s.min, 0);
+        const usable = SPAN - GAP * (segs.length - 1);
+
+        let cur = X0;
+        const els = [];
+        const labels = [];
+        let lanternX = X0;
+        let lanternLunar = false;
+
+        for (let i = 0; i < segs.length; i++) {
+            const s = segs[i];
+            const w = +((s.min / totalMin) * usable).toFixed(2);
+            const xA = +cur.toFixed(2);
+            const xB = +(cur + w).toFixed(2);
+            const mid = +((xA + xB) / 2).toFixed(2);
+            const isFocus = s.kind === "focus";
+            const isActive =
+                !ready &&
+                !custom &&
+                ((phase === "focus" && isFocus && s.round === round) ||
+                    (phase === "break" && s.kind === "break" && s.round === round));
+            const isDone =
+                !ready &&
+                !custom &&
+                (s.round < round || (s.round === round && phase === "break" && isFocus));
+
+            const h = isFocus ? 6 : 4;
+            const yTop = Y - h / 2;
+
+            if (isDone) {
+                const col = isFocus ? "var(--accent)" : "var(--lunar)";
+                els.push(`<rect x="${xA}" y="${yTop}" width="${w}" height="${h}" rx="${h / 2}" fill="${col}" opacity="${isFocus ? 0.55 : 0.45}"/>`);
+            } else if (isActive) {
+                const litEnd = +(xA + w * progress).toFixed(2);
+                const col = isFocus ? "var(--accent)" : "var(--lunar)";
+                const remX = litEnd;
+                els.push(`<rect x="${xA}" y="${yTop}" width="${w}" height="${h}" rx="${h / 2}" fill="var(--track)"/>`);
+                // Remaining ember burns from current progress to segment end (matching EmberFuse burn direction).
+                els.push(`<line x1="${remX}" x2="${xB}" y1="${Y}" y2="${Y}" stroke="${col}" stroke-width="11" opacity=".28" filter="url(#soft)"/>`);
+                els.push(`<line x1="${remX}" x2="${xB}" y1="${Y}" y2="${Y}" stroke="${col}" stroke-width="${h}" stroke-linecap="round"/>`);
+                lanternX = remX;
+                lanternLunar = !isFocus;
+            } else if (ready || custom) {
+                const fill = isFocus ? "var(--accent)" : "var(--lunar)";
+                const op = isFocus ? (i === 0 ? 0.85 : 0.24) : 0.22;
+                els.push(`<rect x="${xA}" y="${yTop}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}" opacity="${op}"/>`);
+                if (i === 0) lanternX = xA;
+            } else {
+                els.push(`<rect x="${xA}" y="${yTop}" width="${w}" height="${h}" rx="${h / 2}" fill="var(--track)"/>`);
+            }
+
+            if (isFocus) {
+                labels.push(`<text class="chain-lbl${isActive ? " active" : ""}" x="${mid}" y="${Y + 26}" text-anchor="middle">R${s.round}</text>`);
+            } else if (s.kind === "long") {
+                labels.push(`<text class="chain-lbl" x="${mid}" y="${Y + 26}" text-anchor="middle">15m</text>`);
+            }
+            cur += w + GAP;
+        }
+
+        const dot = custom
+            ? ""
+            : lanternLunar
+              ? lunarLantern(lanternX, Y, 6.2)
+              : C.lantern(lanternX, Y, 6.2);
+
+        return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;overflow:visible;margin-top:8px" data-spec="Lantern chain · 4 focus + breaks across 560 px">
+            <defs>${C.bloom}<filter id="soft" x="-10%" y="-150%" width="120%" height="400%"><feGaussianBlur stdDeviation="3.8"/></filter></defs>
+            ${els.join("")}${labels.join("")}${dot}
+        </svg>`;
+    }
+
+    function view({ phase = "focus", ready = false, custom = false } = {}) {
+        const isBreak = phase === "break";
+        const pose = custom || ready ? "neutral" : isBreak ? "content" : "focused";
+
+        let hero = "";
+        if (custom) {
+            hero = `<div class="hero-block" data-spec="Frameless cadence edit · Focus / Break / Long / Rounds">
+                <div class="cadence-edit">
+                    <div class="cadence-slot"><span class="cadence-val active">25<small>m</small></span><span class="cadence-lbl">Focus</span></div>
+                    <span class="cadence-slash">/</span>
+                    <div class="cadence-slot"><span class="cadence-val">5<small>m</small></span><span class="cadence-lbl">Break</span></div>
+                    <span class="cadence-slash">/</span>
+                    <div class="cadence-slot"><span class="cadence-val">15<small>m</small></span><span class="cadence-lbl">Long</span></div>
+                    <span class="cadence-slash">×</span>
+                    <div class="cadence-slot"><span class="cadence-val">4</span><span class="cadence-lbl">Rounds</span></div>
+                </div>
+                <span class="meta-line">2 h 10 min full cycle · Arrow keys or click a segment</span>
+            </div>`;
+        } else if (ready) {
+            hero = `<div class="hero-block">
+                <span class="display t">25:00</span>
+                <span class="meta-line"><span class="phase-tag">Focus 1 of 4</span><span class="sep">·</span>5 min break after<span class="sep">·</span>Ends 4:42 pm</span>
+            </div>`;
+        } else if (isBreak) {
+            hero = `<div class="hero-block">
+                <span class="display t lunar">03:18</span>
+                <span class="meta-line"><span class="phase-tag lunar">Short break</span><span class="sep">·</span>Round 2 of 4 next at 2:54 pm</span>
+            </div>`;
+        } else {
+            hero = `<div class="hero-block">
+                <span class="display t acc">18:42</span>
+                <span class="meta-line"><span class="phase-tag">Focus 2 of 4</span><span class="sep">·</span>Ends 2:51 pm<span class="sep">·</span>5 min break next</span>
+            </div>`;
+        }
+
+        const unstarted = ready || custom;
+        const resetCls = unstarted ? " muted-off" : "";
+        const resetBtn = `<span class="pill control btn${resetCls}" style="height:42px;width:42px" aria-label="Reset">${icon("reset", 17)}</span>`;
+        const primaryBtn = C.lit(unstarted ? "play" : "pause", unstarted ? "Start" : "Pause", 44);
+        const rightBtn = unstarted
+            ? C.ctl("+5 min", 42, { aria: "Add 5 minutes", wide: true })
+            : C.ctl(`${icon("next", 15)}Skip`, 42, { aria: "Skip phase", wide: true });
+
+        const subrow = `<span class="chips" data-spec="Mode & cadence chips · stays inside Timer">
+            <span class="pill control chipbtn">Timer</span>
+            <span class="pill control chipbtn mode-on">Pomodoro</span>
+        </span>
+        <span class="mode-sep" aria-hidden="true"></span>
+        <span class="chips">
+            <span class="pill control chipbtn${!custom ? " on" : ""}">25 / 5</span>
+            <span class="pill control chipbtn">50 / 10</span>
+            <span class="pill control chipbtn${custom ? " on" : ""}">Custom</span>
+        </span>`;
+
+        return shelf(
+            head(pose) +
+                `<div class="stage" data-spec="Stage · fixed 264 px">
+                    <div class="upper">${hero}${chainSvg({ phase, round: 2, progress: isBreak ? 0.34 : 0.252, ready, custom })}</div>
+                    <div class="lower">
+                        <div class="act" data-spec="Controls · locked 3-col axis">
+                            <span class="act-l">${resetBtn}</span>
+                            <span class="act-c">${primaryBtn}</span>
+                            <span class="act-r">${rightBtn}</span>
+                        </div>
+                        <div class="subrow">${subrow}</div>
+                    </div>
+                </div>` +
+                C.tools("Timer", ["Stopwatch"]),
+        );
+    }
+
+    const pages = {
+        focus: () => ({
+            island: view({ phase: "focus" }),
+            caption: caption("Pomodoro 01 — Lantern Chain (Focus)", [
+                "Lives inside Timer via a quiet Timer / Pomodoro mode pair in the subrow — bottom bar stays 3 tools.",
+                "EmberFuse becomes a proportional 4-round session chain (focus bars + short breaks + long break tail) so the whole arc reads in one glance.",
+            ]),
+            legend:
+                legend({ left: 24, top: 470 }, [
+                    ["IA", [["Where", "Mode inside Timer (bottom bar stays 3 tools)"], ["Switch", "Timer · Pomodoro chips beside cadence presets"]]],
+                    ["Instrument", [["Chain", "4 × 25m focus + 3 × 5m break + 15m long break"], ["Burn", "Active segment burns live into the lantern"]]],
+                ]) +
+                legend({ right: 16, top: 470, width: 270 }, [
+                    ["Phases", [["Focus", "Warm amber --accent · focused eyes"], ["Break", "Cool lunar --lunar · content eyes"], ["Action", "Skip phase replaces +5 min while running"]]],
+                ]),
+        }),
+        break: () => ({
+            island: view({ phase: "break" }),
+            caption: caption("Pomodoro 01 — Lantern Chain (Short break)", [
+                "Break shifts the readout, active segment and lantern to Clock's cool lunar silver-blue, with Wisp's content eyes.",
+                "Completed focus segments stay softly lit so progress through the session is never lost.",
+            ]),
+        }),
+        ready: () => ({
+            island: view({ ready: true }),
+            caption: caption("Pomodoro 01 — Lantern Chain (Ready)", [
+                "Before starting, the full 4-round cadence previews cleanly on the chain with the total cycle end time in the subtitle.",
+            ]),
+        }),
+        custom: () => ({
+            island: view({ custom: true }),
+            caption: caption("Pomodoro 01 — Lantern Chain (Custom cadence)", [
+                "Frameless inline Focus / Break / Long / Rounds editor — same active-pill & bottom-bar grammar as Timer's custom edit, zero form chrome.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

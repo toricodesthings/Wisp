@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Clock 02, lantern dial</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/sky.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/clock.css" />
+<style>
+    .top {
+        display: flex;
+        justify-content: center;
+    }
+    .stage {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 12px;
+        margin-top: 12px;
+    }
+    .cw {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .cw.r {
+        align-items: flex-end;
+        text-align: right;
+    }
+    .cw .w-top {
+        gap: 14px;
+    }
+    .cw.r .w-top {
+        flex-direction: row-reverse;
+    }
+    .cw .ctrls + .w-line {
+        margin-top: 2px;
+    }
+    /* The dial: an outer 24 h sky ring (midnight at the bottom, noon at the top) around the face. */
+    .dial {
+        --d: 200px;
+        position: relative;
+        width: var(--d);
+        height: var(--d);
+        display: grid;
+        place-items: center;
+    }
+    .ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+    }
+    .skyring {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+    }
+    .ring.plain {
+        background: var(--track);
+    }
+    .pt {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        translate: -50% -50%;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow:
+            0 0 0 2.5px color-mix(in oklab, var(--accent) 30%, transparent),
+            0 0 12px var(--accent);
+    }
+    .digital {
+        width: 164px;
+        height: 164px;
+        border-radius: 999px;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 6px;
+        background: radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--ink) 10%, transparent), color-mix(in oklab, var(--ink) 3%, transparent));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--glass-rim) 70%, transparent);
+    }
+    .digital .t {
+        font-size: 46px;
+        font-weight: 450;
+    }
+    .digital .t small {
+        font-size: 18px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+    }
+    svg text.big {
+        font: 450 34px var(--font-display);
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+    }
+    svg text.small {
+        font: 450 15px var(--font-display);
+        fill: var(--ink-muted);
+    }
+    .below {
+        display: flex;
+        justify-content: center;
+        margin-top: 6px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/weather.js"></script>
+<script src="../../../app-kit/legacy/sky.js"></script>
+<script src="../../../app-kit/legacy/clock.js"></script>
+<script>
+    const { caption, legend, mount, icon, wisp, theme } = Kit;
+    const { corners, shelf } = Shell;
+    const { wx } = Sky;
+    const C = Clock;
+    const D = 200;
+
+    const halo = (glyph, sky = "") => `<div class="halo" style="${sky ? `--sky:${sky}` : ""}">${glyph}</div>`;
+    const fig = (f, u) => `<div class="display fig">${f}${u ? `<span class="sub">${u}</span>` : ""}</div>`;
+    const wing = (side, top, line, spec) => `<div class="cw ${side}" data-spec="${spec}"><div class="w-top">${top}</div><div class="w-line">${line}</div></div>`;
+    const head = (pose, gaze = { gazeY: 0.8 }) => corners("Clock") + `<div class="top">${wisp(pose, 64, gaze)}</div>`;
+    const ringPoint = (deg, r = D / 2 - 3.5) => {
+        const [x, y] = C.polar(deg, r);
+        return `<i class="pt" style="left:${D / 2 + x}px;top:${D / 2 + y}px"></i>`;
+    };
+
+    // How much daylight each point of the ring holds: 0 at night, 1 by full day, with a dusk blush around sunrise and sunset.
+    const light = (h) => Math.min(1, Math.max(0, Math.min(h - C.SUNRISE + 0.6, C.SUNSET + 0.6 - h) / 1.6));
+    const dusk = (h) => Math.max(0, 1 - Math.min(Math.abs(h - C.SUNRISE), Math.abs(h - C.SUNSET)) / 1.1);
+    function skyRing() {
+        const r = D / 2 - 3.5;
+        const segs = Array.from({ length: 144 }, (_, i) => {
+            const h = (i + 0.5) / 6;
+            const a1 = 180 + i * 2.5;
+            const [x1, y1] = C.polar(a1, r);
+            const [x2, y2] = C.polar(a1 + 2.6, r);
+            const day = `color-mix(in oklab, color-mix(in oklab, var(--wx-sun) 46%, transparent) ${Math.round(light(h) * 100)}%, color-mix(in oklab, var(--ink) 9%, transparent))`;
+            const col = `color-mix(in oklab, var(--sky-dusk) ${Math.round(dusk(h) * 80)}%, ${day})`;
+            return `<path d="M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}" style="stroke:${col}"/>`;
+        }).join("");
+        return `<svg class="skyring" viewBox="${-D / 2} ${-D / 2} ${D} ${D}" width="${D}" height="${D}"><g fill="none" stroke-width="6">${segs}</g></svg>`;
+    }
+
+    // ---- Clock: the face, wrapped in today's sky. The lantern on the ring is now; it walks the ring once a day.
+    function clockDial({ digital = false, h24 = false } = {}) {
+        const inner = digital
+            ? `<div class="digital"><span class="display t">${C.hm(C.NOW.h, C.NOW.m, h24)[0]}<small>:${C.pad(C.NOW.s)}</small></span>${h24 ? "" : '<span class="line">pm</span>'}</div>`
+            : C.face({ size: 164 });
+        return `<div class="dial" data-spec="Dial · ${D} · 24 h sky ring 6 + face 164">${skyRing()}${ringPoint(180 + C.HOURS * 15)}${inner}</div>`;
+    }
+
+    function clock({ digital = false, h24 = false } = {}) {
+        const [rise, rs] = C.hm(7, 12, h24);
+        const [set, ss] = C.hm(16, 44, h24);
+        return shelf(
+            head("neutral", { gazeY: 0.85 }) +
+                `<div class="stage">${wing("l", halo(wx("sunrise", 26), "var(--wx-sun)") + fig(rise, rs), "Sunrise", "Wing L · sunrise")}${clockDial({ digital, h24 })}${wing("r", halo(wx("sunset", 26), "var(--sky-dusk)") + fig(set, ss), "Sunset · in 2 h 12 min", "Wing R · sunset")}</div>` +
+                `<div class="below"><span class="line">${C.DATE}</span></div>` +
+                C.tools("Clock", ["Timer"]),
+        );
+    }
+
+    // ---- Timer: an hour-face disc. What's left is a lit wedge from the twelve; it closes as time runs out.
+    function timerDial({ ready = false } = {}) {
+        const left = ready ? 25 : C.TIMER.left / 60;
+        const a = left * 6;
+        const [ex, ey] = C.polar(a, 84);
+        const large = a > 180 ? 1 : 0;
+        const ticks = Array.from({ length: 60 }, (_, i) => {
+            const major = i % 5 === 0;
+            const [x1, y1] = C.polar(i * 6, major ? 88 : 90);
+            const [x2, y2] = C.polar(i * 6, 94);
+            return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink-muted)" stroke-opacity="${major ? 0.8 : 0.35}" stroke-width="${major ? 1.6 : 1}" stroke-linecap="round"/>`;
+        }).join("");
+        const nums = [[0, "0"], [15, "15"], [30, "30"], [45, "45"]]
+            .map(([m, t]) => {
+                const [x, y] = C.polar(m * 6, 74);
+                return `<text class="num-face" x="${x}" y="${y + 5}" text-anchor="middle" style="font-size:12px">${t}</text>`;
+            })
+            .join("");
+        return `<div class="dial" data-spec="Dial · an hour; wedge = time left"><div class="ring plain"></div>
+            <svg class="face" width="${D - 24}" height="${D - 24}" viewBox="-100 -100 200 200">
+                <defs>${C.bloom}<radialGradient id="wedge" r=".5" cx=".5" cy=".5"><stop offset=".45" stop-color="var(--accent)" stop-opacity="${ready ? 0.14 : 0.24}"/><stop offset="1" stop-color="var(--accent)" stop-opacity="${ready ? 0.3 : 0.55}"/></radialGradient></defs>
+                ${ticks}${nums}
+                <path d="M0 0 L0 -84 A84 84 0 ${large} 1 ${ex} ${ey}Z" fill="url(#wedge)"/>
+                <line x1="0" y1="0" x2="${ex}" y2="${ey}" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity="${ready ? 0.5 : 1}"/>
+                <circle r="50" fill="${C.ground}" opacity=".72"/><circle r="50" fill="none" stroke="var(--glass-rim)" stroke-opacity=".5"/>
+                <text class="big" y="12" text-anchor="middle" style="fill:var(${ready ? "--ink" : "--accent"})">${ready ? "25:00" : "18:42"}</text>
+                ${C.lantern(ex, ey, 5)}
+            </svg></div>`;
+    }
+
+    function timer({ ready = false } = {}) {
+        const end = ready ? ["2:57", "pm", "Ends · if you start now"] : ["2:51", "pm", "Ends"];
+        return shelf(
+            head(ready ? "neutral" : "focused") +
+                `<div class="stage">${wing("l", halo(icon("timer", 22), "var(--accent)") + fig(end[0], end[1]), end[2], "Wing L · when it ends")}${timerDial({ ready })}${wing("r", `<div class="ctrls">${C.ctl(icon("reset", 16), 40, { aria: "Reset", off: ready })}${C.ctl("+5", 40, { aria: "Add 5 minutes" })}${C.lit(ready ? "play" : "pause", ready ? "Start" : "Pause")}</div>`, C.chips(), "Wing R · what you can do")}</div>` +
+                `<div class="below"><span class="line">of a 25 min timer</span></div>` +
+                C.tools("Timer", ["Stopwatch"]),
+        );
+    }
+
+    // ---- Stopwatch: a seconds face with a sweeping comet; each lap leaves a small mark on the rim where it ended.
+    function swDial() {
+        const sec = C.ELAPSED % 60;
+        const sd = sec * 6;
+        const ticks = Array.from({ length: 60 }, (_, i) => {
+            const major = i % 5 === 0;
+            const [x1, y1] = C.polar(i * 6, major ? 86 : 89);
+            const [x2, y2] = C.polar(i * 6, 93);
+            return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink-muted)" stroke-opacity="${major ? 0.8 : 0.35}" stroke-width="${major ? 1.6 : 1}" stroke-linecap="round"/>`;
+        }).join("");
+        const nums = [[60, 0], [15, 90], [30, 180], [45, 270]]
+            .map(([t, d]) => {
+                const [x, y] = C.polar(d, 72);
+                return `<text class="num-face" x="${x}" y="${y + 4.5}" text-anchor="middle" style="font-size:12px">${t}</text>`;
+            })
+            .join("");
+        // Comet: thin slices fading behind the hand.
+        const trail = Array.from({ length: 14 }, (_, k) => {
+            const a1 = sd - (k + 1) * 5;
+            const a2 = sd - k * 5;
+            const [x1, y1] = C.polar(a1, 84);
+            const [x2, y2] = C.polar(a2, 84);
+            return `<path d="M0 0L${x1} ${y1}A84 84 0 0 1 ${x2} ${y2}Z" fill="var(--accent)" opacity="${(0.22 * (1 - k / 14)).toFixed(3)}"/>`;
+        }).join("");
+        let t = 0;
+        const marks = C.LAPS.map((l) => {
+            t += l;
+            const [x, y] = C.polar((t % 60) * 6, 97);
+            return `<circle cx="${x}" cy="${y}" r="2.6" fill="var(${l === C.BEST ? "--accent" : "--ink-soft"})"/>`;
+        }).join("");
+        const [hx, hy] = C.polar(sd, 84);
+        const [m, cs] = C.sw(C.ELAPSED);
+        return `<div class="dial" data-spec="Dial · seconds; dots = lap ends"><div class="ring plain"></div>
+            <svg class="face" width="${D - 24}" height="${D - 24}" viewBox="-100 -100 200 200" style="overflow:visible">
+                <defs>${C.bloom}</defs>${ticks}${nums}${trail}${marks}
+                <text class="big" y="40" text-anchor="middle" style="fill:var(--ink);font-size:28px">${m}<tspan class="small" dx="1">${cs}</tspan></text>
+                <line x1="0" y1="0" x2="${hx}" y2="${hy}" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+                <circle r="5" fill="var(--accent)"/><circle r="2" fill="${C.ground}"/>
+                ${C.lantern(hx, hy, 4.2)}
+            </svg></div>`;
+    }
+
+    function stopwatch() {
+        const last = C.sw(C.LAPS[2]);
+        return shelf(
+            head("focused") +
+                `<div class="stage">${wing("l", halo(icon("flag", 20)) + fig(last[0], last[1]), "Lap 3 · best is 0:58.12", "Wing L · last lap")}${swDial()}${wing("r", `<div class="ctrls">${C.ctl(icon("flag", 16) + "Lap", 40, { wide: true })}${C.lit("pause", "Pause")}</div>`, "3 laps · kept until reset", "Wing R · what you can do")}</div>` +
+                `<div class="below"><span class="line">Lap 4 · ${C.swText(C.LAP)}</span></div>` +
+                C.tools("Stopwatch", ["Timer"]),
+        );
+    }
+
+    const pages = {
+        clock: () => ({
+            island: clock(),
+            caption: caption("Clock 02 — Lantern dial", [
+                "Analog first. The face is quiet: twelve dots, a small star for twelve, ink hands and a second hand in the eyes' colour.",
+                "Around it, today's sky as a ring: midnight at the bottom, noon at the top, dawn and dusk where they really fall. The lantern on the ring is now: a 24 h clock you read by light.",
+                "Sunrise and sunset stay as figures in the wings, level with the dial's centre.",
+            ]),
+            legend:
+                legend({ left: 24, top: 470 }, [
+                    ["Layout", [["Island", "720 wide; wisp on top, then wing · dial · wing"], ["Dial", "200; ring 7 px; face 164; disc ink 10 → 3 %"], ["Wings", "centred on the dial, figure Outfit 36"], ["Line", "date · place under the dial"]]],
+                    ["Ring", [["Night", "ink 9 %"], ["Day", "--wx-sun 46 %, --sky-dusk at sunrise and sunset"], ["Now", "accent lantern on the ring, 15° per hour"]]],
+                ]) + legend({ right: 16, top: 470, width: 270 }, [["Face", [["Analog", "default here"], ["Digital", "click the face; the ring stays"], ["24 h", "follows Windows"]]]]),
+        }),
+        "clock-face": () => ({
+            island: clock({ digital: true, h24: true }),
+            caption: caption("Clock 02 — Digital, 24 h", ["Clicking the face swaps the hands for digits; the sky ring and its lantern stay, so the day is still read at a glance.", "24 h follows Windows: wings and digits switch together."]),
+        }),
+        timer: () => ({
+            island: timer(),
+            caption: caption("Clock 02 — Timer running", [
+                "An hour face, like a kitchen timer: what's left is a lit wedge from the twelve, closing as time runs out. The lantern on its edge is a handle: drag it to set the time.",
+                "The digits sit in a small glass hub, so the number and the picture are read in one look.",
+            ]),
+        }),
+        "timer-ready": () => ({
+            island: timer({ ready: true }),
+            caption: caption("Clock 02 — Timer ready", ["The chosen preset's wedge waits, dimmed, digits in ink. Start lights it."]),
+        }),
+        stopwatch: () => ({
+            island: stopwatch(),
+            caption: caption("Clock 02 — Stopwatch", [
+                "A seconds face: the hand sweeps with a short comet behind it. Each finished lap leaves a dot on the rim; the best lap's dot is lit.",
+                "Total time sits in the face's lower half; the running lap is the line under the dial.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

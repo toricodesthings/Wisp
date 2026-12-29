@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Vertical, pages</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<style>
+    .shelf {
+        --eye: 43px;
+        position: relative;
+        width: 380px;
+        padding: 4px 16px 16px;
+        border-radius: 0 0 34px 34px;
+        corner-shape: superellipse(1.3);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .corner {
+        position: absolute;
+        top: var(--eye);
+        translate: 0 -50%;
+        display: flex;
+        gap: 4px;
+        z-index: 1;
+    }
+    .corner.l {
+        left: 18px;
+    }
+    .corner.r {
+        right: 18px;
+    }
+    .tab {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        color: var(--ink-muted);
+    }
+    .tab.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 10%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
+    }
+    .tab.hover {
+        color: var(--ink);
+        background: var(--row-hover);
+    }
+    .tip {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 50%;
+        translate: -50% 0;
+        padding: 5px 9px;
+        border-radius: 8px;
+        background: #1c2f50;
+        color: var(--ink);
+        font: 400 11.5px/1 var(--font-sans);
+        white-space: nowrap;
+        box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.6);
+    }
+    :root[data-theme="day"] .tip {
+        background: #ece8e2;
+    }
+    .anchor {
+        font-size: 64px;
+        font-weight: 450;
+        margin-top: 10px;
+        white-space: nowrap;
+    }
+    .sub {
+        font-size: 19px;
+        font-weight: 400;
+        color: var(--ink-muted);
+        letter-spacing: 0;
+        margin-left: 5px;
+    }
+    .sub.ghost {
+        visibility: hidden;
+        margin: 0 5px 0 0;
+    }
+    .base {
+        display: inline-block;
+        width: 0;
+        height: 0;
+    }
+    .under {
+        margin-top: 10px;
+        min-height: 13px;
+        display: grid;
+        place-items: center;
+        gap: 8px;
+    }
+    .pair {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 24px;
+        padding: 0 8px;
+    }
+    .w {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+    }
+    .w.r {
+        align-items: flex-end;
+        text-align: right;
+    }
+    .w-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .w.r .w-top {
+        flex-direction: row-reverse;
+    }
+    .fig {
+        font-size: 32px;
+        font-weight: 450;
+        white-space: nowrap;
+    }
+    .fig .sub {
+        font-size: 14px;
+        margin-left: 3px;
+    }
+    .w-line {
+        font-size: 12.5px;
+        color: var(--ink-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+    .orb.big {
+        width: 38px;
+        height: 38px;
+    }
+    .music {
+        width: 100%;
+        margin-top: 22px;
+        padding: 16px 16px 14px;
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        background:
+            radial-gradient(90% 120% at 50% 0%, color-mix(in oklab, #c98a5a 18%, transparent), transparent 70%),
+            color-mix(in oklab, var(--item) 70%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .track {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .track .t {
+        font-size: 14px;
+    }
+    .track .s {
+        font-size: 12px;
+        color: var(--ink-muted);
+        margin-top: 2px;
+    }
+    .elapsed {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 36px 1fr 36px;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px;
+        font-size: 11.5px;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .elapsed span:last-child {
+        text-align: right;
+    }
+    .prog,
+    .bar {
+        position: relative;
+        height: 3px;
+        border-radius: 3px;
+        background: var(--track);
+    }
+    .prog i,
+    .bar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 3px;
+        background: var(--ink-soft);
+    }
+    .bar {
+        width: 180px;
+    }
+    .bar i {
+        background: var(--accent);
+        box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
+    }
+    .transport,
+    .controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+    }
+    .transport {
+        margin-top: 12px;
+    }
+    .controls {
+        margin-top: 22px;
+    }
+    .round {
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        flex: none;
+    }
+    .chips {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        margin-top: 14px;
+    }
+    .chips .pill {
+        height: 28px;
+        padding: 0 11px;
+        font-size: 12.5px;
+    }
+    .switch {
+        margin-top: 24px;
+    }
+    .switch .seg > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 13px;
+        font: 500 13px/1 var(--font-display);
+    }
+    .switch .seg > span.on svg {
+        color: var(--accent);
+    }
+    .run {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 6px var(--accent);
+    }
+    .laps {
+        width: 100%;
+        margin-top: 16px;
+        padding: 0 8px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+    .laps .row {
+        padding: 6px 10px;
+        justify-content: space-between;
+    }
+    .title {
+        font: 550 22px/1 var(--font-display);
+    }
+    .done {
+        height: 30px;
+        padding: 0 14px;
+    }
+    .prefs {
+        width: 100%;
+        margin-top: 14px;
+    }
+    .prefs .row {
+        padding: 10px 12px;
+        justify-content: space-between;
+        gap: 16px;
+    }
+    .prefs .row + .row {
+        margin-top: 2px;
+    }
+    .notch {
+        border-radius: 0 0 18px 18px;
+        corner-shape: superellipse(1.3);
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .legend {
+        max-width: 300px;
+    }
+    .caption {
+        max-width: 400px;
+    }
+    .guide {
+        position: absolute;
+        pointer-events: none;
+        border: 0 dashed var(--redline);
+        opacity: 0.8;
+    }
+    .guide.h {
+        left: 0;
+        right: 0;
+        border-top-width: 1px;
+    }
+    .guide.v {
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        border-left-width: 1px;
+    }
+    .guide span {
+        position: absolute;
+        right: -2px;
+        translate: 100% -50%;
+        font: 600 10px/1 var(--font-sans);
+        color: #04121a;
+        background: var(--redline);
+        padding: 3px 5px;
+        border-radius: 4px;
+        white-space: nowrap;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script>
+    const { icon, wisp, restLift, caption, legend, mount, hills, spec } = Kit;
+    const FOCUS = { open: 0.78, lowerLift: 0.12, browTilt: -0.25, browLift: 0.3, gazeX: 0, gazeY: 0.5, track: 0.3 };
+
+    // Pins the corners to the wisp's eye line; in spec mode, draws the axis, eye line and the widgets' shared baseline.
+    function align() {
+        for (const shelf of document.querySelectorAll(".shelf")) {
+            const box = shelf.getBoundingClientRect();
+            const w = shelf.querySelector(".wisp-slot").getBoundingClientRect();
+            const eye = w.top + w.height * 0.61 - box.top;
+            shelf.style.setProperty("--eye", `${eye}px`);
+            if (!spec) continue;
+            const guides = [["Eye line", eye]];
+            const a = shelf.querySelector(".anchor .base");
+            if (a) guides.push(["Anchor baseline", a.getBoundingClientRect().top - box.top]);
+            const f = shelf.querySelector(".fig .base");
+            if (f) guides.push(["Widget baseline", f.getBoundingClientRect().top - box.top]);
+            shelf.insertAdjacentHTML(
+                "beforeend",
+                `<div class="guide v"></div>` + guides.map(([n, y]) => `<div class="guide h" style="top:${y}px"><span>${n} · ${Math.round(y)}</span></div>`).join(""),
+            );
+        }
+    }
+
+    const corners = (active, hover) =>
+        `<div class="corner l" data-spec="Pages · icons">${[
+            ["home", "Home"],
+            ["clock", "Clock"],
+        ]
+            .map(([i, l]) => `<span class="tab${l === active ? " on" : ""}${l === hover ? " hover" : ""}" aria-label="${l}">${icon(i, 16)}${l === hover ? `<span class="tip">${l}</span>` : ""}</span>`)
+            .join("")}</div>
+        <div class="corner r" data-spec="Settings"><span class="tab" aria-label="Settings">${icon("sliders", 16)}</span></div>`;
+
+    const anchor = (main, sub = "") =>
+        `<div class="display anchor" data-spec="Anchor · Outfit 64" data-spec-tag="below">${sub ? `<span class="sub ghost" aria-hidden="true">${sub}</span>` : ""}${main}<span class="base"></span>${sub ? `<span class="sub">${sub}</span>` : ""}</div>`;
+    const head = (pose, extra, anchorHtml, under) =>
+        `<div data-spec="Wisp · {h}px">${wisp(pose, 64, extra)}</div>${anchorHtml}<div class="under">${under}</div>`;
+
+    const orb = (i, style = "") => `<div class="orb big" style="${style}">${icon(i, 18)}</div>`;
+    const widget = (side, lead, fig, unit, line) =>
+        `<div class="w ${side}"><div class="w-top">${lead}<div class="display fig">${fig}<span class="base"></span>${unit ? `<span class="sub">${unit}</span>` : ""}</div></div><div class="w-line">${line}</div></div>`;
+    const pair = (l, r) => `<div class="pair" data-spec="Two widgets · mirrored · {w}">${l}${r}</div>`;
+
+    const music = () => `<div class="music" data-spec="Now playing · full width · {h}">
+        <div class="track"><div class="cover" style="width:40px;height:40px"></div><div><div class="t">Holocene</div><div class="s">Bon Iver</div></div></div>
+        <div class="elapsed"><span>1:42</span><div class="prog"><i style="width:30%"></i></div><span>5:37</span></div>
+        <div class="transport">
+            <span class="round control" style="width:36px;height:36px" aria-label="Previous">${icon("next", 14).replace("<svg", '<svg style="transform:scaleX(-1)"')}</span>
+            <span class="round lit" style="width:46px;height:46px" aria-label="Pause">${icon("pause", 18)}</span>
+            <span class="round control" style="width:36px;height:36px" aria-label="Next">${icon("next", 14)}</span>
+        </div>
+    </div>`;
+
+    // Nothing has ever played: the same card shows the output device, volume, and mute on the axis.
+    const sound = (open = false) => `<div class="music" style="background:color-mix(in oklab, var(--item) 70%, transparent)" data-spec="Sound · nothing played yet · {h}">
+        <div class="track" style="position:relative">${Kit.device(open, "left:50%;translate:-50% 0")}</div>
+        <div class="elapsed" data-spec="Volume"><span style="color:var(--ink-soft)">${icon("speaker", 14)}</span><div class="prog"><i style="width:68%"></i></div><span>68%</span></div>
+        <div class="transport"><span class="round control" style="width:46px;height:46px" aria-label="Mute">${icon("speaker", 18)}</span></div>
+    </div>`;
+
+    const switcher = (on) => `<div class="switch" data-spec="Tool switcher" data-spec-tag="below"><span class="seg">${[
+        ["clock", "Clock"],
+        ["timer", "Timer"],
+        ["stopwatch", "Stopwatch"],
+    ]
+        .map(([i, l]) => `<span class="${l === on ? "on" : ""}">${icon(i, 15)}${l}${l === "Timer" && on !== "Timer" ? '<i class="run" aria-label="running"></i>' : ""}</span>`)
+        .join("")}</span></div>`;
+
+    const shelf = (inner) => `<div class="shelf glass">${inner}</div>`;
+    const date = `<div class="micro">Thursday · 26 November</div>`;
+
+    const pages = {
+        home: () => ({
+            island: shelf(
+                corners("Home", "Clock") +
+                    head("neutral", { gazeX: -0.6, gazeY: -0.1 }, anchor("2:32", "pm"), date) +
+                    pair(widget("l", orb("rain"), "8°", "", "Light rain till 4 pm"), widget("r", orb("calendar"), "25", "min", "Design review, 3 pm")) +
+                    music(),
+            ),
+            caption: caption("Vertical, pages — Home", [
+                "The same system as Horizon, stacked: wisp, time, two mirrored widgets, then the music card.",
+                "Pages are icons on the eye line (the column is too narrow for labels); hovering shows the name and the wisp glances at it.",
+                "The music card folds away when nothing plays.",
+            ]),
+            after: align,
+            legend: legend({ left: 24, top: 40 }, [
+                ["Island", [["Open", "380 wide, height follows content"], ["Padding", "4 top, 16 sides and bottom"], ["Axis", "wisp, time, transport share one centre"]]],
+                ["Type", [["Anchor", "Outfit 64 / 450; pm hangs right"], ["Widget", "Outfit 32 + orb 38; line Sora 12.5"], ["Date", "micro caps 10.5"]]],
+                ["Top row", [["Eye line", "page icons left, Settings right, 30 px"], ["Active", "filled circle; hover adds a tooltip"]]],
+            ]) + legend({ left: 965, top: 40 }, [
+                ["Widgets", [["Count", "2, side by side under the time"], ["Mirror", "left reads left, right reads right; icons outward"], ["Shared", "one figure baseline, one caption line"], ["Defaults", "L Weather · R Next up (Timer if no calendar)"]]],
+                ["Music card", [["Stack", "track · progress · transport"], ["Transport", "prev 36 · play/pause lit 46 · next 36, on the axis"], ["Tint", "a wash of the cover's colour from the top"]]],
+            ]),
+        }),
+        "home-empty": () => emptyHome(false, { gazeY: 0.35 }, [
+            "Still two widgets: a ready timer and one weather offer.",
+            "Nothing has ever played, so the card shows sound: output device, volume, mute on the axis. Once anything plays it becomes the music card.",
+        ]),
+        "home-output": () => emptyHome(true, { gazeY: 0.75 }, [
+            "Tapping the device opens a short list above it, centred on the axis; the current one is ticked.",
+            "Later this slot can be set to something else (a calendar strip, for example).",
+        ]),
+        "home-day": () => pages.home(),
+        clock: () => ({
+            island: shelf(
+                corners("Clock") +
+                    head("neutral", { gazeY: 0.45 }, anchor(`2:32<span style="color:var(--ink-muted)">:18</span>`, "pm"), `<div class="micro">Toronto · Eastern Time</div>`) +
+                    pair(widget("l", orb("sun"), "7:21", "am", "Sunrise · 9 h 17 m light"), widget("r", orb("moon"), "4:38", "pm", "Sunset · in 2 h 6 m")) +
+                    switcher("Clock"),
+            ),
+            caption: caption("Vertical, pages — Clock · Clock", [
+                "Clock is its own page; the tool switcher sits where the music card would be.",
+                "The dot on Timer says one is running.",
+            ]),
+            after: align,
+        }),
+        timer: () => ({
+            island: shelf(
+                corners("Clock") +
+                    head(FOCUS, {}, anchor(`<span style="color:var(--accent)">18:42</span>`), `<div class="bar" data-spec="Time left" data-spec-tag="below"><i style="width:74.8%"></i></div><div class="soft" style="font-size:12.5px">Ends 2:51 pm · 25 min timer</div>`) +
+                    `<div class="controls" data-spec="Controls · primary on the axis">
+                        <span class="round control" style="width:44px;height:44px" aria-label="Reset">${icon("reset", 18)}</span>
+                        <span class="round lit" style="width:58px;height:58px" aria-label="Pause">${icon("pause", 22)}</span>
+                        <span class="round control" style="width:44px;height:44px;font:500 13px var(--font-display)" aria-label="Add 5 minutes">+5</span>
+                    </div>
+                    <div class="chips">${[5, 15, 25].map((m) => `<span class="pill control"${m === 25 ? ' style="box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 50%,transparent)"' : ""}>${m} min</span>`).join("")}</div>` +
+                    switcher("Timer"),
+            ),
+            caption: caption("Vertical, pages — Clock · Timer running", [
+                "Countdown, its progress and end time, then Reset · Pause · +5 with Pause on the axis.",
+                "Wisp: the focused look, eyes on the countdown. Proposed ‘focused’ preset.",
+            ]),
+            after: align,
+            legend: legend({ left: 24, top: 40 }, [
+                ["Timer", [["Anchor", "Outfit 64 / 450 in accent"], ["Progress", "180 × 3, accent, time left"], ["Primary", "Pause / Resume, lit circle 58, on the axis"], ["Others", "Reset · +5, circles 44"], ["Presets", "5 · 15 · 25, last used outlined"]]],
+            ]) + legend({ left: 965, top: 40 }, [
+                ["Wisp", [["Running", "focused: open .78, lowerLift .12, browTilt −.25"], ["Rest", "same look in the pill; nothing else"], ["Done", "Glance: Content → Happy, “Timer done”, 4 s"]]],
+                ["Switcher", [["Place", "bottom, centred; replaces the music card"], ["Dot", "accent 6 px on a tool that's running"]]],
+            ]),
+        }),
+        stopwatch: () => ({
+            island: shelf(
+                corners("Clock") +
+                    head("neutral", { gazeY: 0.5, track: 0.4 }, anchor("3:41", `<span style="font-size:26px">.27</span>`), `<div class="soft" style="font-size:12.5px">Lap 3 · 1:02.40</div>`) +
+                    `<div class="controls">
+                        <span class="round control" style="width:44px;height:44px" aria-label="Reset">${icon("reset", 18)}</span>
+                        <span class="round lit" style="width:58px;height:58px" aria-label="Pause">${icon("pause", 22)}</span>
+                        <span class="round control" style="width:44px;height:44px" aria-label="Lap">${icon("flag", 18)}</span>
+                    </div>
+                    <div class="laps">
+                        <div class="row"><span class="muted">Lap 2</span><span>1:20.11</span></div>
+                        <div class="row"><span class="muted">Lap 1</span><span>1:18.76</span></div>
+                    </div>` +
+                    switcher("Stopwatch"),
+            ),
+            caption: caption("Vertical, pages — Clock · Stopwatch", [
+                "Reset · Pause · Lap with Pause on the axis; laps below, newest first. One soft blink per Lap.",
+            ]),
+            after: align,
+        }),
+        settings: () => ({
+            island: settings("General", "neutral", { gazeY: 0.5 }, [
+                ["Start with Windows", "", "toggle"],
+                ["Open Wisp", "Notch, tray icon, or", "<span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd></span>"],
+                ["Hide during fullscreen", "Games and videos keep the screen", "toggle"],
+                ["Reset to defaults", "", icon("chevron", 16)],
+            ]),
+            caption: caption("Vertical, pages — Settings · General", [
+                "Title left and Done right on the eye line; sections and rows share the axis below the wisp.",
+            ]),
+            after: align,
+        }),
+        "settings-wisp": () => ({
+            island: settings("Wisp", "content", {}, [
+                ["Follow your pointer", "Eyes look where you point", "toggle", true],
+                ["Expressions", "Music, timers, time of day", "toggle"],
+                ["Sleep at night", "Drowsy from 11 pm", "toggle"],
+                ["Calm motion", "Fewer blinks, no tracking", `<span class="muted" style="font-size:12.5px;white-space:nowrap">Match Windows</span>`],
+            ]),
+            caption: caption("Vertical, pages — Settings · Wisp", ["The wisp above is the live preview: flip a toggle and it shows the change once."]),
+            after: align,
+        }),
+        states: () => ({
+            scene: `<div class="scene-grid">${[
+                ["Rest", "The pill and the eyes. Nothing else. 128 × 48.", `<div class="notch glass" style="width:128px"><div style="translate:0 ${-restLift(48)}px">${wisp("neutral", 48)}</div></div>`],
+                ["Rest · timer running", "Still just the pill. The focused look carries it.", `<div class="notch glass" style="width:128px"><div style="translate:0 ${-restLift(48)}px">${wisp(FOCUS, 48)}</div></div>`],
+                ["Peek · hover", "Same as Horizon: Rest, Peek and Glance don't depend on the open layout.", `<div class="notch glass" style="width:344px;display:grid;grid-template-columns:1fr auto 1fr;padding:0 20px"><span class="display" style="font-size:20px;font-weight:500">2:32 <span class="muted" style="font-size:13px">pm</span></span><div style="translate:0 ${-restLift(48)}px">${wisp("neutral", 48, { gazeY: 0.4 })}</div><span class="display" style="font-size:20px;font-weight:500;color:var(--accent);text-align:right">18:42</span></div>`],
+                ["Glance · timer done", "Happy eyes stay centred; the line sits under them, then it folds back after 4 s.", `<div class="notch glass" style="width:200px;height:84px;border-radius:0 0 24px 24px;flex-direction:column;padding-top:2px"><div>${wisp("happy", 46)}</div><span style="font-size:13px;margin-top:2px;white-space:nowrap">Timer done <span class="muted">· 25 min</span></span></div>`],
+            ]
+                .map(([t, d, n]) => `<div class="scene" style="background:var(--wallpaper)"><div class="stars"></div>${hills()}<div class="island">${n}</div><div class="label"><b>${t}</b>${d}</div></div>`)
+                .join("")}</div>`,
+        }),
+    };
+
+    function emptyHome(open, gaze, lines) {
+        return {
+            island: shelf(
+                corners("Home") +
+                    head("neutral", gaze, anchor("2:32", "pm"), date) +
+                    pair(
+                        widget("l", `<span class="round lit" style="width:38px;height:38px" aria-label="Start timer">${icon("play", 16)}</span>`, "25", "min", "Timer, ready"),
+                        `<div class="w r"><div class="w-top">${orb("pin")}<div class="display fig" style="font-size:22px;color:var(--ink-soft)">Weather<span class="base"></span></div></div><div class="w-line"><span class="pill control" style="height:26px;padding:0 10px;font-size:12px">Not now</span> <span class="pill lit" style="height:26px;padding:0 10px;font-size:12px">Show</span></div></div>`,
+                    ) +
+                    sound(open),
+            ),
+            caption: caption(open ? "Vertical, pages — Home, choosing an output" : "Vertical, pages — Home, nothing connected or played yet", lines),
+            after: align,
+        };
+    }
+
+    function settings(section, pose, extra, rows) {
+        return shelf(
+            `<div class="corner l" style="left:20px" data-spec="Title · eye line"><span class="title">Settings</span></div>
+            <div class="corner r" data-spec="Done · eye line"><span class="pill control done">Done</span></div>
+            <div data-spec="Wisp · {h}px">${wisp(pose, 64, extra)}</div>
+            <span class="seg" style="margin-top:12px" data-spec="Sections">${["General", "Wisp", "Appearance", "About"].map((s) => `<span class="${s === section ? "on" : ""}">${s}</span>`).join("")}</span>
+            <div class="prefs" data-spec="Rows · one control each">${rows
+                .map(([t, s, c, hover]) => `<div class="row${hover ? " hover" : ""}"><div style="min-width:0"><div class="t">${t}</div>${s ? `<div class="s">${s}</div>` : ""}</div>${c === "toggle" ? '<span class="toggle on"></span>' : c}</div>`)
+                .join("")}</div>`,
+        );
+    }
+    mount(pages);
+</script>
+</body>
+</html>

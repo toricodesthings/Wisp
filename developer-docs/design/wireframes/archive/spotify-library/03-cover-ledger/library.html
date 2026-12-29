@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Spotify Library 03, cover ledger</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/library.css" />
+<style>
+    /* Shelf: a two-column ledger of 56 px rows; eight fit, the rest scroll. */
+    .ledger-wrap {
+        position: relative;
+        margin-top: 12px;
+        height: 222px;
+    }
+    .ledger {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 12px;
+        height: 100%;
+        overflow: hidden;
+        align-content: start;
+    }
+    .lrow {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        height: 52px;
+        padding: 0 8px;
+        border-radius: 16px;
+        corner-shape: superellipse(1.3);
+    }
+    .lrow.hover {
+        background: var(--row-hover);
+    }
+    .lrow.on {
+        background: color-mix(in oklab, var(--accent) 8%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent);
+    }
+    .lrow .tx {
+        flex: 1;
+        min-width: 0;
+    }
+    .lrow .fab {
+        position: static;
+    }
+    .lrow.hover .art > svg {
+        scale: 1.06;
+    }
+
+    /* Playlist: the cover colours the glass, tracks run in two columns. */
+    .wash-top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 4px;
+        height: 56px;
+    }
+    .wash-top .who {
+        flex: 1;
+        min-width: 0;
+    }
+    .wash-top .nm {
+        font: 500 19px/1.1 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+    .wash-top .mt {
+        margin-top: 4px;
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .play-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 30px;
+        padding: 0 14px 0 12px;
+        border-radius: 999px;
+        font: 600 12.5px/1 var(--font-display);
+    }
+    .cols {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-auto-flow: column;
+        gap: 0 16px;
+        margin-top: 10px;
+        height: 178px;
+        overflow: hidden;
+    }
+    .cols .trk {
+        height: 40px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script src="../../../app-kit/legacy/library.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const M = MusicKit;
+    const L = LibraryKit;
+
+    function shelfView({ sort = "Recent", hover = 3 } = {}) {
+        const list = sort === "Most tracks" ? [...L.PLAYLISTS].sort((a, b) => b.count - a.count) : L.PLAYLISTS;
+        const rows = list
+            .map(
+                (p, i) => `<div class="lrow${p.playing ? " on" : ""}${i === hover ? " hover" : ""}">
+                    ${M.art(p.cover, 40, 10)}
+                    <div class="tx"><div class="lib-name">${p.name}</div><div class="lib-sub">${p.count} tracks · ${p.len}</div></div>
+                    ${p.playing ? L.liveFab(28) : i === hover ? L.playFab(28) : ""}
+                </div>`,
+            )
+            .join("");
+        const stage = `<div class="stage"><div class="measure">
+            <div class="lib-top">
+                ${L.chips("Playlists")}
+                <span class="grow"></span>
+                <span class="lib-chip" data-spec="Sort · tap cycles">${L.ic("sort", 13)}${sort}</span>
+                ${L.search()}
+            </div>
+            <div class="ledger-wrap">
+                <div class="ledger fade-y" data-spec="Ledger · 2 × 52 px rows">${rows}</div>
+                <span class="rail-y" style="top:2px;height:214px"><i style="top:0;height:150px"></i></span>
+            </div>
+        </div></div>`;
+        return L.frame(stage);
+    }
+
+    function playlistView({ q = "" } = {}) {
+        const p = L.PLAYLISTS[0];
+        const hits = q ? L.TRACKS.filter((t) => (t.title + t.artist).toLowerCase().includes(q)) : L.TRACKS;
+        const rows = hits.map((t, i) => L.row(t, i, { album: false, hover: !q && i === 6, q, art: 28 })).join("");
+        const top = q
+            ? `<span class="lib-orb" aria-label="Back">${L.ic("back", 14)}</span>
+               ${L.search(q, { placeholder: "", width: 520, focused: true, count: `${hits.length} of ${p.count}` })}
+               <span class="lib-orb" aria-label="Close search">${L.ic("close", 14)}</span>`
+            : `<span class="lib-orb" aria-label="Back">${L.ic("back", 14)}</span>
+               ${M.art(p.cover, 56, 13)}
+               <div class="who"><div class="nm">${p.name}</div><div class="mt">${p.count} tracks · ${p.len}</div></div>
+               <span class="lib-orb" data-spec="Search · replaces this band">${M.icon("search", 14)}</span>
+               <span class="lib-orb" aria-label="Shuffle">${M.icon("shuffle", 14)}</span>
+               <span class="play-pill lit">${M.icon("playSm", 13)}Play</span>`;
+        const stage = `<div class="stage"><div class="measure">
+            <div class="wash-top" data-spec="Title band · 56 px cover">${top}</div>
+            <div class="cols${hits.length > 8 ? " fade-y" : ""}" style="grid-template-rows:repeat(${Math.max(1, Math.ceil(hits.length / 2))}, 40px)" data-spec="Tracks · 2 columns">${rows}</div>
+        </div></div>`;
+        return L.frame(stage, { pose: q ? "focused" : "content", gazeY: 0.75, wash: "#e08a5a" });
+    }
+
+    const pages = {
+        shelf: () => ({
+            island: shelfView(),
+            caption: caption("Library 03 — Cover Ledger", [
+                "Playlists as a two-column ledger of 52 px rows: eight fit at once, the rest scroll under a feathered edge. Names get room, and track count and length show without hovering.",
+                "Hover slides the plate, nudges the cover and shows a play button at the row's end; clicking the row opens the playlist.",
+                "Sort is a single chip that cycles Recent → A–Z → Most tracks, so it never opens a menu.",
+            ]),
+            legend: legend({ left: 24, top: 454 }, [
+                ["Shelf", [["Ledger", "2 columns × 52 px rows, 40 px covers"], ["Sort", "One chip, tap cycles, remembered"], ["Hover", "Sliding plate · 28 px lit play at row end"]]],
+            ]),
+        }),
+        "shelf-sort": () => ({
+            island: shelfView({ sort: "Most tracks", hover: -1 }),
+            caption: caption("Library 03 — Sorted by Most Tracks", [
+                "Each tap moves the chip to the next order; the ledger reorders in place with the playing playlist still tinted.",
+            ]),
+        }),
+        playlist: () => ({
+            island: playlistView(),
+            caption: caption("Library 03 — Playlist, Cover Wash", [
+                "The playlist's cover tints the glass like Playing does. A 56 px title band holds back, name, search, Shuffle and Play.",
+                "Tracks flow down the left column, then the right, so eight are visible at once; the list scrolls for the rest.",
+            ]),
+            legend: legend({ left: 24, top: 454 }, [
+                ["Playlist", [["Band", "Back · 56 art · Outfit 19 · search orb · Shuffle · lit Play"], ["Tracks", "2 columns × 40 px rows, 28 px covers"]]],
+            ]),
+        }),
+        "playlist-search": () => ({
+            island: playlistView({ q: "rain" }),
+            caption: caption("Library 03 — Search Replaces the Band", [
+                "Tapping search turns the title band into a wide capsule; close it (or Esc) and the title comes back.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

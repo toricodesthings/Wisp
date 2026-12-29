@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Notes 01, lantern notebook</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/notes.css" />
+<style>
+    /* Two columns on one baseline: the list you choose from, the page you write on. */
+    .split {
+        height: 436px;
+        display: grid;
+        grid-template-columns: 252px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    /* ---- Rail ---- */
+    .rail {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding-top: 2px;
+    }
+    .rail-top {
+        display: flex;
+        gap: 8px;
+    }
+    .rail-top .n-search {
+        flex: 1;
+    }
+    .lit.round {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        flex: none;
+        border-radius: 999px;
+        color: var(--accent-ink);
+    }
+    .books {
+        margin: 10px 0 4px;
+    }
+    .books .seg {
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .books .seg > span {
+        flex: 1;
+        justify-content: center;
+        padding: 0 6px;
+    }
+    .books .seg b {
+        font-weight: 500;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .list {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        mask-image: linear-gradient(180deg, black 86%, transparent);
+    }
+    .sect {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 12px 10px 4px;
+        font: 500 11.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .nrow {
+        align-items: flex-start;
+        gap: 10px;
+        padding: 8px 10px;
+        color: var(--ink-soft);
+    }
+    .nrow .ink-dot {
+        margin-top: 5px;
+    }
+    .nrow.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 9%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+    }
+    .nt {
+        min-width: 0;
+        flex: 1;
+    }
+    .t1 {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+    }
+    .t1 .tt {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 500 14px/1.3 var(--font-sans);
+    }
+    .t1 .tm {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .pv {
+        margin-top: 3px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 400 12px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .hits {
+        margin: 12px 10px 2px;
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    /* ---- Page ---- */
+    .page {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: var(--paper);
+    }
+    .p-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 4px 0 6px;
+        border-bottom: 1px solid color-mix(in oklab, var(--ink) 7%, transparent);
+    }
+    .p-head .tool.menu-btn {
+        color: var(--ink-muted);
+    }
+    .p-body {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        padding: 18px 28px 0;
+        mask-image: linear-gradient(180deg, black 88%, transparent);
+    }
+    .p-body .meta-line {
+        margin-bottom: 14px;
+    }
+    .p-body .meta-line .sep {
+        opacity: 0.5;
+    }
+    .shelf.typing .p-head .fmt .tool:not(.on),
+    .shelf.typing .p-head .style-btn {
+        opacity: 0.55;
+    }
+    .note-menu {
+        top: 44px;
+        right: 4px;
+        left: auto;
+        bottom: auto;
+        width: 232px;
+    }
+    .note-menu .inks {
+        display: flex;
+        gap: 6px;
+        padding: 8px 10px 10px;
+    }
+    .swatch {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--c);
+        color: var(--accent-ink);
+    }
+    .swatch.none {
+        background: none;
+        box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 30%, transparent);
+    }
+    .swatch.on {
+        box-shadow:
+            0 0 0 2px var(--surface-menu),
+            0 0 0 3.5px var(--c);
+    }
+    .note-menu .row {
+        gap: 10px;
+    }
+    .note-menu .row .end {
+        margin-left: auto;
+        color: var(--ink-muted);
+        font-size: 12.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+    }
+    .note-menu hr {
+        border: 0;
+        height: 1px;
+        margin: 4px 6px;
+        background: color-mix(in oklab, var(--ink) 8%, transparent);
+    }
+    .note-menu .row.quiet {
+        color: var(--ink-soft);
+    }
+    .empty-page {
+        height: 100%;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/notes.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { icon, head, NOTES, BOOKS, INKS, inkVar, byId, doc, toolbar, tool, styleMenu, saved, search, dot, mark } = Notes;
+
+    const row = (n, { on, q } = {}) =>
+        `<div class="row nrow${on ? " on" : ""}" role="option" aria-selected="${!!on}">${dot(n.ink)}<div class="nt"><div class="t1"><span class="tt">${mark(n.title, q)}</span><span class="tm">${n.when}</span></div><div class="pv">${mark(n.preview, q)}</div></div></div>`;
+
+    const books = (on = "All") =>
+        `<div class="books" data-spec="Notebooks · Clock's switcher"><span class="seg">${[["All", NOTES.length], ...BOOKS]
+            .map(([b, c]) => `<span class="${b === on ? "on" : ""}">${b}${b === on ? ` <b>${c}</b>` : ""}</span>`)
+            .join("")}</span></div>`;
+
+    function rail({ open = "plan", q = "" } = {}) {
+        const top = `<div class="rail-top">${search(q)}<span class="lit round" role="button" aria-label="New note (Ctrl+N)" data-spec="New · lit, the one primary">${icon("plus", 18)}</span></div>`;
+        if (q) {
+            const hits = NOTES.filter((n) => (n.title + n.preview).toLowerCase().includes(q.toLowerCase()));
+            return `<div class="rail">${top}<div class="hits">${hits.length} notes match</div><div class="list" role="listbox">${hits.map((n) => row(n, { on: n.id === open, q })).join("")}</div></div>`;
+        }
+        const pinned = NOTES.filter((n) => n.pinned);
+        const rest = NOTES.filter((n) => !n.pinned);
+        return `<div class="rail" data-spec="List · {w}">${top}${books()}<div class="list" role="listbox">
+            <div class="sect">${icon("tack", 13)}Pinned</div>${pinned.map((n) => row(n, { on: n.id === open })).join("")}
+            <div class="sect">Recent</div>${rest.map((n) => row(n, { on: n.id === open })).join("")}</div></div>`;
+    }
+
+    const noteMenu = (n) =>
+        `<div class="menu float note-menu" role="menu" data-spec="Note menu · every action in one place">
+            <div class="inks" role="radiogroup" aria-label="Ink">${[[null, "None"], ...INKS]
+                .map(([k, l]) => `<span class="swatch${k ? "" : " none"}${k === n.ink ? " on" : ""}" style="--c:${inkVar(k)}" role="radio" aria-checked="${k === n.ink}" aria-label="${l}"></span>`)
+                .join("")}</div><hr />
+            <div class="row" role="menuitem">${icon("tack", 16)}<span>${n.pinned ? "Unpin" : "Pin to top"}</span></div>
+            <div class="row" role="menuitem">${icon("book", 16)}<span>Notebook</span><span class="end">${n.book}${icon("chevron", 14)}</span></div>
+            <div class="row" role="menuitem">${icon("copy", 16)}<span>Duplicate</span></div><hr />
+            <div class="row quiet" role="menuitem">${icon("trash", 16)}<span>Delete</span></div></div>`;
+
+    function page(n, { style = "Body", on = [], menu = false, styleOpen = false, state = "saved", caret, sel } = {}) {
+        return `<div class="card page" data-spec="Page · {w}">
+            <div class="p-head">${toolbar({ on, style, open: styleOpen })}${tool("kebab", "Note options")
+                .replace('class="tool', `class="tool menu-btn${menu ? " on" : ""}`)
+                .replace('aria-label="Note options"', 'aria-label="Note options" data-spec="Note menu"')}</div>
+            ${styleOpen ? styleMenu(style, "top:44px;bottom:auto;left:6px") : ""}${menu ? noteMenu(n) : ""}
+            <div class="p-body doc"><span class="title" data-spec="Title · Outfit 26">${n.title}</span>
+                <div class="meta-line">${dot(n.ink, 7)}<span>${n.book}</span><span class="sep">·</span><span>Edited ${n.when}</span><span class="sep">·</span>${saved(state)}</div>
+                ${doc(n, { caret, sel })}</div></div>`;
+    }
+
+    function notes({ open = "plan", q = "", pose = "neutral", typing = false, ...p } = {}) {
+        return `<div class="shelf glass notes${typing ? " typing" : ""}">${head(pose, typing ? { gazeY: 0.9, gazeX: 0.3 } : undefined)}
+            <div class="n-stage split">${rail({ open, q })}${page(byId(open), p)}</div></div>`;
+    }
+
+    const emptyShelf = () =>
+        `<div class="shelf glass notes">${head("curious")}<div class="n-stage split">
+            <div class="rail"><div class="rail-top">${search("")}<span class="lit round" role="button" aria-label="New note">${icon("plus", 18)}</span></div></div>
+            <div class="card page"><div class="empty empty-page" data-spec="Empty · one line, one action"><b>Nothing written yet</b><span>Notes stay on this PC and save as you type</span>
+            <span class="pill lit new-btn" role="button">${icon("plus", 16)}New note</span></div></div></div></div>`;
+
+    const pages = {
+        notes: () => ({
+            island: notes(),
+            caption: caption("Notes 01 — Lantern notebook", [
+                "The familiar split: every note on the left, the open one on the right. Pinned first, then Recent; notebooks are a switcher above the list.",
+                "The page carries a Word-style bar: text style, bold · italic · underline · strike, highlight, three list kinds, link; rarer tools sit behind More.",
+                "Autosave is one quiet word in the page's meta line. There is no Save button anywhere.",
+                "The island widens to 880 only on Notes, for a comfortable writing line.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Layout", [["Island", "880 wide on Notes only; stage 436 tall"], ["Split", "rail 252 · 12 · page 1fr"], ["Rows", "ink dot 8 · title 14/500 · preview 12 muted · time 11.5 tabular"]]],
+                ["Page", [["Bar", "40 tall; style 104; tools 32 squircle; separators 18"], ["Type", "title Outfit 26/550 · heading 16/550 · body Sora 14/1.7"], ["Meta", "notebook · edited · Saved (one line)"]]],
+                ["Tokens", [["--accent", "New, checked boxes, caret, selection"], ["--note-*", "five inks, list dot + menu only"], ["--note-mark", "highlight"]]],
+            ]),
+        }),
+        style: () => ({
+            island: notes({ styleOpen: true, style: "Heading", on: [] }),
+            caption: caption("Notes 01 — Text style", [
+                "The style menu shows each style in its own type, with its keycap. Title, Heading, Body, Quote, Code: enough for notes, short of a document editor.",
+            ]),
+        }),
+        typing: () => ({
+            island: notes({ pose: "focused", typing: true, state: "saving", on: ["bold"], caret: "small and calm</b>" }),
+            caption: caption("Notes 01 — Writing", [
+                "While you type the wisp looks down at the page, focused. The bar dims to the tools in use (bold here) and returns when the pointer moves.",
+                "Saving shows for a breath, then settles back to Saved.",
+            ]),
+        }),
+        search: () => ({
+            island: notes({ open: "pasta", q: "lemon" }),
+            caption: caption("Notes 01 — Search", [
+                "Search takes over the list and drops the notebook switcher: one question at a time. Matches light up in titles and previews.",
+                "Ctrl F lands here from anywhere on the page; Esc clears it.",
+            ]),
+        }),
+        menu: () => ({
+            island: notes({ menu: true }),
+            caption: caption("Notes 01 — Note menu", [
+                "One menu holds everything about the note: its ink, pin, notebook, duplicate, delete.",
+                "Delete never asks: the note leaves the list and an Undo sits where it was until you do something else.",
+            ]),
+        }),
+        checklist: () => ({
+            island: notes({ open: "groceries", on: ["todo"] }),
+            caption: caption("Notes 01 — A checklist note", ["Ticked items keep their place, struck through. The checklist tool is lit because the caret sits in one."]),
+        }),
+        empty: () => ({
+            island: emptyShelf(),
+            caption: caption("Notes 01 — First visit", ["No onboarding. One sentence says where notes live, one button starts the first. The wisp is curious."]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

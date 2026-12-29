@@ -1,0 +1,45 @@
+---
+type: object
+cluster: machine
+universe: live
+status: verified
+description: Interface rates every tick; router and internet pings only while the Network tab is open
+cites: [apps/desktop/src-tauri/src/network.rs, apps/desktop/src-tauri/src/system.rs, apps/desktop/src/lib/modules/system.ts, apps/desktop/src/lib/modules/systemFixtures.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/pages/System.svelte, apps/desktop/src-tauri/src/speedtest.rs, apps/desktop/src-tauri/tests/system.rs]
+stamp: 9fa8580ba2d0
+---
+
+# Network rates
+
+The `net` part of the System frame: which adapter carries traffic, its live down and up rates, and, only while the Network tab is open, router and internet reachability. Rust names: `network::Sampler` (`apps/desktop/src-tauri/src/network.rs:67`) and the Windows `win` module (`apps/desktop/src-tauri/src/network.rs:155`).
+
+## Why this shape
+
+Rates are cheap and run every tick. Pings are not, so they run on their own thread, started by `detail(true)` and stopped by a flag when the tab closes.
+
+## Shape
+
+- `Net` and `Reach` (`apps/desktop/src-tauri/src/network.rs:6-27`). `delta_rates` returns zero rates when the interface index changes (`apps/desktop/src-tauri/src/network.rs:38-43`).
+- `Sampler::detail(on)` starts a thread that pings the gateway and `1.1.1.1` every ~5 s and stores a `Cache` (`apps/desktop/src-tauri/src/network.rs:86-130`, sleep loop `:121-126`). Off sets the stop flag (`:86-90`).
+- Until the first ping, `Cache` assumes internet is `Reachable` (`apps/desktop/src-tauri/src/network.rs:62-71`).
+- `Sampler::sample` reads the interface each tick (`apps/desktop/src-tauri/src/network.rs:133-136`). Profile name and Wi-Fi signal and the cached pings are added only when detail is on (`apps/desktop/src-tauri/src/network.rs:137-142`).
+- Best interface: `GetBestInterfaceEx` toward `1.1.1.1` (`apps/desktop/src-tauri/src/network.rs:162`, `:184-189`). Wi-Fi is `IF_TYPE_IEEE80211` = 71 (`apps/desktop/src-tauri/src/network.rs:168`, `:223`).
+- Pings: `IcmpSendEcho`, 1000 ms timeout (`apps/desktop/src-tauri/src/network.rs:267-300`). Router address from `GetBestRoute2` (`apps/desktop/src-tauri/src/network.rs:290-299`). Internet falls back to the connectivity level when the ping fails (`apps/desktop/src-tauri/src/network.rs:297-309`).
+- Reachability changes log through `crate::logging::service_event` (`apps/desktop/src-tauri/src/network.rs:103-119`).
+- Commands: `watch_network_detail` sets `shared.detail` (`apps/desktop/src-tauri/src/system.rs:288-291`); the sampler copies it each tick (`apps/desktop/src-tauri/src/system.rs:221`).
+
+## Connected to
+
+- **owns:** none
+- **owned-by:** [system-sampler](system-sampler.md) (calls `sample` and `detail` every tick)
+- **joins:** [system-page](system-page.md) sets detail from the tab (`apps/desktop/src/lib/pages/System.svelte:87-89`); [system-frame](system-frame.md) carries `net`
+- **looks-like-but-is-not:** [speed-test](speed-test.md), which measures throughput to Cloudflare; this card only reads the OS counters and sends small pings
+
+## If you change this
+
+- **Hits:** `network.rs`, `system.rs` (`detail` call, `watch_network_detail`), `modules/system.ts` (`Net`, `Reach`, `reachState`), `modules/systemFixtures.ts` (`net` scenes), `tests/system.rs` (`network_rates_survive_a_counter_wrap_and_a_zero_interval` at `apps/desktop/src-tauri/tests/network.rs:4-23`, `bars_from` at `:26`).
+- **Does not hit:** `speedtest.rs`, which has its own `Meter`; `platform/system.ts` `watchNetworkDetail`, which only forwards the flag.
+
+## See
+
+- Source: `apps/desktop/src-tauri/src/network.rs`
+- Rules: `apps/desktop/src-tauri/AGENTS.md`

@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wisp Mascot Rig</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Sora:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="../draft-04/rig.js"></script>
+<script>window.WispRig04 = window.WispRig;</script>
+<script src="rig.js"></script>
+<style>
+  :root {
+    --ground-0: #070e1a;
+    --ground-1: #1c2f50;
+    --ink: #e8edf5;
+    --ink-soft: color-mix(in oklab, var(--ink) 64%, transparent);
+    --ink-faint: color-mix(in oklab, var(--ink) 38%, transparent);
+    --lantern: #ffc98a;
+    --card: color-mix(in oklab, #13223d 62%, transparent);
+    --rim: color-mix(in oklab, #ffffff 12%, transparent);
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-sans: 'Sora', system-ui, sans-serif;
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ground-0); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font: 400 15px/1.55 var(--font-sans);
+    background:
+      radial-gradient(60rem 30rem at 15% -10%, color-mix(in oklab, var(--lantern) 10%, transparent), transparent 70%),
+      radial-gradient(50rem 40rem at 110% 20%, color-mix(in oklab, #6d7fd6 12%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--ground-0), color-mix(in oklab, var(--ground-1) 70%, var(--ground-0)));
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 56px 24px 96px; display: grid; gap: 56px; }
+  h1, h2 { font-family: var(--font-display); font-weight: 500; margin: 0; letter-spacing: -0.01em; }
+  h1 { font-size: 34px; }
+  h2 { font-size: 20px; }
+  p { margin: 0; color: var(--ink-soft); max-width: 62ch; }
+  .eyebrow a { color: inherit; }
+  .eyebrow { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
+  header { display: grid; gap: 10px; }
+  section { display: grid; gap: 18px; }
+  .card {
+    position: relative;
+    border-radius: 28px;
+    corner-shape: superellipse(1.3);
+    background: var(--card);
+    box-shadow: inset 0 1px 0 var(--rim), 0 24px 60px -30px rgba(2, 6, 16, 0.8);
+    backdrop-filter: blur(18px) saturate(1.3);
+  }
+
+  .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .scene {
+    aspect-ratio: 16 / 9;
+    border-radius: 24px;
+    corner-shape: superellipse(1.3);
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 1px 0 var(--rim), 0 24px 60px -30px rgba(2, 6, 16, 0.8);
+  }
+  .scene.dusk {
+    background:
+      radial-gradient(40% 30% at 70% 78%, rgba(255, 196, 140, 0.55), transparent 70%),
+      radial-gradient(70% 50% at 30% 100%, rgba(120, 90, 160, 0.6), transparent 70%),
+      linear-gradient(180deg, #152443 0%, #2e3563 45%, #6b4f7a 75%, #d39a7c 100%);
+  }
+  .scene.dawn {
+    background:
+      radial-gradient(35% 30% at 25% 70%, rgba(255, 236, 200, 0.9), transparent 70%),
+      radial-gradient(60% 50% at 80% 100%, rgba(200, 214, 190, 0.7), transparent 70%),
+      linear-gradient(180deg, #c9d8ea 0%, #ead9cc 55%, #f4e4c8 100%);
+  }
+  .island {
+    position: absolute;
+    top: 14px; left: 50%;
+    translate: -50% 0;
+    width: 168px; height: 40px;
+    border-radius: 999px;
+    display: grid; place-items: center;
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+  .island.dark {
+    background: color-mix(in oklab, #0a1222 64%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px -12px rgba(4, 8, 20, 0.7);
+  }
+  .island.day {
+    background: color-mix(in oklab, #fbf6ef 66%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 10px 30px -12px rgba(60, 40, 10, 0.28);
+  }
+  .island .rig { height: 30px; width: 58px; }
+  .scene figcaption { position: absolute; left: 18px; bottom: 14px; font-size: 12px; color: rgba(255, 255, 255, 0.78); }
+  .scene.dawn figcaption { color: rgba(58, 40, 32, 0.7); }
+
+  .studio { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: start; }
+  .stage {
+    min-height: 420px;
+    display: grid; place-items: center;
+    transition: background-color 300ms var(--ease-out-expo);
+  }
+  .stage .rig { width: min(100%, 520px); aspect-ratio: 120 / 62; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .versus { margin: 0; padding: 20px; display: grid; gap: 16px; justify-items: center; transition: background-color 300ms var(--ease-out-expo); }
+  .versus > .rig { width: min(100%, 420px); aspect-ratio: 120 / 62; }
+  .versus .pills { display: flex; gap: 12px; }
+  .versus .island { position: static; translate: none; }
+  .versus figcaption { font: 500 15px var(--font-display); }
+  .versus.day figcaption { color: #3a2820; }
+  .stage.day, .versus.day { background: color-mix(in oklab, #f6efe5 88%, transparent); box-shadow: inset 0 1px 0 #fff, 0 24px 60px -30px rgba(60, 40, 10, 0.4); }
+  .status {
+    position: absolute; top: 16px; left: 18px;
+    font-size: 11px; letter-spacing: 0.08em;
+    padding: 4px 10px; border-radius: 999px;
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+    color: var(--ink-soft);
+  }
+  .stage.day .status { color: rgba(58, 40, 32, 0.7); background: rgba(58, 40, 32, 0.07); }
+
+  .controls { padding: 20px; display: grid; gap: 18px; }
+  #sliders { display: grid; gap: 18px; }
+  .group { display: grid; gap: 8px; }
+  .row { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 10px; font-size: 13px; }
+  .row span:last-child { text-align: right; color: var(--ink-faint); font-variant-numeric: tabular-nums; font-size: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--lantern); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button {
+    font: 500 13px var(--font-sans); color: var(--ink);
+    border: 0; border-radius: 999px; padding: 8px 14px;
+    background: color-mix(in oklab, var(--ink) 9%, transparent);
+    box-shadow: inset 0 1px 0 var(--rim);
+    cursor: pointer;
+    transition: scale 80ms var(--ease-out-expo), background-color 150ms var(--ease-out-expo);
+  }
+  button:hover { background: color-mix(in oklab, var(--ink) 14%, transparent); }
+  button:active { scale: 0.98; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--lantern); outline-offset: 2px; }
+  button[aria-pressed=true] { background: color-mix(in oklab, var(--lantern) 26%, transparent); }
+  button.primary {
+    font-family: var(--font-display);
+    color: #2a1608;
+    background: linear-gradient(in oklab 180deg, #ffe2b8, #f2b06e);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 18px -8px rgba(242, 176, 110, 0.7);
+  }
+  .swatch { width: 30px; height: 30px; padding: 0; border-radius: 50%; }
+  .swatch[aria-pressed=true] { box-shadow: 0 0 0 2px var(--ground-0), 0 0 0 3.5px var(--ink); }
+  .tint-name { font-size: 13px; color: var(--ink-soft); margin-left: 4px; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-soft); }
+
+  .layers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .layer { padding: 14px 14px 16px; display: grid; gap: 6px; }
+  .layer .rig { width: 100%; aspect-ratio: 120 / 62; }
+  .layer h3 { margin: 0; font: 500 15px var(--font-display); }
+  .layer p { font-size: 12px; }
+
+  .sizes { padding: 24px; display: flex; flex-wrap: wrap; gap: 32px; align-items: end; }
+  .size { display: grid; gap: 10px; justify-items: center; font-size: 12px; color: var(--ink-faint); }
+
+  @media (max-width: 860px) {
+    .scenes, .studio, .compare { grid-template-columns: 1fr; }
+    .layers { grid-template-columns: repeat(2, 1fr); }
+    main { padding: 32px 16px 64px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">Mascot rig · draft 05 · <a href="../draft-04/preview.html">draft 04</a></span>
+    <h1>Neutral</h1>
+    <p>Framed by a soft lash, lit from below like a lantern, drawn with crisp cel shapes instead of airbrush. The pupils do the looking. Every part is its own layer, driven by a few numbers. An emotion is just a set of those numbers, and moving between two emotions is a spring between them, so any mood can flow into any other.</p>
+  </header>
+
+  <section>
+    <span class="eyebrow">Rest · actual size</span>
+    <div class="scenes">
+      <figure class="scene dusk" style="margin:0">
+        <div class="island dark"><div class="rig" data-mode="dark" data-lod="rest"></div></div>
+        <figcaption>Dark glass over a dusk wallpaper</figcaption>
+      </figure>
+      <figure class="scene dawn" style="margin:0">
+        <div class="island day"><div class="rig" data-mode="day" data-lod="rest"></div></div>
+        <figcaption>Daylight glass over a dawn wallpaper</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Draft 04 vs draft 05 · Neutral, same light and glass as the studio</span>
+    <div class="compare">
+      <figure class="card versus">
+        <div class="rig" data-mode="setting" data-lod="full" data-rig="04"></div>
+        <div class="pills">
+          <div class="island dark"><div class="rig" data-mode="dark" data-lod="rest" data-rig="04"></div></div>
+          <div class="island day"><div class="rig" data-mode="day" data-lod="rest" data-rig="04"></div></div>
+        </div>
+        <figcaption>Draft 04</figcaption>
+      </figure>
+      <figure class="card versus">
+        <div class="rig" data-mode="setting" data-lod="full" data-rig="05"></div>
+        <div class="pills">
+          <div class="island dark"><div class="rig" data-mode="dark" data-lod="rest" data-rig="05"></div></div>
+          <div class="island day"><div class="rig" data-mode="day" data-lod="rest" data-rig="05"></div></div>
+        </div>
+        <figcaption>Draft 05</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Studio</span>
+    <div class="studio">
+      <div class="card stage" id="stage">
+        <span class="status" id="status" aria-live="polite">Idle · 0 frames</span>
+        <div class="rig" data-mode="setting" data-lod="full"></div>
+      </div>
+      <div class="card controls">
+        <div class="bar">
+          <button class="primary" id="blink">Blink</button>
+          <button id="reset">Back to Neutral</button>
+          <label class="check"><input type="checkbox" id="follow" checked> Follow pointer</label>
+        </div>
+        <div class="bar" id="modes" role="group" aria-label="Glass">
+          <button data-mode="dark" aria-pressed="true">Dark glass</button>
+          <button data-mode="day" aria-pressed="false">Daylight glass</button>
+        </div>
+        <div class="bar" id="tints" role="group" aria-label="Wisp light"></div>
+        <div id="sliders"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Rig layers, back to front</span>
+    <div class="layers" id="layers"></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Scale · eye height</span>
+    <div class="card sizes" id="sizes"></div>
+  </section>
+</main>
+
+<script>
+  const R = window.WispRig;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Tori house springs (SNAP, GLIDE) as stiffness/damping for a unit mass.
+  const spring = (response, ratio) => { const w = (2 * Math.PI) / response; return { k: w * w, c: 2 * ratio * w }; };
+  const SNAP = spring(0.2, 0.88), GLIDE = spring(0.32, 0.93);
+
+  // Brows lead, lids follow, then the eye itself: one spring, staggered starts.
+  const GROUPS = {
+    brow: { keys: ['browLift', 'browTilt', 'browArch'], delay: 0 },
+    lid: { keys: ['open', 'lidTilt', 'lidArch', 'lowerLift'], delay: 40 },
+    eye: { keys: ['pupil', 'spark', 'glow'], delay: 80 },
+  };
+  const LABELS = {
+    open: 'Open', lidTilt: 'Lid tilt', lidArch: 'Lid arch', lowerLift: 'Lower lid',
+    pupil: 'Pupil', spark: 'Catchlights', glow: 'Glow',
+    browLift: 'Brow lift', browTilt: 'Brow tilt', browArch: 'Brow arch',
+    gazeX: 'Gaze x', gazeY: 'Gaze y',
+  };
+
+  const state = {};
+  for (const k of Object.keys(R.RANGES)) state[k] = { x: R.NEUTRAL[k], v: 0, t: R.NEUTRAL[k] };
+  const settings = { mode: 'dark', tint: 'lantern', follow: true };
+  let blinkStart = -1;
+
+  const instances = [];
+  function register(el, opts) {
+    instances.push({ el, opts, gaze: { x: [0, 0], v: [0, 0], t: [0, 0] } });
+  }
+  let uid = 0;
+  document.querySelectorAll('.rig').forEach((el) => register(el, { mode: el.dataset.mode, lod: el.dataset.lod, rig: { '04': window.WispRig04, '05': R }[el.dataset.rig] }));
+
+  const layersEl = document.getElementById('layers');
+  const LAYER_NOTES = {
+    glow: ['Glow', 'Bloom pooled below each eye, like lantern light. Dims as the eyes close.'],
+    iris: ['Iris', 'Two crisp zones: a luminous jewel dome rising behind the pupil, dark walls at the sides.'],
+    pupil: ['Pupil', 'A jewel, not a hole: a deep tint that lightens toward the bottom. It does the looking.'],
+    lidShade: ['Lid shade', 'A faint shadow cast by the lash. The only blur inside the eye.'],
+    lash: ['Lash', 'Frames the eye and hoods the top of the iris, with a winged outer tail. Becomes the closed line on a blink.'],
+    catchlights: ['Catchlights', 'Crisp, drawn over the lash edge, nearly fixed while the pupil slides.'],
+    brow: ['Brows', 'Slender calligraphic strokes. They lead every change by 40 ms.'],
+  };
+  for (const layer of R.LAYERS) {
+    const card = document.createElement('div');
+    card.className = 'card layer';
+    card.innerHTML = `<div class="rig"></div><h3>${LAYER_NOTES[layer][0]}</h3><p>${LAYER_NOTES[layer][1]}</p>`;
+    layersEl.append(card);
+    register(card.querySelector('.rig'), { mode: 'dark', lod: 'full', only: layer });
+  }
+
+  const sizesEl = document.getElementById('sizes');
+  for (const px of [12, 16, 24, 48, 96]) {
+    // Eye height is 24 of the 62-unit viewBox.
+    const h = Math.round((px / 24) * 62), w = Math.round(h * 120 / 62);
+    const lod = px <= 16 ? 'rest' : 'full';
+    const box = document.createElement('div');
+    box.className = 'size';
+    box.innerHTML = `<div class="rig" style="width:${w}px;height:${h}px"></div><span>${px}px · ${lod}</span>`;
+    sizesEl.append(box);
+    register(box.querySelector('.rig'), { mode: 'setting', lod });
+  }
+
+  const tintsEl = document.getElementById('tints');
+  const tintName = document.createElement('span');
+  tintName.className = 'tint-name';
+  tintName.textContent = R.TINTS[settings.tint].label;
+  for (const [key, t] of Object.entries(R.TINTS)) {
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.title = t.label;
+    b.setAttribute('aria-label', `${t.label} light`);
+    b.setAttribute('aria-pressed', String(key === settings.tint));
+    b.style.background = `radial-gradient(circle at 50% 70%, ${t.dark.irisBottom}, ${t.dark.irisMid})`;
+    b.onclick = () => {
+      settings.tint = key;
+      tintsEl.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      tintName.textContent = t.label;
+      kick();
+    };
+    tintsEl.append(b);
+  }
+  tintsEl.append(tintName);
+
+  document.querySelectorAll('#modes button').forEach((b) => {
+    b.onclick = () => {
+      settings.mode = b.dataset.mode;
+      document.querySelectorAll('#modes button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.querySelectorAll('#stage, .versus').forEach((el) => el.classList.toggle('day', settings.mode === 'day'));
+      kick();
+    };
+  });
+
+  const slidersEl = document.getElementById('sliders');
+  const inputs = {};
+  const sections = [['Brows', GROUPS.brow.keys], ['Lids', GROUPS.lid.keys], ['Eyes', [...GROUPS.eye.keys, 'gazeX', 'gazeY']]];
+  for (const [title, keys] of sections) {
+    const g = document.createElement('div');
+    g.className = 'group';
+    g.innerHTML = `<span class="eyebrow">${title}</span>`;
+    for (const k of keys) {
+      const [min, max] = R.RANGES[k];
+      const row = document.createElement('label');
+      row.className = 'row';
+      row.innerHTML = `<span>${LABELS[k]}</span><input type="range" min="${min}" max="${max}" step="0.01" value="${R.NEUTRAL[k]}"><span>${R.NEUTRAL[k].toFixed(2)}</span>`;
+      const input = row.querySelector('input'), out = row.lastElementChild;
+      input.oninput = () => { out.textContent = (+input.value).toFixed(2); setTarget(k, +input.value, 0); };
+      inputs[k] = { input, out };
+      g.append(row);
+    }
+    slidersEl.append(g);
+  }
+
+  function setTarget(k, value, delay) {
+    const apply = () => {
+      state[k].t = value;
+      if (reduce.matches) { state[k].x = value; state[k].v = 0; }
+      kick();
+    };
+    delay ? setTimeout(apply, delay) : apply();
+  }
+
+  document.getElementById('reset').onclick = () => {
+    for (const g of Object.values(GROUPS)) for (const k of g.keys) setTarget(k, R.NEUTRAL[k], g.delay);
+    for (const k of ['gazeX', 'gazeY']) setTarget(k, 0, 0);
+    for (const [k, { input, out }] of Object.entries(inputs)) { input.value = R.NEUTRAL[k]; out.textContent = R.NEUTRAL[k].toFixed(2); }
+  };
+
+  document.getElementById('follow').onchange = (e) => { settings.follow = e.target.checked; retargetGaze(); };
+
+  let pointer = null;
+  addEventListener('pointermove', (e) => { pointer = [e.clientX, e.clientY]; retargetGaze(); });
+  addEventListener('scroll', retargetGaze, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { pointer = null; retargetGaze(); });
+
+  function retargetGaze() {
+    const follow = settings.follow && pointer && !reduce.matches;
+    for (const inst of instances) {
+      if (follow) {
+        const r = inst.el.getBoundingClientRect();
+        // Elliptical saturation: distance d maps to d/(d+1) along the pointer's direction, so diagonals never overshoot.
+        const nx = (pointer[0] - (r.left + r.width / 2)) / 260, ny = (pointer[1] - (r.top + r.height * 0.61)) / 200;
+        const k = 1 / (Math.hypot(nx, ny) + 1);
+        inst.gaze.t = [nx * k, ny * k];
+      } else {
+        inst.gaze.t = [state.gazeX.t, state.gazeY.t];
+      }
+    }
+    kick();
+  }
+
+  const easeIn = (t) => t * t, easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  function blinkValue(now) {
+    if (blinkStart < 0) return 0;
+    const t = now - blinkStart;
+    if (t < 70) return easeIn(t / 70);
+    if (t < 110) return 1;
+    if (t < 230) return 1 - easeOut((t - 110) / 120);
+    blinkStart = -1;
+    return 0;
+  }
+  function blink() { blinkStart = performance.now(); kick(); }
+  document.getElementById('blink').onclick = blink;
+  (function scheduleBlink() {
+    const wait = (reduce.matches ? 7000 : 2600) + Math.random() * 3400;
+    setTimeout(() => {
+      if (!document.hidden) {
+        blink();
+        if (!reduce.matches && Math.random() < 0.15) setTimeout(blink, 260);
+      }
+      scheduleBlink();
+    }, wait);
+  })();
+
+  let raf = 0, last = 0, frames = 0;
+  const statusEl = document.getElementById('status');
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+
+  // Semi-implicit Euler is stable only while 4 − 2c·h − k·h² > 0 (h < ~29 ms for SNAP), so substep at ≤ 1/120 s.
+  function step(s, sp, dt) {
+    const n = Math.ceil(dt * 120), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      s.v += (sp.k * (s.t - s.x) - sp.c * s.v) * h;
+      s.x += s.v * h;
+    }
+    return Math.abs(s.t - s.x) > 1e-3 || Math.abs(s.v) > 1e-3;
+  }
+
+  function tick(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30);
+    last = now;
+    let moving = false;
+    for (const k of Object.keys(state)) moving = step(state[k], GLIDE, dt) || moving;
+    for (const inst of instances) {
+      for (const i of [0, 1]) {
+        const s = { x: inst.gaze.x[i], v: inst.gaze.v[i], t: inst.gaze.t[i] };
+        moving = step(s, SNAP, dt) || moving;
+        inst.gaze.x[i] = s.x; inst.gaze.v[i] = s.v;
+      }
+    }
+    const b = blinkValue(now);
+    moving = moving || blinkStart >= 0;
+    draw(b);
+    frames++;
+    statusEl.textContent = 'Animating';
+    if (moving) raf = requestAnimationFrame(tick);
+    else { raf = 0; statusEl.textContent = 'Idle · 0 frames'; }
+  }
+
+  function draw(b) {
+    const base = { blink: b };
+    for (const k of Object.keys(state)) base[k] = state[k].x;
+    for (const inst of instances) {
+      const rig = inst.opts.rig || R;
+      const p = Object.assign({}, inst.opts.rig ? { ...rig.NEUTRAL, blink: b } : base, { gazeX: inst.gaze.x[0], gazeY: inst.gaze.x[1] });
+      const mode = inst.opts.mode === 'setting' ? settings.mode : inst.opts.mode;
+      inst.el.innerHTML = rig.render(p, { mode, tint: settings.tint, lod: inst.opts.lod, only: inst.opts.only, id: `w${uid++ % 100000}` });
+    }
+  }
+
+  draw(0);
+</script>
+</body>
+</html>

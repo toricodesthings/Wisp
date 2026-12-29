@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Finance 01, lantern ledger</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/finance.css" />
+<style>
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 292px;
+        margin: 8px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    /* ---- Split-pane Ledger layout: Pinned watchlist left (274 px), Live Focus chart right (402 px). ---- */
+    .split {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 274px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .list-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-height: 0;
+    }
+    .t-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 48px auto;
+        align-items: center;
+        gap: 8px;
+        height: 45px;
+        padding: 0 11px;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        background: transparent;
+    }
+    .t-row.on {
+        background: color-mix(in oklab, var(--accent) 7.5%, var(--fin-card-hi));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, var(--fin-card-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, var(--fin-card-edge));
+    }
+    .t-row:not(.on) {
+        background: color-mix(in oklab, var(--ink) 2.2%, transparent);
+    }
+    :root[data-theme="day"] .t-row:not(.on) {
+        background: color-mix(in oklab, white 32%, transparent);
+    }
+
+    .t-id {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .t-sym-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .t-sym {
+        font: 550 13.5px/1 var(--font-display);
+        color: var(--ink);
+        letter-spacing: -0.01em;
+    }
+    .t-name {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .t-spark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .t-vals {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+    }
+    .t-pct {
+        font: 500 10.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Right column: Focus Chart Sanctuary */
+    .focus-pane {
+        padding: 13px 15px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+    .focus-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .fh-left {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .fh-title-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .fh-sym {
+        font: 600 18px/1 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+    .fh-ex {
+        font: 500 10.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 6%, transparent);
+    }
+    :root[data-theme="day"] .fh-ex {
+        background: color-mix(in oklab, rgb(60 40 10) 6%, transparent);
+    }
+    .fh-sub {
+        font: 400 12px/1.2 var(--font-sans);
+        color: var(--ink-soft);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .fh-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 5px;
+    }
+    .fh-delta-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 500 11.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .focus-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+    }
+    .expand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 999px;
+        font: 500 10.5px/1 var(--font-display);
+        color: var(--ink-muted);
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+    }
+
+    .focus-chart {
+        margin: 4px -2px 0;
+    }
+
+    .stats-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        padding-top: 9px;
+        border-top: 1px solid var(--fin-card-edge);
+    }
+    .stat-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .stat-k {
+        font: 400 10px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .stat-v {
+        font: 500 12.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+    }
+
+    /* ---- Expanded Full-Width TradingView Detail View ---- */
+    .detail-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 13px 16px 12px;
+    }
+    .detail-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+    }
+    .detail-id {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .back-orb {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: var(--item);
+        color: var(--ink-soft);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    }
+    .detail-price-col {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+    }
+    .detail-tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 10px;
+    }
+    .mode-seg {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border-radius: 999px;
+        background: var(--item);
+    }
+    .mode-seg > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font: 500 11px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .mode-seg > span.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 12%, transparent);
+    }
+    :root[data-theme="day"] .mode-seg > span.on {
+        background: color-mix(in oklab, white 78%, transparent);
+    }
+    .stats-5 {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--fin-card-edge);
+    }
+
+    /* ---- Customize / Pin Markets split ---- */
+    .cust-col {
+        padding: 12px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+    }
+    .cust-h {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-soft);
+    }
+    .cust-count {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .pin-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .pin-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 9px;
+        border-radius: 11px;
+        background: color-mix(in oklab, var(--ink) 3.2%, transparent);
+    }
+    :root[data-theme="day"] .pin-item {
+        background: color-mix(in oklab, white 46%, transparent);
+    }
+    .pin-item .sym {
+        font: 550 12.5px/1 var(--font-display);
+        color: var(--ink);
+        width: 48px;
+    }
+    .pin-item .nm {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .pin-rm {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--ink-muted);
+    }
+    .cat-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 10px;
+        border-radius: 12px;
+        background: color-mix(in oklab, var(--ink) 3%, transparent);
+    }
+    :root[data-theme="day"] .cat-row {
+        background: color-mix(in oklab, white 46%, transparent);
+    }
+    .cat-row .c-sym {
+        font: 550 13px/1 var(--font-display);
+        color: var(--ink);
+    }
+    .cat-row .c-nm {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        margin-left: 6px;
+    }
+    .cat-row .c-p {
+        margin-left: auto;
+        font: 500 12.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .pin-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 24px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: var(--item);
+        color: var(--ink);
+        font: 500 11px/1 var(--font-display);
+    }
+    .pin-cta.lit-sm {
+        background: color-mix(in oklab, var(--accent) 18%, var(--item));
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 36%, transparent);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/finance.js"></script>
+<script>
+const { caption, legend, mount } = Kit;
+const { shelf } = Shell;
+const { icon, head, ASSETS, CATALOG, bySymbol, flipPrice, toneFor, sparkline, marketChart } = Fin;
+
+function tickerRow(a, active, showFlip = true) {
+    const tone = toneFor(a);
+    return `<div class="t-row${active ? " on" : ""}"${active ? ' data-spec="Selected ticker · lifts cleanly"' : ""}>
+        <div class="t-id">
+            <div class="t-sym-row"><span class="kind-dot ${a.market}"></span><span class="t-sym">${a.symbol}</span></div>
+            <div class="t-name">${a.name}</div>
+        </div>
+        <div class="t-spark">${sparkline(a.spark, { w: 46, h: 18, tone, baseline: a.prev, dot: false, pad: 2 })}</div>
+        <div class="t-vals">
+            ${flipPrice(a, { size: 13.5, weight: 500, showFlip: showFlip && Boolean(a.flip) })}
+            <span class="t-pct ${a.up ? "up" : "down"}">${a.pct}</span>
+        </div>
+    </div>`;
+}
+
+function focusCard(a, opts = {}) {
+    const { stale = false, showFlip = true } = opts;
+    const tone = toneFor(a);
+    return `<div class="carved focus-pane stale-dim" data-spec="Live focus canvas · {w}×{h}">
+        <div>
+            <div class="focus-head">
+                <div class="fh-left">
+                    <div class="fh-title-row">
+                        <span class="fh-sym">${a.symbol}</span>
+                        <span class="fh-ex">${a.exchange}</span>
+                    </div>
+                    <div class="fh-sub">
+                        <span>${a.name}</span>
+                        <span class="muted">·</span>
+                        <span class="muted">${a.session}</span>
+                    </div>
+                </div>
+                <div class="fh-right">
+                    ${flipPrice(a, { size: 28, weight: 450, showFlip: showFlip && !stale, spec: "Flip-up price odometer · rolls upward on poll" })}
+                    <div class="fh-delta-row">
+                        <span class="${a.up ? "up" : "down"}">${a.delta}</span>
+                        <span class="delta-pill ${a.up ? "up" : "down"}">${a.pct}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="focus-bar">
+                <div class="r-chips">
+                    <span class="r-chip on">1D</span>
+                    <span class="r-chip">1W</span>
+                    <span class="r-chip">1M</span>
+                    <span class="r-chip">3M</span>
+                    <span class="r-chip">1Y</span>
+                </div>
+                <span class="expand-pill">${icon("expand", 11)} Full chart</span>
+            </div>
+        </div>
+        <div class="focus-chart">
+            ${marketChart(a, { w: 376, h: 126, mode: "line", rail: true, tone })}
+        </div>
+        <div class="stats-strip">
+            ${a.stats
+                .slice(0, 4)
+                .map(([k, v]) => `<div class="stat-cell"><span class="stat-k">${k}</span><span class="stat-v">${v}</span></div>`)
+                .join("")}
+        </div>
+    </div>`;
+}
+
+function dock(activeFilter = "All", opts = {}) {
+    const { stale = false, customize = false } = opts;
+    const filters = ["All", "Stocks", "Crypto"];
+    return `<div class="f-dock" data-spec="Quiet dock · {h}px">
+        <div class="f-dock-l">
+            <div class="f-seg">
+                ${filters.map((f) => `<span class="${f === activeFilter ? "on" : ""}">${f}</span>`).join("")}
+            </div>
+        </div>
+        <div class="f-dock-c">
+            ${
+                stale
+                    ? `<span class="stale-banner"><span class="live-dot stale"></span>Updated 18 min ago · Offline <span class="stale-retry">Try again</span></span>`
+                    : `<span class="live-pill"><span class="live-dot"></span>Live · 15s</span>`
+            }
+        </div>
+        <div class="f-dock-r">
+            <span class="f-btn${customize ? " on" : ""}">${icon(customize ? "check" : "pinLine", 13)}${customize ? "Done" : "Customize"}</span>
+        </div>
+    </div>`;
+}
+
+function splitView(opts = {}) {
+    const { activeSym = "NVDA", filter = "All", stale = false } = opts;
+    const rows =
+        filter === "Crypto"
+            ? [
+                  bySymbol("BTC"),
+                  bySymbol("ETH"),
+                  {
+                      symbol: "SOL",
+                      name: "Solana",
+                      market: "crypto",
+                      marketLabel: "Crypto",
+                      exchange: "USD",
+                      session: "24/7 Live",
+                      currency: "$",
+                      price: "238.40",
+                      prev: 227.4,
+                      delta: "+11.00",
+                      pct: "+4.82%",
+                      up: true,
+                      flip: null,
+                      spark: [227, 229, 228, 231, 233, 232, 235, 236, 235.5, 237, 238.4],
+                  },
+              ]
+            : ASSETS;
+    const selected = bySymbol(activeSym);
+    const wash = toneFor(selected);
+    const pose = stale ? "confused" : "neutral";
+    return shelf(
+        `<div class="fin-atmos" style="--wash:${wash};--wash-x:72%;--wash-y:54%"></div>` +
+            head(pose, { gazeX: 0.22, gazeY: 0.72 }) +
+            `<div class="stage">
+                <div class="split">
+                    <div class="list-col stale-dim" data-spec="Pinned watchlist · {w}px">
+                        ${rows.map((a) => tickerRow(a, a.symbol === selected.symbol, !stale)).join("")}
+                    </div>
+                    ${focusCard(selected, { stale })}
+                </div>
+            </div>` +
+            dock(filter, { stale }),
+        `fin-shelf${stale ? " is-stale" : ""}`,
+    );
+}
+
+function detailView(sym = "NVDA", mode = "candle") {
+    const a = bySymbol(sym);
+    const tone = toneFor(a);
+    return shelf(
+        `<div class="fin-atmos" style="--wash:${tone};--wash-x:58%;--wash-y:56%"></div>` +
+            head("neutral", { gazeY: 0.75 }) +
+            `<div class="stage">
+                <div class="carved detail-wrap" data-spec="Full-width detail sanctuary · {w}×{h}">
+                    <div class="detail-top">
+                        <div class="detail-id">
+                            <span class="back-orb">${icon("back", 16)}</span>
+                            <div class="fh-left">
+                                <div class="fh-title-row">
+                                    <span class="kind-dot ${a.market}"></span>
+                                    <span class="fh-sym">${a.symbol}</span>
+                                    <span class="fh-ex">${a.exchange}</span>
+                                    <span class="muted" style="font-size:12px">${a.name}</span>
+                                </div>
+                                <div class="fh-sub"><span class="live-dot" style="width:5px;height:5px"></span>${a.session} · Pinned</div>
+                            </div>
+                        </div>
+                        <div class="detail-price-col">
+                            ${flipPrice(a, { size: 32, weight: 450, showFlip: true })}
+                            <span class="delta-pill ${a.up ? "up" : "down"}" style="font-size:12px;padding:4px 9px">${a.delta} (${a.pct})</span>
+                        </div>
+                    </div>
+                    <div class="detail-tools">
+                        <div class="r-chips">
+                            <span class="r-chip on">1D</span>
+                            <span class="r-chip">1W</span>
+                            <span class="r-chip">1M</span>
+                            <span class="r-chip">3M</span>
+                            <span class="r-chip">1Y</span>
+                            <span class="r-chip">All</span>
+                        </div>
+                        <div class="mode-seg">
+                            <span class="${mode === "line" ? "on" : ""}">${icon("lineChart", 12)} Line</span>
+                            <span class="${mode === "candle" ? "on" : ""}">${icon("candle", 12)} Candles</span>
+                        </div>
+                    </div>
+                    <div style="margin:6px -4px 0">
+                        ${marketChart(a, { w: 656, h: 138, mode, rail: true, scrubIndex: 14, tone })}
+                    </div>
+                    <div class="stats-5">
+                        ${a.stats
+                            .map(([k, v]) => `<div class="stat-cell"><span class="stat-k">${k}</span><span class="stat-v">${v}</span></div>`)
+                            .join("")}
+                    </div>
+                </div>
+            </div>` +
+            dock("All"),
+        "fin-shelf",
+    );
+}
+
+function customizeView() {
+    return shelf(
+        `<div class="fin-atmos" style="--wash:var(--accent);--wash-x:50%;--wash-y:58%"></div>` +
+            head("neutral", { gazeY: 0.72 }) +
+            `<div class="stage">
+                <div class="split">
+                    <div class="carved cust-col">
+                        <div class="cust-h"><span>Pinned markets</span><span class="cust-count">6 pinned</span></div>
+                        <div class="pin-list">
+                            ${ASSETS.map(
+                                (a) => `<div class="pin-item">
+                                    <span style="color:var(--ink-muted);opacity:.6">${icon("grip", 13)}</span>
+                                    <span class="kind-dot ${a.market}"></span>
+                                    <span class="sym">${a.symbol}</span>
+                                    <span class="nm">${a.name}</span>
+                                    <span class="pin-rm">${icon("x", 12)}</span>
+                                </div>`,
+                            ).join("")}
+                        </div>
+                    </div>
+                    <div class="carved cust-col">
+                        <div class="f-search" style="width:100%">${icon("search", 14)}<span>Search stocks, crypto, gold, bonds…</span></div>
+                        <div class="r-chips" style="gap:5px">
+                            <span class="r-chip on">All</span>
+                            <span class="r-chip">Stocks</span>
+                            <span class="r-chip">Crypto</span>
+                            <span class="r-chip">Gold &amp; Metals</span>
+                            <span class="r-chip">Bonds</span>
+                        </div>
+                        <div class="pin-list">
+                            ${CATALOG.map(
+                                (c, idx) => `<div class="cat-row">
+                                    <span class="kind-dot ${c.market}"></span>
+                                    <span class="c-sym">${c.symbol}</span>
+                                    <span class="c-nm">${c.name}</span>
+                                    <span class="c-p">${c.price}</span>
+                                    <span class="pin-cta${idx < 2 ? " lit-sm" : ""}">${icon("plus", 11)} Pin</span>
+                                </div>`,
+                            ).join("")}
+                        </div>
+                    </div>
+                </div>
+            </div>` +
+            dock("All", { customize: true }),
+        "fin-shelf",
+    );
+}
+
+const SPEC_LEGEND = legend(
+    { right: 24, bottom: 20 },
+    [
+        [
+            "Direction 01 · Lantern Ledger",
+            [
+                ["Layout", "Apple Stocks editorial split (274 px list + 402 px live focus)"],
+                ["Stage", "688 × 292 px + 36 px quiet dock inside 720 px shelf"],
+                ["Markets", "All pinned together (Stocks, Crypto, Gold, Bonds) with 1-tap filter"],
+            ],
+        ],
+        [
+            "Flip-up Price Odometer",
+            [
+                ["Trigger", "Polls every 15s; diffs digits so only changed digits animate"],
+                ["Motion", "New digit rises +100% → 0% in 220ms cubic-bezier(0.22,1,0.36,1)"],
+                ["Tint", "Soft jade/rose whisper on rising digit; settles to --ink; calm/RM fades"],
+            ],
+        ],
+    ],
+);
+
+mount({
+    finance: () => ({
+        island: splitView({ activeSym: "NVDA", filter: "All" }),
+        caption: caption("Finance 01 — Lantern Ledger (Apple Stocks Split)", [
+            "Pinned Stocks, Crypto, Gold and Bonds sit in a calm 274 px left watchlist with micro sparklines; the chosen asset stays live on the 402 px right Focus Canvas with zero extra clicks.",
+            "On each 15s poll, only updated digits flip upward from below inside a feathered vertical aperture (shown mid-roll on NVDA .81 → .84, BTC and ETH).",
+            "Semantic jade/rose tones stay soft over Wisp's Twilight & Daylight glass; Gold and Bonds carry quiet lantern-gold and lunar-slate dots.",
+        ]),
+        legend: SPEC_LEGEND,
+    }),
+    "finance-detail": () => ({
+        island: detailView("NVDA", "candle"),
+        caption: caption("Finance 01 — Expanded TradingView Focus (Quiet Candles)", [
+            "Tapping Full chart opens a clutter-free 688 px TradingView sanctuary with Line / Candles toggle, right price rail, scrubbed crosshair, and 5 key stats.",
+            "Candlesticks use translucent sage-jade and soft rose bodies instead of harsh neon blocks so technical clarity feels completely at home inside Wisp.",
+        ]),
+    }),
+    "finance-crypto": () => ({
+        island: splitView({ activeSym: "BTC", filter: "Crypto" }),
+        caption: caption("Finance 01 — Crypto Market Scope (24/7 Live)", [
+            "Filtering to Crypto narrows the left watchlist to pinned digital assets while Bitcoin's 24/7 live curve and rolling odometer price lead on the right.",
+            "Market session labels adapt naturally (NYSE Market open vs Crypto 24/7 Live) with zero dead chrome.",
+        ]),
+    }),
+    "finance-customize": () => ({
+        island: customizeView(),
+        caption: caption("Finance 01 — Customize & Pin Markets", [
+            "Reordering or unpinning happens directly beside search-and-pin across Stocks, Crypto, Gold & Metals, and Treasury Bonds — no settings detour required.",
+        ]),
+    }),
+    "finance-stale": () => ({
+        island: splitView({ activeSym: "NVDA", filter: "All", stale: true }),
+        caption: caption("Finance 01 — Offline / Stale Quotes (Visible Trust)", [
+            "Last known quotes stay visible at 0.55 opacity beside a neutral status pill ('Updated 18 min ago · Offline · Try again'). Failure is calm, never red.",
+        ]),
+    }),
+});
+</script>
+</body>
+</html>

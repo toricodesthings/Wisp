@@ -1,0 +1,20 @@
+pass
+objects/music/audio-outputs.md: pass
+objects/music/lyrics-lookup.md: pass
+objects/music/lyrics-view.md: pass
+objects/music/media-store.md: pass
+objects/music/music-bar.md: pass
+objects/music/music-page.md: pass
+objects/music/playback-merge.md: pass
+objects/music/silk-wave.md: pass
+objects/music/slumber-horizon.md: pass
+objects/music/smtc-session.md: pass
+objects/music/spotify-sign-in.md: pass
+objects/music/spotify-web-api.md: pass
+objects/music/visualizer-frames.md: pass
+objects/music/waveform-envelope.md: pass
+processes/music-lyrics-fetch.md: pass
+processes/music-spotify-sign-in.md: pass
+processes/music-track-change.md: pass
+processes/music-visualizer-frame-stream.md: pass
+effects/music.md: pass

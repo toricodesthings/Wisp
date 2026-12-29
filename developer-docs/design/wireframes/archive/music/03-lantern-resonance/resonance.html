@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Music 03, lantern resonance</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<style>
+    /* Fixed 272 px stage across Stage, Lyrics, Browse and Idle so the bottom dock stays rock-steady. */
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 272px;
+        margin: 8px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    /* ---- Stage view: symmetrical celestial wings flanking a central radial resonance medallion. ---- */
+    .triad {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 196px 1fr;
+        gap: 14px;
+        align-items: center;
+        padding: 0 6px;
+    }
+    .wing-l {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        text-align: right;
+        gap: 5px;
+        min-width: 0;
+    }
+    .wing-r {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+        gap: 12px;
+        min-width: 0;
+    }
+    .w-title {
+        font: 500 23px/1.12 var(--font-display);
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        max-width: 100%;
+    }
+    .w-artist {
+        font: 400 13.5px/1.25 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .w-album {
+        font: 400 12px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .w-meta-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 6px;
+    }
+    .time-chip {
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .time-chip b {
+        font-weight: 500;
+        color: var(--ink-soft);
+    }
+
+    /* Central 196×196 radial lantern instrument (Ember Ring + acoustic harmonic corona + circular album medallion). */
+    .medallion {
+        position: relative;
+        width: 196px;
+        height: 196px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto;
+    }
+    .medallion::before {
+        content: "";
+        position: absolute;
+        inset: -12px;
+        z-index: -1;
+        border-radius: 999px;
+        background: radial-gradient(
+            circle closest-side,
+            color-mix(in oklab, var(--wash, var(--cover-wash)) 32%, transparent) 0%,
+            color-mix(in oklab, var(--accent) 10%, transparent) 55%,
+            transparent 100%
+        );
+    }
+    :root[data-theme="day"] .medallion::before {
+        background: radial-gradient(
+            circle closest-side,
+            color-mix(in oklab, var(--wash, var(--cover-wash)) 22%, transparent) 0%,
+            transparent 76%
+        );
+    }
+    .medallion > svg.corona {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+    }
+    .disc-core {
+        position: relative;
+        z-index: 1;
+        width: 112px;
+        height: 112px;
+        border-radius: 999px;
+    }
+    /* Delicate fantasy center star spindle on the circular album medallion. */
+    .disc-core::after {
+        content: "";
+        position: absolute;
+        inset: 50%;
+        width: 14px;
+        height: 14px;
+        translate: -50% -50%;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--glass-fill) 78%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, white 30%, transparent);
+    }
+
+    /* Right wing: live lyric whisper + subtle Up Next preview. */
+    .lyric-whisper {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        max-width: 100%;
+    }
+    .lw-now {
+        font: 500 14.5px/1.3 var(--font-display);
+        color: var(--ink);
+    }
+    .lw-next {
+        font: 400 12px/1.3 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .up-next {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 5px 11px 5px 5px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 4.5%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+        max-width: 100%;
+    }
+    :root[data-theme="day"] .up-next {
+        background: color-mix(in oklab, white 50%, transparent);
+        box-shadow: inset 0 1px 0 white;
+    }
+    .up-next .un-t {
+        font: 500 12px/1.15 var(--font-display);
+        color: var(--ink-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .up-next .un-k {
+        font: 400 10.5px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    /* Centered frameless transport anchored cleanly below the medallion. */
+    .r-transport {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 26px;
+        height: 48px;
+    }
+
+    /* ---- Lyrics view: orbiting 44 px mini medallion + full centered poetic lyrics. ---- */
+    .ly-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 10px 0;
+    }
+    .ly-id {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .mini-orb-ring {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+    }
+    .mini-orb-ring > svg {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+    }
+    .ly-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 13px;
+        text-align: center;
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    }
+    .ly-l {
+        font: 400 14.5px/1.3 var(--font-sans);
+        color: var(--ink-muted);
+        opacity: 0.7;
+    }
+    .ly-l.next {
+        color: var(--ink-soft);
+        opacity: 0.84;
+    }
+    .ly-l.now {
+        font: 500 22px/1.25 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+        opacity: 1;
+        text-shadow: 0 0 26px color-mix(in oklab, var(--accent) 28%, transparent);
+    }
+    :root[data-theme="day"] .ly-l.now {
+        text-shadow: none;
+    }
+
+    /* ---- Browse view: calm 2-column Playlists (left) + Up Next Queue (right). ---- */
+    .br-split {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 396px 1fr;
+        gap: 16px;
+        padding: 4px 6px 2px;
+        align-items: stretch;
+    }
+    .br-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .br-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .br-grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        align-content: center;
+    }
+    .br-card {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px;
+        border-radius: 18px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 4%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    }
+    :root[data-theme="day"] .br-card {
+        background: color-mix(in oklab, white 48%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 85%, transparent);
+    }
+    .br-card.on {
+        background: color-mix(in oklab, var(--accent) 9%, color-mix(in oklab, var(--ink) 6%, transparent));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 24%, var(--glass-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 18%, var(--glass-edge));
+    }
+    .br-t {
+        font: 500 13.5px/1.2 var(--font-display);
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .br-s {
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 2px;
+    }
+    .q-col {
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        padding: 12px 12px 10px;
+        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    :root[data-theme="day"] .q-col {
+        background: color-mix(in oklab, white 46%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 85%, transparent);
+    }
+    .q-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 4px 6px;
+        border-radius: 10px;
+    }
+    .q-item.hi {
+        background: var(--row-hover);
+    }
+    .q-item .qi-t {
+        font: 500 12.5px/1.2 var(--font-display);
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .q-item .qi-a {
+        font: 400 11px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 1px;
+    }
+    .q-item .qi-d {
+        margin-left: auto;
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Idle dormant ring */
+    .idle-triad {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 164px 1fr;
+        gap: 16px;
+        align-items: center;
+        padding: 0 14px;
+    }
+    .resume-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 38px;
+        padding: 0 14px 0 6px;
+        border-radius: 999px;
+        background: var(--item);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+        font: 500 12.5px/1 var(--font-display);
+        color: var(--ink);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { shelf } = Shell;
+    const M = MusicKit;
+
+    const polar = (cx, cy, r, deg) => {
+        const a = ((deg - 90) * Math.PI) / 180;
+        return [+(cx + r * Math.cos(a)).toFixed(2), +(cy + r * Math.sin(a)).toFixed(2)];
+    };
+    const arcPath = (cx, cy, r, a0, a1) => {
+        const [x0, y0] = polar(cx, cy, r, a0);
+        const [x1, y1] = polar(cx, cy, r, a1);
+        const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+        return `M${x0},${y0} A${r},${r} 0 ${large} 1 ${x1},${y1}`;
+    };
+
+    // 196×196 radial harmonic corona + orbiting lantern progress ring.
+    function coronaSvg(frac, washColor, idle = false) {
+        const S = 196;
+        const c = S / 2;
+        const rTrack = 66;
+        if (idle) {
+            const [sx, sy] = polar(82, 82, 54, 0);
+            const star = `<path d="M${sx} ${sy - 5}Q${sx} ${sy} ${sx + 5} ${sy}Q${sx} ${sy} ${sx} ${sy + 5}Q${sx} ${sy} ${sx - 5} ${sy}Q${sx} ${sy} ${sx} ${sy - 5}Z" fill="var(--lunar)" opacity=".75"/>`;
+            return `<svg width="164" height="164" viewBox="0 0 164 164" aria-hidden="true">
+                <circle cx="82" cy="82" r="54" fill="none" stroke="var(--track)" stroke-width="1.6" stroke-dasharray="2 6" stroke-linecap="round"/>
+                <circle cx="82" cy="82" r="36" fill="color-mix(in oklab, var(--ink) 5%, transparent)" stroke="var(--glass-edge)"/>
+                ${star}
+            </svg>`;
+        }
+        const rays = 56;
+        const env = M.waveEnvelope(rays);
+        const sweep = Math.max(10, Math.min(354, frac * 360));
+        const [lx, ly] = polar(c, c, rTrack, sweep);
+        const petals = env
+            .map((v, i) => {
+                const deg = (i / rays) * 360;
+                const played = deg <= sweep;
+                const len = 6 + v * 20;
+                const [x1, y1] = polar(c, c, rTrack + 6, deg);
+                const [x2, y2] = polar(c, c, rTrack + 6 + len, deg);
+                return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${played ? "var(--accent)" : "var(--ink-muted)"}" stroke-opacity="${played ? (0.45 + v * 0.45).toFixed(2) : (0.14 + v * 0.16).toFixed(2)}" stroke-width="2" stroke-linecap="round"/>`;
+            })
+            .join("");
+
+        return `<svg class="corona" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" data-spec="Radial corona · 56 rays + lantern" data-spec-tag="below">
+            <defs>
+                ${M.bloomDef("rb3", 3.4)}
+                <linearGradient id="ring3" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="${washColor}" stop-opacity=".8"/>
+                    <stop offset="1" stop-color="var(--accent)"/>
+                </linearGradient>
+            </defs>
+            ${petals}
+            <circle cx="${c}" cy="${c}" r="${rTrack}" fill="none" stroke="var(--track)" stroke-width="2.4"/>
+            <path d="${arcPath(c, c, rTrack, 0, sweep)}" fill="none" stroke="url(#ring3)" stroke-width="3" stroke-linecap="round"/>
+            ${M.lanternDot(lx, ly, 4.8, "var(--accent)", "rb3")}
+        </svg>`;
+    }
+
+    function miniRingSvg(frac) {
+        const sweep = frac * 360;
+        const [lx, ly] = polar(22, 22, 20.5, sweep);
+        return `<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="20.5" fill="none" stroke="var(--track)" stroke-width="2"/>
+            <path d="${arcPath(22, 22, 20.5, 0, sweep)}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="${lx}" cy="${ly}" r="2.6" fill="var(--accent)"/>
+        </svg>`;
+    }
+
+    function dock(active, { menuOpen = false } = {}) {
+        const tabs = [
+            ["disc", "Stage"],
+            ["lyrics", "Lyrics"],
+            ["library", "Browse"],
+        ];
+        return `<div class="dock">
+            <div class="dock-l">${M.outputPill(menuOpen)}</div>
+            <div class="dock-c">${M.seg(tabs, active)}</div>
+            <div class="dock-r">${M.volumeControl(68, 84)}</div>
+        </div>`;
+    }
+
+    function renderStage({ smtc = false, menuOpen = false } = {}) {
+        const t = smtc ? M.TRACK.smtc : M.TRACK.spotify;
+        const atmos = `<div class="cover-atmos" style="--wash:${t.wash};--wash-x:50%;--wash-y:46%"></div>`;
+        const heart = smtc
+            ? ""
+            : `<span class="ghost-btn${t.liked ? " on" : ""}" style="width:28px;height:28px" aria-label="Saved">${M.icon(t.liked ? "heartFill" : "heart", 17)}</span>`;
+
+        const rightWing = smtc
+            ? `<div class="wing-r" data-spec="Right wing · calm SMTC source">
+                <div class="lyric-whisper">
+                    <div class="micro">Playing via</div>
+                    <div class="lw-now">${t.album}</div>
+                    <div class="lw-next">Connect Spotify in Browse for playlists &amp; queue.</div>
+                </div>
+               </div>`
+            : `<div class="wing-r" data-spec="Right wing · live lyric whisper + Up next">
+                <div class="lyric-whisper">
+                    <div class="micro">Lyrics</div>
+                    <div class="lw-now">${M.LYRICS[2].line}</div>
+                    <div class="lw-next">${M.LYRICS[3].line}</div>
+                </div>
+                <div class="up-next">
+                    ${M.art(M.QUEUE[0].cover, 28, 999)}
+                    <div style="min-width:0"><div class="un-k">Up next</div><div class="un-t">${M.QUEUE[0].title}</div></div>
+                </div>
+               </div>`;
+
+        const transport = smtc
+            ? `<div class="r-transport" data-spec="Transport · centered below medallion">
+                <span class="ghost-btn" style="width:34px;height:34px">${M.icon("prev", 18)}</span>
+                <span class="play-orb lit" style="width:44px;height:44px">${M.icon("pause", 17)}</span>
+                <span class="ghost-btn" style="width:34px;height:34px">${M.icon("next", 18)}</span>
+               </div>`
+            : `<div class="r-transport" data-spec="Transport · centered below medallion">
+                <span class="ghost-btn${t.shuffle ? " on" : ""}" style="width:32px;height:32px">${M.icon("shuffle", 16)}</span>
+                <span class="ghost-btn" style="width:34px;height:34px">${M.icon("prev", 18)}</span>
+                <span class="play-orb lit" style="width:44px;height:44px">${M.icon("pause", 17)}</span>
+                <span class="ghost-btn" style="width:34px;height:34px">${M.icon("next", 18)}</span>
+                <span class="ghost-btn muted" style="width:32px;height:32px">${M.icon("repeat", 16)}</span>
+               </div>`;
+
+        const stage = `<div class="stage" data-spec="Stage · fixed 272 px">
+            <div class="triad">
+                <div class="wing-l" data-spec="Left wing · track identity">
+                    <span class="source-tag"><span>${t.source}</span>${smtc ? M.icon("music", 11) : M.icon("spotify", 12)}</span>
+                    <div class="w-title">${t.title}</div>
+                    <div class="w-artist">${t.artist}</div>
+                    ${smtc ? "" : `<div class="w-album">${t.album}</div>`}
+                    <div class="w-meta-row">${heart}<span class="time-chip"><b>${t.elapsed}</b> / ${t.duration}</span></div>
+                </div>
+                <div class="medallion" style="--wash:${t.wash}">
+                    ${coronaSvg(t.frac, t.wash)}
+                    ${M.art(t.cover, 112, 999, "disc-core")}
+                </div>
+                ${rightWing}
+            </div>
+            ${transport}
+        </div>`;
+
+        return shelf(atmos + M.head("content", { gazeY: 0.78 }) + stage + dock("Stage", { menuOpen }), "music-shelf");
+    }
+
+    function renderLyrics() {
+        const t = M.TRACK.spotify;
+        const atmos = `<div class="cover-atmos" style="--wash:${t.wash};--wash-x:50%;--wash-y:54%"></div>`;
+        const lines = M.LYRICS.slice(0, 5)
+            .map((l, i) => `<div class="ly-l${l.active ? " now" : i > 2 ? " next" : ""}">${l.line}</div>`)
+            .join("");
+        const stage = `<div class="stage" data-spec="Stage · fixed 272 px">
+            <div class="ly-head">
+                <div class="ly-id">
+                    <div class="mini-orb-ring">${miniRingSvg(t.frac)}${M.art(t.cover, 34, 999)}</div>
+                    <div><div style="font:500 14.5px/1.2 var(--font-display)">${t.title}</div><div style="font:400 12px/1.2 var(--font-sans);color:var(--ink-muted);margin-top:2px">${t.artist} · ${t.elapsed}</div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px">
+                    <span class="ghost-btn" style="width:30px;height:30px">${M.icon("prev", 15)}</span>
+                    <span class="play-orb lit" style="width:34px;height:34px">${M.icon("pause", 14)}</span>
+                    <span class="ghost-btn" style="width:30px;height:30px">${M.icon("next", 15)}</span>
+                </div>
+            </div>
+            <div class="ly-body" data-spec="Immersive centered lyrics">${lines}</div>
+        </div>`;
+        return shelf(atmos + M.head("content", { gazeY: 0.85 }) + stage + dock("Lyrics"), "music-shelf");
+    }
+
+    function renderBrowse() {
+        const t = M.TRACK.spotify;
+        const atmos = `<div class="cover-atmos" style="--wash:${t.wash};--wash-x:30%;--wash-y:50%"></div>`;
+        const cards = M.PLAYLISTS.map(
+            (p) => `<div class="br-card${p.playing ? " on" : ""}">${M.art(p.cover, 48, 12)}<div style="min-width:0"><div class="br-t">${p.name}</div><div class="br-s">${p.sub}</div></div></div>`,
+        ).join("");
+        const q = M.QUEUE.map(
+            (x, i) => `<div class="q-item${i === 0 ? " hi" : ""}">${M.art(x.cover, 30, 8)}<div style="min-width:0"><div class="qi-t">${x.title}</div><div class="qi-a">${x.artist}</div></div><span class="qi-d">${x.dur}</span></div>`,
+        ).join("");
+        const stage = `<div class="stage" data-spec="Stage · fixed 272 px">
+            <div class="br-split">
+                <div class="br-col">
+                    <div class="br-head">
+                        <div class="b-chips"><span class="b-chip on">Playlists</span><span class="b-chip">Recent</span><span class="b-chip">Liked</span></div>
+                        <span class="ghost-btn" style="width:28px;height:28px">${M.icon("search", 14)}</span>
+                    </div>
+                    <div class="br-grid" data-spec="Spotify library · 2×2 cards">${cards}</div>
+                </div>
+                <div class="q-col" data-spec="Up next queue · right bay">
+                    <div class="micro" style="padding:2px 6px 0">Up next</div>
+                    ${q}
+                </div>
+            </div>
+        </div>`;
+        return shelf(atmos + M.head("neutral", { gazeY: 0.7 }) + stage + dock("Browse"), "music-shelf");
+    }
+
+    function renderIdle() {
+        const stage = `<div class="stage" data-spec="Stage · fixed 272 px">
+            <div class="idle-triad">
+                <div class="wing-l">
+                    <div class="w-title" style="font-size:21px">Quiet on the desk</div>
+                    <div class="w-album">Play from any app on Windows</div>
+                </div>
+                <div style="position:relative;display:grid;place-items:center">
+                    ${coronaSvg(0, "var(--lunar)", true)}
+                    <span style="position:absolute;color:var(--lunar)">${M.icon("music", 22)}</span>
+                </div>
+                <div class="wing-r" style="gap:8px">
+                    <div class="micro">Resume on Spotify</div>
+                    <span class="resume-chip">${M.art("lanterns", 26, 999)}<span>Lantern Dusk</span></span>
+                    <span class="resume-chip">${M.art("terrace", 26, 999)}<span>Rainy Terrace</span></span>
+                </div>
+            </div>
+        </div>`;
+        return shelf(M.head("drowsy", { gazeY: 0.5 }) + stage + dock("Stage"), "music-shelf");
+    }
+
+    const pages = {
+        music: () => ({
+            island: renderStage(),
+            caption: caption("Music 03 — Lantern Resonance (Celestial Radial Instrument)", [
+                "Channels Wisp's signature fantasy-instrument DNA (Clock's Sky Dome & Home's Ember Ring): a circular album medallion orbited by a glowing lantern progress arc and 56 radial acoustic filaments.",
+                "Symmetrical wings balance Track Identity on the left with a live 2-line Lyric Whisper and Up Next pill on the right — zero boxes around the hero.",
+                "One quiet 38 px dock anchors Audio Output, View Switcher (Stage · Lyrics · Browse), and Volume underneath.",
+            ]),
+            legend:
+                legend({ left: 24, top: 476 }, [
+                    ["Layout", [["Stage", "688 × 272 fixed · mirrored wings around 196 px centerpiece"], ["Medallion", "112 px circular art + r=66 lantern orbit + 56 harmonic rays"], ["Left wing", "Right-aligned source, Outfit 23 title, artist, album, time"], ["Right wing", "Live 2-line lyric whisper + compact Up Next capsule"]]],
+                    ["Controls", [["Transport", "Frameless row centered directly under the radial disc"], ["Dock", "Output pill left · Stage/Lyrics/Browse center · Volume right"]]],
+                ]) +
+                legend({ right: 20, top: 476, width: 280 }, [
+                    ["Fantasy Motif", [["Kinship", "Direct visual sibling to Home's Ember Ring & Sky Medallion"], ["Idle", "Dormant dashed lunar orbit with 12 o'clock 4-point star"], ["Lyrics view", "Medallion shrinks to 44 px orbiting mini-ring top-left"]]],
+                ]),
+        }),
+        "music-lyrics": () => ({
+            island: renderLyrics(),
+            caption: caption("Music 03 — Full Synced Lyrics", [
+                "Tapping the right wing's lyric whisper (or Lyrics tab) shrinks the radial medallion into a 44 px orbiting mini-ring while centered poetic lines take the stage.",
+            ]),
+        }),
+        "music-browse": () => ({
+            island: renderBrowse(),
+            caption: caption("Music 03 — Spotify Browse & Queue", [
+                "Combines a calm 2×2 Spotify library shelf on the left with a dedicated Up Next queue bay on the right — both inside the exact 272 px stage height.",
+            ]),
+        }),
+        "music-output": () => ({
+            island: renderStage({ menuOpen: true }),
+            caption: caption("Music 03 — Audio Output Switcher", [
+                "Device menu opens cleanly upward from the dock without hiding the central glowing medallion or transport.",
+            ]),
+        }),
+        "music-smtc": () => ({
+            island: renderStage({ smtc: true }),
+            caption: caption("Music 03 — Windows SMTC (No Spotify Connected)", [
+                "Works effortlessly without Spotify: cool blue-teal corona radiates around the playing YouTube Music artwork, with native 3-button transport and calm source info.",
+            ]),
+        }),
+        "music-idle": () => ({
+            island: renderIdle(),
+            caption: caption("Music 03 — Idle / Quiet Desk", [
+                "A dormant lunar orbit marked by Wisp's 4-point zenith star rests between calm desk copy and quick Spotify resume pills.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

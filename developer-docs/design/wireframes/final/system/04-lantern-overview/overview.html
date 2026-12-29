@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — System 04, lantern overview (hybrid)</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/system.css" />
+<style>
+    /* One stage height for every tab, so switching never resizes the island; Overview centres in it. */
+    .stage {
+        height: 284px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    /* ---- Overview (01): three alcoves that line up in tiers, drives as a shelf beneath. ---- */
+    .alcoves {
+        display: grid;
+        grid-template-columns: 1fr 208px 1fr;
+        gap: 8px;
+        align-items: start;
+    }
+    .alc {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 4px 0 8px;
+        border-radius: 22px;
+        corner-shape: superellipse(1.3);
+    }
+    /* The whole alcove is the click target; hover lifts it with the shared plate and shows where it leads. */
+    .alc.hover {
+        background: var(--row-hover);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 6%, transparent);
+    }
+    .alc .go {
+        display: none;
+        color: var(--ink-muted);
+    }
+    .alc.hover .go {
+        display: inline-flex;
+    }
+    .rw {
+        position: relative;
+        width: 144px;
+        height: 144px;
+    }
+    .rw .ring {
+        position: absolute;
+        inset: 0;
+    }
+    .rc,
+    .mc {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .mc {
+        position: relative;
+        height: 144px;
+    }
+    .v {
+        font-size: 34px;
+        font-weight: 450;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .v .u {
+        font-size: 15px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+    }
+    .k {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-soft);
+    }
+    .meta {
+        margin-top: -22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+    .meta .ghz {
+        font: 500 12px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .model {
+        margin-top: 8px;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    .alc .sbar {
+        width: 176px;
+    }
+    .mline {
+        width: 176px;
+        margin-top: 8px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .mline .muted {
+        color: var(--ink-muted);
+        font-weight: 400;
+    }
+    .drives {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+
+    /* ---- Detail (03 breakdown left · 02 last minute right). ---- */
+    .detail {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 12px;
+    }
+    .bd {
+        display: flex;
+        flex-direction: column;
+        padding: 4px 4px 2px;
+    }
+    .bd .lead {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .bd .lead .v {
+        font-size: 48px;
+    }
+    .bd .lead .v .u {
+        font-size: 18px;
+    }
+    .bd .lead .sbar {
+        margin: 4px 0 2px;
+    }
+    .bd .lead .model {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--ink-soft);
+    }
+    .pair {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        white-space: nowrap;
+    }
+    .mini > div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .mini b {
+        font: 500 18px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .mini b small {
+        font-size: 12px;
+        color: var(--ink-muted);
+        font-weight: 400;
+        margin-left: 2px;
+    }
+    .mini span {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .mini span a {
+        color: var(--accent);
+        font-weight: 500;
+    }
+    .breakdown {
+        margin-top: auto;
+    }
+    .threads {
+        height: 96px;
+        display: grid;
+        grid-template-columns: repeat(16, 1fr);
+        gap: 5px;
+    }
+    .threads > span {
+        position: relative;
+        border-radius: 6px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+        overflow: hidden;
+    }
+    .threads > span > s {
+        position: absolute;
+        inset: auto 0 0 0;
+        border-radius: 6px;
+        background: linear-gradient(180deg, var(--sys-work), var(--sys-work-soft));
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 40%, transparent);
+    }
+    .foot {
+        margin-top: 8px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    .compo {
+        display: flex;
+        height: 12px;
+        gap: 3px;
+    }
+    .compo > s {
+        border-radius: 999px;
+    }
+    .compo .use {
+        background: var(--sys-room);
+    }
+    .compo .cache {
+        background: var(--sys-room-soft);
+    }
+    .compo .free {
+        background: var(--track);
+    }
+    .keys {
+        margin-top: 10px;
+        display: flex;
+        gap: 3px;
+    }
+    .keys > span {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    .keys b {
+        font: 550 13px/1 var(--font-display);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+    }
+    .keys > span:last-child {
+        align-items: flex-end;
+    }
+    .hist {
+        display: flex;
+        flex-direction: column;
+        padding: 14px 16px 12px;
+    }
+    .hist .h-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 8px;
+    }
+    .hist .h-top b {
+        font: 500 12.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .hist .axis {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        font: 400 10.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .hist .trace {
+        margin-top: auto;
+    }
+
+    /* ---- Dock: Power mode · Overview CPU GPU Memory · Task Manager. ---- */
+    .s-dock .seg > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 14px;
+        font: 500 12.5px/1 var(--font-display);
+    }
+    .s-dock .seg > span.on svg {
+        color: var(--accent);
+    }
+    .s-dock .seg .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--h);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/system.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { icon, head, SCENES, heat, deg, word, band, hot, heatChip, ring, bar, halo, history, trace, drive, power, taskManager } = Sys;
+
+    const NAME = { cpu: "CPU", gpu: "GPU", mem: "Memory" };
+    const pct = (m) => Math.round((m.used / m.total) * 100);
+    const freeGb = (m) => +(m.total - m.used - m.cached).toFixed(1);
+
+    // ---------- Overview ----------
+    const go = icon("chevron", 13).replace('class="icon"', 'class="icon go"');
+    const dial = (key, p, hover) =>
+        `<div class="alc${hover ? " hover" : ""}" role="button" aria-label="Open ${NAME[key]} details"${key === "cpu" ? ' data-spec="Alcove · whole thing opens its tab · {w}"' : ""}>
+            <div class="rw">${ring(p.load, 144, 9)}<div class="rc"><span class="v">${p.load}<span class="u">%</span></span><span class="k">${NAME[key]}${go}</span></div></div>
+            <div class="meta">${heatChip(p.temp, key === "cpu" ? "Heat · glyph + degrees; colour is the band" : "", { words: false, max: p.tmax })}<span class="ghz">${p.ghz} GHz</span></div>
+            <div class="model">${p.model}</div></div>`;
+    const memAlc = (m, hover) =>
+        `<div class="alc${hover ? " hover" : ""}" role="button" aria-label="Open Memory details" data-spec="Memory · a bar, because room fills · {w}">
+            <div class="mc"><span class="v">${m.used}<span class="u">GB</span></span><span class="k">Memory${go}</span></div>
+            <div class="meta" style="flex-direction:column;align-items:stretch;justify-content:center;gap:0">${bar(pct(m), "thick")}</div>
+            <div class="mline"><span>${pct(m)}% in use</span><span class="muted">of ${m.total} GB</span></div></div>`;
+    const overview = (s, { hover, open } = {}) =>
+        `<div class="alcoves">${dial("cpu", s.cpu, hover === "cpu")}${memAlc(s.mem, hover === "mem")}${dial("gpu", s.gpu, hover === "gpu")}</div>
+         <div class="drives" data-spec="Drives · click opens File Explorer · {w}">${s.drives.map((d) => drive(d, { on: d.l === open })).join("")}</div>`;
+
+    // ---------- Detail ----------
+    // Detail names the band and the maker's limit it's measured against.
+    const heatMini = (t, p) =>
+        `<div class="mini" data-spec="Heat · band word + maker's limit">${halo("thermo", heat(t, p.tmax))}<div><b style="color:${heat(t, p.tmax)}">${deg(t)}</b><span>${
+            t == null ? "No reading · <a>Allow</a>" : `<span style="color:${heat(t, p.tmax)}">${word(t, p.tmax)}</span> · ${p.tmax ? `${p.tmax}° max` : "no rated max"}`
+        }</span></div></div>`;
+    const mini = (i, fig, unit, line, color) => `<div class="mini">${halo(i, color)}<div><b>${fig}${unit ? `<small>${unit}</small>` : ""}</b><span>${line}</span></div></div>`;
+    const axis = `<div class="axis" style="padding-left:34px"><span>1 min ago</span><span>30 s</span><span>Now</span></div>`;
+    const hist = (seed, end, peak, color, spec = "") =>
+        `<div class="hist card"${spec ? ` data-spec="${spec}"` : ""}><div class="h-top"><span class="micro-l">Last minute</span><b>Peak ${peak}%</b></div>${trace(history(seed, 40, end, color ? 4 : 14), 344, 176, { grid: true, labels: true, ...(color ? { color } : {}) })}${axis}</div>`;
+
+    function detail(key, s) {
+        if (key === "mem") {
+            const m = s.mem;
+            const w = (g) => `${(g / m.total) * 100}%`;
+            return `<div class="detail"><div class="bd" data-spec="Breakdown (03) · {w}">
+                <div class="lead"><span class="v">${m.used}<span class="u">GB</span></span><span class="model">${pct(m)}% of ${m.total} GB in use</span></div>
+                <div class="pair">${mini("pulse", m.speed, "MT/s", "DDR5 speed", "var(--sys-room)")}${mini("memory", m.slots, "", "Slots in use", "var(--sys-room)")}</div>
+                <div class="breakdown"><div class="compo"><s class="use" style="width:${w(m.used)}"></s><s class="cache" style="width:${w(m.cached)}"></s><s class="free" style="flex:1"></s></div>
+                    <div class="keys"><span style="width:${w(m.used)}">In use</span><span style="width:${w(m.cached)}">Cached<b>${m.cached} GB</b></span><span style="flex:1">Free<b>${freeGb(m)} GB</b></span></div></div></div>
+                ${hist(1, pct(m), pct(m) + 3, "var(--sys-room)", "Last minute (02) · {w}×{h}")}</div>`;
+        }
+        const p = s[key];
+        const breakdown =
+            key === "cpu"
+                ? `<div class="threads" data-spec="${p.threads.length} threads · fill from the floor">${p.threads.map((t) => `<span><s style="height:${t}%"></s></span>`).join("")}</div>
+                   <div class="foot"><span>${p.cores} cores · ${p.threads.length} threads</span></div>`
+                : `<div class="foot" style="margin:0 0 8px"><span>Video memory</span><span style="color:var(--ink-soft)">${p.vram[0]} <span style="color:var(--ink-muted)">of ${p.vram[1]} GB</span></span></div>${bar(Math.round((p.vram[0] / p.vram[1]) * 100), "thick")}
+                   <div class="foot" style="margin-top:14px"><span>Power</span><span style="color:var(--ink-soft)">${p.watts} W</span></div>`;
+        return `<div class="detail"><div class="bd" data-spec="Breakdown (03) · {w}">
+            <div class="lead"><span class="v">${p.load}<span class="u">%</span></span><span data-spec="Load · 0–100 · full width">${bar(p.load, "thick work")}</span><span class="model">${p.maker} ${p.model}</span></div>
+            <div class="pair">${heatMini(p.temp, p)}${mini("pulse", p.ghz, "GHz", "Speed")}</div>
+            <div class="breakdown">${breakdown}</div></div>
+            ${hist(key === "cpu" ? 5 : 11, p.load, p.peak, "", "Last minute (02) · {w}×{h}")}</div>`;
+    }
+
+    // ---------- Shell ----------
+    const TABS = [
+        ["over", "system", "Overview"],
+        ["cpu", "system", "CPU"],
+        ["gpu", "gpu", "GPU"],
+        ["mem", "memory", "Memory"],
+    ];
+    const tabs = (s, on) =>
+        `<span class="seg" data-spec="Tabs · Clock's switcher">${TABS.map(([k, i, l]) => {
+            const t = s[k] && s[k].temp;
+            const dot = band(t, s[k] && s[k].tmax) === 3 && k !== on && on !== "over" ? `<span class="dot" style="--h:${heat(t, s[k].tmax)}" aria-label="Running hot"></span>` : "";
+            return `<span class="${k === on ? "on" : ""}">${k === "over" ? "" : icon(i, 15)}${l}${dot}</span>`;
+        }).join("")}</span>`;
+
+    function system({ scene = "calm", tab = "over", hover, open, mode = "Balanced", menu = false } = {}) {
+        const s = SCENES[scene];
+        const face = hot(s) ? "focused" : scene === "nosensor" ? "thinking" : "neutral";
+        return `<div class="shelf glass${hot(s) ? " hot" : ""}">${head(face)}
+            <div class="stage">${tab === "over" ? overview(s, { hover, open }) : detail(tab, s)}</div>
+            <div class="s-dock">${power(mode, menu)}${tabs(s, tab)}${taskManager(false)}</div></div>`;
+    }
+
+    const pages = {
+        overview: () => ({
+            island: system(),
+            caption: caption("System 04 — Overview (from 01)", [
+                "Everything at once: CPU and GPU rings flank memory, drives sit beneath. Work is a ring, room is a bar; figure, name and heat line up across the alcoves.",
+                "Heat here is just the glyph and degrees; its colour is the band. The word and the maker's limit live on each detail tab.",
+                "The dock adds tabs: Overview · CPU · GPU · Memory, with Power mode on the left and Task Manager on the right.",
+                "Storage has no tab: every drive is already here in full, and clicking one opens it in File Explorer.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Overview", [["Alcoves", "1fr · 208 · 1fr, gap 8; rings 144 / stroke 9; whole alcove is the target"], ["Drives", "3 equal cards, gap 8, squircle 18, bar 6"]]],
+                ["Dock", [["Left", "Power mode, control button, opens the shared menu upward"], ["Centre", "Overview · CPU · GPU · Memory"], ["Right", "Task Manager, round 32"]]],
+                ["Tokens", [["--accent", "rings, knobs, last-minute line + fill, thread fills, active tab icon, power bolt + check, Allow"], ["--sys-room*", "memory, drives, video memory"], ["--sys-cool/mild/warm/hot", "one per band; Overview shows colour only, detail adds the word; hot also warms --glass-glow"]]],
+            ]),
+        }),
+        "overview-hover": () => ({
+            island: system({ hover: "cpu" }),
+            caption: caption("System 04 — Hovering CPU", [
+                "The whole alcove lifts on the shared hover plate and a chevron joins its name: click opens the CPU tab. Memory and GPU work the same way.",
+                "Tab and arrow keys reach each alcove too; Enter opens it.",
+            ]),
+        }),
+        "overview-hot": () => ({
+            island: system({ scene: "hot" }),
+            caption: caption("System 04 — Overview under load", ["Rings run full, the CPU chip turns ember (89° is its limit) and GPU gold (78° of 90°). The glass warms faintly, the wisp looks focused. No glance, no badge."]),
+        }),
+        "overview-full": () => ({
+            island: system({ scene: "full", open: "D:" }),
+            caption: caption("System 04 — A drive almost full", ["Past 90 % the bar turns lantern-gold and says what's left. Hover lifts the card and shows the chevron to File Explorer."]),
+        }),
+        cpu: () => ({
+            island: system({ tab: "cpu" }),
+            caption: caption("System 04 — CPU", [
+                "Heat names its band against the maker's limit: 58° is Normal because AMD rates this chip to 89°. Hot means within 5° of it, where throttling begins; Warm within 20°.",
+                "Left is 03's breakdown: how busy (figure), what it is, heat and speed as a mirrored pair, then what's inside: 16 threads, each filling from the floor.",
+                "Right is 02's last minute, with the peak named once at its top.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Detail", [["Split", "300 breakdown · 12 · 376 last minute; stage 284 on every tab"], ["Lead", "48/450 figure, unit 18; model 12.5 soft"], ["Pair", "orb 32 + 18/500 figure + 11 line: band word · maker's max"],
+                ["Bands", "Hot ≥ max − 5 · Warm ≥ max − 20 · Cool < 50 · else Normal; no rated max → 70 / 85"], ["Threads", "16 columns, gap 5, 96 tall, squircle 6"], ["Last minute", "card, trace 344 × 176, dashed 0/50/100, 50 % and 100 % labelled"]]],
+            ]),
+        }),
+        "cpu-hot": () => ({
+            island: system({ scene: "hot", tab: "cpu" }),
+            caption: caption("System 04 — CPU under load", ["Threads fill, heat turns ember and says Hot, the minute climbs to the right edge. From any other tab, a small dot on CPU says it's running hot."]),
+        }),
+        gpu: () => ({
+            island: system({ tab: "gpu" }),
+            caption: caption("System 04 — GPU", ["Same grammar. The breakdown is video memory (room, so a bar) and power; the last minute is on the right."]),
+        }),
+        "gpu-hotdot": () => ({
+            island: system({ scene: "hot", tab: "gpu" }),
+            caption: caption("System 04 — GPU, while CPU runs hot", ["GPU is warm, so it says Warm. CPU is hot, so its tab carries a small ember dot, labelled Running hot for screen readers."]),
+        }),
+        memory: () => ({
+            island: system({ tab: "mem" }),
+            caption: caption("System 04 — Memory", ["The figure matches Overview. One long bar splits in use, cached and free; the last minute uses the quieter room ink."]),
+        }),
+        "power-menu": () => ({
+            island: system({ menu: true }),
+            caption: caption("System 04 — Power mode", [
+                "Live was dropped: the moving rings already say the numbers are live. The slot now holds a utility Windows hides three levels deep on desktops: Power mode.",
+                "It opens the shared menu upward with Windows' own three modes and one plain line each. The current mode has the accent check; picking one applies it at once and can be switched straight back.",
+            ]),
+        }),
+        "power-performance": () => ({
+            island: system({ tab: "cpu", mode: "Best performance" }),
+            caption: caption("System 04 — Best performance", ["The button names the current mode, so the choice stays visible beside the numbers it changes."]),
+        }),
+        "tint-tide": () => ({
+            island: system(),
+            caption: caption("System 04 — Tide eyes", ["The eyes' colour is the accent, and work takes it: rings, knobs, last minute and threads. Memory and drives stay ink; heat keeps its own four tokens."]),
+        }),
+        "tint-tide-cpu": () => ({
+            island: system({ tab: "cpu" }),
+            caption: caption("System 04 — CPU with Tide eyes", ["Threads and the last minute follow the eyes; the heat wing keeps its own colour and word."]),
+        }),
+        "tint-ember-hot": () => ({
+            island: system({ scene: "hot" }),
+            caption: caption("System 04 — Ember eyes, running hot (stress case)", [
+                "The closest an accent gets to heat. Rings stay accent; Hot still reads, because heat always rides with a thermometer glyph and its word, never colour alone.",
+            ]),
+        }),
+        nosensor: () => ({
+            island: system({ scene: "nosensor", tab: "cpu" }),
+            caption: caption("System 04 — No temperature readings", ["Everything else stays live. Heat shows a dash and says No reading, with Allow right beside it (accent, because it's the one thing to do). On Overview the chip is just the dash and Allow."]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

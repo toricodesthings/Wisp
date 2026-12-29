@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Weather 03, skyline</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<style>
+    .body {
+        position: relative;
+        margin-top: 18px;
+    }
+    .sky {
+        display: block;
+        width: 100%;
+        height: 170px;
+        border-radius: 22px;
+        corner-shape: superellipse(1.3);
+        overflow: hidden;
+        --day: color-mix(in oklab, #8fb6e6 14%, transparent);
+        --night: color-mix(in oklab, #070e1a 40%, transparent);
+        --dusk: color-mix(in oklab, #e79a6a 30%, transparent);
+    }
+    :root[data-theme="day"] .sky {
+        --day: color-mix(in oklab, #bcd3e4 45%, transparent);
+        --night: color-mix(in oklab, #475569 16%, transparent);
+        --dusk: color-mix(in oklab, #e8a44a 30%, transparent);
+    }
+    .sky text {
+        font-family: var(--font-display);
+        fill: var(--ink);
+    }
+    .sky .lbl {
+        font: 500 11.5px var(--font-sans);
+        fill: var(--ink-muted);
+    }
+    .tip {
+        position: absolute;
+        translate: -50% 0;
+        padding: 8px 12px;
+        border-radius: 12px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, #1c2f50 94%, transparent);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 14px 30px -14px rgb(0 0 0 / 0.7);
+        font-size: 12px;
+        color: var(--ink-soft);
+        white-space: nowrap;
+        text-align: center;
+    }
+    :root[data-theme="day"] .tip {
+        background: color-mix(in oklab, #f8f6f3 96%, transparent);
+    }
+    .tip b {
+        display: block;
+        font: 500 15px/1.3 var(--font-display);
+        color: var(--ink);
+    }
+    .week {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+    }
+    .dchip {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 40px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--item) 75%, transparent);
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-soft);
+    }
+    .dchip.on {
+        background: color-mix(in oklab, var(--ink) 14%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 12%, transparent);
+        color: var(--ink);
+    }
+    .dchip .hi {
+        color: var(--ink);
+    }
+    .dchip .lo {
+        color: var(--ink-muted);
+        margin-left: -3px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/weather.js"></script>
+<script>
+    const { icon, caption, legend, mount } = Kit;
+    const { align, corners, anchor, core, orb, widget, shelf, deg } = Shell;
+    const { now, today, curve, curveRain, days, fields } = Sample;
+
+    const W = 688;
+    const H = 170;
+    const PAD = 22;
+    const step = (W - PAD * 2) / (curve.length - 1);
+    const x = (i) => PAD + i * step;
+    const lo = Math.min(...curve);
+    const hi = Math.max(...curve);
+    const y = (c) => 46 + (1 - (c - lo) / (hi - lo)) * 64;
+    // Hours from 2 pm: sunset 4:44 pm and sunrise 7:12 am land at these fractional indexes.
+    const SUNSET = 2.73;
+    const SUNRISE = 17.2;
+    const LABELS = [
+        [0, "Now"],
+        [3, "5 pm"],
+        [6, "8 pm"],
+        [9, "11 pm"],
+        [12, "2 am"],
+        [15, "5 am"],
+        [18, "8 am"],
+        [21, "11 am"],
+    ];
+
+    function smooth(pts) {
+        let d = `M${pts[0][0]},${pts[0][1]}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const [p0, p1, p2, p3] = [pts[i - 1] || pts[i], pts[i], pts[i + 1], pts[i + 2] || pts[i + 1]];
+            const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+            const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+            d += ` C${c1},${c2},${p2}`;
+        }
+        return d;
+    }
+
+    function sky(scrub) {
+        const pts = curve.map((c, i) => [x(i), y(c)]);
+        const line = smooth(pts);
+        const s = (i) => (x(i) / W) * 100;
+        const band = `<linearGradient id="band" x1="0" x2="1">
+            <stop offset="0" stop-color="var(--day)"/><stop offset="${s(SUNSET - 0.6)}%" stop-color="var(--day)"/>
+            <stop offset="${s(SUNSET)}%" stop-color="var(--dusk)"/><stop offset="${s(SUNSET + 1.4)}%" stop-color="var(--night)"/>
+            <stop offset="${s(SUNRISE - 1.4)}%" stop-color="var(--night)"/><stop offset="${s(SUNRISE)}%" stop-color="var(--dusk)"/>
+            <stop offset="${s(SUNRISE + 0.8)}%" stop-color="var(--day)"/><stop offset="1" stop-color="var(--day)"/></linearGradient>
+            <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ink)" stop-opacity=".16"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></linearGradient>`;
+        const rain = curveRain
+            .map((p, i) => (p >= 30 ? `<rect x="${x(i) - 5}" y="${H - 34 - p * 0.18}" width="10" height="${p * 0.18}" rx="3" fill="#8fb6e6" opacity=".55"/>` : ""))
+            .join("");
+        const labels = LABELS.map(
+            ([i, t]) => `<text x="${x(i)}" y="${y(curve[i]) - 12}" text-anchor="middle" font-size="15" font-weight="450">${deg(curve[i])}</text>
+            <text class="lbl" x="${x(i)}" y="${H - 12}" text-anchor="middle"${i === 0 ? ' style="fill:var(--ink)"' : ""}>${t}</text>`,
+        ).join("");
+        const sunMark = (i, name) => `<g transform="translate(${x(i) - 9},12)" style="color:var(--ink-soft)">${icon(name, 18).replace('class="icon"', 'class="icon" stroke="currentColor" fill="none" stroke-width="1.6"')}</g>`;
+        const sc = scrub === undefined ? "" : `<line x1="${x(scrub)}" x2="${x(scrub)}" y1="8" y2="${H - 28}" stroke="var(--ink)" stroke-opacity=".5" stroke-dasharray="2 4"/><circle cx="${x(scrub)}" cy="${y(curve[scrub])}" r="5" fill="var(--ink)"/>`;
+        return `<svg class="sky" viewBox="0 0 ${W} ${H}" data-spec="Next 24 h · sky band, temperature, rain · {w} × {h}">
+            <defs>${band}</defs>
+            <rect width="${W}" height="${H}" fill="url(#band)"/>
+            ${rain}
+            <path d="${line} L${x(curve.length - 1)},${H - 30} L${x(0)},${H - 30}Z" fill="url(#fill)"/>
+            <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="${x(0)}" cy="${y(curve[0])}" r="5" fill="var(--accent)" stroke="var(--ink)" stroke-width="0"/>
+            ${sunMark(SUNSET, "sunset")}${sunMark(SUNRISE, "sunrise")}
+            ${labels}${sc}
+        </svg>${
+            scrub === undefined
+                ? ""
+                : `<div class="tip" style="left:${x(scrub)}px;top:${y(curve[scrub]) - 92}px"><b>9 pm · ${deg(curve[scrub])}</b>Cloudy · no rain</div>`
+        }`;
+    }
+
+    const week = () =>
+        `<div class="week" data-spec="7 days · tap one to chart it">${days
+            .map(([d, ic, h, l], i) => `<span class="dchip${i === 0 ? " on" : ""}">${d === "Today" ? "Today" : d}${icon(ic, 14)}<span class="hi">${deg(h)}</span><span class="lo">${deg(l)}</span></span>`)
+            .join("")}</div>`;
+
+    function weather(scrub, stale = false) {
+        const under = stale
+            ? `<div class="micro" style="display:flex;gap:10px;align-items:center">Offline · updated 3 h ago<span class="chip control" style="letter-spacing:0;text-transform:none">Try again</span></div>`
+            : `<div class="micro">${now.label} · wind ${now.wind} km/h</div>`;
+        return shelf(
+            corners("Weather") +
+                widget("l", orb("thermo"), `${now.feels}°`, "", "Feels like", "Widget L · feels like") +
+                core("neutral", scrub === undefined ? { gazeY: 0.7 } : { gazeX: -0.5, gazeY: 0.75 }, anchor(`${now.temp}`, "°C"), under) +
+                widget("r", orb("rain"), now.clears[0], now.clears[1], "Rain clears", "Widget R · next change") +
+                `<div class="body">${sky(scrub)}${week()}</div>`,
+            stale ? "stale" : "",
+        );
+    }
+
+    const pages = {
+        weather: () => ({
+            island: weather(),
+            after: align,
+            caption: caption("Weather 03 — Skyline", [
+                "The next 24 hours as one line over the sky they happen under: day, dusk at sunset, night, dawn.",
+                "Rain is soft bars under the line (30 % or more). Temperatures label every 3 hours; the lantern dot is now.",
+                "The week is a row of chips; tapping a day redraws the line for that day.",
+            ]),
+            legend:
+                legend({ left: 24, top: 470 }, [
+                    ["Layout", [["Island", "720 wide, ~480 tall"], ["Chart", "688 × 170, radius 22, sky band from sunrise/sunset"], ["Chips", "7 × 40, pill; Today lifted"], ["Scrub", "hover the chart: dashed line + one-line tip"]]],
+                ]) + legend({ left: 700, top: 470 }, [["Open-Meteo request", fields]]),
+        }),
+        "weather-alt": () => ({
+            island: weather(7),
+            after: align,
+            caption: caption("Weather 03 — Scrubbing", [
+                "Hovering the line reads out one hour. The wisp's eyes follow the scrub line.",
+                "Leaving the chart drops the tip; nothing else on the page moves.",
+            ]),
+        }),
+        "weather-stale": () => ({
+            island: weather(undefined, true),
+            after: align,
+            caption: caption("Weather 03 — Offline", ["The last line stays, dimmed. The condition line becomes the status line with Try again."]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

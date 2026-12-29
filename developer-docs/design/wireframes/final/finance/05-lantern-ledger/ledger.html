@@ -1,0 +1,1651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Finance 05, lantern ledger (round 3)</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/finance.css" />
+<style>
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 292px;
+        margin: 8px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    /* Balanced dock so 4-tab filter left, Live (+ BTC Dom) center, and Customize right never collide. */
+    .f-dock {
+        grid-template-columns: auto 1fr auto;
+    }
+    .f-seg > span {
+        padding: 0 9.5px;
+        font-size: 11.5px;
+    }
+
+    /* ---- Split-pane Ledger layout: Scrollable watchlist left (274 px), Live Focus chart right (402 px). ---- */
+    .split {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 274px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .list-panel {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        height: 292px;
+    }
+
+    /* Compact search bar shown on top of the left-hand card in Stocks & Crypto tabs */
+    .list-search {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 30px;
+        padding: 0 11px;
+        margin-bottom: 7px;
+        border-radius: 11px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+        box-shadow:
+            inset 0 1px 0 var(--fin-card-rim),
+            inset 0 0 0 1px var(--fin-card-edge);
+        color: var(--ink-muted);
+        font: 400 11.5px/1 var(--font-sans);
+    }
+    :root[data-theme="day"] .list-search {
+        background: color-mix(in oklab, white 64%, transparent);
+    }
+    .list-search .ls-kbd {
+        margin-left: auto;
+        font: 500 10px/1 var(--font-display);
+        padding: 2px 5px;
+        border-radius: 5px;
+        background: color-mix(in oklab, var(--ink) 7%, transparent);
+        color: var(--ink-muted);
+        opacity: 0.78;
+    }
+
+    /* Scrollable list container with feathered bottom fade & whisper-thin scroll thumb for >6 pins */
+    .list-scroll-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .list-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding-right: 8px;
+    }
+    .list-scroll-wrap.has-more .list-col {
+        mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+    }
+    .scroll-rail {
+        position: absolute;
+        top: 4px;
+        right: 0;
+        bottom: 6px;
+        width: 3px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 6%, transparent);
+    }
+    .scroll-thumb {
+        width: 100%;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink-muted) 48%, transparent);
+    }
+
+    .list-sec {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 4px 1px;
+        font: 500 10px/1 var(--font-display);
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        opacity: 0.85;
+    }
+    .list-sec.spaced {
+        margin-top: 4px;
+    }
+
+    .t-row {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr) 40px auto;
+        align-items: center;
+        gap: 7px;
+        height: 41px;
+        padding: 0 9px;
+        border-radius: 13px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 2.2%, transparent);
+    }
+    :root[data-theme="day"] .t-row {
+        background: color-mix(in oklab, white 34%, transparent);
+    }
+    .t-row.on {
+        background: color-mix(in oklab, var(--accent) 7.5%, var(--fin-card-hi));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, var(--fin-card-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, var(--fin-card-edge));
+    }
+    .t-row.recent {
+        background: color-mix(in oklab, var(--accent) 5%, var(--fin-card));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 16%, var(--fin-card-edge));
+    }
+    .t-row.recent.on {
+        background: color-mix(in oklab, var(--accent) 9%, var(--fin-card-hi));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 30%, var(--fin-card-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 24%, var(--fin-card-edge));
+    }
+
+    .t-id {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2.5px;
+    }
+    .t-sym-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+    }
+    .t-sym {
+        font: 550 13px/1 var(--font-display);
+        color: var(--ink);
+        letter-spacing: -0.01em;
+    }
+    .t-recent-tag {
+        display: inline-flex;
+        align-items: center;
+        color: var(--accent);
+        opacity: 0.88;
+    }
+    .t-name {
+        font: 400 10.5px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .t-spark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .t-vals {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2.5px;
+    }
+    .t-pct {
+        font: 500 10.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Right column: Focus Chart Sanctuary */
+    .focus-pane {
+        padding: 13px 15px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+    .focus-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .fh-id-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    .fh-left {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .fh-title-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .fh-sym {
+        font: 600 17.5px/1 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+    .fh-ex {
+        font: 500 10px/1 var(--font-sans);
+        color: var(--ink-muted);
+        padding: 3px 6.5px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 5.5%, transparent);
+    }
+    :root[data-theme="day"] .fh-ex {
+        background: color-mix(in oklab, rgb(60 40 10) 6%, transparent);
+    }
+    .fh-sub {
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-soft);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+    }
+    .fh-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 5px;
+        flex: none;
+    }
+    .fh-delta-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 500 11.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .focus-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 9px;
+    }
+    .focus-bar .r-chips {
+        gap: 2px;
+    }
+    .focus-bar .r-chip {
+        padding: 0 7px;
+        font-size: 10.5px;
+    }
+    .expand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 999px;
+        font: 500 10.5px/1 var(--font-display);
+        color: var(--ink-muted);
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+    }
+    .focus-chart {
+        margin: 4px -2px 0;
+    }
+
+    .stats-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        padding-top: 9px;
+        border-top: 1px solid var(--fin-card-edge);
+    }
+    .stat-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .stat-k {
+        font: 400 10px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .stat-v {
+        font: 500 12.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+    }
+
+    /* ---- Expanded Full-Width Stock/Crypto Detail View (Decluttered, zero duplicate dots/text) ---- */
+    .detail-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 13px 16px 12px;
+    }
+    .detail-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+    }
+    .detail-id {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .back-orb {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: var(--item);
+        color: var(--ink-soft);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    }
+    .pin-orb {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in oklab, var(--accent) 16%, var(--item));
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+    }
+    .detail-price-col {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .detail-tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 9px;
+    }
+    .mode-seg {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border-radius: 999px;
+        background: var(--item);
+    }
+    .mode-seg > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font: 500 11px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .mode-seg > span.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 12%, transparent);
+    }
+    :root[data-theme="day"] .mode-seg > span.on {
+        background: color-mix(in oklab, white 78%, transparent);
+    }
+    .stats-5 {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--fin-card-edge);
+    }
+
+    /* ---- Sentiment Page: Cozy Editorial Folio Left (336 px) + Celestial Sentiment Graphic Right (340 px) ---- */
+    .sent-split {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 336px minmax(0, 1fr);
+        gap: 12px;
+    }
+    .news-folio {
+        position: relative;
+        overflow: hidden;
+        height: 292px;
+        padding: 13px 15px 10px;
+        display: flex;
+        flex-direction: column;
+    }
+    .news-folio::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+            radial-gradient(
+                76% 54% at 14% 6%,
+                color-mix(in oklab, var(--accent) 9.5%, transparent),
+                transparent 72%
+            ),
+            radial-gradient(
+                60% 48% at 92% 96%,
+                color-mix(in oklab, var(--fin-up) 6%, transparent),
+                transparent 74%
+            );
+    }
+    .news-folio > * {
+        position: relative;
+        z-index: 1;
+    }
+    .news-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        flex: none;
+        position: relative;
+    }
+    .news-head::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        background: linear-gradient(
+            90deg,
+            color-mix(in oklab, var(--accent) 26%, var(--fin-card-edge)) 0%,
+            var(--fin-card-edge) 72%,
+            transparent 100%
+        );
+    }
+    .news-title-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6.5px;
+    }
+    .news-star {
+        color: var(--accent);
+        display: inline-flex;
+        align-items: center;
+        opacity: 0.92;
+    }
+    .news-title {
+        font: 540 13px/1 var(--font-display);
+        color: var(--ink);
+        letter-spacing: -0.01em;
+    }
+    .news-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+    }
+    .news-tabs > span {
+        height: 20px;
+        padding: 0 7.5px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        font: 500 10.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .news-tabs > span.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--accent) 13%, var(--item));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 26%, transparent);
+    }
+
+    .news-scroll-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .news-list {
+        display: flex;
+        flex-direction: column;
+        padding-right: 10px;
+        mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 97%);
+    }
+    .story {
+        position: relative;
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+        padding: 12px 0 12px 10px;
+    }
+    .story::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 14px;
+        bottom: 14px;
+        width: 2px;
+        border-radius: 999px;
+        background: var(--story-accent, var(--ink-muted));
+        opacity: 0.58;
+    }
+    .story.lead {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+    .story.lead::before {
+        opacity: 0.92;
+        box-shadow: 0 0 8px color-mix(in oklab, var(--story-accent, var(--fin-up)) 55%, transparent);
+    }
+    .story + .story::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 4px;
+        top: 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent 0%, var(--fin-card-edge) 10%, var(--fin-card-edge) 88%, transparent 100%);
+    }
+    .story-emblem {
+        display: grid;
+        place-items: center;
+    }
+    .story-body {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+    }
+    .story-hl {
+        font: 430 12.2px/1.36 var(--font-sans);
+        color: var(--ink);
+        letter-spacing: -0.005em;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .story.lead .story-hl {
+        font: 510 13px/1.32 var(--font-display);
+        letter-spacing: -0.01em;
+    }
+    .story-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 15px;
+        font: 400 10.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .story-by {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        white-space: nowrap;
+        line-height: 1;
+    }
+    .story-by b {
+        font-family: var(--font-sans);
+        font-weight: 600;
+        color: var(--ink-soft);
+        letter-spacing: 0.01em;
+    }
+    .story-sep {
+        opacity: 0.45;
+        line-height: 1;
+    }
+    .story-mood {
+        display: inline-flex;
+        align-items: center;
+        gap: 3.5px;
+        font: 500 10.5px/1 var(--font-sans);
+        white-space: nowrap;
+    }
+    .story-mood svg {
+        display: block;
+        flex: none;
+    }
+    .story-mood.up {
+        color: var(--fin-up);
+    }
+    .story-mood.flat {
+        color: var(--ink-muted);
+    }
+    .story-mood.down {
+        color: var(--fin-down);
+    }
+
+    .sent-pane {
+        padding: 13px 16px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+    .sent-pane::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+            75% 65% at 50% 34%,
+            color-mix(in oklab, var(--fin-up) 12%, transparent),
+            transparent 72%
+        );
+    }
+    .sent-pane > * {
+        position: relative;
+        z-index: 1;
+    }
+    .sent-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 20px;
+    }
+    .sent-head-t {
+        font: 550 13px/1 var(--font-display);
+        color: var(--ink);
+    }
+    .sent-head-sub {
+        font: 400 10.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .gauge-wrap {
+        display: flex;
+        justify-content: center;
+        margin: -2px 0 -4px;
+    }
+    .sub-meters {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .meter-card {
+        padding: 8px 10px;
+        border-radius: 13px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    :root[data-theme="day"] .meter-card {
+        background: color-mix(in oklab, white 48%, transparent);
+    }
+    .meter-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font: 500 11px/1 var(--font-display);
+        color: var(--ink-soft);
+    }
+    .meter-val {
+        font: 600 12.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--fin-up);
+    }
+    .meter-bar {
+        position: relative;
+        height: 4px;
+        border-radius: 999px;
+        background: linear-gradient(
+            90deg,
+            color-mix(in oklab, var(--fin-down) 65%, transparent) 0%,
+            color-mix(in oklab, var(--ink-muted) 40%, transparent) 48%,
+            color-mix(in oklab, var(--fin-up) 82%, transparent) 100%
+        );
+    }
+    .meter-pip {
+        position: absolute;
+        top: 50%;
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        transform: translate(-50%, -50%);
+        background: var(--ink);
+        box-shadow: 0 0 0 2px var(--surface-menu), 0 0 8px color-mix(in oklab, var(--fin-up) 65%, transparent);
+    }
+    .sent-foot {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        padding-top: 9px;
+        border-top: 1px solid var(--fin-card-edge);
+    }
+
+    /* ---- Direction 03 Bento Tile Customizer with Scrollable >6 Pins & Predictive Fluid Drag ---- */
+    .cust-top {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+    .cust-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 2px;
+    }
+    .cust-title {
+        font: 520 12px/1 var(--font-display);
+        color: var(--ink-soft);
+    }
+    .cust-hint {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .edit-scroll-wrap {
+        position: relative;
+        height: 128px;
+        overflow: hidden;
+    }
+    .edit-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        padding-right: 10px;
+        mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+    }
+    .edit-slot {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 44px;
+        padding: 0 9px;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        background: var(--fin-card);
+        box-shadow:
+            inset 0 1px 0 var(--fin-card-rim),
+            inset 0 0 0 1px var(--fin-card-edge);
+    }
+    .edit-slot.drop-target {
+        justify-content: center;
+        background: color-mix(in oklab, var(--accent) 9%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 28%, transparent);
+        border: 1.5px dashed color-mix(in oklab, var(--accent) 72%, transparent);
+        color: var(--accent);
+        font: 520 11.5px/1 var(--font-display);
+    }
+    .edit-slot.is-dragging {
+        position: absolute;
+        top: 56px;
+        left: 264px;
+        width: 214px;
+        z-index: 6;
+        transform: rotate(-1.6deg) scale(1.035);
+        background: color-mix(in oklab, var(--accent) 16%, #181f2e);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 52%, white),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent),
+            0 16px 32px rgb(0 0 0 / 0.52),
+            0 3px 8px rgb(0 0 0 / 0.28);
+    }
+    :root[data-theme="day"] .edit-slot.is-dragging {
+        background: color-mix(in oklab, var(--accent) 11%, #fffaf2);
+        box-shadow:
+            inset 0 1px 0 white,
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 46%, transparent),
+            0 14px 28px rgb(60 40 10 / 0.18);
+    }
+    .drag-dot {
+        position: absolute;
+        left: 16px;
+        top: -7px;
+        width: 13px;
+        height: 13px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 30%, transparent);
+    }
+    .edit-slot .es-id {
+        min-width: 0;
+        flex: 1;
+    }
+    .edit-slot .es-sym {
+        font: 550 12.5px/1 var(--font-display);
+        color: var(--ink);
+    }
+    .edit-slot .es-sub {
+        font: 400 10px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .edit-x {
+        width: 20px;
+        height: 20px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in oklab, var(--ink) 6%, transparent);
+        color: var(--ink-muted);
+        flex: none;
+    }
+
+    .tray {
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .tray-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .tray-chips {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+    }
+    .tray-card {
+        padding: 8px 9px;
+        border-radius: 13px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    :root[data-theme="day"] .tray-card {
+        background: color-mix(in oklab, white 48%, transparent);
+    }
+    .tc-top {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 550 12px/1 var(--font-display);
+    }
+    .tc-nm {
+        font: 400 10px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tc-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 2px;
+    }
+    .tc-p {
+        font: 500 10.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .tc-add {
+        height: 19px;
+        padding: 0 7px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 2.5px;
+        background: color-mix(in oklab, var(--accent) 18%, var(--item));
+        color: var(--accent);
+        font: 500 10px/1 var(--font-display);
+    }
+
+    /* ---- Round 3 · design review fixes ---- */
+
+    /* Dock: four views (All · Stocks · Crypto · Sentiment), status centre, Edit right. */
+    .f-seg > span {
+        padding: 0 10px;
+        font-size: 12px;
+    }
+    .f-dock-c .dock-meta {
+        font-size: 12px;
+    }
+    .f-dock-c .live-pill,
+    .f-dock-c .dock-quiet {
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .f-dock-c .dock-quiet {
+        white-space: nowrap;
+    }
+    .f-btn.lit {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--accent) 13%, var(--item));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 38%, transparent);
+    }
+    .f-btn.lit svg {
+        color: var(--accent);
+    }
+
+    /* One search, always on top of the watchlist. */
+    .list-search {
+        font-size: 12px;
+    }
+    .list-search.focused {
+        color: var(--ink);
+        box-shadow:
+            inset 0 1px 0 var(--fin-card-rim),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
+    }
+    .list-search.focused svg {
+        color: var(--accent);
+    }
+    .list-search .caret {
+        width: 1px;
+        height: 13px;
+        margin-left: -5px;
+        background: var(--accent);
+    }
+    .list-search .ls-kbd {
+        font-size: 11px;
+    }
+
+    /* Flat rows on the glass: only the selected row is lifted. */
+    .t-row,
+    :root[data-theme="day"] .t-row {
+        background: transparent;
+    }
+    .t-row {
+        gap: 8px;
+    }
+    .t-row.on,
+    :root[data-theme="day"] .t-row.on {
+        background: color-mix(in oklab, var(--accent) 7.5%, var(--fin-card-hi));
+    }
+    .t-name {
+        font-size: 11.5px;
+    }
+    .t-pct {
+        font: 500 12.5px/1 var(--font-display);
+    }
+
+    /* Search results: select on the row, pin on the trailing button. */
+    .res-sec {
+        padding: 4px 9px 2px;
+        font: 500 11.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .res-row {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr) auto 28px;
+        align-items: center;
+        gap: 8px;
+        height: 41px;
+        padding: 0 6px 0 9px;
+        border-radius: 13px;
+        corner-shape: superellipse(1.3);
+    }
+    .res-row.on {
+        background: color-mix(in oklab, var(--accent) 7.5%, var(--fin-card-hi));
+    }
+    .res-kind {
+        font: 400 11.5px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .res-p {
+        font: 500 12.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .pin-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: var(--item);
+        color: var(--ink-soft);
+    }
+    .pin-btn.on {
+        background: color-mix(in oklab, var(--accent) 16%, var(--item));
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+    }
+
+    /* Focus card: legible floor, one delta style, bigger chips. */
+    .fh-ex {
+        font-size: 11.5px;
+    }
+    .fh-tag {
+        font: 500 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        padding: 3px 7px;
+        border-radius: 999px;
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+    }
+    .fh-delta-row .delta-pill {
+        font-size: 12px;
+        padding: 4px 9px;
+    }
+    .focus-bar .r-chip,
+    .detail-tools .r-chip {
+        height: 24px;
+        padding: 0 8px;
+        font-size: 11.5px;
+    }
+    .expand-pill {
+        height: 24px;
+        font-size: 11.5px;
+    }
+    .stat-k {
+        font-size: 11.5px;
+    }
+
+    /* Full chart: scrubbed candle's OHLC lives in the stat row. */
+    .mode-seg > span {
+        height: 24px;
+        font-size: 11.5px;
+    }
+    .stats-5 .stat-cell.scrub .stat-k {
+        color: var(--ink-soft);
+    }
+
+    /* Status: neutral, beside the content it describes, 28 px hit target. */
+    .stale-banner {
+        font-size: 12px;
+    }
+    .stale-retry {
+        height: 24px;
+        min-width: 28px;
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    /* Sentiment: no ornament, no repeated filter, passive meters. */
+    .news-title-wrap {
+        gap: 0;
+    }
+    .news-attrib {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .story-foot,
+    .story-mood {
+        font-size: 11.5px;
+    }
+    .meter-top {
+        font-size: 11.5px;
+    }
+    .meter-pip {
+        width: 2px;
+        height: 12px;
+        border-radius: 1px;
+        background: var(--ink);
+        box-shadow: none;
+    }
+
+    /* Edit mode: pins grid on top (3 rows, scrolls past 9), search tray below. */
+    .cust-top {
+        gap: 10px;
+    }
+    .edit-scroll-wrap {
+        height: 148px;
+    }
+    .edit-grid {
+        mask-image: none;
+    }
+    .tray {
+        height: 134px;
+        box-sizing: border-box;
+    }
+    .tray .f-search {
+        height: 30px;
+        font-size: 12px;
+    }
+    .tray .f-search.focused {
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
+    }
+    .tray .f-search.focused svg {
+        color: var(--accent);
+    }
+    .tray .f-search .caret {
+        width: 1px;
+        height: 13px;
+        margin-left: -6px;
+        background: var(--accent);
+    }
+    .tray-chips {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .tray-card {
+        min-width: 0;
+    }
+    .tray .r-chip {
+        height: 24px;
+        font-size: 11.5px;
+    }
+    .tc-nm,
+    .tc-p {
+        font-size: 11.5px;
+    }
+    .tc-add {
+        height: 24px;
+        min-width: 28px;
+        justify-content: center;
+        font-size: 11.5px;
+    }
+    .tc-add.on {
+        background: color-mix(in oklab, var(--accent) 16%, var(--item));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+    }
+    .tc-add.off {
+        background: var(--item);
+        color: var(--ink-soft);
+    }
+    .edit-slot .es-sub {
+        font-size: 11.5px;
+    }
+    .edit-x {
+        width: 28px;
+        height: 28px;
+    }
+    .edit-slot.is-dragging {
+        top: 50px;
+    }
+    .edit-hint {
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    .edit-hint kbd {
+        font: 500 11px/1 var(--font-display);
+        padding: 2px 5px;
+        border-radius: 5px;
+        background: color-mix(in oklab, var(--ink) 7%, transparent);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/finance.js"></script>
+<script>
+const { caption, legend, mount } = Kit;
+const { shelf } = Shell;
+const { icon, head, ASSETS, SENTIMENT, NEWS, bySymbol, assetLogo, flipPrice, sparkline, marketChart, isDay } = Fin;
+
+// Round 3 data fixes: honest instrument names, bp for yields, 12 h clock everywhere. Dominance lives in the Crypto dock, so BTC's stats don't repeat it.
+const PATCH = {
+    NVDA: { times: ["9:30", "10:30", "11:30", "12:30", "1:30", "2:30"] },
+    BTC: {
+        stats: [
+            ["24h High", "$97,180"],
+            ["24h Low", "$93,210"],
+            ["24h Vol", "$48.6B"],
+            ["Prev close", "$93,494"],
+        ],
+    },
+    LINK: { stats: [["24h High", "$25.10"], ["24h Low", "$23.75"], ["24h Vol", "$1.4B"], ["Prev close", "$23.96"]] },
+    TSLA: { stats: [["High", "$355.10"], ["Low", "$346.90"], ["Prev close", "$353.80"], ["Volume", "54.1M"]] },
+    XAU: { name: "Gold (futures)", delayed: true },
+    US10Y: { pct: "−3.2 bp", delta: "−0.032" },
+};
+const CRYPTO = { exchange: "", session: "Open 24/7", times: ["4 pm", "8 pm", "12 am", "4 am", "8 am", "12 pm"] };
+const asset = (sym) => {
+    const a = bySymbol(sym);
+    return { ...a, ...(a.market === "crypto" ? CRYPTO : {}), ...(PATCH[sym] || {}) };
+};
+const PINNED = ["NVDA", "BTC", "AAPL", "ETH", "XAU", "US10Y", "SOL", "MSFT"].map(asset);
+const polar = (a) => (a.up ? "var(--fin-up)" : "var(--fin-down)");
+
+function tickerRow(a, active = false) {
+    return `<div class="t-row${active ? " on" : ""}">
+        ${assetLogo(a.symbol, a.market, 24)}
+        <div class="t-id">
+            <div class="t-sym-row"><span class="t-sym">${a.symbol}</span></div>
+            <div class="t-name">${a.name}</div>
+        </div>
+        <div class="t-spark">${sparkline(a.spark, { w: 40, h: 17, tone: polar(a), baseline: a.prev, dot: false, pad: 2 })}</div>
+        <div class="t-vals">
+            ${flipPrice(a, { size: 13, weight: 500, showFlip: false })}
+            <span class="t-pct ${a.up ? "up" : "down"}">${a.pct}</span>
+        </div>
+    </div>`;
+}
+
+const SEARCH_LABEL = { All: "Search markets…", Stocks: "Search stocks…", Crypto: "Search crypto…" };
+
+function search(query = "", filter = "All") {
+    return query
+        ? `<div class="list-search focused">${icon("search", 13)}<span>${query}</span><span class="caret"></span><span class="ls-kbd">Esc</span></div>`
+        : `<div class="list-search">${icon("search", 13)}<span>${SEARCH_LABEL[filter]}</span><span class="ls-kbd">/</span></div>`;
+}
+
+function focusCard(a, { stale = false, flip = true } = {}) {
+    const sub = stale
+        ? `<span>${a.name}</span>`
+        : `<span>${a.name}</span><span class="muted">·</span><span class="muted">${a.session}</span>${a.delayed ? `<span class="fh-tag">Delayed</span>` : ""}`;
+    return `<div class="carved focus-pane stale-dim" data-spec="Focus card · {w}×{h}" data-spec-tag="below">
+        <div>
+            <div class="focus-head">
+                <div class="fh-id-wrap">
+                    ${assetLogo(a.symbol, a.market, 30)}
+                    <div class="fh-left">
+                        <div class="fh-title-row">
+                            <span class="fh-sym">${a.symbol}</span>
+                            ${a.exchange ? `<span class="fh-ex">${a.exchange}</span>` : ""}
+                        </div>
+                        <div class="fh-sub">${sub}</div>
+                    </div>
+                </div>
+                <div class="fh-right">
+                    ${flipPrice(a, { size: 26, weight: 460, showFlip: flip && !stale, spec: "Odometer rolls here only" })}
+                    <div class="fh-delta-row"><span class="delta-pill ${a.up ? "up" : "down"}">${a.delta} (${a.pct})</span></div>
+                </div>
+            </div>
+            <div class="focus-bar">
+                <div class="r-chips">${["1H", "4H", "1D", "1W", "1M", "1Y"].map((r) => `<span class="r-chip${r === "1D" ? " on" : ""}">${r}</span>`).join("")}</div>
+                <span class="expand-pill">${icon("expand", 12)} Full chart</span>
+            </div>
+        </div>
+        <div class="focus-chart">${marketChart(a, { w: 376, h: 122, mode: "line", rail: true, railPill: false, axisFont: 11, endpointDot: !stale, tone: polar(a) })}</div>
+        <div class="stats-strip">
+            ${a.stats.slice(0, 4).map(([k, v]) => `<div class="stat-cell"><span class="stat-k">${k.replace("Day ", "")}</span><span class="stat-v">${v}</span></div>`).join("")}
+        </div>
+    </div>`;
+}
+
+// status: "live" | "updated" | "offline" | "unavailable"; edit: dock switches to edit mode.
+function dock(view = "All", { status = "live", edit = false } = {}) {
+    if (edit) {
+        return `<div class="f-dock" data-spec="Edit mode dock · tabs hidden">
+            <div class="f-dock-l"></div>
+            <div class="f-dock-c"><span class="edit-hint">Drag to reorder · <kbd>Esc</kbd> cancels</span></div>
+            <div class="f-dock-r"><span class="f-btn lit">${icon("check", 14)}Done</span></div>
+        </div>`;
+    }
+    const centre = {
+        live:
+            view === "Crypto"
+                ? `<span class="dock-telemetry" data-spec="Crypto only · BTC Dom beside Live, level only"><span class="live-pill"><span class="live-dot"></span>Live</span><span class="dock-sep"></span><span class="dock-meta">BTC Dom <b>56.2%</b></span></span>`
+                : `<span class="live-pill"><span class="live-dot"></span>Live</span>`,
+        updated: `<span class="dock-quiet">Updated 3m ago · Tone by Wisp</span>`,
+        offline: `<span class="stale-banner" data-spec="Status · once, under the dimmed data">${icon("wifiOff", 13)}Updated 18m ago · Offline <span class="stale-retry">${icon("retry", 12)}Try again</span></span>`,
+        unavailable: `<span class="stale-banner">Updated 18m ago · Unavailable <span class="stale-retry">${icon("retry", 12)}Try again</span></span>`,
+    }[status];
+    return `<div class="f-dock" data-spec="Quiet dock · {h}px">
+        <div class="f-dock-l"><div class="f-seg">${["All", "Stocks", "Crypto", "Sentiment"].map((f) => `<span class="${f === view ? "on" : ""}">${f}</span>`).join("")}</div></div>
+        <div class="f-dock-c">${centre}</div>
+        <div class="f-dock-r"><span class="f-btn">${icon("reorder", 14)}Edit</span></div>
+    </div>`;
+}
+
+// Stocks = every pin that isn't crypto (stocks, ETFs, futures, yields), so nothing lives only under All.
+const SCOPED = {
+    Stocks: { recent: "TSLA", label: "Pinned stocks", keep: (p) => p.market !== "crypto" },
+    Crypto: { recent: "LINK", label: "Pinned crypto", keep: (p) => p.market === "crypto" },
+};
+
+function marketsView({ sym = "NVDA", status = "live", query = "", filter = "All" } = {}) {
+    const a = asset(sym);
+    const stale = status === "offline" || status === "unavailable";
+    const pose = status === "offline" ? "confused" : status === "unavailable" ? "thinking" : "neutral";
+    let list;
+    if (query) {
+        const hits = [
+            { ...asset("SOL"), kind: "Crypto", pinned: true },
+            { symbol: "SOFI", name: "SoFi Technologies", market: "stock", kind: "Stock · NASDAQ", price: "$14.62", pinned: false },
+            { symbol: "SONY", name: "Sony Group", market: "stock", kind: "Stock · NYSE", price: "$23.18", pinned: false },
+            { symbol: "SO", name: "Southern Company", market: "stock", kind: "Stock · NYSE", price: "$89.40", pinned: false },
+        ];
+        list = `<div class="list-col" data-spec="One search · row selects, pin button pins">
+            <div class="res-sec">Results</div>
+            ${hits
+                .map(
+                    (h, i) => `<div class="res-row${i === 0 ? " on" : ""}">
+                        ${assetLogo(h.symbol, h.market, 24)}
+                        <div class="t-id"><span class="t-sym">${h.symbol}</span><span class="res-kind">${h.name} · ${h.kind}</span></div>
+                        <span class="res-p">${h.currency ? h.currency + h.price : h.price}</span>
+                        <span class="pin-btn${h.pinned ? " on" : ""}" aria-label="${h.pinned ? "Unpin" : "Pin"} ${h.symbol}">${icon(h.pinned ? "pinFill" : "pinLine", 14)}</span>
+                    </div>`,
+                )
+                .join("")}
+        </div>`;
+    } else if (SCOPED[filter]) {
+        const s = SCOPED[filter];
+        const recent = asset(s.recent);
+        list = `<div class="list-scroll-wrap has-more" data-spec="Recent searches of this kind on top · then its pins">
+            <div class="list-col stale-dim">
+                <div class="list-sec">${icon("history", 11)} Recent</div>
+                ${tickerRow(recent, recent.symbol === sym)}
+                <div class="list-sec spaced">${s.label}</div>
+                ${PINNED.filter(s.keep).slice(0, 4).map((p) => tickerRow(p, p.symbol === sym)).join("")}
+            </div>
+            <div class="scroll-rail"><div class="scroll-thumb" style="height:150px"></div></div>
+        </div>`;
+    } else {
+        list = `<div class="list-scroll-wrap has-more" data-spec="Watchlist · flat rows, selected lifted">
+            <div class="list-col stale-dim">${PINNED.slice(0, 6).map((p) => tickerRow(p, p.symbol === sym)).join("")}</div>
+            <div class="scroll-rail"><div class="scroll-thumb" style="height:150px"></div></div>
+        </div>`;
+    }
+    return shelf(
+        `<div class="fin-atmos" style="--wash:${polar(a)};--wash-x:72%;--wash-y:54%"></div>` +
+            head(pose, { gazeX: 0.22, gazeY: 0.72 }) +
+            `<div class="stage"><div class="split">
+                <div class="list-panel">${search(query, filter)}${list}</div>
+                ${focusCard(a, { stale })}
+            </div></div>` +
+            dock(filter, { status }),
+        `fin-shelf${stale ? " is-stale" : ""}`,
+    );
+}
+
+function detailView(sym = "NVDA") {
+    const a = asset(sym);
+    const scrub = 14;
+    const pts = a.series;
+    const o = pts[scrub - 1];
+    const c = pts[scrub];
+    const fmt = (v) => "$" + v.toFixed(2);
+    const ohlc = [
+        ["Time", "11:45 am"],
+        ["Open", fmt(o)],
+        ["High", fmt(Math.max(o, c) + 0.18)],
+        ["Low", fmt(Math.min(o, c) - 0.12)],
+        ["Close", fmt(c)],
+    ];
+    return shelf(
+        `<div class="fin-atmos" style="--wash:${polar(a)};--wash-x:58%;--wash-y:56%"></div>` +
+            head("neutral", { gazeY: 0.75 }) +
+            `<div class="stage">
+                <div class="carved detail-wrap">
+                    <div class="detail-top">
+                        <div class="detail-id">
+                            <span class="back-orb" aria-label="Back">${icon("back", 15)}</span>
+                            ${assetLogo(a.symbol, a.market, 30)}
+                            <div class="fh-left">
+                                <div class="fh-title-row"><span class="fh-sym">${a.symbol}</span><span class="muted" style="font-size:12.5px">${a.name}</span></div>
+                                <div class="fh-sub" style="color:var(--ink-muted)">${a.exchange} · ${a.session}</div>
+                            </div>
+                        </div>
+                        <div class="detail-price-col">
+                            ${flipPrice(a, { size: 30, weight: 460, showFlip: false })}
+                            <span class="delta-pill ${a.up ? "up" : "down"}" style="font-size:12px;padding:4px 9px">${a.delta} (${a.pct})</span>
+                            <span class="pin-orb" aria-label="Unpin ${a.symbol}" data-spec="Pinned · filled glyph, outline when not">${icon("pinFill", 14)}</span>
+                        </div>
+                    </div>
+                    <div class="detail-tools">
+                        <div class="r-chips">${["1H", "4H", "1D", "1W", "1M", "3M", "1Y", "All"].map((r) => `<span class="r-chip${r === "1D" ? " on" : ""}">${r}</span>`).join("")}</div>
+                        <div class="mode-seg">
+                            <span>${icon("lineChart", 13)} Line</span>
+                            <span class="on">${icon("candle", 13)} Candles</span>
+                        </div>
+                    </div>
+                    <div style="margin:6px -4px 0" data-spec="Hollow = up, filled = down · scrub shows time, OHLC below">
+                        ${marketChart(a, { w: 656, h: 138, mode: "candle", rail: true, railPill: false, hollowUp: true, axisFont: 11, scrubIndex: scrub, scrubLabel: "11:45 am", endpointDot: false, scrubDot: false, liveGuide: true, highlightScrubCandle: true, tone: polar(a) })}
+                    </div>
+                    <div class="stats-5">${ohlc.map(([k, v]) => `<div class="stat-cell scrub"><span class="stat-k">${k}</span><span class="stat-v">${v}</span></div>`).join("")}</div>
+                </div>
+            </div>` +
+            dock("All"),
+        "fin-shelf",
+    );
+}
+
+function sentimentGaugeSvg(score = 68) {
+    const [w, h, cx, cy, r] = [264, 128, 132, 108, 82];
+    const theta = Math.PI * (1 - score / 100);
+    const px = cx + r * Math.cos(theta);
+    const py = cy - r * Math.sin(theta);
+    const ticks = [0, 25, 50, 75, 100]
+        .map((v) => {
+            const t = Math.PI * (1 - v / 100);
+            return `<line x1="${(cx + (r - 15) * Math.cos(t)).toFixed(1)}" y1="${(cy - (r - 15) * Math.sin(t)).toFixed(1)}" x2="${(cx + (r - 20) * Math.cos(t)).toFixed(1)}" y2="${(cy - (r - 20) * Math.sin(t)).toFixed(1)}" stroke="var(--ink-muted)" stroke-opacity=".34" stroke-width="1.2" stroke-linecap="round"/>`;
+        })
+        .join("");
+    const greedWarm = isDay ? "#4d8c4a" : "#b6d18a";
+    const fearWarm = isDay ? "#b86c28" : "#d4a373";
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible" aria-hidden="true">
+        <defs>
+            <linearGradient id="sent-arc-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="var(--fin-down)"/>
+                <stop offset="30%" stop-color="${fearWarm}"/>
+                <stop offset="50%" stop-color="var(--ink-muted)"/>
+                <stop offset="72%" stop-color="${greedWarm}"/>
+                <stop offset="100%" stop-color="var(--fin-up)"/>
+            </linearGradient>
+        </defs>
+        <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="var(--ink)" stroke-opacity="${isDay ? 0.08 : 0.09}" stroke-width="13" stroke-linecap="round"/>
+        <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="url(#sent-arc-grad)" stroke-opacity="${isDay ? 0.85 : 0.88}" stroke-width="9" stroke-linecap="round"/>
+        ${ticks}
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7.5" fill="var(--surface-menu)" stroke="var(--fin-up)" stroke-width="2.6"/>
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.6" fill="var(--fin-up)"/>
+        <text x="${cx}" y="${cy - 16}" text-anchor="middle" font-family="var(--font-display)" font-size="38" font-weight="500" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${score}</text>
+        <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-family="var(--font-display)" font-size="13.5" font-weight="550" fill="var(--fin-up)">${SENTIMENT.label}</text>
+        <text x="${cx - r}" y="${cy + 17}" text-anchor="middle" font-family="var(--font-sans)" font-size="11.5" fill="var(--ink-muted)">Fear</text>
+        <text x="${cx + r}" y="${cy + 17}" text-anchor="middle" font-family="var(--font-sans)" font-size="11.5" fill="var(--ink-muted)">Greed</text>
+    </svg>`;
+}
+
+function sentimentView() {
+    const moodAccent = (m) => (m === "up" ? "var(--fin-up)" : m === "down" ? "var(--fin-down)" : "var(--ink-muted)");
+    const moodSvg = (m) =>
+        m === "up"
+            ? `<svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 10.5 3.5M5.5 3.5h5v5"/></svg>`
+            : m === "down"
+              ? `<svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5 10.5 10.5M10.5 5.5v5h-5"/></svg>`
+              : `<svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8"/></svg>`;
+    const news = NEWS.map((n) => (n.tag === "BTC" ? { ...n, title: "Spot Bitcoin inflows top $620M as ETF demand returns" } : n));
+    const meter = (m) => `<div class="meter-card">
+        <div class="meter-top"><span>${m.label}</span><span class="meter-val">${m.score}</span></div>
+        <div class="meter-bar"><span class="meter-pip" style="left:${m.score}%"></span></div>
+    </div>`;
+    return shelf(
+        `<div class="fin-atmos" style="--wash:var(--fin-up);--wash-x:74%;--wash-y:48%"></div>` +
+            head("neutral", { gazeX: 0.16, gazeY: 0.72 }) +
+            `<div class="stage"><div class="sent-split">
+                <div class="carved news-folio" data-spec="Headlines for your pins · split by Stocks / Crypto">
+                    <div class="news-head">
+                        <span class="news-title">Market headlines</span>
+                        <span class="news-tabs" role="tablist">${["All", "Stocks", "Crypto"].map((t) => `<span class="${t === "All" ? "on" : ""}">${t}</span>`).join("")}</span>
+                    </div>
+                    <div class="news-scroll-wrap">
+                        <div class="news-list">
+                            ${news
+                                .map(
+                                    (n, i) => `<article class="story${i === 0 ? " lead" : ""}" style="--story-accent:${moodAccent(n.mood)}">
+                                        <div class="story-emblem">${assetLogo(n.tag, n.market, 26)}</div>
+                                        <div class="story-body">
+                                            <div class="story-hl">${n.title}</div>
+                                            <div class="story-foot">
+                                                <span class="story-by"><b>${n.tag}</b><span class="story-sep">·</span><span>${n.source}</span><span class="story-sep">·</span><span>${n.time}</span></span>
+                                                <span class="story-mood ${n.mood}">${moodSvg(n.mood)}<span>${n.moodLabel}</span></span>
+                                            </div>
+                                        </div>
+                                    </article>`,
+                                )
+                                .join("")}
+                        </div>
+                        <div class="scroll-rail" style="top:10px;bottom:8px"><div class="scroll-thumb" style="height:132px"></div></div>
+                    </div>
+                </div>
+                <div class="carved sent-pane" data-spec="Gauge · passive meters, no knobs">
+                    <div class="sent-head"><span class="sent-head-t">Market sentiment</span></div>
+                    <div class="gauge-wrap">${sentimentGaugeSvg(SENTIMENT.score)}</div>
+                    <div class="sub-meters">${meter(SENTIMENT.equities)}${meter(SENTIMENT.crypto)}</div>
+                    <div class="sent-foot">${SENTIMENT.history.map(([k, v]) => `<div class="stat-cell"><span class="stat-k">${k}</span><span class="stat-v">${v}</span></div>`).join("")}</div>
+                </div>
+            </div></div>` +
+            dock("Sentiment", { status: "updated" }),
+        "fin-shelf",
+    );
+}
+
+const SUGGEST = [
+    { symbol: "SPY", name: "S&P 500 ETF", market: "stock", price: "$602.14" },
+    { symbol: "TSLA", name: "Tesla", market: "stock", price: "$348.20" },
+    { symbol: "LINK", name: "Chainlink", market: "crypto", price: "$24.82" },
+    { symbol: "XAG", name: "Silver (futures)", market: "metal", price: "$31.42" },
+    { symbol: "US5Y", name: "5Y Treasury", market: "bond", price: "4.012%" },
+];
+const SO_HITS = [
+    { symbol: "SOL", name: "Solana · Crypto", market: "crypto", price: "$238.40", pinned: true },
+    { symbol: "SOFI", name: "SoFi Technologies · Stock", market: "stock", price: "$14.62" },
+    { symbol: "SONY", name: "Sony Group · Stock", market: "stock", price: "$23.18" },
+    { symbol: "SO", name: "Southern Company · Stock", market: "stock", price: "$89.40" },
+    { symbol: "SOXX", name: "iShares Semiconductor · ETF", market: "stock", price: "$231.06" },
+];
+
+function tray(query = "") {
+    const cards = query ? SO_HITS : SUGGEST;
+    const field = query
+        ? `<div class="f-search focused" style="flex:1">${icon("search", 14)}<span>${query}</span><span class="caret"></span></div>`
+        : `<div class="f-search" style="flex:1">${icon("search", 14)}<span>Search to pin stocks or crypto…</span></div>`;
+    return `<div class="carved tray" data-spec="${query ? "Results replace suggestions · Pin toggles in place" : "Empty query · recent searches, then suggestions"}">
+        <div class="tray-top">
+            ${field}
+            <div class="r-chips">${["All", "Stocks", "Crypto"].map((c) => `<span class="r-chip${c === "All" ? " on" : ""}">${c}</span>`).join("")}</div>
+        </div>
+        <div class="tray-chips">
+            ${cards
+                .map(
+                    (c) => `<div class="tray-card">
+                        <div class="tc-top">${assetLogo(c.symbol, c.market, 18)}<span>${c.symbol}</span></div>
+                        <div class="tc-nm">${c.name}</div>
+                        <div class="tc-foot">
+                            <span class="tc-p">${c.price}</span>
+                            <span class="tc-add ${c.pinned ? "on" : "off"}" aria-label="${c.pinned ? "Unpin" : "Pin"} ${c.symbol}">${icon(c.pinned ? "pinFill" : "pinLine", 12)}${c.pinned ? "" : "Pin"}</span>
+                        </div>
+                    </div>`,
+                )
+                .join("")}
+        </div>
+    </div>`;
+}
+
+function editView({ query = "", dragging = true } = {}) {
+    const dragged = asset("ETH");
+    const slots = dragging
+        ? [asset("NVDA"), null, asset("BTC"), asset("AAPL"), asset("XAU"), asset("US10Y"), asset("SOL"), asset("MSFT")]
+        : ["NVDA", "ETH", "BTC", "AAPL", "XAU", "US10Y", "SOL", "MSFT"].map(asset);
+    return shelf(
+        `<div class="fin-atmos" style="--wash:var(--accent);--wash-x:50%;--wash-y:54%"></div>` +
+            head("neutral", { gazeY: 0.72 }) +
+            `<div class="stage"><div class="cust-top">
+                <div class="edit-scroll-wrap" data-spec="Reorder & unpin · 3 rows, scrolls past 9">
+                    <div class="edit-grid">
+                        ${slots
+                            .map((a) =>
+                                a === null
+                                    ? `<div class="edit-slot drop-target">Drop · #2</div>`
+                                    : `<div class="edit-slot">
+                                        ${assetLogo(a.symbol, a.market, 22)}
+                                        <div class="es-id"><div class="es-sym">${a.symbol}</div><div class="es-sub">${a.name}</div></div>
+                                        <span class="edit-x" aria-label="Unpin ${a.symbol}">${icon("pinOff", 14)}</span>
+                                    </div>`,
+                            )
+                            .join("")}
+                    </div>
+                </div>
+                ${
+                    dragging
+                        ? `<div class="edit-slot is-dragging">
+                    ${assetLogo(dragged.symbol, dragged.market, 22)}
+                    <div class="es-id"><div class="es-sym">${dragged.symbol}</div><div class="es-sub">${dragged.name}</div></div>
+                    <span style="color:var(--accent);opacity:.85">${icon("grip", 14)}</span>
+                </div>`
+                        : ""
+                }
+            </div>${tray(query)}</div>` +
+            dock("All", { edit: true }),
+        "fin-shelf",
+    );
+}
+
+const SPEC_LEGEND = legend({ right: 24, bottom: 20 }, [
+    [
+        "Finance 05 · Lantern Ledger (Round 4)",
+        [
+            ["Views", "All · Stocks · Crypto · Sentiment; Stocks = every non-crypto pin"],
+            ["Search", "On top of every list; Stocks & Crypto put Recent above their pins"],
+            ["Crypto", "BTC Dom (level only) beside Live in the dock, nowhere else"],
+            ["Edit", "Pins grid + search tray: suggestions when empty, Pin toggles in place"],
+        ],
+    ],
+]);
+
+mount({
+    finance: () => ({
+        island: marketsView({ sym: "NVDA" }),
+        caption: caption("Finance 05 — All", [
+            "Every pin in one list: flat rows on the glass, only the selected row lifted. The odometer rolls on the focus price only.",
+            "Dock: All · Stocks · Crypto · Sentiment on the left, status once in the middle (Live only while a socket streams), Edit on the right.",
+        ]),
+        legend: SPEC_LEGEND,
+    }),
+    "finance-detail": () => ({
+        island: detailView("NVDA"),
+        caption: caption("Finance 05 — Full chart (Candles)", [
+            "Hollow candles rise, filled candles fall, so direction never rests on colour alone. Scrubbing shows the time in the pill and the candle's OHLC in the stat row.",
+            "No live price pill on the rail: the price shows once, in the header.",
+        ]),
+    }),
+    "finance-search": () => ({
+        island: marketsView({ sym: "SOL", query: "so" }),
+        caption: caption("Finance 05 — Search", [
+            "Typing replaces the list with results. Clicking a row opens it in the focus card; the pin button pins or unpins in place.",
+            "Under All it searches every market; under Stocks or Crypto it searches only that kind.",
+        ]),
+    }),
+    "finance-stocks": () => ({
+        island: marketsView({ sym: "TSLA", filter: "Stocks" }),
+        caption: caption("Finance 05 — Stocks", [
+            "Search sits on top; your most recent stock search (TSLA) sits under Recent above Pinned stocks, one click away.",
+            "Stocks holds every pin that isn't crypto (stocks, ETFs, gold futures, yields), so nothing is reachable only from All.",
+        ]),
+    }),
+    "finance-crypto": () => ({
+        island: marketsView({ sym: "BTC", filter: "Crypto" }),
+        caption: caption("Finance 05 — Crypto", [
+            "Same shape as Stocks: Search, Recent (LINK), then Pinned crypto. Crypto shows Open 24/7.",
+            "BTC Dom 56.2% sits beside Live in the dock, level only, and only here; BTC's stats no longer repeat it.",
+        ]),
+    }),
+    "finance-sentiment": () => ({
+        island: sentimentView(),
+        caption: caption("Finance 05 — Sentiment", [
+            "Headlines for your pins, split All · Stocks · Crypto in the folio header. Passive meters (a notch, not a knob).",
+            "The dock says freshness and that the tone is Wisp's estimate, once: Updated 3m ago · Tone by Wisp.",
+        ]),
+    }),
+    "finance-customize": () => ({
+        island: editView(),
+        caption: caption("Finance 05 — Edit pins", [
+            "Pins grid on top (reorder by drag, unpin with the pin-off button), search tray below. View tabs step aside, so Done is the one obvious action.",
+            "With an empty query the tray shows your recent searches, then suggestions you haven't pinned.",
+        ]),
+    }),
+    "finance-edit-search": () => ({
+        island: editView({ query: "so", dragging: false }),
+        caption: caption("Finance 05 — Edit pins · Search", [
+            "Typing replaces the suggestions with results; All · Stocks · Crypto narrows them. Pin adds the tile to the grid at once, and a filled pin unpins.",
+            "Same results and pin button as the list search, so pinning reads the same everywhere.",
+        ]),
+    }),
+    "finance-offline": () => ({
+        island: marketsView({ sym: "NVDA", status: "offline" }),
+        caption: caption("Finance 05 — Offline", [
+            "No connection: quotes dim, the focus header drops its session line and chart marker, and the dock says Updated 18m ago · Offline once.",
+            "The wisp looks confused only while the network itself is down.",
+        ]),
+    }),
+    "finance-unavailable": () => ({
+        island: marketsView({ sym: "NVDA", status: "unavailable" }),
+        caption: caption("Finance 05 — Source unavailable", [
+            "Connected, but the market source fails: same dimmed last values, copy says Unavailable, and the wisp is thinking rather than confused.",
+        ]),
+    }),
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Music 02, split alcoves</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<style>
+    /* Asymmetric 2-pane studio: open cardless Player left (316 px) + carved glass Companion Alcove right (356 px). */
+    .split-stage {
+        position: relative;
+        width: 688px;
+        height: 282px;
+        margin: 8px auto 0;
+        display: grid;
+        grid-template-columns: 316px 1fr;
+        gap: 16px;
+        align-items: stretch;
+    }
+
+    /* ---- Left column: open glass player (no box, breathes beside the carved right alcove). ---- */
+    .player-col {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 4px 2px 2px 6px;
+    }
+    .p-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+    .p-art-halo {
+        position: relative;
+        flex: none;
+    }
+    .p-art-halo::before {
+        content: "";
+        position: absolute;
+        inset: -14px;
+        z-index: -1;
+        border-radius: 26px;
+        background: radial-gradient(circle closest-side, color-mix(in oklab, var(--wash, var(--cover-wash)) 34%, transparent), transparent 76%);
+    }
+    :root[data-theme="day"] .p-art-halo::before {
+        background: radial-gradient(circle closest-side, color-mix(in oklab, var(--wash, var(--cover-wash)) 22%, transparent), transparent 76%);
+    }
+    .p-id {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .p-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .p-title {
+        font: 500 20px/1.15 var(--font-display);
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .p-artist {
+        font: 400 13px/1.25 var(--font-sans);
+        color: var(--ink-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Harmonic Silk Ribbon Visualizer: smooth mirrored Bezier wave matching Weather Skyline's painterly stroke grammar. */
+    .silk-block {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .silk-svg {
+        display: block;
+        width: 100%;
+        height: 56px;
+        overflow: visible;
+    }
+    .silk-times {
+        display: flex;
+        justify-content: space-between;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Left column frameless transport row. */
+    .p-transport {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+    }
+
+    /* Integrated whisper-quiet sound strip at foot of left column. */
+    .sound-strip {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 6px;
+    }
+    .sound-strip .out-pill {
+        height: 32px;
+        padding: 0 10px 0 5px;
+        font-size: 12px;
+    }
+    .sound-strip .out-pill .out-orb {
+        width: 22px;
+        height: 22px;
+    }
+
+    /* ---- Right column: Carved glass companion alcove (matches Home 04's Celestial Alcove material). ---- */
+    .alcove-pane {
+        position: relative;
+        border-radius: 22px;
+        corner-shape: superellipse(1.3);
+        padding: 12px 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+        background:
+            radial-gradient(90% 80% at 80% 15%, color-mix(in oklab, var(--wash, var(--cover-wash)) 11%, transparent), transparent 72%),
+            color-mix(in oklab, var(--ink) 4%, transparent);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 11%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, white 3.5%, transparent);
+    }
+    :root[data-theme="day"] .alcove-pane {
+        background:
+            radial-gradient(90% 80% at 80% 15%, color-mix(in oklab, var(--wash, var(--cover-wash)) 9%, transparent), transparent 72%),
+            color-mix(in oklab, white 50%, transparent);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 90%, transparent),
+            inset 0 0 0 1px rgb(60 40 10 / 0.06);
+    }
+    .alcove-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex: none;
+    }
+    .a-tabs {
+        display: inline-flex;
+        padding: 2.5px;
+        gap: 2px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 5.5%, transparent);
+    }
+    :root[data-theme="day"] .a-tabs {
+        background: rgb(60 40 10 / 0.06);
+    }
+    .a-tabs > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 24px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .a-tabs > span.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 12%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
+    }
+    .a-tabs > span.on svg {
+        color: var(--accent);
+    }
+    :root[data-theme="day"] .a-tabs > span.on {
+        background: white;
+        box-shadow: 0 1px 3px rgb(60 40 10 / 0.08);
+    }
+    .a-action {
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--ink-muted);
+    }
+
+    /* Side-by-side Lyrics inside the right alcove. */
+    .a-lyrics {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 11px;
+        padding: 0 6px;
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    }
+    .al-line {
+        position: relative;
+        padding-left: 14px;
+        font: 400 13px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+        opacity: 0.72;
+    }
+    .al-line.next {
+        color: var(--ink-soft);
+        opacity: 0.85;
+    }
+    .al-line.now {
+        font: 500 16.5px/1.28 var(--font-display);
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        opacity: 1;
+    }
+    .al-line.now::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 7px;
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 8px var(--accent);
+    }
+
+    /* Queue list inside the right alcove. */
+    .q-list {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        justify-content: center;
+    }
+    .q-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        border-radius: 12px;
+        corner-shape: superellipse(1.3);
+    }
+    .q-row.hi {
+        background: var(--row-hover);
+    }
+    .q-info {
+        flex: 1;
+        min-width: 0;
+    }
+    .q-t {
+        font: 500 13px/1.2 var(--font-display);
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .q-a {
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 2px;
+    }
+    .q-d {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Browse 2×2 grid inside the right alcove (keeps left player completely live!). */
+    .b-grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        align-content: center;
+    }
+    .b-tile {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 4.5%, transparent);
+    }
+    :root[data-theme="day"] .b-tile {
+        background: color-mix(in oklab, white 56%, transparent);
+    }
+    .b-tile.on {
+        background: color-mix(in oklab, var(--accent) 10%, color-mix(in oklab, var(--ink) 6%, transparent));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 26%, transparent);
+    }
+    .b-meta {
+        min-width: 0;
+    }
+    .b-name {
+        font: 500 12.5px/1.2 var(--font-display);
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .b-sub {
+        font: 400 11px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Quiet Spotify connect invitation inside right alcove when using SMTC-only. */
+    .connect-pane {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 8px;
+        padding: 0 18px;
+    }
+    .connect-orb {
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: var(--item);
+        color: var(--ink-soft);
+    }
+    .connect-t {
+        font: 500 15px/1.2 var(--font-display);
+        color: var(--ink);
+    }
+    .connect-s {
+        font: 400 12px/1.4 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .connect-btn {
+        margin-top: 4px;
+        height: 32px;
+        padding: 0 15px;
+        font-size: 12.5px;
+    }
+
+    /* Idle left column */
+    .idle-left {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 8px;
+    }
+    .idle-left .il-t {
+        font: 500 22px/1.15 var(--font-display);
+        color: var(--ink);
+    }
+    .idle-left .il-s {
+        font: 400 13px/1.4 var(--font-sans);
+        color: var(--ink-muted);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { shelf } = Shell;
+    const M = MusicKit;
+
+    // Smooth dual-mirrored harmonic silk wave (Weather Skyline spline DNA).
+    function silkWaveSvg(frac, washColor) {
+        const W = 308;
+        const H = 56;
+        const mid = H / 2;
+        const n = 28;
+        const env = M.waveEnvelope(n);
+        const ptsTop = env.map((v, i) => [(i / (n - 1)) * W, mid - v * 21]);
+        const ptsBot = env.map((v, i) => [(i / (n - 1)) * W, mid + v * 21]);
+
+        function smoothPath(pts) {
+            let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const [x0, y0] = pts[i];
+                const [x1, y1] = pts[i + 1];
+                const mx = ((x0 + x1) / 2).toFixed(1);
+                d += ` Q${x0.toFixed(1)},${y0.toFixed(1)} ${mx},${((y0 + y1) / 2).toFixed(1)}`;
+            }
+            const last = pts[pts.length - 1];
+            return `${d} T${last[0].toFixed(1)},${last[1].toFixed(1)}`;
+        }
+        const topD = smoothPath(ptsTop);
+        const botRev = [...ptsBot].reverse();
+        const areaD = `${topD} L${botRev[0][0].toFixed(1)},${botRev[0][1].toFixed(1)} ` +
+            botRev.slice(1).map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ") + " Z";
+        const px = +(frac * W).toFixed(1);
+
+        return `<svg class="silk-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-spec="Harmonic silk wave · smooth spline scrubber">
+            <defs>
+                ${M.bloomDef("sb2", 3.2)}
+                <clipPath id="clip-played"><rect x="0" y="0" width="${px}" height="${H}"/></clipPath>
+                <clipPath id="clip-rest"><rect x="${px}" y="0" width="${W - px}" height="${H}"/></clipPath>
+                <linearGradient id="silk-fill" x1="0" x2="1">
+                    <stop offset="0" stop-color="${washColor}" stop-opacity="${M.isDay ? 0.24 : 0.28}"/>
+                    <stop offset="1" stop-color="var(--accent)" stop-opacity="${M.isDay ? 0.34 : 0.42}"/>
+                </linearGradient>
+                <linearGradient id="silk-stroke" gradientUnits="userSpaceOnUse" x1="0" x2="${px}">
+                    <stop offset="0" stop-color="${washColor}" stop-opacity=".75"/>
+                    <stop offset="1" stop-color="var(--accent)"/>
+                </linearGradient>
+            </defs>
+            <line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--track)" stroke-width="1"/>
+            <g clip-path="url(#clip-rest)">
+                <path d="${areaD}" fill="var(--ink)" opacity="${M.isDay ? 0.06 : 0.07}"/>
+                <path d="${topD}" fill="none" stroke="var(--ink-muted)" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="${smoothPath(ptsBot)}" fill="none" stroke="var(--ink-muted)" stroke-opacity=".22" stroke-width="1.2" stroke-linecap="round"/>
+            </g>
+            <g clip-path="url(#clip-played)">
+                <path d="${areaD}" fill="url(#silk-fill)"/>
+                <path d="${topD}" fill="none" stroke="url(#silk-stroke)" stroke-width="2" stroke-linecap="round"/>
+                <path d="${smoothPath(ptsBot)}" fill="none" stroke="url(#silk-stroke)" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+            <line x1="${px}" x2="${px}" y1="6" y2="${H - 6}" stroke="var(--accent)" stroke-opacity=".42" stroke-width="1.2"/>
+            ${M.lanternDot(px, mid, 4.6, "var(--accent)", "sb2")}
+        </svg>`;
+    }
+
+    function leftPlayer(t, { smtc = false, menuOpen = false, idle = false } = {}) {
+        const soundStrip = `<div class="sound-strip">
+            ${M.outputPill(menuOpen)}
+            ${M.volumeControl(68, 66)}
+        </div>`;
+
+        if (idle) {
+            return `<div class="player-col" data-spec="Left player · idle, sound stays active">
+                <div class="idle-left">
+                    <span class="orb" style="width:44px;height:44px;color:var(--accent)">${M.icon("music", 20)}</span>
+                    <div class="il-t">Quiet on the desk</div>
+                    <div class="il-s">Play from any app, or pick a playlist on the right.</div>
+                </div>
+                ${soundStrip}
+            </div>`;
+        }
+
+        const heart = smtc ? "" : `<span class="ghost-btn${t.liked ? " on" : ""}" style="width:28px;height:28px">${M.icon(t.liked ? "heartFill" : "heart", 17)}</span>`;
+        const tr = smtc
+            ? `<div class="p-transport" data-spec="Transport · SMTC native">
+                <span class="ghost-btn" style="width:34px;height:34px">${M.icon("prev", 18)}</span>
+                <span class="play-orb lit" style="width:44px;height:44px">${M.icon("pause", 17)}</span>
+                <span class="ghost-btn" style="width:34px;height:34px">${M.icon("next", 18)}</span>
+               </div>`
+            : `<div class="p-transport" data-spec="Transport · frameless icons + lit orb">
+                <span class="ghost-btn${t.shuffle ? " on" : ""}" style="width:30px;height:30px">${M.icon("shuffle", 15)}</span>
+                <span class="ghost-btn" style="width:34px;height:34px">${M.icon("prev", 18)}</span>
+                <span class="play-orb lit" style="width:44px;height:44px">${M.icon("pause", 17)}</span>
+                <span class="ghost-btn" style="width:34px;height:34px">${M.icon("next", 18)}</span>
+                <span class="ghost-btn muted" style="width:30px;height:30px">${M.icon("repeat", 15)}</span>
+               </div>`;
+
+        return `<div class="player-col" data-spec="Left player · open glass · 316 px">
+            <div class="p-head">
+                <div class="p-art-halo" style="--wash:${t.wash}">${M.art(t.cover, 76, 16)}</div>
+                <div class="p-id">
+                    <span class="source-tag">${smtc ? M.icon("music", 11) : M.icon("spotify", 12)}<span>${t.source}</span></span>
+                    <div class="p-title-row"><div class="p-title">${t.title}</div>${heart}</div>
+                    <div class="p-artist">${t.artist}</div>
+                </div>
+            </div>
+            <div class="silk-block">
+                ${silkWaveSvg(t.frac, t.wash)}
+                <div class="silk-times"><span>${t.elapsed}</span><span>${t.duration}</span></div>
+            </div>
+            ${tr}
+            ${soundStrip}
+        </div>`;
+    }
+
+    function rightAlcove(tab, { smtc = false, idle = false, wash = "var(--cover-wash)" } = {}) {
+        const tabsHtml = `<div class="alcove-head">
+            <div class="a-tabs" data-spec="Companion tabs · switch without losing player" data-spec-tag="below">${[
+                ["lyrics", "Lyrics"],
+                ["queue", "Queue"],
+                ["library", "Browse"],
+            ]
+                .map(([ic, l]) => `<span class="${l === tab ? "on" : ""}">${M.icon(ic, 12)}${l}</span>`)
+                .join("")}</div>
+            <span class="a-action" aria-hidden="true">${tab === "Browse" ? M.icon("search", 14) : tab === "Lyrics" ? '<span class="source-dot"></span>' : ""}</span>
+        </div>`;
+
+        let body = "";
+        if (smtc) {
+            body = `<div class="connect-pane" data-spec="Optional Spotify link · zero nagging">
+                <div class="connect-orb">${M.icon("spotify", 20)}</div>
+                <div class="connect-t">Spotify library &amp; queue</div>
+                <div class="connect-s">Windows playback works as-is. Connect Spotify to browse playlists, save tracks and queue music.</div>
+                <span class="pill control connect-btn">Connect Spotify</span>
+            </div>`;
+        } else if (tab === "Lyrics") {
+            body = `<div class="a-lyrics">${M.LYRICS.slice(0, 5)
+                .map((l, i) => `<div class="al-line${l.active ? " now" : i > 2 ? " next" : ""}">${l.line}</div>`)
+                .join("")}</div>`;
+        } else if (tab === "Queue") {
+            body = `<div class="q-list" data-spec="Up next queue">${M.QUEUE.map(
+                (q, i) => `<div class="q-row${i === 0 ? " hi" : ""}">${M.art(q.cover, 36, 9)}<div class="q-info"><div class="q-t">${q.title}</div><div class="q-a">${q.artist}</div></div><span class="q-d">${q.dur}</span></div>`,
+            ).join("")}</div>`;
+        } else {
+            body = `<div class="b-grid" data-spec="Spotify quick shelf · 2×2">${M.PLAYLISTS.map(
+                (p) => `<div class="b-tile${p.playing && !idle ? " on" : ""}">${M.art(p.cover, 44, 10)}<div class="b-meta"><div class="b-name">${p.name}</div><div class="b-sub">${p.sub.replace("Playlist · ", "")}</div></div></div>`,
+            ).join("")}</div>`;
+        }
+
+        return `<div class="alcove-pane" style="--wash:${wash}" data-spec="Right alcove · carved glass · 356 px">${tabsHtml}${body}</div>`;
+    }
+
+    function render({ tab = "Lyrics", smtc = false, menuOpen = false, idle = false } = {}) {
+        const t = smtc ? M.TRACK.smtc : M.TRACK.spotify;
+        const wash = idle ? "var(--accent)" : t.wash;
+        const atmos = idle ? "" : `<div class="cover-atmos" style="--wash:${wash};--wash-x:24%;--wash-y:46%"></div>`;
+        const pose = idle ? "drowsy" : tab === "Browse" ? "neutral" : "content";
+        return shelf(
+            atmos +
+                M.head(pose, { gazeX: tab === "Browse" ? 0.35 : -0.15, gazeY: 0.72 }) +
+                `<div class="split-stage">${leftPlayer(t, { smtc, menuOpen, idle })}${rightAlcove(tab, { smtc, idle, wash })}</div>`,
+            "music-shelf",
+        );
+    }
+
+    const pages = {
+        music: () => ({
+            island: render({ tab: "Lyrics" }),
+            caption: caption("Music 02 — Split Alcoves (Two-Pane Studio)", [
+                "Uses Wisp's 720 px horizontal width so Now Playing never disappears: open glass player on the left, carved glass companion alcove on the right.",
+                "A painterly dual-mirrored harmonic silk wave (Weather Skyline spline DNA) replaces generic sliders, paired with an always-present sound strip below.",
+                "No bottom navigation bar needed — keeping total island height compact (~378 px) while Lyrics, Queue, and Spotify Browse live one click apart.",
+            ]),
+            legend:
+                legend({ left: 24, top: 432 }, [
+                    ["Composition", [["Stage", "688 × 282 · 316 px open Left Player + 356 px carved Right Alcove"], ["Height", "~378 px total shelf — most compact of all 3 directions"], ["Contrast", "Open glass left vs superellipse(1.3) carved alcove right"]]],
+                    ["Visualizer", [["Silk wave", "Dual-mirrored Bezier acoustic ribbon + glowing lantern playhead"], ["Audio", "Integrated 32 px Output pill + 66 px volume track at left foot"]]],
+                ]) +
+                legend({ right: 20, top: 432, width: 280 }, [
+                    ["Companion Alcove", [["Lyrics", "Default view — active Outfit 16.5 line with lantern dot"], ["Queue", "4-row Up Next list while player stays live on left"], ["Browse", "2×2 Spotify playlist grid + search icon, zero context loss"]]],
+                ]),
+        }),
+        "music-lyrics": () => ({
+            island: render({ tab: "Queue" }),
+            caption: caption("Music 02 — Side-by-Side Queue (while Lyrics sits on default)", [
+                "Because Lyrics already lives beside the player on the main screen, switching the alcove to Queue shows Up Next seamlessly without hiding the waveform or transport.",
+            ]),
+        }),
+        "music-browse": () => ({
+            island: render({ tab: "Browse" }),
+            caption: caption("Music 02 — Live Browse Beside Active Player", [
+                "Browse Spotify playlists and recent albums in a calm 2×2 alcove grid while album art, silk waveform, transport, and volume stay 100 % live on the left.",
+            ]),
+        }),
+        "music-output": () => ({
+            island: render({ tab: "Lyrics", menuOpen: true }),
+            caption: caption("Music 02 — Audio Output Switcher", [
+                "Output menu lifts cleanly from the integrated sound strip at the foot of the player column without obscuring the right-hand lyrics alcove.",
+            ]),
+        }),
+        "music-smtc": () => ({
+            island: render({ tab: "Browse", smtc: true }),
+            caption: caption("Music 02 — Windows SMTC (No Spotify Connected)", [
+                "Left player adapts cleanly to Windows SMTC (cool teal silk wave, 3 native buttons). Right alcove calmly explains what connecting Spotify unlocks — one optional button, never blocking playback.",
+            ]),
+        }),
+        "music-idle": () => ({
+            island: render({ tab: "Browse", idle: true }),
+            caption: caption("Music 02 — Idle / Quiet Desk", [
+                "When nothing is playing, the left pane rests quietly with live output & volume ready, while the right alcove offers immediate one-tap playlists to resume.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

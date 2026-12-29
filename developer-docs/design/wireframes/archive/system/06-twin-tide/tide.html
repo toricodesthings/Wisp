@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Network 06, twin tide</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/system.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/network.css" />
+<style>
+    .detail {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 12px;
+    }
+    .bd {
+        display: flex;
+        flex-direction: column;
+        padding: 4px;
+    }
+    .v {
+        font: 450 48px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .v .u {
+        font-size: 18px;
+        color: var(--ink-muted);
+        margin-left: 3px;
+    }
+    .v .arrow {
+        color: var(--accent);
+        margin-right: 4px;
+    }
+    .line {
+        margin-top: 8px;
+        font: 400 12.5px/1 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .pair {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        white-space: nowrap;
+    }
+    .mini .orb {
+        width: 32px;
+        height: 32px;
+    }
+    .mini .orb.tint {
+        color: var(--h);
+        background: color-mix(in oklab, var(--h) 14%, var(--item));
+    }
+    .mini > div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .mini b {
+        font: 500 18px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .mini b small {
+        font-size: 12px;
+        color: var(--ink-muted);
+        font-weight: 400;
+        margin-left: 2px;
+    }
+    .mini span {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .conn {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 11px 12px;
+        white-space: nowrap;
+    }
+    .conn b {
+        font: 550 13.5px/1 var(--font-display);
+    }
+    .conn .meta {
+        margin-left: auto;
+        font: 400 11.5px/1 var(--font-display);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .conn > .icon {
+        color: var(--ink-soft);
+    }
+    .card.right {
+        display: flex;
+        flex-direction: column;
+        padding: 14px 16px 12px;
+    }
+    .h-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+    }
+    .h-top b {
+        font: 500 12.5px/1 var(--font-display);
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+    }
+    .twin {
+        margin-top: 8px;
+    }
+    .foot {
+        margin-top: auto;
+        padding-top: 10px;
+        border-top: 1px solid var(--track);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .foot .last {
+        line-height: 1.35;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .foot .last b {
+        font: 550 13px/1 var(--font-display);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+    }
+    .foot > :last-child {
+        margin-left: auto;
+    }
+    .live {
+        margin: 0 0 18px;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+    }
+    .live .v {
+        font-size: 44px;
+    }
+    .live span {
+        font: 400 12.5px/1 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .res {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr;
+        gap: 14px 12px;
+        align-items: end;
+    }
+    .res > div {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .res span {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .res b {
+        font: 500 20px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .res b small {
+        font-size: 12px;
+        color: var(--ink-muted);
+        font-weight: 400;
+        margin-left: 2px;
+    }
+    .res .big b {
+        font-size: 36px;
+        font-weight: 450;
+    }
+    .res .big b small {
+        font-size: 15px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/system.js"></script>
+<script src="../../../app-kit/legacy/network.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { icon, shelf, SCENES, mbps, unit, rate, bars, twin, series, phaseBar, settingsBtn, testBtn } = Net;
+
+    const mini = (i, fig, u, line, h = "") => `<div class="mini"><div class="orb${h ? " tint" : ""}"${h ? ` style="--h:${h}"` : ""}>${icon(i, 16)}</div><div><b${h ? ` style="color:${h}"` : ""}>${fig}${u ? `<small>${u}</small>` : ""}</b><span>${line}</span></div></div>`;
+
+    function left(s) {
+        const online = s.internet != null;
+        return `<div class="bd" data-spec="Breakdown (04 grammar) · {w}">
+            <span class="v"><span class="arrow">${"↓"}</span>${mbps(s.down)}<span class="u">${unit(s.down)}</span></span>
+            <span class="line">Download right now</span>
+            <div class="pair">${mini("up", mbps(s.up), unit(s.up), "Upload")}${
+                online ? mini("globe", s.internet, "ms", "Internet · connected", "var(--sys-mild)") : mini("globe", "—", "", "No internet", "var(--sys-warm)")
+            }</div>
+            <div class="conn card" data-spec="Connection · one row">${icon(s.kind === "wifi" ? "wifi" : "router", 16)}<b>${s.name}</b>${bars(s.signal)}<span class="meta">${s.band ? `${s.band} · ` : ""}${rate(s.link)} link</span></div></div>`;
+    }
+
+    function right(s) {
+        if (s.test && !s.test.done) {
+            const t = s.test;
+            return `<div class="card right" data-spec="Speed test running · takes the card · {w}×{h}"><div class="h-top"><span class="micro-l">Speed test</span><b>${s.last.where}</b></div>
+                <div style="margin:auto 0"><div class="live"><span class="v">${mbps(t.live)}<span class="u">Mb/s</span></span><span>Download</span></div>
+                ${phaseBar(t.phase, t.progress)}</div>
+                <div class="foot"><span class="last">Uses about 400 MB · runs only when you ask</span><span class="pill control test-btn">Cancel</span></div></div>`;
+        }
+        if (s.test && s.test.done) {
+            const l = s.last;
+            return `<div class="card right" data-spec="Result · download first, then the rest · {w}×{h}"><div class="h-top"><span class="micro-l">Speed test · ${l.ago}</span><b>${l.where}</b></div>
+                <div class="res"><div class="big"><span>${"↓"} Download</span><b>${mbps(l.down)}<small>Mb/s</small></b></div><div><span>${"↑"} Upload</span><b>${l.up}<small>Mb/s</small></b></div><div><span>Ping</span><b>${l.ping}<small>ms</small></b></div></div>
+                <div class="foot"><span class="last">Jitter <b>${l.jitter} ms</b></span>${testBtn("Test again")}</div></div>`;
+        }
+        const [d, u] = series(s);
+        const online = s.internet != null;
+        return `<div class="card right"><div class="h-top"><span class="micro-l">Last minute</span></div>
+            <div data-spec="Download above · upload mirrored below">${twin(d, u, 344, 176)}</div>
+            <div class="foot">${
+                online
+                    ? `<span class="last">Last test · ${s.last.ago}<b>${"↓"} ${mbps(s.last.down)} · ${"↑"} ${s.last.up} Mb/s</b></span>${testBtn()}`
+                    : `<span class="last">Your Wi-Fi works; nothing gets past the router<b class="warn">Router answers in ${s.router} ms</b></span>${settingsBtn}`
+            }</div></div>`;
+    }
+
+    const page = (scene, pose = "neutral") => {
+        const s = SCENES[scene];
+        return shelf(pose, `<div class="detail">${left(s)}${right(s)}</div>`);
+    };
+
+    const pages = {
+        network: () => ({
+            island: page("calm"),
+            caption: caption("Network 06 — Twin Tide", [
+                "04's detail grammar, unchanged: left is the breakdown (download as the figure, upload and internet as the pair, the connection at the floor), right is the last minute.",
+                "The minute mirrors Music's Silk Wave: download rises in the accent, upload falls in ink, both labelled. The speed test waits in the card's footer with the last result.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Layout", [["Split", "300 · 12 · 376, stage 284 (same as CPU/GPU/Memory)"], ["Lead", "↓ figure 48/450 in Mb/s; one unit everywhere"], ["Pair", "Upload · Internet latency (mild = connected, warm = none)"], ["Minute", "twin trace 344 × 176, axis at centre, each half its own scale + peak"], ["Footer", "last test + Test speed (control, accent icon)"]]],
+                ["Test", [["Source", "Cloudflare speed test, named on screen"], ["When", "only on tap; ~400 MB; Cancel any time"]]],
+            ]),
+        }),
+        busy: () => ({ island: page("busy", "focused"), caption: caption("Network 06 — A big download", ["412 Mb/s down: the tide climbs. Each half carries its own scale and names its own peak, so the quiet upload still reads. Units switch to Gb/s only past 1000."]) }),
+        testing: () => ({
+            island: page("testing", "focused"),
+            caption: caption("Network 06 — Testing", ["The card becomes the test: one live figure, the phase it's in, and Ping → Download → Upload filling like the Pomodoro chain. It says what it costs, and Cancel stops it."]),
+        }),
+        result: () => ({
+            island: page("result", "happy"),
+            caption: caption("Network 06 — Result", ["Download leads, then upload and ping; jitter sits in the footer. Leaving the tab returns the card to the last minute, with this result as the 'Last test' line."]),
+        }),
+        nointernet: () => ({
+            island: page("nointernet", "puzzled"),
+            caption: caption("Network 06 — No internet", [
+                "Says where it breaks: the Wi-Fi works and the router answers, but nothing gets past it. Neutral words, warm (not red) internet mark.",
+                "The test hides (it can't run); the footer's one next step opens Windows' network settings.",
+            ]),
+        }),
+        ethernet: () => ({ island: page("ethernet"), caption: caption("Network 06 — Ethernet", ["Same layout; the connection row drops the signal bars and the band, and shows the wired link speed."]) }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

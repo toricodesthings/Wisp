@@ -1,0 +1,1571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Spotify 01, OAuth & connection flow</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<style>
+    /* ---- Shared stage geometry (fluid auto-height auth stage via fitWindow; 268 px full Music) ---- */
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 268px;
+        margin: 8px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .stage.auth {
+        height: auto;
+        margin-top: 6px;
+    }
+    .music-shelf.auth .dock {
+        margin-top: 14px;
+    }
+
+    .sanctuary-atmos {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        background:
+            radial-gradient(50% 68% at 50% 34%, color-mix(in oklab, var(--accent) 13%, transparent), transparent 72%),
+            radial-gradient(64% 50% at 50% 94%, color-mix(in oklab, var(--lunar) 9%, transparent), transparent 76%);
+        mask-image: linear-gradient(to bottom, transparent 42px, #000 112px);
+    }
+    :root[data-theme="day"] .sanctuary-atmos {
+        background:
+            radial-gradient(50% 68% at 50% 34%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 72%),
+            radial-gradient(64% 50% at 50% 94%, color-mix(in oklab, var(--lunar) 8%, transparent), transparent 76%);
+    }
+    .sanctuary-atmos.calm-err {
+        background:
+            radial-gradient(50% 68% at 50% 34%, color-mix(in oklab, var(--lunar) 13%, transparent), transparent 72%),
+            radial-gradient(64% 50% at 50% 94%, color-mix(in oklab, var(--accent) 6%, transparent), transparent 76%);
+    }
+
+    /* Fixed-anchor crest + natural content height so the island hugs content with zero dead space */
+    .sanctuary {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 2px 0 6px;
+        text-align: center;
+    }
+    .connect-crest {
+        position: relative;
+        width: 632px;
+        height: 74px;
+        flex: none;
+        display: grid;
+        place-items: center;
+    }
+    .crest-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+    }
+    .sanctuary-copy {
+        position: relative;
+        z-index: 1;
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+    .sanctuary-footer {
+        position: relative;
+        z-index: 1;
+        margin-top: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+    .accent-word {
+        color: var(--accent);
+    }
+    .step-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 2px;
+    }
+    .step-dots i {
+        display: block;
+        width: 5px;
+        height: 4px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink-muted) 42%, transparent);
+    }
+    .step-dots i.on {
+        width: 16px;
+        background: var(--accent);
+    }
+    .hearth-medallion {
+        position: relative;
+        z-index: 1;
+        width: 48px;
+        height: 48px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        background:
+            radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--accent) 26%, transparent), color-mix(in oklab, #0b162a 86%, var(--ink) 6%) 74%);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 22%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 28%, var(--glass-edge)),
+            0 0 32px -4px color-mix(in oklab, var(--accent) 44%, transparent);
+    }
+    .hearth-medallion::before {
+        content: "";
+        position: absolute;
+        inset: -8px;
+        border-radius: 999px;
+        border: 1px solid color-mix(in oklab, var(--accent) 20%, transparent);
+    }
+    .hearth-medallion.waiting::after {
+        content: "";
+        position: absolute;
+        inset: -15px;
+        border-radius: 999px;
+        border: 1px dashed color-mix(in oklab, var(--accent) 36%, transparent);
+    }
+    .hearth-medallion.muted-ring {
+        color: var(--ink-soft);
+        background:
+            radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--lunar) 22%, transparent), color-mix(in oklab, #0b162a 86%, var(--ink) 6%) 74%);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, var(--lunar) 28%, var(--glass-edge)),
+            0 0 28px -6px color-mix(in oklab, var(--lunar) 34%, transparent);
+    }
+    .hearth-medallion.muted-ring::before {
+        border-color: color-mix(in oklab, var(--lunar) 22%, transparent);
+    }
+    .medallion-badge {
+        position: absolute;
+        right: -3px;
+        bottom: -2px;
+        width: 19px;
+        height: 19px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: var(--accent);
+        color: var(--accent-ink);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+    }
+    :root[data-theme="day"] .hearth-medallion {
+        background:
+            radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--accent) 16%, transparent), color-mix(in oklab, white 82%, transparent) 74%);
+        box-shadow:
+            inset 0 1px 0 white,
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 24%, var(--glass-edge)),
+            0 10px 24px -8px color-mix(in oklab, var(--accent) 24%, transparent);
+    }
+    .sanctuary-title {
+        font: 500 20.5px/1.15 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+    .sanctuary-sub {
+        font: 400 13px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+        max-width: 480px;
+    }
+    .connect-row {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    .connect-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        height: 44px;
+        min-width: 248px;
+        padding: 0 26px;
+        border-radius: 999px;
+        font: 600 14.5px/1 var(--font-display);
+        letter-spacing: -0.01em;
+    }
+    .connect-btn.sm {
+        height: 38px;
+        min-width: 0;
+        padding: 0 20px;
+        font-size: 13.5px;
+    }
+    .connect-btn .arrow {
+        opacity: 0.78;
+    }
+    .info-tip {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: 17px;
+        height: 17px;
+        margin-left: 8px;
+        vertical-align: 2px;
+        border-radius: 999px;
+        border: 1px solid color-mix(in oklab, var(--accent) 62%, transparent);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font: 600 11px/1 var(--font-display);
+        cursor: help;
+        outline: none;
+    }
+    .info-tip:focus-visible {
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent);
+    }
+    .info-tip .tip {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 50%;
+        z-index: 5;
+        padding: 7px 11px;
+        border-radius: 12px;
+        white-space: nowrap;
+        font: 400 12px/1.2 var(--font-sans);
+        letter-spacing: 0;
+        color: var(--ink);
+        background: var(--surface-menu);
+        border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+        box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        transform: translateX(-50%) scale(0.96);
+        pointer-events: none;
+        transition: opacity 140ms ease, transform 140ms ease;
+    }
+    .info-tip:hover .tip,
+    .info-tip:focus-visible .tip,
+    .info-tip.show .tip {
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+    }
+    .quiet-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 38px;
+        padding: 0 18px;
+        border-radius: 999px;
+        font: 500 13px/1 var(--font-display);
+        color: var(--ink);
+        background: var(--item);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    }
+    .ghost-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: 500 12px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: color-mix(in oklab, var(--ink-muted) 40%, transparent);
+    }
+
+    /* ---- Inline BYO Client ID form (fits comfortably inside 236 px auth stage) ---- */
+    .byo-meta {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .copy-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 26px;
+        padding: 0 11px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 7%, transparent);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        color: var(--ink-soft);
+        font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .copy-chip .tag {
+        font-family: var(--font-display);
+        color: var(--accent);
+        margin-left: 2px;
+    }
+    .byo-form {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .id-input {
+        width: 344px;
+        height: 38px;
+        padding: 0 14px;
+        gap: 10px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        background: color-mix(in oklab, #070e1a 56%, var(--item));
+        box-shadow:
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 44%, var(--glass-edge)),
+            0 0 0 3px color-mix(in oklab, var(--accent) 12%, transparent);
+        font: 400 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--ink);
+        white-space: nowrap;
+    }
+    .id-input .ok {
+        flex: none;
+        font-family: var(--font-sans);
+        font-size: 11px;
+        color: var(--accent);
+        white-space: nowrap;
+    }
+
+    /* ---- Runtime Playing / Browse trust banners (Law 5: neutral, never red) ---- */
+    .trust-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 22px;
+        padding: 0 9px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--accent) 12%, var(--item));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 28%, transparent);
+        color: var(--accent);
+        font: 500 11px/1 var(--font-sans);
+    }
+    .trust-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 10px 7px 14px;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--accent) 9%, var(--item));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 10%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, var(--glass-edge));
+    }
+    .trust-bar-l {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+    }
+    .trust-bar-l .t {
+        font: 500 13px/1.2 var(--font-display);
+        color: var(--ink);
+    }
+    .trust-bar-l .s {
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .dimmed {
+        opacity: 0.74;
+    }
+
+    /* Playing hero reused for 10-runtime-ratelimit */
+    .hero-band {
+        width: 632px;
+        margin: 6px auto 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+    }
+    .hero-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+    .art-halo { position: relative; flex: none; }
+    .art-halo::before {
+        content: ""; position: absolute; inset: -16px; z-index: -1; border-radius: 30px;
+        background: radial-gradient(circle closest-side, color-mix(in oklab, var(--wash, var(--cover-wash)) 32%, transparent), transparent 76%);
+    }
+    .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .source-row { display: flex; align-items: center; gap: 9px; flex-wrap: nowrap; }
+    .title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .title { font: 500 24.5px/1.12 var(--font-display); letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .artist-line { font: 400 13.5px/1.25 var(--font-sans); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .artist-line span { color: var(--ink-muted); }
+    .up-next-card {
+        flex: none; width: 196px; padding: 9px 11px; border-radius: 17px; corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 4.2%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+        display: flex; flex-direction: column; gap: 7px;
+    }
+    .un-head { display: flex; align-items: center; justify-content: space-between; font: 500 10.5px/1 var(--font-sans); color: var(--ink-muted); }
+    .un-label { display: inline-flex; align-items: center; gap: 5px; }
+    .un-track { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .un-title { font: 500 12.5px/1.2 var(--font-display); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .un-artist { font: 400 11px/1.2 var(--font-sans); color: var(--ink-muted); margin-top: 2px; }
+    .silk-block { width: 632px; margin: 0 auto; display: flex; flex-direction: column; gap: 5px; }
+    .silk-times { display: flex; justify-content: space-between; font: 400 11.5px/1 var(--font-sans); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+    .transport-row { display: flex; align-items: center; justify-content: center; gap: 28px; padding-bottom: 4px; }
+    .shelf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 4px 2px; }
+    .pl-card {
+        display: flex; flex-direction: column; gap: 8px; padding: 9px; border-radius: 18px; corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 3.6%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+    }
+    .pl-art-wrap { position: relative; width: 100%; aspect-ratio: 1; }
+    .pl-art-wrap .art { width: 100% !important; height: 100% !important; }
+    .pl-name { font: 500 13px/1.2 var(--font-display); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pl-sub { font: 400 11px/1.2 var(--font-sans); color: var(--ink-muted); margin-top: 2px; }
+
+    /* ---- Browser Callback Window Mockup (05-browser-success & 06-browser-denied) ---- */
+    /* Inspired by Cadence CardPage (twilight starfield + diagonal edge-sheen) with Wisp glass & eyes */
+    .browser-stage {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding-bottom: 58px;
+    }
+    .browser-win {
+        width: 860px;
+        height: 484px;
+        border-radius: 18px;
+        corner-shape: superellipse(1.3);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background: #070f21;
+        box-shadow:
+            inset 0 0 0 1px color-mix(in oklab, white 12%, transparent),
+            0 36px 96px -20px rgb(2 6 16 / 0.86);
+    }
+    .browser-chrome {
+        height: 42px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #0c172c;
+        border-bottom: 1px solid rgb(255 255 255 / 0.07);
+    }
+    .win-dots { display: flex; gap: 6px; }
+    .win-dots i { width: 10px; height: 10px; border-radius: 999px; background: rgb(255 255 255 / 0.16); display: block; }
+    .url-bar {
+        flex: 1;
+        height: 27px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: rgb(5 10 20 / 0.55);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 400 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--ink-muted);
+        overflow: hidden;
+        white-space: nowrap;
+    }
+    .url-bar .host { color: var(--ink-soft); }
+    .url-bar .ok-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); flex: none; }
+    .url-bar .err-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--lunar); flex: none; }
+    .browser-body {
+        position: relative;
+        flex: 1;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background:
+            radial-gradient(62% 54% at 86% 12%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 64%),
+            radial-gradient(68% 52% at 18% 92%, color-mix(in oklab, var(--lunar) 11%, transparent), transparent 68%),
+            linear-gradient(175deg, #071022 0%, #091428 45%, #0c1a34 100%);
+    }
+    .browser-body.denied {
+        background:
+            radial-gradient(62% 54% at 82% 14%, color-mix(in oklab, var(--lunar) 11%, transparent), transparent 64%),
+            radial-gradient(64% 50% at 22% 92%, color-mix(in oklab, var(--accent) 6%, transparent), transparent 68%),
+            linear-gradient(175deg, #071022 0%, #091326 48%, #0b1830 100%);
+    }
+    .cb-stars {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+    .cb-card {
+        position: relative;
+        z-index: 1;
+        width: 456px;
+        padding: 30px 34px 32px;
+        border-radius: 28px;
+        corner-shape: superellipse(1.3);
+        background:
+            radial-gradient(90% 60% at 50% 0%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 65%),
+            color-mix(in oklab, #0f1f3d 76%, transparent);
+        backdrop-filter: blur(26px) saturate(1.4);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 12%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, white 9%, transparent),
+            0 36px 96px -16px rgb(2 6 16 / 0.72);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 14px;
+    }
+    .cb-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+    .cb-card.denied {
+        background:
+            radial-gradient(90% 60% at 50% 0%, color-mix(in oklab, var(--lunar) 8%, transparent), transparent 65%),
+            color-mix(in oklab, #0f1f3d 76%, transparent);
+    }
+    /* Diagonal edge light-streaks (Cadence CardPage perimeter-mask sheen adapted to Wisp) */
+    .cb-card::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        padding: 1.5px;
+        border-radius: inherit;
+        corner-shape: inherit;
+        pointer-events: none;
+        background:
+            linear-gradient(
+                135deg,
+                rgba(255, 232, 168, 0.92) 0%,
+                rgba(255, 224, 158, 0.24) 16%,
+                transparent 34%,
+                transparent 66%,
+                rgba(200, 218, 245, 0.22) 84%,
+                rgba(255, 236, 184, 0.88) 100%
+            );
+        -webkit-mask:
+            linear-gradient(#000 0 0) content-box,
+            linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+            linear-gradient(#000 0 0) content-box exclude,
+            linear-gradient(#000 0 0);
+    }
+    .cb-card.denied::after {
+        background:
+            linear-gradient(
+                135deg,
+                rgba(200, 218, 245, 0.82) 0%,
+                rgba(200, 218, 245, 0.18) 16%,
+                transparent 36%,
+                transparent 68%,
+                rgba(200, 218, 245, 0.16) 86%,
+                rgba(220, 232, 252, 0.74) 100%
+            );
+    }
+    /* Subtle edge bloom behind the two streaked corners */
+    .cb-card::before {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        pointer-events: none;
+        background:
+            radial-gradient(120px 64px at 8% 4%, color-mix(in oklab, var(--accent) 26%, transparent), transparent 72%),
+            radial-gradient(120px 64px at 92% 96%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 72%);
+        filter: blur(8px);
+        opacity: 0.75;
+        z-index: -1;
+    }
+    .cb-card.denied::before {
+        background:
+            radial-gradient(120px 64px at 8% 4%, color-mix(in oklab, var(--lunar) 24%, transparent), transparent 72%),
+            radial-gradient(120px 64px at 92% 96%, color-mix(in oklab, var(--lunar) 20%, transparent), transparent 72%);
+    }
+    .cb-crest {
+        position: relative;
+        width: 248px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        margin: -2px 0 2px;
+    }
+    .cb-crest svg.cb-bridge {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+    .cb-ring {
+        position: relative;
+        z-index: 1;
+        width: 38px;
+        height: 38px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        background: color-mix(in oklab, var(--accent) 14%, #0b162a);
+        box-shadow:
+            inset 0 0 0 1.25px color-mix(in oklab, var(--accent) 52%, transparent),
+            0 0 28px -2px color-mix(in oklab, var(--accent) 42%, transparent);
+    }
+    .cb-ring.denied {
+        color: var(--lunar);
+        background: color-mix(in oklab, var(--lunar) 12%, #0b162a);
+        box-shadow:
+            inset 0 0 0 1.25px color-mix(in oklab, var(--lunar) 42%, transparent),
+            0 0 24px -4px color-mix(in oklab, var(--lunar) 32%, transparent);
+    }
+    .cb-title { font: 600 22.5px/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
+    .cb-sub { font: 400 13px/1.45 var(--font-sans); color: var(--ink-soft); max-width: 320px; }
+    .cb-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 12px 4px 5px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 5.5%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, white 8%, transparent);
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .cb-meta b { color: var(--ink); font-weight: 500; }
+    .user-avatar {
+        display: block;
+        border-radius: 999px;
+        overflow: hidden;
+        flex: none;
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, white 22%, transparent);
+    }
+    .hearth-medallion.avatar-ring {
+        padding: 2px;
+        overflow: visible;
+    }
+    .hearth-medallion.avatar-ring .user-avatar {
+        width: 100%;
+        height: 100%;
+    }
+
+    /* ---- Settings › Privacy Mockup (12 & 13) ---- */
+    .settings-shelf {
+        padding: 14px 20px 18px;
+    }
+    .set-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 36px;
+    }
+    .set-title {
+        font: 600 18px/1 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+    .set-nav {
+        display: flex;
+        justify-content: center;
+        margin: 10px 0 14px;
+    }
+    .set-groups {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .set-group-label {
+        margin: 0 0 6px 4px;
+    }
+    .set-card {
+        border-radius: 16px;
+        corner-shape: superellipse(1.3);
+        background: var(--item);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+        overflow: hidden;
+    }
+    .set-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 14px;
+    }
+    .set-row + .set-row {
+        border-top: 1px solid var(--glass-edge);
+    }
+    .set-row .t { font: 400 14px/1.25 var(--font-sans); color: var(--ink); }
+    .set-row .s { font: 400 12px/1.3 var(--font-sans); color: var(--ink-muted); margin-top: 2px; }
+    .set-note {
+        margin: 6px 4px 0;
+        font: 400 11.5px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .acct-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--accent) 14%, transparent);
+        color: var(--accent);
+        font: 500 11px/1 var(--font-display);
+        margin-left: 8px;
+        vertical-align: 1px;
+    }
+    .set-expand {
+        padding: 10px 14px 12px;
+        border-top: 1px solid var(--glass-edge);
+        background: color-mix(in oklab, #070e1a 26%, transparent);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .set-expand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .set-input {
+        flex: 1;
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 10px;
+        background: color-mix(in oklab, #070e1a 55%, transparent);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        display: flex;
+        align-items: center;
+        font: 400 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--ink-soft);
+    }
+    .undo-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--accent) 14%, var(--item));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent);
+        font: 500 12px/1 var(--font-display);
+        color: var(--accent);
+    }
+
+    /* ---- Full-Canvas Connection Architecture Map (01-flow-map) ---- */
+    .flow-scene {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        padding: 26px 34px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: var(--wallpaper);
+    }
+    .flow-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+    }
+    .flow-header h1 {
+        margin: 0;
+        font: 600 24px/1.15 var(--font-display);
+        letter-spacing: -0.02em;
+        color: var(--ink);
+    }
+    .flow-header p {
+        margin: 4px 0 0;
+        font: 400 12.5px/1.35 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .flow-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--board);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        font: 500 11.5px/1 var(--font-display);
+        color: var(--accent);
+    }
+    .flow-steps {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        align-items: stretch;
+    }
+    .f-card {
+        position: relative;
+        padding: 15px 15px 14px;
+        border-radius: 18px;
+        corner-shape: superellipse(1.3);
+        background: var(--glass-fill);
+        backdrop-filter: blur(22px);
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge),
+            0 16px 36px -18px rgb(2 6 16 / 0.65);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .f-num {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 600 10.5px/1 var(--font-sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+    }
+    .f-title {
+        font: 600 15px/1.2 var(--font-display);
+        color: var(--ink);
+    }
+    .f-body {
+        font: 400 11.5px/1.45 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .f-code {
+        margin-top: auto;
+        padding: 7px 9px;
+        border-radius: 10px;
+        background: rgb(5 10 20 / 0.55);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+        font: 400 10.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #b8d8f0;
+        word-break: break-word;
+    }
+    .flow-branches {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .b-card {
+        padding: 12px 14px;
+        border-radius: 15px;
+        corner-shape: superellipse(1.3);
+        background: var(--board);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .b-tag {
+        font: 600 10px/1 var(--font-sans);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--lunar);
+    }
+    .b-tag.ok { color: var(--accent); }
+    .b-title { font: 500 13.5px/1.25 var(--font-display); color: var(--ink); }
+    .b-desc { font: 400 11.5px/1.4 var(--font-sans); color: var(--ink-muted); }
+    .flow-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: var(--board);
+        box-shadow: inset 0 0 0 1px var(--glass-edge);
+        font: 400 11.5px/1.35 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .flow-footer b { color: var(--ink); font-weight: 500; }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script>
+    const { icon: kitIcon, wisp, caption, legend, mount } = Kit;
+    const { shelf } = Shell;
+    const M = MusicKit;
+
+    const EXTRA_ICONS = {
+        copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+        external: '<path d="M14 5h5v5M19 5l-8 8"/><path d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+        shield: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="m9.5 12 1.8 1.8 3.6-3.8"/>',
+        alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/>',
+        key: '<circle cx="8.5" cy="15.5" r="3.5"/><path d="M11.2 12.8 19 5M16 8l2 2M18.5 5.5l1.5 1.5"/>',
+        lock: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+        arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    };
+    const ic = (name, size = 16) =>
+        EXTRA_ICONS[name]
+            ? `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${EXTRA_ICONS[name]}</svg>`
+            : M.icon(name, size);
+
+    let uid = 0;
+    // Distinct OAuth "bridge crest" silk band: twin opposing strands parted cleanly around a central aperture (cx=316, cy=37)
+    function connectBridgeSvg(tone = "ready") {
+        const id = ++uid;
+        const leftColor = tone === "muted" ? "var(--lunar)" : "var(--accent)";
+        const rightColor = tone === "connected" ? "var(--accent)" : "var(--lunar)";
+        const opHi = M.isDay ? 0.42 : 0.56;
+        const opMid = M.isDay ? 0.24 : 0.34;
+        const fillOp = M.isDay ? 0.08 : 0.13;
+        const waitingPulse =
+            tone === "waiting"
+                ? `<circle cx="244" cy="37" r="2.4" fill="var(--accent)" filter="url(#cb-${id})"/>
+                   <circle cx="388" cy="37" r="2.4" fill="var(--lunar)" filter="url(#cb-${id})"/>`
+                : "";
+        return `<svg class="crest-svg" viewBox="0 0 632 74" aria-hidden="true">
+            <defs>
+                ${M.bloomDef(`cb-${id}`, 2.8)}
+                <linearGradient id="cbl-${id}" x1="0" x2="1">
+                    <stop offset="0" stop-color="${leftColor}" stop-opacity="0"/>
+                    <stop offset=".45" stop-color="${leftColor}" stop-opacity="${opMid}"/>
+                    <stop offset="1" stop-color="${leftColor}" stop-opacity="${opHi}"/>
+                </linearGradient>
+                <linearGradient id="cbr-${id}" x1="0" x2="1">
+                    <stop offset="0" stop-color="${rightColor}" stop-opacity="${opHi}"/>
+                    <stop offset=".55" stop-color="${rightColor}" stop-opacity="${opMid}"/>
+                    <stop offset="1" stop-color="${rightColor}" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="cbfl-${id}" x1="0" x2="1">
+                    <stop offset="0" stop-color="${leftColor}" stop-opacity="0"/>
+                    <stop offset="1" stop-color="${leftColor}" stop-opacity="${fillOp}"/>
+                </linearGradient>
+                <linearGradient id="cbfr-${id}" x1="0" x2="1">
+                    <stop offset="0" stop-color="${rightColor}" stop-opacity="${fillOp}"/>
+                    <stop offset="1" stop-color="${rightColor}" stop-opacity="0"/>
+                </linearGradient>
+                <mask id="cbm-${id}">
+                    <rect x="0" y="0" width="632" height="74" fill="#fff"/>
+                    <circle cx="316" cy="37" r="33" fill="#000"/>
+                </mask>
+            </defs>
+            <g mask="url(#cbm-${id})">
+                <path d="M16,37 C110,37 188,16 284,22 L284,52 C188,58 110,37 16,37 Z" fill="url(#cbfl-${id})"/>
+                <path d="M616,37 C522,37 444,16 348,22 L348,52 C444,58 522,37 616,37 Z" fill="url(#cbfr-${id})"/>
+                <path d="M16,37 C118,37 192,16 284,22" fill="none" stroke="url(#cbl-${id})" stroke-width="1.35" stroke-linecap="round"/>
+                <path d="M16,37 C118,37 192,58 284,52" fill="none" stroke="url(#cbl-${id})" stroke-opacity=".62" stroke-width="1.1" stroke-linecap="round"/>
+                <path d="M616,37 C514,37 440,16 348,22" fill="none" stroke="url(#cbr-${id})" stroke-width="1.35" stroke-linecap="round"/>
+                <path d="M616,37 C514,37 440,58 348,52" fill="none" stroke="url(#cbr-${id})" stroke-opacity=".62" stroke-width="1.1" stroke-linecap="round"/>
+                <line x1="78" y1="37" x2="282" y2="37" stroke="url(#cbl-${id})" stroke-opacity=".38" stroke-width="1" ${tone === "waiting" ? 'stroke-dasharray="3 5"' : ""}/>
+                <line x1="350" y1="37" x2="554" y2="37" stroke="url(#cbr-${id})" stroke-opacity=".38" stroke-width="1" ${tone === "waiting" ? 'stroke-dasharray="3 5"' : ""}/>
+            </g>
+            <path d="M286,21 A35,35 0 0 0 286,53" fill="none" stroke="${leftColor}" stroke-opacity="${opHi}" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M346,21 A35,35 0 0 1 346,53" fill="none" stroke="${rightColor}" stroke-opacity="${opHi}" stroke-width="1.3" stroke-linecap="round"/>
+            <circle cx="198" cy="27" r="1.4" fill="${leftColor}" opacity=".72"/>
+            <circle cx="434" cy="27" r="1.4" fill="${rightColor}" opacity=".72"/>
+            <circle cx="256" cy="48" r="1.1" fill="${leftColor}" opacity=".48"/>
+            <circle cx="376" cy="48" r="1.1" fill="${rightColor}" opacity=".48"/>
+            ${waitingPulse}
+        </svg>`;
+    }
+
+    function connectCrest(iconHtml, { tone = "ready", ringClass = "", badge = "" } = {}) {
+        return `<div class="connect-crest">
+            ${connectBridgeSvg(tone)}
+            <div class="hearth-medallion ${ringClass}">${iconHtml}${badge}</div>
+        </div>`;
+    }
+
+    function dock(active, { connected = false } = {}) {
+        const tabs = [
+            ["disc", "Playing"],
+            ["lyrics", "Lyrics"],
+            connected ? ["library", "Browse"] : ["spotify", "Connect"],
+        ];
+        return `<div class="dock" data-spec="Bottom dock · 38 px">
+            <div class="dock-l">${M.outputPill(false)}</div>
+            <div class="dock-c">${M.seg(tabs, active)}</div>
+            <div class="dock-r">${M.volumeControl(68, 84)}</div>
+        </div>`;
+    }
+
+    function silkWaveSvg(frac, washColor) {
+        const id = ++uid;
+        const width = 632, height = 56, samples = 44, mid = 28, amp = 24;
+        const raw = M.waveEnvelope(samples);
+        const maxV = Math.max(...raw);
+        const env = raw.map((v) => 0.14 + 0.86 * Math.pow(v / maxV, 1.35));
+        const ptsTop = env.map((v, i) => [(i / (samples - 1)) * width, mid - v * amp]);
+        const ptsBot = env.map((v, i) => [(i / (samples - 1)) * width, mid + v * amp]);
+        const smooth = (pts, move = true) => {
+            let d = (move ? "M" : "L") + `${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+                d += ` Q${x0.toFixed(1)},${y0.toFixed(1)} ${((x0 + x1) / 2).toFixed(1)},${((y0 + y1) / 2).toFixed(1)}`;
+            }
+            const last = pts[pts.length - 1];
+            return `${d} T${last[0].toFixed(1)},${last[1].toFixed(1)}`;
+        };
+        const topD = smooth(ptsTop, true), botD = smooth(ptsBot, true);
+        const areaD = `${topD} ${smooth([...ptsBot].reverse(), false)} Z`;
+        const px = +(frac * width).toFixed(1);
+        return `<svg style="display:block;width:100%;height:56px;overflow:visible" viewBox="0 0 ${width} ${height}">
+            <defs>
+                ${M.bloomDef(`sb-${id}`, 3.4)}
+                <clipPath id="cp-${id}"><rect x="0" y="0" width="${px}" height="${height}"/></clipPath>
+                <clipPath id="cr-${id}"><rect x="${px}" y="0" width="${width - px}" height="${height}"/></clipPath>
+                <linearGradient id="sf-${id}" x1="0" x2="1"><stop offset="0" stop-color="${washColor}" stop-opacity=".19"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".28"/></linearGradient>
+                <linearGradient id="ss-${id}" gradientUnits="userSpaceOnUse" x1="0" x2="${px}"><stop offset="0" stop-color="${washColor}" stop-opacity=".78"/><stop offset="1" stop-color="var(--accent)"/></linearGradient>
+            </defs>
+            <g clip-path="url(#cr-${id})">
+                <path d="${areaD}" fill="var(--ink)" opacity=".05"/>
+                <path d="${topD}" fill="none" stroke="var(--ink-muted)" stroke-opacity=".36" stroke-width="1.35"/>
+                <path d="${botD}" fill="none" stroke="var(--ink-muted)" stroke-opacity=".22" stroke-width="1.15"/>
+            </g>
+            <g clip-path="url(#cp-${id})">
+                <path d="${areaD}" fill="url(#sf-${id})"/>
+                <path d="${topD}" fill="none" stroke="url(#ss-${id})" stroke-width="1.9"/>
+                <path d="${botD}" fill="none" stroke="url(#ss-${id})" stroke-opacity=".55" stroke-width="1.45"/>
+            </g>
+            <line x1="${px}" x2="${px}" y1="6" y2="50" stroke="var(--accent)" stroke-opacity=".42" stroke-width="1.2"/>
+            ${M.lanternDot(px, mid, 4.6, "var(--accent)", `sb-${id}`)}
+        </svg>`;
+    }
+
+    // ---- 1. End-to-End PKCE Connection Architecture Map ----
+    function renderFlowMap() {
+        return `<div class="flow-scene">
+            <div class="flow-header">
+                <div>
+                    <h1>How Spotify Connects in Wisp (OAuth 2.0 PKCE · 2026 Rules)</h1>
+                    <p>Zero client secrets, explicit IPv4 loopback, Windows Credential Manager isolation, and SMTC-hybrid zero-poll sync.</p>
+                </div>
+                <span class="flow-badge">${ic("shield", 14)}<span>Tokens never cross IPC to WebView</span></span>
+            </div>
+
+            <div class="flow-steps">
+                <div class="f-card">
+                    <div class="f-num"><span>Step 1</span><span>Wisp UI</span></div>
+                    <div class="f-title">Start PKCE Handshake</div>
+                    <div class="f-body">User taps Connect in Music or Settings › Privacy. Rust generates a 32-byte verifier, S256 challenge, and 16-byte CSRF state.</div>
+                    <div class="f-code">BCryptGenRandom(32)<br>TcpListener::bind(<br>  127.0.0.1:0)  // OS port</div>
+                </div>
+
+                <div class="f-card">
+                    <div class="f-num"><span>Step 2</span><span>Browser</span></div>
+                    <div class="f-title">Spotify Consent</div>
+                    <div class="f-body">System browser opens Spotify authorize with 8 least-privilege scopes. No embedded WebView login; uses the user's real session.</div>
+                    <div class="f-code">accounts.spotify.com<br>  /authorize<br>redirect_uri=http://<br>  127.0.0.1/callback</div>
+                </div>
+
+                <div class="f-card">
+                    <div class="f-num"><span>Step 3</span><span>Rust Loopback</span></div>
+                    <div class="f-title">Verify & Exchange</div>
+                    <div class="f-body">Local listener checks state in constant time, exchanges code + verifier for tokens, then immediately verifies GET /v1/me.</div>
+                    <div class="f-code">POST /api/token (PKCE)<br>GET  /v1/me (200 vs 403)<br>HTTP 200 → Lantern HTML<br>  (self-closing tab)</div>
+                </div>
+
+                <div class="f-card">
+                    <div class="f-num"><span>Step 4</span><span>Win32 Vault</span></div>
+                    <div class="f-title">Credential Manager</div>
+                    <div class="f-body">Tokens save atomically under com.wisp.app/spotify. All refreshes serialize through one tokio Mutex so rotated refresh tokens never race.</div>
+                    <div class="f-code">CredWriteW(<br>  "com.wisp.app/spotify")<br>emit("spotify-auth",<br>  { connected, account })</div>
+                </div>
+
+                <div class="f-card">
+                    <div class="f-num"><span>Step 5</span><span>Runtime</span></div>
+                    <div class="f-title">SMTC-Hybrid Sync</div>
+                    <div class="f-body">Local SMTC drives play/pause & timeline at 0 API calls. Spotify Web API fetches only on track boundaries (~3 calls/track).</div>
+                    <div class="f-code">GET /me/player<br>GET /me/library/contains<br>GET /me/player/queue<br>0 calls while folded</div>
+                </div>
+            </div>
+
+            <div class="flow-branches">
+                <div class="b-card">
+                    <span class="b-tag">Branch A · 403 on /v1/me</span>
+                    <div class="b-title">Dev Mode 5-User Allowlist → BYO Client ID (Premium)</div>
+                    <div class="b-desc">If shared build ID is unset or /v1/me returns 403 (not on the allowlist), Wisp discards the token and swaps inline to a 32-hex Client ID input + Copy callback URI chip.</div>
+                </div>
+                <div class="b-card">
+                    <span class="b-tag">Branch B · access_denied / Timeout</span>
+                    <div class="b-title">Declined, Cancelled, or 180s Timeout</div>
+                    <div class="b-desc">Browser shows a neutral Lantern Wisp page; island resets calmly with Try again. Local Windows Media controls continue working uninterrupted.</div>
+                </div>
+                <div class="b-card">
+                    <span class="b-tag">Branch C · 429 / invalid_grant</span>
+                    <div class="b-title">Circuit Breaker & Visible Trust</div>
+                    <div class="b-desc">429 freezes requests for Retry-After + 1s while keeping last data visible at 0.75 opacity. Revoked tokens show a one-tap Reconnect bar.</div>
+                </div>
+                <div class="b-card">
+                    <span class="b-tag ok">Branch D · Free Account</span>
+                    <div class="b-title">Graceful Local Fallback</div>
+                    <div class="b-desc">Play/Pause/Seek use local SMTC first (works on Free). Premium is never pre-checked; a 403 PREMIUM_REQUIRED / 404 opens spotify:playlist:… in the local app.</div>
+                </div>
+            </div>
+
+            <div class="flow-footer">
+                <span><b>8 Scopes:</b> playback-state · currently-playing · modify-playback · recently-played · playlist-read (private/collab) · library (read/modify)</span>
+                <span><b>Privacy:</b> Disconnect deletes Windows Credential immediately with 5s Undo in Settings › Privacy</span>
+            </div>
+        </div>`;
+    }
+
+    // ---- 2 & 3. Connect Ready (Dark & Day) ----
+    function renderConnectReady(showTip = false) {
+        const stage = `<div class="stage auth" data-spec="Auth stage · roomy 236 px">
+            <div class="sanctuary">
+                ${connectCrest(ic("spotify", 24), { tone: "ready" })}
+                <div class="sanctuary-copy">
+                    <div class="sanctuary-title">Connect Spotify<span class="info-tip${showTip ? ' show' : ''}" tabindex="0" role="img" aria-label="Works with Spotify Premium">i<span class="tip">Works with Spotify Premium</span></span></div>
+                    <div class="sanctuary-sub">Playlists, Up Next, and liked tracks in Wisp.</div>
+                </div>
+                <div class="sanctuary-footer">
+                    <span class="connect-btn lit" role="button" data-spec="Primary CTA · 44 px .lit">${ic("spotify", 18)}<span>Connect to Spotify</span><span class="arrow">${ic("arrowRight", 16)}</span></span>
+                    <span class="ghost-link" role="button">Use personal Client ID</span>
+                </div>
+            </div>
+        </div>`;
+        return shelf('<div class="sanctuary-atmos"></div>' + M.head("neutral", { gazeY: 0.68 }) + stage + dock("Connect", { connected: false }), "music-shelf auth");
+    }
+
+    // ---- 4. Waiting for Browser Callback ----
+    function renderWaiting() {
+        const stage = `<div class="stage auth" data-spec="Auth stage · 236 px">
+            <div class="sanctuary">
+                ${connectCrest(ic("spotify", 24), { tone: "waiting", ringClass: "waiting" })}
+                <div class="sanctuary-copy">
+                    <div class="sanctuary-title">Waiting for Spotify</div>
+                    <div class="sanctuary-sub">Finish sign-in in your browser.</div>
+                </div>
+                <div class="sanctuary-footer">
+                    <div class="connect-row">
+                        <span class="quiet-btn" role="button">${ic("external", 14)}<span>Reopen browser</span></span>
+                        <span class="quiet-btn" role="button" style="background:transparent;box-shadow:none;color:var(--ink-muted)">Cancel</span>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        return shelf('<div class="sanctuary-atmos"></div>' + M.head("focused", { gazeY: 0.55 }) + stage + dock("Connect", { connected: false }), "music-shelf auth");
+    }
+
+    // ---- 5 & 6. Browser Callback Pages (Success & Denied) ----
+    function cbStarfieldSvg() {
+        const cool = [
+            [74, 52, 1.2], [148, 126, 0.9], [220, 40, 1.5], [312, 86, 0.8], [642, 48, 1.3],
+            [746, 108, 1.6], [798, 62, 0.9], [110, 326, 1.1], [184, 384, 0.8], [690, 344, 1.2],
+            [776, 390, 1.4], [52, 214, 0.9], [812, 240, 1.1], [540, 36, 0.8],
+        ];
+        const warm = [
+            [126, 74, 1.1], [278, 364, 1.3], [596, 92, 1.4], [724, 194, 1.0], [164, 248, 1.2],
+            [648, 396, 1.0], [806, 152, 1.2],
+        ];
+        return `<svg class="cb-stars" viewBox="0 0 860 442" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            ${cool.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfe8ff" opacity=".68"/>`).join("")}
+            ${warm.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe9c4" opacity=".78"/>`).join("")}
+        </svg>`;
+    }
+
+    function cbMiniCrest(ok) {
+        const id = ++uid;
+        const c = ok ? "var(--accent)" : "var(--lunar)";
+        const iconHtml = ok ? kitIcon("check", 18) : ic("alert", 18);
+        return `<div class="cb-crest">
+            <svg class="cb-bridge" viewBox="0 0 248 44" aria-hidden="true">
+                <defs>
+                    <linearGradient id="cblm-${id}" x1="0" x2="1"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}" stop-opacity=".55"/></linearGradient>
+                    <linearGradient id="cbrm-${id}" x1="0" x2="1"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>
+                </defs>
+                <path d="M8,22 C44,22 72,11 102,15" fill="none" stroke="url(#cblm-${id})" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M8,22 C44,22 72,33 102,29" fill="none" stroke="url(#cblm-${id})" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+                <path d="M240,22 C204,22 176,11 146,15" fill="none" stroke="url(#cbrm-${id})" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M240,22 C204,22 176,33 146,29" fill="none" stroke="url(#cbrm-${id})" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+            </svg>
+            <div class="cb-ring${ok ? "" : " denied"}">${iconHtml}</div>
+        </div>`;
+    }
+
+    function userAvatarSvg(size = 22) {
+        const id = ++uid;
+        return `<span class="user-avatar" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">
+            <defs>
+                <linearGradient id="av-bg-${id}" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#354b7a"/>
+                    <stop offset=".55" stop-color="#6b4e7c"/>
+                    <stop offset="1" stop-color="#d4935a"/>
+                </linearGradient>
+                <radialGradient id="av-glow-${id}" cx="70%" cy="22%" r="58%">
+                    <stop offset="0" stop-color="#ffe5b8" stop-opacity=".75"/>
+                    <stop offset="1" stop-color="#ffe5b8" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <rect width="48" height="48" fill="url(#av-bg-${id})"/>
+            <rect width="48" height="48" fill="url(#av-glow-${id})"/>
+            <circle cx="24" cy="19.5" r="8.2" fill="#f7e8d8" opacity=".92"/>
+            <path d="M9.5,46 C11,34.5 16.8,30 24,30 C31.2,30 37,34.5 38.5,46 Z" fill="#182747" opacity=".88"/>
+            <path d="M16.2,17.5 C17.6,11.6 22.8,10.2 27.6,11.4 C30.8,12.2 32.4,15 32.1,18.2 C29.8,15.6 26.8,14.8 23.2,15.1 C19.8,15.4 17.6,16.4 16.2,17.5 Z" fill="#1b2640" opacity=".85"/>
+        </svg></span>`;
+    }
+
+    function renderBrowserCallback(ok = true) {
+        const url = ok
+            ? `<span class="ok-dot"></span><span class="host">http://127.0.0.1/callback</span><span>?code=AQD9x7k…&state=8f2a…</span>`
+            : `<span class="err-dot"></span><span class="host">http://127.0.0.1/callback</span><span>?error=access_denied&state=8f2a…</span>`;
+        const card = ok
+            ? `<div class="cb-card">
+                ${wisp("happy", 54, { gazeY: 0.35 })}
+                ${cbMiniCrest(true)}
+                <div class="cb-copy">
+                    <div class="cb-title">Spotify connected</div>
+                    <div class="cb-sub">You can close this tab and return to Wisp.</div>
+                </div>
+                <div class="cb-meta">${userAvatarSvg(22)}<span><b>Shep</b></span></div>
+            </div>`
+            : `<div class="cb-card denied">
+                ${wisp("neutral", 54, { gazeY: 0.4 })}
+                ${cbMiniCrest(false)}
+                <div class="cb-copy">
+                    <div class="cb-title">Connection cancelled</div>
+                    <div class="cb-sub">Nothing was saved. Try again from Wisp anytime.</div>
+                </div>
+            </div>`;
+        return `<div class="stars"></div>${Kit.hills()}<div class="browser-stage">
+            <div class="browser-win">
+                <div class="browser-chrome">
+                    <div class="win-dots"><i></i><i></i><i></i></div>
+                    <div class="url-bar">${url}</div>
+                </div>
+                <div class="browser-body${ok ? "" : " denied"}">${cbStarfieldSvg()}${card}</div>
+            </div>
+        </div>`;
+    }
+
+    // ---- 7. In-Island Connected Success Confirmation ----
+    function renderConnectSuccess() {
+        const stage = `<div class="stage auth" data-spec="Auth stage · 236 px">
+            <div class="sanctuary">
+                ${connectCrest(userAvatarSvg(44), { tone: "connected", ringClass: "avatar-ring", badge: `<span class="medallion-badge">${kitIcon("check", 12)}</span>` })}
+                <div class="sanctuary-copy">
+                    <div class="sanctuary-title">Spotify <span class="accent-word">connected</span></div>
+                    <div class="sanctuary-sub">Signed in as Shep</div>
+                </div>
+                <div class="sanctuary-footer" style="margin-top:16px">
+                    <div class="connect-row">
+                        <span class="connect-btn sm lit" role="button">${ic("library", 15)}<span>Open Browse</span><span class="arrow">${ic("arrowRight", 14)}</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        return shelf('<div class="sanctuary-atmos"></div>' + M.head("happy", { gazeY: 0.6 }) + stage + dock("Browse", { connected: true }), "music-shelf auth");
+    }
+
+    // ---- 8. Personal Client ID · Step 1 of 2 (Guide & Redirect URI) ----
+    function renderByoStep1() {
+        const stage = `<div class="stage auth" data-spec="Auth stage · 236 px (Step 1 of 2)">
+            <div class="sanctuary">
+                ${connectCrest(ic("key", 22), { tone: "muted", ringClass: "muted-ring" })}
+                <div class="sanctuary-copy">
+                    <div class="step-dots" aria-label="Step 1 of 2"><i class="on"></i><i></i></div>
+                    <div class="sanctuary-title">Create a Spotify app</div>
+                    <div class="sanctuary-sub">Add this Redirect URI at developer.spotify.com</div>
+                </div>
+                <div class="sanctuary-footer" style="margin-top:12px;gap:12px">
+                    <div class="byo-meta" data-spec="1-tap callback URI copy">
+                        <span class="copy-chip">${ic("copy", 12)}<span>http://127.0.0.1/callback</span><span class="tag">Copy</span></span>
+                    </div>
+                    <div class="connect-row">
+                        <span class="quiet-btn" role="button" style="height:36px;padding:0 15px">${ic("arrowLeft", 14)}<span>Back</span></span>
+                        <span class="connect-btn sm lit" role="button" style="height:36px"><span>Next</span><span class="arrow">${ic("arrowRight", 14)}</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        return shelf('<div class="sanctuary-atmos calm-err"></div>' + M.head("neutral", { gazeY: 0.7 }) + stage + dock("Connect", { connected: false }), "music-shelf auth");
+    }
+
+    // ---- 9. Personal Client ID · Step 2 of 2 (Paste ID & Done → Immediately Connect) ----
+    function renderByoStep2() {
+        const stage = `<div class="stage auth" data-spec="Fluid auth stage · auto-fits content (fitWindow)">
+            <div class="sanctuary">
+                ${connectCrest(ic("key", 22), { tone: "muted", ringClass: "muted-ring" })}
+                <div class="sanctuary-copy">
+                    <div class="step-dots" aria-label="Step 2 of 2"><i></i><i class="on"></i></div>
+                    <div class="sanctuary-title">Paste your Client ID</div>
+                    <div class="sanctuary-sub">Found in your app's Settings on Spotify.</div>
+                </div>
+                <div class="sanctuary-footer" style="margin-top:12px;gap:12px">
+                    <div class="byo-form" data-spec="32-hex Client ID input · 38 px">
+                        <span class="id-input" style="width:368px"><span>a1b2c3d4e5f60718293a4b5c6d7e8f90</span><span class="ok">32 hex</span></span>
+                    </div>
+                    <div class="connect-row" data-spec="Back / Done → starts PKCE immediately">
+                        <span class="quiet-btn" role="button" style="height:36px;padding:0 15px">${ic("arrowLeft", 14)}<span>Back</span></span>
+                        <span class="connect-btn sm lit" role="button" style="height:36px;padding:0 22px"><span>Done</span><span class="arrow">${kitIcon("check", 14)}</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        return shelf('<div class="sanctuary-atmos calm-err"></div>' + M.head("neutral", { gazeY: 0.7 }) + stage + dock("Connect", { connected: false }), "music-shelf auth");
+    }
+
+    // ---- 9. Neutral Error Recovery (Timeout / Offline / Port Busy) ----
+    function renderErrorTimeout() {
+        const stage = `<div class="stage auth" data-spec="Auth stage · 236 px">
+            <div class="sanctuary">
+                ${connectCrest(ic("alert", 22), { tone: "muted", ringClass: "muted-ring" })}
+                <div class="sanctuary-copy">
+                    <div class="sanctuary-title">Couldn't connect</div>
+                    <div class="sanctuary-sub">Sign-in timed out. Local controls still work.</div>
+                </div>
+                <div class="sanctuary-footer">
+                    <div class="connect-row">
+                        <span class="connect-btn sm lit" role="button"><span>Try again</span><span class="arrow">${ic("arrowRight", 14)}</span></span>
+                        <span class="quiet-btn" role="button">${ic("key", 14)}<span>Personal Client ID</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        return shelf('<div class="sanctuary-atmos calm-err"></div>' + M.head("neutral", { gazeY: 0.65 }) + stage + dock("Connect", { connected: false }), "music-shelf auth");
+    }
+
+    // ---- 10. Runtime Rate Limit (429 Retry-After, Visible Trust Law 5) ----
+    function renderRuntimeRateLimit() {
+        const t = M.TRACK.spotify;
+        const q = M.QUEUE[0];
+        const atmos = `<div class="cover-atmos" style="--wash:${t.wash};--wash-x:36%;--wash-y:46%"></div>`;
+        const stage = `<div class="stage">
+            <div class="hero-band">
+                <div class="hero-main">
+                    <div class="art-halo" style="--wash:${t.wash}">${M.art(t.cover, 86, 18)}</div>
+                    <div class="meta">
+                        <div class="source-row">
+                            <span class="source-tag">${M.icon("spotify", 16)}<span>Spotify</span></span>
+                            <span class="trust-pill" data-spec="Law 5 · neutral 429 status">${ic("alert", 12)}<span>Paused · 28s</span></span>
+                        </div>
+                        <div class="title-row"><div class="title">${t.title}</div><span class="ghost-btn on dimmed" style="width:28px;height:28px">${M.icon("heartFill", 17)}</span></div>
+                        <div class="artist-line">${t.artist} <span>· ${t.album}</span></div>
+                    </div>
+                </div>
+                <div class="up-next-card dimmed">
+                    <div class="un-head"><span class="un-label">${M.icon("queue", 11)}<span>Up next · cached</span></span><span>${q.dur}</span></div>
+                    <div class="un-track">${M.art(q.cover, 32, 8)}<div style="min-width:0"><div class="un-title">${q.title}</div><div class="un-artist">${q.artist}</div></div></div>
+                </div>
+            </div>
+            <div class="silk-block">
+                ${silkWaveSvg(t.frac, t.wash)}
+                <div class="silk-times"><span>${t.elapsed}</span><span>${t.remaining}</span></div>
+            </div>
+            <div class="transport-row">
+                <span class="ghost-btn on dimmed" style="width:34px;height:34px">${M.icon("shuffle", 17)}</span>
+                <span class="ghost-btn" style="width:36px;height:36px">${M.icon("prev", 19)}</span>
+                <span class="play-orb lit" style="width:46px;height:46px">${M.icon("pause", 18)}</span>
+                <span class="ghost-btn" style="width:36px;height:36px">${M.icon("next", 19)}</span>
+                <span class="ghost-btn muted" style="width:34px;height:34px">${M.icon("repeat", 17)}</span>
+            </div>
+        </div>`;
+        return shelf(atmos + M.head("content", { gazeY: 0.72 }) + stage + dock("Playing", { connected: true }), "music-shelf");
+    }
+
+    // ---- 11. Runtime Session Expired (invalid_grant) on Browse ----
+    function renderRuntimeExpired() {
+        const t = M.TRACK.spotify;
+        const atmos = `<div class="cover-atmos" style="--wash:${t.wash};--wash-x:24%;--wash-y:52%"></div>`;
+        const cards = M.PLAYLISTS.map(
+            (p) => `<div class="pl-card dimmed">
+                <div class="pl-art-wrap">${M.art(p.cover, 136, 14)}</div>
+                <div><div class="pl-name">${p.name}</div><div class="pl-sub">${p.sub}</div></div>
+            </div>`,
+        ).join("");
+        const stage = `<div class="stage">
+            <div class="trust-bar" data-spec="Law 5 · single next step">
+                <div class="trust-bar-l">
+                    ${ic("spotify", 18)}
+                    <div>
+                        <div class="t">Spotify session expired</div>
+                        <div class="s">Reconnect to refresh playlists and likes</div>
+                    </div>
+                </div>
+                <span class="chip lit" style="height:28px;padding:0 13px">Reconnect</span>
+            </div>
+            <div class="shelf-grid">${cards}</div>
+        </div>`;
+        return shelf(atmos + M.head("neutral", { gazeY: 0.7 }) + stage + dock("Browse", { connected: true }), "music-shelf");
+    }
+
+    // ---- 12 & 13. Settings › Privacy (Disconnected & Connected) ----
+    function renderSettingsPrivacy(connected = false) {
+        const nav = ["General", "Wisp", "Appearance", "Privacy", "About"]
+            .map((l) => `<span class="${l === "Privacy" ? "on" : ""}">${l}</span>`)
+            .join("");
+
+        const spotifyCard = connected
+            ? `<div class="set-card">
+                <div class="set-row">
+                    <div>
+                        <div class="t">Spotify</div>
+                        <div class="s">Signed in as Shep</div>
+                    </div>
+                    <span class="chip control" style="height:30px;padding:0 13px">Disconnect</span>
+                </div>
+                <div class="set-expand">
+                    <div class="set-expand-row">
+                        <span class="s" style="color:var(--ink-soft)">Custom Client ID</span>
+                        <span class="copy-chip">${ic("copy", 11)}<span>127.0.0.1/callback</span><span class="tag">Copy</span></span>
+                    </div>
+                    <div class="set-expand-row">
+                        <div class="set-input">a1b2c3d4e5f60718293a4b5c6d7e8f90</div>
+                        <span class="chip control" style="height:32px;padding:0 12px">Save</span>
+                    </div>
+                </div>
+            </div>
+            <p class="set-note">Stored in Windows Credential Manager. Disconnecting clears tokens immediately.</p>`
+            : `<div class="set-card">
+                <div class="set-row">
+                    <div>
+                        <div class="t">Spotify<span class="info-tip" tabindex="0" role="img" aria-label="Works with Spotify Premium">i<span class="tip">Works with Spotify Premium</span></span></div>
+                        <div class="s">Not connected</div>
+                    </div>
+                    <span class="chip lit" style="height:30px;padding:0 14px">${ic("spotify", 13)}<span>Connect</span></span>
+                </div>
+                <div class="set-row">
+                    <div>
+                        <div class="t">Custom Client ID</div>
+                        <div class="s">Optional Spotify Developer app ID</div>
+                    </div>
+                    ${kitIcon("chevron", 16)}
+                </div>
+            </div>
+            <p class="set-note">Stored in Windows Credential Manager. Tokens never leave your device.</p>`;
+
+        const body = `<div class="set-head">
+                <span class="set-title">Settings</span>
+                <span class="chip control" style="height:32px;padding:0 14px">Done</span>
+            </div>
+            <div class="set-nav"><span class="seg">${nav}</span></div>
+            <div class="set-groups">
+                <div>
+                    <div class="micro set-group-label">Spotify</div>
+                    ${spotifyCard}
+                </div>
+                <div>
+                    <div class="micro set-group-label">Lyrics</div>
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div>
+                                <div class="t">Synced lyrics</div>
+                                <div class="s">Look up the playing track on LRCLIB when Lyrics is open</div>
+                            </div>
+                            <span class="seg"><span class="${connected ? "" : "on"}">Ask</span><span class="${connected ? "on" : ""}">On</span><span>Off</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        return shelf(body, "settings-shelf");
+    }
+
+    const pages = {
+        "flow-map": () => ({
+            scene: renderFlowMap(),
+        }),
+        "connect-ready": () => ({
+            island: renderConnectReady(),
+            caption: caption("Spotify 01 — Connect Sanctuary (Ready, Default 1-Click PKCE)", [
+                "Content-fitted fluid auth stage (shrinks/expands via fitWindow with zero dead space) with the twin-strand OAuth bridge crest distinguishing Connect from Music Idle.",
+                "One .lit Connect to Spotify CTA and a single Use personal Client ID link and an amber info circle beside the title that reveals Works with Spotify Premium on hover; Credential Manager details live in Settings › Privacy.",
+            ]),
+        }),
+        "connect-hint": () => ({
+            island: renderConnectReady(true),
+            caption: caption("Spotify 01 — Connect Sanctuary (Premium Hint on Hover)", [
+                "A small amber info circle sits beside the Connect Spotify title. Hovering or focusing it reveals Works with Spotify Premium (140 ms scale-in); the requirement is never repeated elsewhere on the stage.",
+            ]),
+        }),
+        "connect-waiting": () => ({
+            island: renderWaiting(),
+            caption: caption("Spotify 01 — Authorizing (Waiting for Browser Callback)", [
+                "While Rust waits on the loopback port, the bridge crest shifts to a dashed pulse with Reopen browser and Cancel.",
+            ]),
+        }),
+        "browser-success": () => ({
+            scene:
+                renderBrowserCallback(true) +
+                caption("Spotify 01 — Browser Callback Page (200 OK)", [
+                    "Served by Rust's local loopback listener in the user's browser after PKCE exchange and GET /v1/me succeed.",
+                    "Cadence-inspired CardPage pop-up with diagonal edge-sheen, twilight starfield, Wisp eyes, and an animated SVG circle + checkmark draw-in (no Close tab button).",
+                ]),
+        }),
+        "browser-denied": () => ({
+            scene:
+                renderBrowserCallback(false) +
+                caption("Spotify 01 — Browser Callback Page (Declined / CSRF Mismatch)", [
+                    "When Spotify returns access_denied or state mismatches, Rust serves a calm, neutral page and saves nothing.",
+                ]),
+        }),
+        "connect-success": () => ({
+            island: renderConnectSuccess(),
+            caption: caption("Spotify 01 — In-Island Connected Confirmation", [
+                "Both bridge strands warm to lantern gold, the medallion stays anchored at center, and the dock flips Connect → Browse.",
+            ]),
+        }),
+        "byo-step1-guide": () => ({
+            island: renderByoStep1(),
+            caption: caption("Spotify 01 — Personal Client ID · Step 1 of 2 (Guide & Redirect URI)", [
+                "Progressive disclosure in a content-fitted auth stage: Step 1 gives the user one job — copy the IPv4 loopback Redirect URI into their Spotify app — then tap Next.",
+            ]),
+        }),
+        "byo-step2-paste": () => ({
+            island: renderByoStep2(),
+            caption: caption("Spotify 01 — Personal Client ID · Step 2 of 2 (Paste & Done)", [
+                "Step 2 shows only the 32-hex Client ID input with Back / Done. Clicking Done immediately begins the PKCE flow and finishes with Connected or a neutral Retry error.",
+            ]),
+            legend:
+                legend({ left: 24, top: 472 }, [
+                    ["BYO Client ID Contract", [["Trigger", "User taps 'Use personal Client ID', unset build ID, or 403 on /v1/me"], ["Progressive flow", "Step 1: Copy Redirect URI → Next · Step 2: Paste ID → Done"], ["On Done", "Validates /^[0-9a-f]{32}$/i and immediately starts PKCE handshake"], ["Stage sizing", "Fluid auto-height via fitWindow (zero dead space) · fixed 74 px crest"]]],
+                ]) +
+                legend({ right: 24, top: 472, width: 340 }, [
+                    ["Failure & Trust Rules", [["Neutral tone", "Timeout / denied / invalid ID show neutral error with Retry"], ["Token safety", "Broken 403 tokens discarded immediately; never written to disk"], ["Privacy copy", "Credential Manager storage note lives in Settings › Privacy"]]],
+                ]),
+        }),
+        "error-timeout": () => ({
+            island: renderErrorTimeout(),
+            caption: caption("Spotify 01 — Neutral Failure State (Timeout / Offline / Port Busy)", [
+                "Manifesto §4: failure is neutral. Explains what happened in one sentence, reassures that local media controls still work, and offers Try again or Personal Client ID.",
+            ]),
+        }),
+        "runtime-ratelimit": () => ({
+            island: renderRuntimeRateLimit(),
+            caption: caption("Spotify 01 — Runtime 429 Rate Limit (Visible Trust, Law 5)", [
+                "On HTTP 429 (Retry-After / QUOTA_EXCEEDED), Wisp freezes Spotify calls for Retry-After + 1s, keeps last known metadata dimmed at 0.75 opacity, and keeps local SMTC playback 100% live.",
+            ]),
+        }),
+        "runtime-expired": () => ({
+            island: renderRuntimeExpired(),
+            caption: caption("Spotify 01 — Runtime Session Expired (invalid_grant)", [
+                "When a refresh token is revoked, cached Browse shelves stay visible at dimmed opacity beneath a single neutral banner with one next step: Reconnect.",
+            ]),
+        }),
+        "settings-disconnected": () => ({
+            island: renderSettingsPrivacy(false),
+            caption: caption("Spotify 01 — Settings › Privacy (Disconnected & Lyrics Opt-in)", [
+                "Second entry point for Spotify connection and optional Custom Client ID, paired with the privacy-gated Synced Lyrics control (Ask / On / Off).",
+            ]),
+        }),
+        "settings-connected": () => ({
+            island: renderSettingsPrivacy(true),
+            caption: caption("Spotify 01 — Settings › Privacy (Connected + Custom Client ID Expanded)", [
+                "Displays signed-in account, Credential Manager note, Disconnect (with 5 s Undo), and the expanded Custom Client ID override with copyable loopback URI.",
+            ]),
+        }),
+    };
+
+    mount(pages);
+</script>
+</body>
+</html>

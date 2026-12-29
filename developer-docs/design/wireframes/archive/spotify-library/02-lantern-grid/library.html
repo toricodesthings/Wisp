@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Spotify Library 02, lantern grid</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/library.css" />
+<style>
+    /* Shelf: a 5-column grid that scrolls vertically; sort is a visible switch, search folds into an orb. */
+    .grid-wrap {
+        position: relative;
+        margin-top: 12px;
+        height: 214px;
+    }
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px 13px;
+        height: 100%;
+        overflow: hidden;
+    }
+    .grid .lib-card {
+        width: auto;
+    }
+    .count {
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Playlist: one header band, then full-width rows with an album column. */
+    .band {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 4px;
+    }
+    .band .who {
+        flex: 1;
+        min-width: 0;
+    }
+    .band .nm {
+        font: 500 16px/1.15 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+    .band .mt {
+        margin-top: 3px;
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .head-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        height: 22px;
+        margin-top: 10px;
+        padding: 0 10px;
+        font: 500 10.5px/1 var(--font-sans);
+        letter-spacing: 0.02em;
+        color: var(--ink-muted);
+        border-bottom: 1px solid var(--glass-edge);
+    }
+    .head-row .tt {
+        flex: 1;
+        padding-left: 43px;
+    }
+    .head-row .al {
+        width: 150px;
+    }
+    .head-row .du {
+        width: 34px;
+        text-align: right;
+    }
+    .rows {
+        position: relative;
+        margin-top: 4px;
+        height: 166px;
+        overflow: hidden;
+    }
+    .play-orb.lit {
+        width: 34px;
+        height: 34px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script src="../../../app-kit/legacy/library.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const M = MusicKit;
+    const L = LibraryKit;
+
+    const sortSeg = (active) =>
+        `<span class="lib-seg" data-spec="Sort · always visible">${L.SORTS.map((s) => `<span class="${s === active ? "on" : ""}">${s}</span>`).join("")}</span>`;
+
+    function shelfView({ sort = "Recent", hover = 2, searching = false } = {}) {
+        const list = sort === "A–Z" ? [...L.PLAYLISTS].sort((a, b) => a.name.localeCompare(b.name)) : L.PLAYLISTS;
+        const cards = list.map((p, i) => L.card(p, { size: 96, hover: i === hover })).join("");
+        const stage = `<div class="stage"><div class="measure">
+            <div class="lib-top">
+                ${L.chips("Playlists")}
+                <span class="count">10</span>
+                <span class="grow"></span>
+                ${searching ? L.search("lan", { width: 200, focused: true }) : `${sortSeg(sort)}<span class="lib-orb" data-spec="Search · expands to 200 px">${M.icon("search", 14)}</span>`}
+            </div>
+            <div class="grid-wrap">
+                <div class="grid fade-y" data-spec="Grid · 5 columns, scrolls">${cards}</div>
+                <span class="rail-y" style="top:2px;height:206px"><i style="top:0;height:96px"></i></span>
+            </div>
+        </div></div>`;
+        return L.frame(stage);
+    }
+
+    function playlistView({ q = "" } = {}) {
+        const p = L.PLAYLISTS[0];
+        const hits = q ? L.TRACKS.filter((t) => (t.title + t.artist + t.album).toLowerCase().includes(q)) : L.TRACKS;
+        const rows = hits.map((t, i) => L.row(t, i, { hover: !q && i === 2, q })).join("");
+        const stage = `<div class="stage"><div class="measure">
+            <div class="band" data-spec="Header band · 48 px cover">
+                <span class="lib-orb" aria-label="Back">${L.ic("back", 14)}</span>
+                ${M.art(p.cover, 48, 11)}
+                <div class="who"><div class="nm">${p.name}</div><div class="mt">${p.count} tracks · ${p.len}</div></div>
+                ${L.search(q, { placeholder: "Search playlist…", width: 200, focused: !!q, count: q ? `${hits.length}` : "" })}
+                <span class="lib-orb" aria-label="Shuffle">${M.icon("shuffle", 14)}</span>
+                <span class="play-orb lit" aria-label="Play">${M.icon("playSm", 15)}</span>
+            </div>
+            <div class="head-row"><span>#</span><span class="tt">Title</span><span class="al">Album</span><span class="du">Time</span></div>
+            <div class="rows${hits.length > 4 ? " fade-y" : ""}" data-spec="Tracks · full 632 px rows">${rows}${
+                hits.length > 4 ? '<span class="rail-y" style="top:2px;height:160px"><i style="top:0;height:40px"></i></span>' : ""
+            }</div>
+        </div></div>`;
+        return L.frame(stage, { pose: q ? "focused" : "content", gazeY: 0.75 });
+    }
+
+    const pages = {
+        shelf: () => ({
+            island: shelfView(),
+            caption: caption("Library 02 — Lantern Grid", [
+                "Every playlist in a 5-column grid that scrolls down, with a feathered bottom edge and a 3 px rail. The count sits beside the shelves.",
+                "Sort is always visible as a small switch (Recent · A–Z · Most tracks); search folds into an orb and opens into a 200 px capsule.",
+                "Hover slides the plate between cards, zooms the art and raises the lit play button; clicking the card opens the playlist.",
+            ]),
+            legend: legend({ left: 24, top: 454 }, [
+                ["Shelf", [["Grid", "5 × 116 px cards (96 art), 13 px gap, scrolls"], ["Sort", "Segmented xs, remembered"], ["Search", "28 px orb → 200 px capsule"]]],
+            ]),
+        }),
+        "shelf-sort": () => ({
+            island: shelfView({ sort: "A–Z", hover: -1 }),
+            caption: caption("Library 02 — Sorted A–Z", [
+                "Switching sort slides the mark and re-flows the grid in place; the playing playlist keeps its live badge wherever it lands.",
+            ]),
+        }),
+        playlist: () => ({
+            island: playlistView(),
+            caption: caption("Library 02 — Playlist, Header Band", [
+                "The grid gives way to one header band: back, 48 px cover, name and length, playlist search, Shuffle and a lit Play.",
+                "Tracks get the full 632 px measure with an album column, so long titles rarely cut.",
+            ]),
+            legend: legend({ left: 24, top: 454 }, [
+                ["Playlist", [["Band", "Back · 48 art · name · 200 px search · Shuffle · lit Play"], ["Rows", "632 px, 42 px rows, album 150 px, time 34 px"]]],
+            ]),
+        }),
+        "playlist-search": () => ({
+            island: playlistView({ q: "rain" }),
+            caption: caption("Library 02 — Search Inside a Playlist", [
+                "Search matches title, artist and album in this playlist; the capsule shows the match count.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

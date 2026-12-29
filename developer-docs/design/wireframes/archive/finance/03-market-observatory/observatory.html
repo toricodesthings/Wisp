@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Finance 03, market observatory</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/finance.css" />
+<style>
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 292px;
+        margin: 8px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    /* ---- Quiet ambient macro pulse bar beneath Wisp's gaze ---- */
+    .pulse-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 28px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    :root[data-theme="day"] .pulse-bar {
+        background: color-mix(in oklab, white 46%, transparent);
+    }
+    .pulse-grp {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .pulse-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+    }
+    .pulse-item b {
+        font-family: var(--font-display);
+        font-weight: 550;
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+    }
+    .pulse-sep {
+        opacity: 0.45;
+    }
+
+    /* ---- 2 × 3 Carved-Glass Market Alcove Grid (Home 04 Celestial Alcoves sibling) ---- */
+    .alcove-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 10px;
+        flex: 1;
+        margin-top: 10px;
+    }
+    .alcove {
+        position: relative;
+        overflow: hidden;
+        padding: 12px 13px 11px;
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        background: var(--fin-card);
+        box-shadow:
+            inset 0 1px 0 var(--fin-card-rim),
+            inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .alcove::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: radial-gradient(
+            78% 72% at 88% 92%,
+            color-mix(in oklab, var(--a-tone, var(--fin-up)) 13%, transparent),
+            transparent 72%
+        );
+    }
+    :root[data-theme="day"] .alcove::before {
+        background: radial-gradient(
+            78% 72% at 88% 92%,
+            color-mix(in oklab, var(--a-tone, var(--fin-up)) 9%, transparent),
+            transparent 72%
+        );
+    }
+    .alcove > * {
+        position: relative;
+        z-index: 1;
+    }
+    .alc-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .alc-id {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+    .alc-sym {
+        font: 580 15.5px/1 var(--font-display);
+        color: var(--ink);
+        letter-spacing: -0.015em;
+    }
+    .alc-name {
+        font: 400 11px/1.15 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .alc-class {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 19px;
+        padding: 0 7px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+        font: 500 10px/1 var(--font-sans);
+        color: var(--ink-muted);
+        flex: none;
+    }
+    :root[data-theme="day"] .alc-class {
+        background: color-mix(in oklab, rgb(60 40 10) 5.5%, transparent);
+    }
+    .alc-spark {
+        margin: 2px 0;
+    }
+    .alc-foot {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    /* ---- Full-stage Deep Focus Drill-In (TradingView / Apple Stocks serenity) ---- */
+    .focus-shell {
+        flex: 1;
+        padding: 13px 16px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+    .focus-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .focus-l {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 30px;
+        padding: 0 11px 0 8px;
+        border-radius: 999px;
+        background: var(--item);
+        color: var(--ink-soft);
+        font: 500 12px/1 var(--font-display);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    }
+    .focus-title {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .focus-sym-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .focus-sym {
+        font: 600 18px/1 var(--font-display);
+        color: var(--ink);
+    }
+    .focus-meta {
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .focus-r {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .pin-orb {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in oklab, var(--accent) 16%, var(--item));
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+    }
+    .focus-tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+    }
+    .mode-pill {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border-radius: 999px;
+        background: var(--item);
+    }
+    .mode-pill > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font: 500 11px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .mode-pill > span.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 12%, transparent);
+    }
+    :root[data-theme="day"] .mode-pill > span.on {
+        background: color-mix(in oklab, white 78%, transparent);
+    }
+    .focus-stats {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--fin-card-edge);
+    }
+    .fs-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .fs-k {
+        font: 400 10.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .fs-v {
+        font: 500 13.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+    }
+
+    /* ---- Direct-manipulation Bento Customize mode ---- */
+    .edit-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+    .edit-slot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 46px;
+        padding: 0 10px;
+        border-radius: 15px;
+        corner-shape: superellipse(1.3);
+        background: var(--fin-card);
+        box-shadow:
+            inset 0 1px 0 var(--fin-card-rim),
+            inset 0 0 0 1px var(--fin-card-edge);
+    }
+    .edit-slot.empty {
+        justify-content: center;
+        background: transparent;
+        box-shadow: none;
+        border: 1px dashed color-mix(in oklab, var(--ink-muted) 38%, transparent);
+        color: var(--ink-muted);
+        font: 500 12px/1 var(--font-display);
+    }
+    .edit-slot .es-sym {
+        font: 550 13px/1 var(--font-display);
+        color: var(--ink);
+    }
+    .edit-slot .es-sub {
+        font: 400 10.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 2px;
+    }
+    .edit-x {
+        margin-left: auto;
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in oklab, var(--ink) 6%, transparent);
+        color: var(--ink-muted);
+    }
+    .tray {
+        padding: 11px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+    }
+    .tray-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .tray-chips {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+    }
+    .tray-card {
+        padding: 9px 10px;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    :root[data-theme="day"] .tray-card {
+        background: color-mix(in oklab, white 48%, transparent);
+    }
+    .tc-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 550 12.5px/1 var(--font-display);
+    }
+    .tc-nm {
+        font: 400 10.5px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tc-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 3px;
+    }
+    .tc-p {
+        font: 500 11px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .tc-add {
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        background: color-mix(in oklab, var(--accent) 18%, var(--item));
+        color: var(--accent);
+        font: 500 10.5px/1 var(--font-display);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/finance.js"></script>
+<script>
+const { caption, legend, mount } = Kit;
+const { shelf } = Shell;
+const { icon, head, ASSETS, CATALOG, MACRO, bySymbol, flipPrice, toneFor, sparkline, marketChart } = Fin;
+
+function dock(activeFilter = "All", opts = {}) {
+    const { stale = false, customize = false, focusAsset = null } = opts;
+    const filters = ["All", "Stocks", "Crypto"];
+    return `<div class="f-dock" data-spec="Quiet dock · {h}px">
+        <div class="f-dock-l">
+            ${
+                focusAsset
+                    ? `<span class="kind-tag" style="padding-left:4px"><span class="kind-dot ${focusAsset.market}"></span>${focusAsset.marketLabel} · ${focusAsset.exchange}</span>`
+                    : `<div class="f-seg">${filters.map((f) => `<span class="${f === activeFilter ? "on" : ""}">${f}</span>`).join("")}</div>`
+            }
+        </div>
+        <div class="f-dock-c">
+            ${
+                stale
+                    ? `<span class="stale-banner"><span class="live-dot stale"></span>Updated 18 min ago · Offline <span class="stale-retry">Try again</span></span>`
+                    : `<span class="live-pill"><span class="live-dot"></span>Live · 15s</span>`
+            }
+        </div>
+        <div class="f-dock-r">
+            <span class="f-btn${customize ? " on" : ""}">${icon(customize ? "check" : "pinLine", 13)}${customize ? "Done" : "Customize"}</span>
+        </div>
+    </div>`;
+}
+
+function alcoveCard(a, opts = {}) {
+    const { stale = false, isFirst = false } = opts;
+    const tone = toneFor(a);
+    return `<div class="alcove" style="--a-tone:${tone}"${isFirst ? ' data-spec="Pinned market alcove · {w}×{h}"' : ""}>
+        <div class="alc-head">
+            <div class="alc-id">
+                <span class="alc-sym">${a.symbol}</span>
+                <span class="alc-name">${a.name}</span>
+            </div>
+            <span class="alc-class"><span class="kind-dot ${a.market}"></span>${a.marketLabel}</span>
+        </div>
+        <div class="alc-spark">
+            ${sparkline(a.spark, { w: 194, h: 32, tone, baseline: a.prev, dot: true, pad: 3 })}
+        </div>
+        <div class="alc-foot">
+            ${flipPrice(a, {
+                size: 21,
+                weight: 460,
+                showFlip: !stale && Boolean(a.flip),
+                spec: isFirst ? "Flip-up price odometer · rolls upward on poll" : "",
+            })}
+            <span class="delta-pill ${a.up ? "up" : "down"}">${a.pct}</span>
+        </div>
+    </div>`;
+}
+
+function observatoryView(opts = {}) {
+    const { stale = false } = opts;
+    return shelf(
+        `<div class="fin-atmos" style="--wash:var(--fin-up);--wash-x:26%;--wash-y:54%"></div>` +
+            head(stale ? "confused" : "neutral", { gazeY: 0.72 }) +
+            `<div class="stage">
+                <div class="pulse-bar stale-dim" data-spec="Ambient market pulse · {h}px">
+                    <div class="pulse-grp">
+                        <span class="pulse-item"><span class="live-dot" style="width:5px;height:5px"></span>US Stocks · Open</span>
+                        <span class="pulse-sep">·</span>
+                        <span class="pulse-item">S&amp;P <b>${MACRO.sp500.val}</b> <span class="up">${MACRO.sp500.pct}</span></span>
+                    </div>
+                    <div class="pulse-grp">
+                        <span class="pulse-item">Crypto · 24/7</span>
+                        <span class="pulse-sep">·</span>
+                        <span class="pulse-item">BTC Dom <b>${MACRO.btcDom.val}</b></span>
+                    </div>
+                </div>
+                <div class="alcove-grid stale-dim">
+                    ${ASSETS.map((a, i) => alcoveCard(a, { stale, isFirst: i === 0 })).join("")}
+                </div>
+            </div>` +
+            dock("All", { stale }),
+        `fin-shelf${stale ? " is-stale" : ""}`,
+    );
+}
+
+function focusView(sym = "NVDA", mode = "candle") {
+    const a = bySymbol(sym);
+    const tone = toneFor(a);
+    return shelf(
+        `<div class="fin-atmos" style="--wash:${tone};--wash-x:54%;--wash-y:56%"></div>` +
+            head("neutral", { gazeY: 0.72 }) +
+            `<div class="stage">
+                <div class="carved focus-shell" data-spec="Drill-in TradingView sanctuary · {w}×{h}">
+                    <div class="focus-top">
+                        <div class="focus-l">
+                            <span class="back-btn">${icon("back", 13)}Markets</span>
+                            <div class="focus-title">
+                                <div class="focus-sym-row">
+                                    <span class="kind-dot ${a.market}"></span>
+                                    <span class="focus-sym">${a.symbol}</span>
+                                    <span class="muted" style="font-size:12.5px">${a.name}</span>
+                                </div>
+                                <div class="focus-meta">
+                                    <span>${a.exchange}</span>
+                                    <span>·</span>
+                                    <span>${a.session}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="focus-r">
+                            ${flipPrice(a, { size: 32, weight: 450, showFlip: true })}
+                            <span class="delta-pill ${a.up ? "up" : "down"}" style="font-size:12px;padding:4px 9px">${a.delta} (${a.pct})</span>
+                            <span class="pin-orb" aria-label="Pinned">${icon("pinFill", 14)}</span>
+                        </div>
+                    </div>
+                    <div class="focus-tools">
+                        <div class="r-chips">
+                            <span class="r-chip on">1D</span>
+                            <span class="r-chip">1W</span>
+                            <span class="r-chip">1M</span>
+                            <span class="r-chip">3M</span>
+                            <span class="r-chip">1Y</span>
+                            <span class="r-chip">All</span>
+                        </div>
+                        <div class="mode-pill">
+                            <span class="${mode === "line" ? "on" : ""}">${icon("lineChart", 12)} Horizon</span>
+                            <span class="${mode === "candle" ? "on" : ""}">${icon("candle", 12)} Candles</span>
+                        </div>
+                    </div>
+                    <div style="margin:6px -4px 0">
+                        ${marketChart(a, { w: 656, h: 138, mode, rail: true, scrubIndex: mode === "line" ? 13 : 14, tone })}
+                    </div>
+                    <div class="focus-stats">
+                        ${a.stats
+                            .map(([k, v]) => `<div class="fs-cell"><span class="fs-k">${k}</span><span class="fs-v">${v}</span></div>`)
+                            .join("")}
+                    </div>
+                </div>
+            </div>` +
+            dock("All", { focusAsset: a }),
+        "fin-shelf",
+    );
+}
+
+function customizeView() {
+    const shown = ASSETS.slice(0, 5);
+    return shelf(
+        `<div class="fin-atmos" style="--wash:var(--accent);--wash-x:50%;--wash-y:54%"></div>` +
+            head("neutral", { gazeY: 0.72 }) +
+            `<div class="stage">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px">
+                        <span style="font:500 12px/1 var(--font-display);color:var(--ink-soft)">Your observatory tiles (drag to arrange)</span>
+                        <span class="muted" style="font-size:11px">5 of 6 pinned · up to 12 scrollable</span>
+                    </div>
+                    <div class="edit-grid">
+                        ${shown
+                            .map(
+                                (a) => `<div class="edit-slot">
+                                    <span style="color:var(--ink-muted);opacity:.6">${icon("grip", 13)}</span>
+                                    <span class="kind-dot ${a.market}"></span>
+                                    <div>
+                                        <div class="es-sym">${a.symbol}</div>
+                                        <div class="es-sub">${a.name} · ${a.marketLabel}</div>
+                                    </div>
+                                    <span class="edit-x">${icon("x", 11)}</span>
+                                </div>`,
+                            )
+                            .join("")}
+                        <div class="edit-slot empty">${icon("plus", 14)}&nbsp;Pin another market</div>
+                    </div>
+                </div>
+
+                <div class="carved tray">
+                    <div class="tray-top">
+                        <div class="f-search" style="flex:1">${icon("search", 14)}<span>Search stocks, crypto, gold, treasury bonds…</span></div>
+                        <div class="r-chips">
+                            <span class="r-chip on">All</span>
+                            <span class="r-chip">Stocks</span>
+                            <span class="r-chip">Crypto</span>
+                            <span class="r-chip">Gold</span>
+                            <span class="r-chip">Bonds</span>
+                        </div>
+                    </div>
+                    <div class="tray-chips">
+                        ${CATALOG.map(
+                            (c) => `<div class="tray-card">
+                                <div class="tc-top"><span>${c.symbol}</span><span class="kind-dot ${c.market}"></span></div>
+                                <div class="tc-nm">${c.name}</div>
+                                <div class="tc-foot">
+                                    <span class="tc-p">${c.price}</span>
+                                    <span class="tc-add">${icon("plus", 10)}Pin</span>
+                                </div>
+                            </div>`,
+                        ).join("")}
+                    </div>
+                </div>
+            </div>` +
+            dock("All", { customize: true }),
+        "fin-shelf",
+    );
+}
+
+const SPEC_LEGEND = legend(
+    { right: 24, bottom: 20 },
+    [
+        [
+            "Direction 03 · Market Observatory",
+            [
+                ["Family", "Direct sibling to Home 04 (Carved-glass Alcoves) + deep focus drill-in"],
+                ["Overview", "28 px pulse bar + 2 × 3 carved-glass alcoves (222 × 118 px each)"],
+                ["All Markets", "Stocks, Crypto, Gold & Bonds share equal visual prominence"],
+            ],
+        ],
+        [
+            "Drill-in & Flip Odometer",
+            [
+                ["Drill-in", "Click any alcove → full 688 px TradingView Horizon/Candles chart"],
+                ["Price Flip", "Per-digit upward roll from below on 15s poll; unchanged digits stay fixed"],
+            ],
+        ],
+    ],
+);
+
+mount({
+    finance: () => ({
+        island: observatoryView(),
+        caption: caption("Finance 03 — Market Observatory (Customizable All-Markets Alcoves)", [
+            "Surveys all your pinned markets at once — Stocks, Crypto, Gold and Bonds side-by-side in a serene 2 × 3 constellation of carved-glass alcoves with feathered sparklines.",
+            "Each alcove carries a whisper-soft directional corner wash and the flip-up rolling price odometer (shown mid-roll on NVDA, BTC and ETH).",
+            "Clicking any alcove unfolds smoothly into a full-width TradingView / Apple Stocks focus sanctuary.",
+        ]),
+        legend: SPEC_LEGEND,
+    }),
+    "finance-detail": () => ({
+        island: focusView("NVDA", "candle"),
+        caption: caption("Finance 03 — Stock Drill-In (NVDA · Quiet Candles)", [
+            "Drilling into NVIDIA opens a full-stage 688 px chart sanctuary with Horizon / Candles mode toggle, right price rail, scrubbed crosshair, pin toggle, and 5 key fundamentals.",
+        ]),
+    }),
+    "finance-crypto": () => ({
+        island: focusView("BTC", "line"),
+        caption: caption("Finance 03 — Crypto Drill-In (BTC · 24/7 Horizon)", [
+            "Drilling into Bitcoin adapts naturally to 24/7 digital markets: luminous horizon curve, 24h High/Low/Volume, BTC Dominance, and rolling price odometer.",
+        ]),
+    }),
+    "finance-customize": () => ({
+        island: customizeView(),
+        caption: caption("Finance 03 — Direct-Manipulation Tile Customizer", [
+            "Shows your exact 2 × 3 alcove slots with drag grips, 1-tap unpin, and an open '+ Pin another market' slot directly above multi-market search (Stocks, Crypto, Gold, Bonds).",
+        ]),
+    }),
+    "finance-stale": () => ({
+        island: observatoryView({ stale: true }),
+        caption: caption("Finance 03 — Offline / Stale State (Visible Trust)", [
+            "All pinned alcoves remain readable at 0.55 opacity while a calm neutral pill in the dock reports 'Updated 18 min ago · Offline · Try again'.",
+        ]),
+    }),
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wisp Logo — 06 · Lantern Drift (Final)</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Sora:wght@400;500&display=swap");
+  :root {
+    --ground: #0e1013;
+    --surface: #16181d;
+    --rim: rgba(255, 255, 255, 0.10);
+    --rim-top: rgba(255, 255, 255, 0.18);
+    --ink: #eef2f6;
+    --ink-soft: #a9b4c2;
+    --ink-muted: #768292;
+    --frost-hi: #e4f3ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(60% 45% at 15% 0%, rgba(166, 198, 220, 0.08), transparent 70%),
+      radial-gradient(50% 40% at 88% 8%, rgba(255, 250, 238, 0.05), transparent 68%),
+      var(--ground);
+    color: var(--ink);
+    font-family: "Sora", system-ui, sans-serif;
+    padding: 32px 36px 48px;
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rim);
+  }
+  h1 {
+    font-family: "Outfit", system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 30px;
+    letter-spacing: -0.02em;
+  }
+  .sub { color: var(--ink-soft); font-size: 13px; margin-top: 4px; }
+  .swatches { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .swatch {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--rim);
+    font-size: 11px; color: var(--ink-soft); white-space: nowrap;
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22); }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: minmax(300px, 390px) 1fr;
+    gap: 20px;
+    align-items: stretch;
+    margin-bottom: 20px;
+  }
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    border: 1px solid var(--rim);
+    box-shadow: inset 0 1px 0 var(--rim-top), 0 24px 60px -28px rgba(0,0,0,0.7);
+    border-radius: 22px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .title { font-family: "Outfit", sans-serif; font-size: 20px; font-weight: 500; }
+  .tag {
+    font-size: 11px; color: var(--frost-hi);
+    background: rgba(166, 198, 220, 0.14);
+    border: 1px solid rgba(166, 198, 220, 0.28);
+    padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .desc { font-size: 12.5px; color: var(--ink-soft); }
+
+  .hero-stage {
+    flex: 1;
+    border-radius: 16px;
+    padding: 22px;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(65% 55% at 52% 48%, rgba(205, 232, 252, 0.08), transparent 72%),
+      #101215;
+    border: 1px solid rgba(255,255,255,0.07);
+    aspect-ratio: 1 / 1;
+  }
+  .hero-stage img { width: 100%; height: 100%; max-width: 280px; max-height: 280px; display: block; }
+
+  .section-label {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+  }
+  .surfaces {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .surf {
+    border-radius: 14px;
+    padding: 18px 12px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    font-size: 11.5px;
+  }
+  .surf img { width: 100px; height: 100px; display: block; }
+  .surf.white { background: #ffffff; color: #364152; border: 1px solid rgba(0,0,0,0.08); }
+  .surf.light { background: #f3f5f8; color: #364152; border: 1px solid rgba(0,0,0,0.08); }
+  .surf.black { background: #050607; color: #94a3b8; border: 1px solid rgba(255,255,255,0.08); }
+  .surf.wall {
+    background: linear-gradient(145deg, #274060 0%, #506c8e 48%, #d7b296 100%);
+    color: #fff; border: 1px solid rgba(255,255,255,0.18);
+  }
+
+  .scales-stack { display: flex; flex-direction: column; gap: 10px; }
+  .scales {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 20px;
+    border-radius: 14px;
+    background: #101215;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .scales.light-row {
+    background: #ffffff;
+    border-color: rgba(0,0,0,0.08);
+    color: #475569;
+  }
+  .sz { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10.5px; color: var(--ink-muted); }
+  .scales.light-row .sz { color: #64748b; }
+  .sz img { display: block; }
+  .divider { width: 1px; height: 42px; background: rgba(128,128,128,0.22); align-self: center; }
+
+  .template-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1;
+  }
+  .tpl-box {
+    border-radius: 14px;
+    padding: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    font-size: 11px;
+  }
+  .tpl-box.dark { background: #050607; color: #94a3b8; border: 1px solid rgba(255,255,255,0.08); }
+  .tpl-box.white { background: #ffffff; color: #475569; border: 1px solid rgba(0,0,0,0.08); }
+  .tpl-box svg { width: 116px; height: 116px; display: block; }
+
+  .family-rows { display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: center; }
+  .family-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    align-items: center;
+  }
+  .family-row.dark { background: #0c0e12; border: 1px solid rgba(255,255,255,0.07); }
+  .family-row.light { background: #ffffff; border: 1px solid rgba(0,0,0,0.08); color: #364152; }
+  .fam-item { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-soft); }
+  .family-row.light .fam-item { color: #475569; }
+  .fam-item img { width: 82px; height: 82px; object-fit: contain; display: block; }
+  .fam-item.muted { opacity: 0.72; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Wisp Logo — 06 · Lantern Drift</h1>
+      <p class="sub">Option A (see-through core) · Open S-curved neutral glass flame + soft island pill + level rig.js Frost Curious eyes &amp; brows + round embers</p>
+    </div>
+    <div class="swatches">
+      <span class="swatch"><span class="dot" style="background:#7a746c"></span>Warm Rim</span>
+      <span class="swatch"><span class="dot" style="background:#fffef9"></span>Starlight Tip</span>
+      <span class="swatch"><span class="dot" style="background:#6a98ba"></span>Frost Iris</span>
+      <span class="swatch"><span class="dot" style="background:#fff6e2"></span>Cream Core</span>
+      <span class="swatch"><span class="dot" style="background:#d2ecff"></span>Frost Embers</span>
+    </div>
+  </header>
+
+  <main class="stage-grid">
+    <section class="card">
+      <div class="meta">
+        <h2 class="title">06 · Lantern Drift</h2>
+        <span class="tag">Neutral Glass · Frost</span>
+      </div>
+      <p class="desc">An open S-curved glass stroke flicks ~15° up-right to a free rounded tip above a soft island pill. Warm neutral glass brightens to starlight cream while level Frost Curious eyes and brows watch two round embers drift up.</p>
+      <div class="hero-stage"><img src="../final/06-lantern-drift/logo.svg" alt="Wisp Logo 06 Lantern Drift" /></div>
+    </section>
+
+    <section class="card">
+      <div>
+        <div class="section-label">Gate 2 &amp; 5 · All Backgrounds Match · Neutral Glass + Frost Only</div>
+        <div class="surfaces">
+          <div class="surf white"><img src="../final/06-lantern-drift/logo.svg" alt="" /><span>Pure White</span></div>
+          <div class="surf light"><img src="../final/06-lantern-drift/logo.svg" alt="" /><span>Light Paper</span></div>
+          <div class="surf black"><img src="../final/06-lantern-drift/logo.svg" alt="" /><span>Pitch Dark</span></div>
+          <div class="surf wall"><img src="../final/06-lantern-drift/logo.svg" alt="" /><span>Wallpaper</span></div>
+        </div>
+      </div>
+
+      <div class="scales-stack">
+        <div class="section-label">Gate 1 · Scale Check — Full (96–40px) | Small-Size Curious Dots (32–16px) | Full Stress Test (16px)</div>
+        <div class="scales">
+          <div class="sz"><img src="../final/06-lantern-drift/logo.svg" width="96" height="96" alt="" />96px</div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo.svg" width="64" height="64" alt="" />64px</div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo.svg" width="40" height="40" alt="" />40px</div>
+          <div class="divider"></div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo-sm.svg" width="32" height="32" alt="" />32px sm</div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo-sm.svg" width="24" height="24" alt="" />24px sm</div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo-sm.svg" width="16" height="16" alt="" />16px sm</div>
+          <div class="divider"></div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo.svg" width="16" height="16" alt="" />16px full</div>
+        </div>
+        <div class="scales light-row">
+          <div class="sz"><img src="../final/06-lantern-drift/logo.svg" width="96" height="96" alt="" />96px</div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo.svg" width="64" height="64" alt="" />64px</div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo.svg" width="40" height="40" alt="" />40px</div>
+          <div class="divider"></div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo-sm.svg" width="32" height="32" alt="" />32px sm</div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo-sm.svg" width="24" height="24" alt="" />24px sm</div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo-sm.svg" width="16" height="16" alt="" />16px sm</div>
+          <div class="divider"></div>
+          <div class="sz"><img src="../final/06-lantern-drift/logo.svg" width="16" height="16" alt="" />16px full</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="bottom-grid">
+    <div class="card">
+      <div>
+        <div class="section-label">Gate 3 · Template Swap (Eyes Covered)</div>
+        <p class="desc">Without the eyes, the open S-curved tip and separate pill must read as a flickering flame above an island, not a water drop.</p>
+      </div>
+      <div class="template-pair">
+        <div class="tpl-box dark">
+          <svg viewBox="0 0 512 512" aria-hidden="true">
+            <defs>
+              <linearGradient id="t1-rim" gradientUnits="userSpaceOnUse" x1="120" y1="454" x2="360" y2="72"><stop offset="0" stop-color="#6e6862" stop-opacity=".72"/><stop offset=".6" stop-color="#968f86" stop-opacity=".75"/><stop offset="1" stop-color="#cbc2b6" stop-opacity=".82"/></linearGradient>
+              <linearGradient id="t1-lit" gradientUnits="userSpaceOnUse" x1="120" y1="454" x2="360" y2="72"><stop offset="0" stop-color="#e2e6ea" stop-opacity=".64"/><stop offset=".55" stop-color="#f5f4ef" stop-opacity=".88"/><stop offset="1" stop-color="#fffef9" stop-opacity="1"/></linearGradient>
+              <radialGradient id="t1-bloom" gradientUnits="userSpaceOnUse" cx="258" cy="296" r="104"><stop offset="0" stop-color="#fff6e2" stop-opacity=".22"/><stop offset="1" stop-color="#fff6e2" stop-opacity="0"/></radialGradient>
+            </defs>
+            <circle cx="258" cy="296" r="104" fill="url(#t1-bloom)"/>
+            <path d="M 244 128 C 204 164, 114 214, 114 304 C 114 366, 166 398, 250 398 C 338 398, 404 358, 404 286 C 404 226, 360 182, 332 140 C 314 114, 316 90, 344 74" fill="none" stroke="url(#t1-rim)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 244 128 C 204 164, 114 214, 114 304 C 114 366, 166 398, 250 398 C 338 398, 404 358, 404 286 C 404 226, 360 182, 332 140 C 314 114, 316 90, 344 74" fill="none" stroke="url(#t1-lit)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 178 452 L 332 452" fill="none" stroke="url(#t1-rim)" stroke-opacity=".34" stroke-width="18" stroke-linecap="round"/>
+            <path d="M 178 452 L 332 452" fill="none" stroke="url(#t1-lit)" stroke-opacity=".50" stroke-width="13" stroke-linecap="round"/>
+            <circle cx="388" cy="58" r="13.5" fill="#eaf5ff"/>
+            <circle cx="426" cy="40" r="8" fill="#d8ecfc"/>
+          </svg>
+          <span>Pitch Dark</span>
+        </div>
+        <div class="tpl-box white">
+          <svg viewBox="0 0 512 512" aria-hidden="true">
+            <defs>
+              <linearGradient id="t2-rim" gradientUnits="userSpaceOnUse" x1="120" y1="454" x2="360" y2="72"><stop offset="0" stop-color="#6e6862" stop-opacity=".72"/><stop offset=".6" stop-color="#968f86" stop-opacity=".75"/><stop offset="1" stop-color="#cbc2b6" stop-opacity=".82"/></linearGradient>
+              <linearGradient id="t2-lit" gradientUnits="userSpaceOnUse" x1="120" y1="454" x2="360" y2="72"><stop offset="0" stop-color="#e2e6ea" stop-opacity=".64"/><stop offset=".55" stop-color="#f5f4ef" stop-opacity=".88"/><stop offset="1" stop-color="#fffef9" stop-opacity="1"/></linearGradient>
+            </defs>
+            <path d="M 244 128 C 204 164, 114 214, 114 304 C 114 366, 166 398, 250 398 C 338 398, 404 358, 404 286 C 404 226, 360 182, 332 140 C 314 114, 316 90, 344 74" fill="none" stroke="url(#t2-rim)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 244 128 C 204 164, 114 214, 114 304 C 114 366, 166 398, 250 398 C 338 398, 404 358, 404 286 C 404 226, 360 182, 332 140 C 314 114, 316 90, 344 74" fill="none" stroke="url(#t2-lit)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 178 452 L 332 452" fill="none" stroke="url(#t2-rim)" stroke-opacity=".34" stroke-width="18" stroke-linecap="round"/>
+            <path d="M 178 452 L 332 452" fill="none" stroke="url(#t2-lit)" stroke-opacity=".50" stroke-width="13" stroke-linecap="round"/>
+            <circle cx="388" cy="58" r="13.5" fill="#c8e2f6" stroke="#7c756d" stroke-opacity=".35" stroke-width="1.8"/>
+            <circle cx="426" cy="40" r="8" fill="#bddaf2" stroke="#7c756d" stroke-opacity=".32" stroke-width="1.5"/>
+          </svg>
+          <span>Pure White</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Gate 4 · Family Side-by-Side (Cadence · Mixlog · Wisp)</div>
+      <div class="family-rows">
+        <div class="family-row dark">
+          <div class="fam-item"><img src="../../../../../Cadence/apps/frontend/public/logo.svg" alt="Cadence" /><span>Cadence</span></div>
+          <div class="fam-item"><img src="../../../../../Mixlog/public/brand/mixlog-mark.svg" alt="Mixlog" /><span>Mixlog</span></div>
+          <div class="fam-item"><img src="../final/06-lantern-drift/logo.svg" alt="Wisp" /><strong style="color:#e4f3ff">Wisp</strong></div>
+        </div>
+        <div class="family-row light">
+          <div class="fam-item"><img src="../../../../../Cadence/apps/frontend/public/logo.svg" alt="Cadence" /><span>Cadence</span></div>
+          <div class="fam-item"><img src="../../../../../Mixlog/public/brand/mixlog-mark-daylight.svg" alt="Mixlog" /><span>Mixlog</span></div>
+          <div class="fam-item"><img src="../final/06-lantern-drift/logo.svg" alt="Wisp" /><strong style="color:#365874">Wisp</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

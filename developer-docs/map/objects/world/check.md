@@ -1,0 +1,19 @@
+pass
+objects/world/clock-page.md: pass
+objects/world/clock-tick.md: pass
+objects/world/finance-charts.md: pass
+objects/world/finance-live-quotes.md: pass
+objects/world/finance-news.md: pass
+objects/world/finance-sentiment.md: pass
+objects/world/finance-store.md: pass
+objects/world/location-lookup.md: pass
+objects/world/pomodoro.md: pass
+objects/world/stopwatch.md: pass
+objects/world/time-format.md: pass
+objects/world/timer.md: pass
+objects/world/weather-forecast.md: pass
+objects/world/weather-sky.md: pass
+processes/world-finance-watch-lifecycle.md: pass
+processes/world-timer-done-glance.md: pass
+processes/world-weather-refresh.md: pass
+effects/world.md: pass

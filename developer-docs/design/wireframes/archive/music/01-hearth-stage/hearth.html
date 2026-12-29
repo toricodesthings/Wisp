@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Music 01, hearth stage</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<style>
+    /* Fixed 268 px stage across Playing, Lyrics, Browse and Idle so the bottom dock never jumps. */
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 268px;
+        margin: 8px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    /* ---- Playing view: open glass sanctuary, zero boxed cards. ---- */
+    .hero-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-top: 8px;
+    }
+    .hero {
+        width: 540px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    .art-halo {
+        position: relative;
+        flex: none;
+    }
+    .art-halo::before {
+        content: "";
+        position: absolute;
+        inset: -16px;
+        z-index: -1;
+        border-radius: 30px;
+        background: radial-gradient(circle closest-side, color-mix(in oklab, var(--wash, var(--cover-wash)) 32%, transparent), transparent 76%);
+    }
+    :root[data-theme="day"] .art-halo::before {
+        background: radial-gradient(circle closest-side, color-mix(in oklab, var(--wash, var(--cover-wash)) 22%, transparent), transparent 76%);
+    }
+    .meta {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .title {
+        font: 500 26px/1.12 var(--font-display);
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .artist-line {
+        font: 400 14px/1.25 var(--font-sans);
+        color: var(--ink-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .artist-line span {
+        color: var(--ink-muted);
+    }
+    .hero-act {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+    }
+
+    /* Sculptural symmetrical waveform scrubber (Image 2 DNA translated to Wisp's warm lantern palette). */
+    .wave-block {
+        width: 560px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .wave-svg {
+        display: block;
+        width: 100%;
+        height: 52px;
+        overflow: visible;
+    }
+    .wave-times {
+        display: flex;
+        justify-content: space-between;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Frameless transport row (Image 1 & 2 restraint: only Play/Pause is lit). */
+    .transport-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        padding-bottom: 4px;
+    }
+    .t-wrap {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+    }
+    .t-dot {
+        position: absolute;
+        bottom: -7px;
+        width: 4px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 6px var(--accent);
+    }
+
+    /* ---- Lyrics view: quiet mini ribbon + centered poetic stream. ---- */
+    .mini-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 4px 12px 0;
+    }
+    .mini-id {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+    }
+    .mini-id .mt {
+        font: 500 14.5px/1.2 var(--font-display);
+        color: var(--ink);
+    }
+    .mini-id .ma {
+        font: 400 12px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 2px;
+    }
+    .mini-ctl {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .lyrics-stream {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 13px;
+        padding: 6px 28px 8px;
+        text-align: center;
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    }
+    .ly-line {
+        font: 400 14.5px/1.3 var(--font-sans);
+        color: var(--ink-muted);
+        opacity: 0.72;
+        max-width: 540px;
+    }
+    .ly-line.next {
+        color: var(--ink-soft);
+        opacity: 0.82;
+    }
+    .ly-line.now {
+        font: 500 22px/1.25 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+        opacity: 1;
+        text-shadow: 0 0 24px color-mix(in oklab, var(--accent) 26%, transparent);
+    }
+    :root[data-theme="day"] .ly-line.now {
+        text-shadow: none;
+    }
+
+    /* ---- Browse view (Spotify): top filter strip + 4-card serene shelf. ---- */
+    .browse-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 6px 0;
+    }
+    .search-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 28px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--item);
+        color: var(--ink-muted);
+        font: 400 12px/1 var(--font-sans);
+        width: 176px;
+    }
+    .shelf-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        padding: 0 4px 4px;
+    }
+    .pl-card {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding: 10px;
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 3.6%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+    }
+    :root[data-theme="day"] .pl-card {
+        background: color-mix(in oklab, white 46%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 85%, transparent);
+    }
+    .pl-card.on {
+        background: color-mix(in oklab, var(--accent) 8%, color-mix(in oklab, var(--ink) 7%, transparent));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, var(--glass-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 18%, var(--glass-edge));
+    }
+    .pl-art-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+    }
+    .pl-art-wrap .art {
+        width: 100% !important;
+        height: 100% !important;
+    }
+    .pl-live {
+        position: absolute;
+        right: 8px;
+        bottom: 8px;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+    }
+    .pl-name {
+        font: 500 13.5px/1.2 var(--font-display);
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .pl-sub {
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ---- Idle view: quiet desk sanctuary with gentle resume chips. ---- */
+    .idle-stage {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        text-align: center;
+    }
+    .idle-orb {
+        width: 56px;
+        height: 56px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--accent) 18%, transparent), color-mix(in oklab, var(--ink) 5%, transparent));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 14%, transparent),
+            0 0 28px -6px color-mix(in oklab, var(--accent) 32%, transparent);
+    }
+    .idle-title {
+        font: 500 22px/1.15 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+    .idle-sub {
+        font: 400 13px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .resume-row {
+        display: flex;
+        gap: 10px;
+        margin-top: 6px;
+    }
+    .resume-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 40px;
+        padding: 0 14px 0 6px;
+        border-radius: 999px;
+        background: var(--item);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+        font: 500 13px/1 var(--font-display);
+        color: var(--ink);
+    }
+    :root[data-theme="day"] .resume-pill {
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 75%, transparent);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { shelf } = Shell;
+    const M = MusicKit;
+
+    function waveformSvg(frac, washColor) {
+        const W = 560;
+        const H = 52;
+        const mid = H / 2;
+        const count = 64;
+        const step = W / count;
+        const barW = 3.2;
+        const env = M.waveEnvelope(count);
+        const playIdx = Math.floor(frac * count);
+        const playX = +((playIdx + 0.5) * step).toFixed(2);
+        const bars = env
+            .map((v, i) => {
+                const bh = Math.max(5, +(v * 42).toFixed(1));
+                const x = +(i * step + (step - barW) / 2).toFixed(2);
+                const y = +(mid - bh / 2).toFixed(2);
+                const played = i <= playIdx;
+                const fill = played ? "url(#wfill)" : "var(--track)";
+                const op = played ? (i === playIdx ? 1 : 0.92) : 1;
+                return `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="1.6" fill="${fill}" opacity="${op}"/>`;
+            })
+            .join("");
+        return `<svg class="wave-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-spec="Waveform scrubber · 64 bars, drag to seek">
+            <defs>
+                ${M.bloomDef("wb1", 3.4)}
+                <linearGradient id="wfill" gradientUnits="userSpaceOnUse" x1="0" x2="${playX}">
+                    <stop offset="0" stop-color="${washColor}" stop-opacity="${M.isDay ? 0.78 : 0.72}"/>
+                    <stop offset="1" stop-color="var(--accent)"/>
+                </linearGradient>
+            </defs>
+            ${bars}
+            <line x1="${playX}" x2="${playX}" y1="3" y2="${H - 3}" stroke="var(--accent)" stroke-opacity=".38" stroke-width="1.2" stroke-linecap="round"/>
+            ${M.lanternDot(playX, mid, 4.4, "var(--accent)", "wb1")}
+        </svg>`;
+    }
+
+    function transport(t, smtc = false) {
+        const playBtn = `<span class="play-orb lit" style="width:46px;height:46px" aria-label="Pause">${M.icon("pause", 18)}</span>`;
+        const prevBtn = `<span class="ghost-btn" style="width:36px;height:36px" aria-label="Previous">${M.icon("prev", 19)}</span>`;
+        const nextBtn = `<span class="ghost-btn" style="width:36px;height:36px" aria-label="Next">${M.icon("next", 19)}</span>`;
+        if (smtc) {
+            return `<div class="transport-row" data-spec="Transport · SMTC native (no dead chrome)">${prevBtn}${playBtn}${nextBtn}</div>`;
+        }
+        const shuf = `<span class="t-wrap"><span class="ghost-btn${t.shuffle ? " on" : ""}" style="width:34px;height:34px" aria-label="Shuffle">${M.icon("shuffle", 17)}</span>${t.shuffle ? '<i class="t-dot"></i>' : ""}</span>`;
+        const rep = `<span class="ghost-btn muted" style="width:34px;height:34px" aria-label="Repeat">${M.icon("repeat", 17)}</span>`;
+        return `<div class="transport-row" data-spec="Transport · frameless icons, one lit orb">${shuf}${prevBtn}${playBtn}${nextBtn}${rep}</div>`;
+    }
+
+    function dock(active, { menuOpen = false } = {}) {
+        const tabs = [
+            ["disc", "Playing"],
+            ["lyrics", "Lyrics"],
+            ["library", "Browse"],
+        ];
+        return `<div class="dock">
+            <div class="dock-l">${M.outputPill(menuOpen)}</div>
+            <div class="dock-c">${M.seg(tabs, active)}</div>
+            <div class="dock-r">${M.volumeControl(68, 84)}</div>
+        </div>`;
+    }
+
+    function renderPlaying({ smtc = false, menuOpen = false } = {}) {
+        const t = smtc ? M.TRACK.smtc : M.TRACK.spotify;
+        const atmos = `<div class="cover-atmos" style="--wash:${t.wash};--wash-x:46%;--wash-y:44%"></div>`;
+        const heart = smtc
+            ? ""
+            : `<div class="hero-act"><span class="ghost-btn${t.liked ? " on" : ""}" style="width:36px;height:36px" aria-label="Saved">${M.icon(t.liked ? "heartFill" : "heart", 19)}</span></div>`;
+        const stage = `<div class="stage" data-spec="Stage · fixed 268 px">
+            <div class="hero-wrap">
+                <div class="hero" data-spec="Track hero · open glass, no card" data-spec-tag="below">
+                    <div class="art-halo" style="--wash:${t.wash}">${M.art(t.cover, 92, 18)}</div>
+                    <div class="meta">
+                        <span class="source-tag">${smtc ? M.icon("music", 11) : M.icon("spotify", 12)}<span>${t.source}</span></span>
+                        <div class="title">${t.title}</div>
+                        <div class="artist-line">${t.artist} <span>· ${t.album}</span></div>
+                    </div>
+                    ${heart}
+                </div>
+            </div>
+            <div class="wave-block">
+                ${waveformSvg(t.frac, t.wash)}
+                <div class="wave-times"><span>${t.elapsed}</span><span>${t.remaining}</span></div>
+            </div>
+            ${transport(t, smtc)}
+        </div>`;
+        return shelf(atmos + M.head("content", { gazeY: 0.72 }) + stage + dock("Playing", { menuOpen }), "music-shelf");
+    }
+
+    function renderLyrics() {
+        const t = M.TRACK.spotify;
+        const atmos = `<div class="cover-atmos" style="--wash:${t.wash};--wash-x:50%;--wash-y:56%"></div>`;
+        const lines = M.LYRICS.slice(0, 5)
+            .map((l, i) => `<div class="ly-line${l.active ? " now" : i > 2 ? " next" : ""}">${l.line}</div>`)
+            .join("");
+        const stage = `<div class="stage" data-spec="Stage · fixed 268 px">
+            <div class="mini-bar" data-spec="Mini track ribbon · keeps control in reach">
+                <div class="mini-id">${M.art(t.cover, 38, 10)}<div><div class="mt">${t.title}</div><div class="ma">${t.artist} · ${t.elapsed} / ${t.duration}</div></div></div>
+                <div class="mini-ctl">
+                    <span class="ghost-btn" style="width:30px;height:30px">${M.icon("prev", 15)}</span>
+                    <span class="play-orb lit" style="width:34px;height:34px">${M.icon("pause", 14)}</span>
+                    <span class="ghost-btn" style="width:30px;height:30px">${M.icon("next", 15)}</span>
+                </div>
+            </div>
+            <div class="lyrics-stream" data-spec="Synced lyrics · centered poetic stream">${lines}</div>
+        </div>`;
+        return shelf(atmos + M.head("content", { gazeY: 0.85 }) + stage + dock("Lyrics"), "music-shelf");
+    }
+
+    function renderBrowse() {
+        const t = M.TRACK.spotify;
+        const atmos = `<div class="cover-atmos" style="--wash:${t.wash};--wash-x:24%;--wash-y:52%"></div>`;
+        const cards = M.PLAYLISTS.map(
+            (p) => `<div class="pl-card${p.playing ? " on" : ""}">
+                <div class="pl-art-wrap">${M.art(p.cover, 136, 14)}${p.playing ? `<span class="pl-live lit">${M.icon("wave", 13)}</span>` : ""}</div>
+                <div><div class="pl-name">${p.name}</div><div class="pl-sub">${p.sub}</div></div>
+            </div>`,
+        ).join("");
+        const stage = `<div class="stage" data-spec="Stage · fixed 268 px">
+            <div class="browse-top">
+                <div class="b-chips" data-spec="Library filters">
+                    <span class="b-chip on">Recently played</span>
+                    <span class="b-chip">Playlists</span>
+                    <span class="b-chip">Up next</span>
+                </div>
+                <div class="search-pill">${M.icon("search", 13)}<span>Search Spotify…</span></div>
+            </div>
+            <div class="shelf-grid" data-spec="4-card shelf · only active playlist lifts">${cards}</div>
+        </div>`;
+        return shelf(atmos + M.head("neutral", { gazeY: 0.7 }) + stage + dock("Browse"), "music-shelf");
+    }
+
+    function renderIdle() {
+        const stage = `<div class="stage" data-spec="Stage · fixed 268 px">
+            <div class="idle-stage">
+                <div class="idle-orb">${M.icon("music", 24)}</div>
+                <div class="idle-title">Quiet on the desk</div>
+                <div class="idle-sub">Start playing anywhere, or pick up where you left off.</div>
+                <div class="resume-row">
+                    <span class="resume-pill">${M.art("lanterns", 28, 999)}<span>Lantern Dusk</span></span>
+                    <span class="resume-pill">${M.art("terrace", 28, 999)}<span>Rainy Terrace</span></span>
+                </div>
+            </div>
+        </div>`;
+        return shelf(M.head("drowsy", { gazeY: 0.45 }) + stage + dock("Playing"), "music-shelf");
+    }
+
+    const pages = {
+        music: () => ({
+            island: renderPlaying(),
+            caption: caption("Music 01 — Hearth Stage (Centered Sanctuary)", [
+                "Open-glass centered composition with zero boxed cards on Now Playing — translating the airy restraint of both references onto Wisp's 720 px shelf.",
+                "A 64-bar symmetrical acoustic waveform doubles as a tactile scrub bar, glowing warmly from the album wash into Wisp's lantern accent.",
+                "Output device picker, view switcher (Playing · Lyrics · Browse), and volume sit quietly along one balanced 38 px dock.",
+            ]),
+            legend:
+                legend({ left: 24, top: 472 }, [
+                    ["Layout", [["Stage", "688 × 268 fixed across Playing / Lyrics / Browse / Idle"], ["Hero", "92 px cover + Outfit 26 title + Sora 14 artist (no card)"], ["Waveform", "560 × 52 symmetrical 64-bar scrubber + lantern playhead"], ["Transport", "Frameless icons + single 46 px .lit Play/Pause orb"]]],
+                    ["Audio Dock", [["Left", "Compact Output pill (Headphones ▾) opening .music-menu upward"], ["Center", "3-tab Segmented switcher (Playing · Lyrics · Browse)"], ["Right", "84 px volume track + tabular percentage"]]],
+                ]) +
+                legend({ right: 20, top: 472, width: 280 }, [
+                    ["Tokens (app.css)", [["Glass wash", "--cover-wash 16 % dark / 13 % day, cleared above 46 px"], ["Active wave", "--cover-wash → --accent gradient; unplayed --track"], ["Daylight", "Full parchment luminance adaptation, zero raw hex UI"]]],
+                ]),
+        }),
+        "music-lyrics": () => ({
+            island: renderLyrics(),
+            caption: caption("Music 01 — Synced Lyrics", [
+                "A whisper-quiet mini track ribbon keeps playback 1 click away while synced lyrics breathe across the centered stage with top/bottom mist fade.",
+                "Active line lifts to 22 px Outfit 500 with a subtle lantern glow; surrounding lines stay soft in --ink-muted.",
+            ]),
+        }),
+        "music-browse": () => ({
+            island: renderBrowse(),
+            caption: caption("Music 01 — Spotify Browse", [
+                "Quiet filter chips (Recently played · Playlists · Up next) + subtle search capsule over a serene 4-card visual shelf.",
+                "Only the currently playing playlist lifts with a subtle accent rim — matching Weather's 7-day selection grammar.",
+            ]),
+        }),
+        "music-output": () => ({
+            island: renderPlaying({ menuOpen: true }),
+            caption: caption("Music 01 — Audio Output Switcher", [
+                "Tapping the compact Output pill opens Wisp's frosted device menu cleanly upward without disturbing the waveform or transport.",
+            ]),
+        }),
+        "music-smtc": () => ({
+            island: renderPlaying({ smtc: true }),
+            caption: caption("Music 01 — Windows SMTC (No Spotify Connected)", [
+                "Partial setup stays serene: Spotify-only controls (Heart, Shuffle, Repeat) simply disappear rather than showing disabled clutter.",
+                "The glass cover wash adapts effortlessly to the cool indigo-teal palette of the playing YouTube Music stream.",
+            ]),
+        }),
+        "music-idle": () => ({
+            island: renderIdle(),
+            caption: caption("Music 01 — Idle / Quiet Desk", [
+                "Nothing playing: Wisp rests drowsily above a softly lit music orb and two one-tap Spotify resume pills; output & volume stay live below.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

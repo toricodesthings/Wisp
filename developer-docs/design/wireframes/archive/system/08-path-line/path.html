@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Network 08, path line</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/system.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/network.css" />
+<style>
+    /* The route your traffic takes, left to right: each hop a lantern, each link says how long it takes. */
+    .path {
+        display: grid;
+        grid-template-columns: 96px 1fr 120px 1fr 96px 156px;
+        align-items: start;
+        height: 142px;
+        padding-top: 26px;
+    }
+    .node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        text-align: center;
+        white-space: nowrap;
+    }
+    .node .orb {
+        width: 46px;
+        height: 46px;
+        color: var(--ink-soft);
+    }
+    .node.end .orb {
+        color: var(--accent);
+        background: var(--accent-soft);
+    }
+    .node.off {
+        opacity: 0.45;
+    }
+    .node b {
+        font: 550 13px/1 var(--font-display);
+    }
+    .node span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .link {
+        position: relative;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        margin: 0 6px;
+    }
+    .link::before {
+        content: "";
+        flex: 1;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--h);
+    }
+    .link.broken::before {
+        background: repeating-linear-gradient(90deg, var(--h) 0 6px, transparent 6px 11px);
+    }
+    .link.flow::before {
+        background: linear-gradient(90deg, var(--accent-soft), var(--accent));
+        height: 3px;
+    }
+    .link em {
+        position: absolute;
+        left: 50%;
+        top: calc(50% - 7px);
+        translate: -50% -100%;
+        font: 500 11.5px/1 var(--font-display);
+        font-style: normal;
+        color: var(--h);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .link .under {
+        position: absolute;
+        left: 50%;
+        bottom: -4px;
+        translate: -50% 100%;
+        font: 400 11px/1.3 var(--font-sans);
+        color: var(--ink-muted);
+        text-align: center;
+        white-space: nowrap;
+    }
+    .tcol {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        padding-top: 4px;
+    }
+    .tcol .v {
+        font: 450 30px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .tcol .v small {
+        font-size: 13px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+    }
+    .tcol .s {
+        font: 400 11px/1.35 var(--font-sans);
+        color: var(--ink-muted);
+        text-align: right;
+        white-space: nowrap;
+    }
+    .tcol .s b {
+        color: var(--ink-soft);
+        font-weight: 500;
+    }
+    .act {
+        margin-top: 4px;
+        padding: 6px 14px;
+    }
+    .row2 {
+        display: grid;
+        grid-template-columns: 112px 1fr 96px;
+        align-items: center;
+        gap: 14px;
+        height: 58px;
+    }
+    .row2 + .row2 {
+        border-top: 1px solid var(--track);
+    }
+    .row2 .k {
+        font: 500 12.5px/1 var(--font-display);
+        color: var(--ink-soft);
+        white-space: nowrap;
+    }
+    .row2 .k .a {
+        color: var(--accent);
+    }
+    .row2 .val {
+        text-align: right;
+        font: 500 18px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .row2 .val small {
+        font-size: 12px;
+        color: var(--ink-muted);
+        font-weight: 400;
+        margin-left: 2px;
+    }
+    .testing {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px 16px 14px;
+    }
+    .testing .top {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+    }
+    .testing .top .v {
+        font: 450 36px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .testing .top .v small {
+        font-size: 14px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+    }
+    .testing .top span {
+        font: 400 12.5px/1 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .testing .top .pill {
+        margin-left: auto;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/system.js"></script>
+<script src="../../../app-kit/legacy/network.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { trace } = Sys;
+    const { icon, shelf, SCENES, mbps, unit, rate, bars, series, phaseBar, settingsBtn, testBtn } = Net;
+
+    const node = (i, name, sub, cls = "") => `<div class="node ${cls}"><div class="orb">${icon(i, 20)}</div><b>${name}</b><span>${sub}</span></div>`;
+    const link = (h, label, cls = "", under = "") => `<div class="link ${cls}" style="--h:${h}"><em>${label}</em>${under ? `<span class="under">${under}</span>` : ""}</div>`;
+
+    function path(s) {
+        const online = s.internet != null;
+        const testing = s.test && !s.test.done;
+        const local = s.kind === "wifi" ? `${bars(s.signal)}${s.band}` : `${rate(s.link)}`;
+        let tcol;
+        if (!online) tcol = `<div class="tcol"><span class="s">Wi-Fi works.<br/><b>Nothing gets past the router.</b></span>${settingsBtn}</div>`;
+        else if (testing) tcol = `<div class="tcol"><span class="s">Testing through<br/><b>${s.last.where}</b></span></div>`;
+        else {
+            const l = s.last;
+            tcol = `<div class="tcol" data-spec="Speed test · at the end of the route"><span class="v">${mbps(l.down)}<small>Mb/s ↓</small></span><span class="s">${s.test ? "Just now" : `Last test · ${l.ago}`}<br/><b>↑ ${l.up} Mb/s · ${l.ping} ms</b></span>${testBtn(s.test ? "Test again" : "Test speed")}</div>`;
+        }
+        return `<div class="path" data-spec="Route · PC → router → internet · {w}">
+            ${node("pc", "This PC", s.kind === "wifi" ? "Wi-Fi" : "Ethernet")}
+            ${link("var(--sys-mild)", `${s.router} ms`, "", s.kind === "wifi" ? `${rate(s.link)} link` : "Cable")}
+            ${node("router", s.kind === "wifi" ? s.name : "Router", local)}
+            ${online ? link("var(--sys-mild)", `${s.internet - s.router} ms`, testing ? "flow" : "") : link("var(--sys-warm)", "No answer", "broken", "Stops here")}
+            ${node("globe", "Internet", online ? `${s.internet} ms total` : "Unreachable", `end${online ? "" : " off"}`)}
+            ${tcol}</div>`;
+    }
+
+    function activity(s) {
+        if (s.test && !s.test.done) {
+            const t = s.test;
+            return `<div class="card testing" data-spec="Running test · replaces activity · {w}"><div class="top"><span class="v">${mbps(t.live)}<small>Mb/s</small></span><span>Download</span><span class="pill control test-btn">Cancel</span></div>${phaseBar(t.phase, t.progress)}<span class="u-mut" style="font:400 11px/1 var(--font-sans)">Uses about 400 MB · runs only when you ask</span></div>`;
+        }
+        const [d, u] = series(s);
+        const row = (k, a, v, pts, color) =>
+            `<div class="row2"><span class="k"><span class="a" style="${color === "var(--accent)" ? "" : "color:var(--ink-soft)"}">${a}</span> ${k}</span>${trace(pts, 400, 38, { color, dot: true, max: Math.max(...pts, 0.1) * 1.15 })}<span class="val">${mbps(v)}<small>${unit(v)}</small></span></div>`;
+        return `<div class="card act" data-spec="Last minute · two flat rows · {w}">${row("Download", "↓", s.down, d, "var(--accent)")}${row("Upload", "↑", s.up, u, "var(--sys-room)")}</div>`;
+    }
+
+    const page = (scene, pose = "neutral") => {
+        const s = SCENES[scene];
+        return shelf(pose, `${path(s)}${activity(s)}`);
+    };
+
+    const pages = {
+        network: () => ({
+            island: page("calm"),
+            caption: caption("Network 08 — Path Line", [
+                "Connectivity first, as the route your traffic takes: This PC → your router → the internet. Each link says how long it takes, so a slow or broken hop shows where it is.",
+                "The speed test waits at the end of the route with the last result. Under it, the last minute as two flat rows, download over upload.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Layout", [["Route", "96 · 1fr · 120 · 1fr · 96 · 156, height 142; nodes orb 46; ms sits 7 px above its link"], ["Links", "2 px in --sys-mild (answers) or dashed --sys-warm (no answer), ms above, link detail under"], ["Activity", "card, 2 rows × 58: label 112 · trace 400 × 38 · value 96"]]],
+                ["Test", [["Idle", "last ↓ result 30/450, ↑ + ping under, Test speed"], ["Running", "internet link lights in the accent; activity card becomes the test"]]],
+            ]),
+        }),
+        busy: () => ({ island: page("busy", "focused"), caption: caption("Network 08 — A big download", ["The download row climbs to 412 Mb/s; the route above stays calm because nothing about the path changed."]) }),
+        testing: () => ({
+            island: page("testing", "focused"),
+            caption: caption("Network 08 — Testing", ["The internet link lights up in the accent while data flows over it; the activity card becomes the test with the three-phase bar and Cancel."]),
+        }),
+        result: () => ({ island: page("result", "happy"), caption: caption("Network 08 — Result", ["The new result sits at the end of the route; activity comes back underneath."]) }),
+        nointernet: () => ({
+            island: page("nointernet", "puzzled"),
+            caption: caption("Network 08 — No internet", [
+                "The route shows exactly where it stops: your PC reaches the router (2 ms), the next link is dashed and warm, the internet node dims. No decoding.",
+                "The end of the route says it in words and offers the one next step: Network settings.",
+            ]),
+        }),
+        ethernet: () => ({ island: page("ethernet"), caption: caption("Network 08 — Ethernet", ["The first link becomes the cable; the router node shows the wired link speed instead of signal bars."]) }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

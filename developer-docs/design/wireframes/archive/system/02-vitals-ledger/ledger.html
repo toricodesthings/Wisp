@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — System 02, vitals ledger</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/system.css" />
+<style>
+    /* Finance's split: four flat vitals on the left, the chosen one in focus on the right. */
+    .split {
+        height: 296px;
+        display: grid;
+        grid-template-columns: 274px minmax(0, 1fr);
+        gap: 12px;
+    }
+    .list {
+        display: grid;
+        grid-template-rows: repeat(4, 1fr);
+        gap: 6px;
+    }
+    .v-row {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr) 52px 58px;
+        align-items: center;
+        gap: 9px;
+        padding: 0 11px;
+        border-radius: 15px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 2.2%, transparent);
+    }
+    :root[data-theme="day"] .v-row {
+        background: color-mix(in oklab, white 34%, transparent);
+    }
+    .v-row.on {
+        background: color-mix(in oklab, var(--accent) 7.5%, var(--card-hi));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, var(--card-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 18%, var(--card-edge));
+    }
+    .v-orb {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        background: var(--item);
+        color: var(--ink-soft);
+    }
+    .v-row.on .v-orb {
+        color: var(--accent);
+    }
+    .v-name {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+    }
+    .v-name b {
+        font: 550 14px/1 var(--font-display);
+    }
+    .v-name span {
+        font: 400 11px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .v-val {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 5px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .v-val b {
+        font: 550 15px/1 var(--font-display);
+    }
+    .v-val span {
+        font: 500 11px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .v-val .t {
+        color: var(--h);
+    }
+    .minis {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .minis .sbar {
+        height: 4px;
+    }
+
+    .focus {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 18px 14px;
+    }
+    .f-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .f-head .v-orb {
+        width: 38px;
+        height: 38px;
+        color: var(--accent);
+    }
+    .f-title {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+    .f-title b {
+        font: 550 17px/1 var(--font-display);
+    }
+    .f-title span {
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    .f-fig {
+        margin-left: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 7px;
+    }
+    .f-fig .display {
+        font-size: 30px;
+        font-weight: 450;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .f-fig .u {
+        font-size: 14px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+    }
+    .chart {
+        position: relative;
+        margin-top: 12px;
+    }
+    .chart .axis {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 4px;
+        font: 400 10.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .stats {
+        margin-top: auto;
+        padding-top: 11px;
+        border-top: 1px solid var(--track);
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 8px;
+    }
+    .stats > div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        white-space: nowrap;
+    }
+    .stats span {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .stats b {
+        font: 550 13.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .f-drives {
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .f-drives .drive {
+        padding: 9px 12px 10px;
+        gap: 7px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/system.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { icon, head, SCENES, size, usedPct, roomy, freeAll, heat, deg, word, heatChip, bar, history, trace, drive, live, allow, taskManager, hot } = Sys;
+
+    const memPct = (m) => Math.round((m.used / m.total) * 100);
+    const SPARK = { cpu: 3, gpu: 7, mem: 1 };
+
+    function row(key, s, on) {
+        const cls = `v-row${on ? " on" : ""}`;
+        if (key === "drives")
+            return `<div class="${cls}" data-spec="Storage · one row, drives open on the right"><span class="v-orb">${icon("drive", 16)}</span>
+                <div class="v-name"><b>Storage</b><span>${s.drives.length} drives</span></div>
+                <div class="minis">${s.drives.map((d) => bar(usedPct(d), roomy(d) ? "" : "full")).join("")}</div>
+                <div class="v-val"><b>${freeAll(s)}</b><span>${s.drives.every(roomy) ? "free" : '<span class="full-word">1 almost full</span>'}</span></div></div>`;
+        if (key === "mem") {
+            const m = s.mem;
+            return `<div class="${cls}"><span class="v-orb">${icon("memory", 16)}</span>
+                <div class="v-name"><b>Memory</b><span>${m.total} GB · DDR5</span></div>
+                ${trace(history(SPARK.mem, 18, memPct(m), 4), 52, 26, { dot: false, color: "var(--sys-room)" })}
+                <div class="v-val"><b>${memPct(m)}%</b><span>${m.used} GB</span></div></div>`;
+        }
+        const p = s[key];
+        return `<div class="${cls}"${key === "cpu" ? ' data-spec="Vital · name, model, 1 min trace, usage + heat · {w}×{h}"' : ""}><span class="v-orb">${icon(key === "cpu" ? "system" : "gpu", 16)}</span>
+            <div class="v-name"><b>${p.name}</b><span>${key === "cpu" ? `${p.maker} · ${p.cores} cores` : `${p.maker} · ${p.vram[1]} GB`}</span></div>
+            ${trace(history(SPARK[key], 18, p.load), 52, 26, { dot: false })}
+            <div class="v-val"><b>${p.load}%</b><span class="t" style="--h:${heat(p.temp)}">${deg(p.temp)} ${p.temp == null ? "" : word(p.temp)}</span></div></div>`;
+    }
+
+    const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+    const axis = `<div class="axis"><span>1 min ago</span><span>30 s</span><span>Now</span></div>`;
+
+    function focus(key, s) {
+        if (key === "drives")
+            return `<div class="focus card" data-spec="Focus · Storage · {w}×{h}"><div class="f-head"><span class="v-orb">${icon("drive", 18)}</span>
+                <div class="f-title"><b>Storage</b><span>${s.drives.length} drives</span></div>
+                <div class="f-fig"><span class="display">${freeAll(s).split(" ")[0]}<span class="u">${freeAll(s).split(" ")[1]} free</span></span></div></div>
+                <div class="f-drives">${s.drives.map((d) => drive(d, { on: !roomy(d), cls: "card" })).join("")}</div></div>`;
+        if (key === "mem") {
+            const m = s.mem;
+            return `<div class="focus card" data-spec="Focus · Memory · {w}×{h}"><div class="f-head"><span class="v-orb">${icon("memory", 18)}</span>
+                <div class="f-title"><b>Memory</b><span>${m.total} GB · DDR5</span></div>
+                <div class="f-fig"><span class="display">${m.used}<span class="u">GB</span></span></div></div>
+                <div class="chart">${trace(history(SPARK.mem, 40, memPct(m), 4), 366, 118, { grid: true, color: "var(--sys-room)" })}${axis}</div>
+                <div class="stats">${stat("In use", `${memPct(m)}%`)}${stat("Available", `${(m.total - m.used).toFixed(1)} GB`)}${stat("Cached", `${m.cached} GB`)}${stat("Speed", `${m.speed} MT/s`)}</div></div>`;
+        }
+        const p = s[key];
+        const extra =
+            key === "cpu"
+                ? stat("Speed", `${p.ghz} GHz`) + stat("Cores", `${p.cores} · ${p.threads.length} threads`) + stat("Peak, 1 min", `${p.peak}%`)
+                : stat("Speed", `${p.ghz} GHz`) + stat("Video memory", `${p.vram[0]} / ${p.vram[1]} GB`) + stat("Power", `${p.watts} W`);
+        return `<div class="focus card" data-spec="Focus · ${p.name} · {w}×{h}"><div class="f-head"><span class="v-orb">${icon(key === "cpu" ? "system" : "gpu", 18)}</span>
+            <div class="f-title"><b>${p.name}</b><span>${p.maker} ${p.model}</span></div>
+            <div class="f-fig"><span class="display">${p.load}<span class="u">%</span></span>${heatChip(p.temp, "Heat · once, under the figure")}</div></div>
+            <div class="chart" data-spec="Usage · last minute · {w}×{h}">${trace(history(SPARK[key] + 2, 40, p.load), 366, 118, { grid: true })}${axis}</div>
+            <div class="stats">${extra}</div></div>`;
+    }
+
+    function system({ scene = "calm", pick = "cpu" } = {}) {
+        const s = SCENES[scene];
+        const face = hot(s) ? "focused" : scene === "nosensor" ? "thinking" : "neutral";
+        return `<div class="shelf glass${hot(s) ? " hot" : ""}">${head(face)}
+            <div class="stage"><div class="split"><div class="list" data-spec="Vitals · 4 rows · {w}">${["cpu", "gpu", "mem", "drives"].map((k) => row(k, s, k === pick)).join("")}</div>${focus(pick, s)}</div></div>
+            <div class="s-dock"><span></span>${live(s)}${s.cpu.temp == null ? allow : taskManager()}</div></div>`;
+    }
+
+    const pages = {
+        system: () => ({
+            island: system(),
+            caption: caption("System 02 — Vitals Ledger", [
+                "Finance's shape, so it's already familiar: four flat vitals on the left, the chosen one in focus on the right.",
+                "Each vital reads in one line: name, the model under it, a one-minute trace, then usage over heat. Storage is one row; its drives open on the right.",
+                "The focus answers in order: how busy (figure), how hot (chip, once), how it's been (last minute), then the details.",
+            ]),
+            legend: legend({ left: 24, top: 560 }, [
+                ["Layout", [["Split", "274 list · 12 gap · 402 focus; height 296"], ["Rows", "4 equal, gap 6; orb 32 · name 14/550 · trace 52×26 · value 15/550"], ["Focus", "orb 38 · title 17/550 · figure 30/450; trace 366×96, dashed 0/50/100 grid"], ["Stats", "4 columns under a hairline; label 11 Sora muted, value 13.5/550"]]],
+                ["Colour", [["Work", "ink 86 % trace"], ["Room", "ink 62 % trace and bars"], ["Heat", "ramp colour on the row's second line and the chip only"]]],
+            ]),
+        }),
+        "system-hot": () => ({
+            island: system({ scene: "hot" }),
+            caption: caption("System 02 — Under load", [
+                "The trace climbs to the right edge and the row's second line turns ember and says Hot; the focus carries the same chip once.",
+                "The glass warms faintly from below, and the wisp looks focused.",
+            ]),
+        }),
+        "system-storage": () => ({
+            island: system({ scene: "full", pick: "drives" }),
+            caption: caption("System 02 — Storage", [
+                "The row shows free space across all drives with one mini bar per drive; a lantern-gold bar and '1 almost full' point at the problem.",
+                "In focus, every drive gets its own card; the almost-full one lifts and says what's left. Click opens it in File Explorer.",
+            ]),
+        }),
+        "system-gpu": () => ({
+            island: system({ pick: "gpu" }),
+            caption: caption("System 02 — Graphics", ["Same focus grammar; the details swap to what matters for a graphics card: speed, video memory and power."]),
+        }),
+        "system-memory": () => ({
+            island: system({ pick: "mem" }),
+            caption: caption("System 02 — Memory", ["Memory is room, so its trace uses the quieter room ink. The figure is how much is in use; the details say what's still available."]),
+        }),
+        "system-nosensor": () => ({
+            island: system({ scene: "nosensor" }),
+            caption: caption("System 02 — No temperature readings", ["Heat goes quiet everywhere (dash, No reading) while everything else stays live. The dock says why once and offers Allow."]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

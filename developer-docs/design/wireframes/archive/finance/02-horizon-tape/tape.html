@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Finance 02, horizon tape</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/finance.css" />
+<style>
+    .stage {
+        position: relative;
+        width: 688px;
+        height: 308px;
+        margin: 6px auto 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    /* ---- Top Hero Band: echoes Weather 04's Anchor + Macro Wings under Wisp's gaze ---- */
+    .hero-band {
+        display: grid;
+        grid-template-columns: 188px minmax(0, 1fr) 188px;
+        align-items: center;
+        gap: 10px;
+        padding: 0 4px;
+    }
+    .macro-wing {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .macro-wing.r {
+        flex-direction: row-reverse;
+        text-align: right;
+    }
+    .m-halo {
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: var(--ink-soft);
+        background: radial-gradient(
+            circle at 50% 35%,
+            color-mix(in oklab, var(--w-tone, var(--accent)) 16%, transparent),
+            color-mix(in oklab, var(--ink) 5%, transparent) 72%
+        );
+        box-shadow: inset 0 1px 0 var(--fin-card-rim);
+    }
+    .m-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+    .m-top {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        font-family: var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .macro-wing.r .m-top {
+        justify-content: flex-end;
+    }
+    .m-val {
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--ink);
+        line-height: 1;
+    }
+    .m-pct {
+        font-size: 11px;
+        font-weight: 500;
+    }
+    .m-lbl {
+        font: 400 11.5px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+
+    .anchor-center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+    }
+    .anchor-sub {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: 400 12px/1.15 var(--font-sans);
+        color: var(--ink-soft);
+        white-space: nowrap;
+    }
+    .anchor-sub .sym {
+        font-family: var(--font-display);
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    /* ---- Panoramic Horizon Chart (SkyChart sibling) ---- */
+    .sky-pane {
+        position: relative;
+        padding: 8px 12px 6px;
+        border-radius: 20px;
+        corner-shape: superellipse(1.3);
+        background: linear-gradient(
+            180deg,
+            color-mix(in oklab, var(--ink) 3.6%, transparent),
+            color-mix(in oklab, var(--ink) 1.8%, transparent)
+        );
+        box-shadow:
+            inset 0 1px 0 var(--fin-card-rim),
+            inset 0 0 0 1px var(--fin-card-edge);
+    }
+    :root[data-theme="day"] .sky-pane {
+        background: linear-gradient(
+            180deg,
+            color-mix(in oklab, white 56%, transparent),
+            color-mix(in oklab, white 34%, transparent)
+        );
+    }
+    .chart-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 2px;
+    }
+    .chart-bar-r {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .mini-mode {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border-radius: 999px;
+        background: var(--item);
+    }
+    .mini-mode > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 999px;
+        font: 500 10.5px/1 var(--font-display);
+        color: var(--ink-muted);
+    }
+    .mini-mode > span.on {
+        color: var(--ink);
+        background: color-mix(in oklab, var(--ink) 12%, transparent);
+    }
+    :root[data-theme="day"] .mini-mode > span.on {
+        background: color-mix(in oklab, white 78%, transparent);
+    }
+
+    /* ---- Bottom Pinned Ticker Ribbon (6 tiles, Weather 7-day strip family) ---- */
+    .ribbon {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 7px;
+    }
+    .ribbon.cols-3 {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+    .tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 9px 8px 8px;
+        border-radius: 17px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 2.8%, transparent);
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+    }
+    :root[data-theme="day"] .tile {
+        background: color-mix(in oklab, white 38%, transparent);
+    }
+    .tile.on {
+        background: color-mix(in oklab, var(--accent) 8%, var(--fin-card-hi));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 28%, var(--fin-card-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, var(--fin-card-edge));
+    }
+    .tile-head {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+    }
+    .tile-sym {
+        font: 550 12px/1 var(--font-display);
+        color: var(--ink);
+    }
+    .tile-foot {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+    }
+    .tile-pct {
+        font: 500 10.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ---- Detail Fundamentals Strip (swaps in place of ribbon when drilling into a ticker) ---- */
+    .fund-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+    }
+    .fund-card {
+        padding: 10px 12px;
+        border-radius: 15px;
+        corner-shape: superellipse(1.3);
+        background: var(--fin-card);
+        box-shadow:
+            inset 0 1px 0 var(--fin-card-rim),
+            inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .fund-k {
+        font: 400 10.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .fund-v {
+        font: 500 15px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+    }
+
+    /* ---- Customize ribbon slots + search shelf ---- */
+    .cust-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+    }
+    .slot-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 500 11.5px/1 var(--font-display);
+        color: var(--ink-soft);
+        padding: 0 2px;
+    }
+    .slot-tile {
+        position: relative;
+        padding: 11px 8px 10px;
+        border-radius: 16px;
+        corner-shape: superellipse(1.3);
+        background: var(--fin-card);
+        box-shadow:
+            inset 0 1px 0 var(--fin-card-rim),
+            inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+    .slot-x {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in oklab, var(--ink) 8%, transparent);
+        color: var(--ink-muted);
+    }
+    .add-panel {
+        padding: 11px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+    }
+    .add-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .add-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+    }
+    .add-card {
+        padding: 9px 10px;
+        border-radius: 14px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 3.4%, transparent);
+        box-shadow: inset 0 0 0 1px var(--fin-card-edge);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    :root[data-theme="day"] .add-card {
+        background: color-mix(in oklab, white 46%, transparent);
+    }
+    .add-sym {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font: 550 12.5px/1 var(--font-display);
+    }
+    .add-nm {
+        font: 400 10.5px/1.1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .add-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 2px;
+    }
+    .add-p {
+        font: 500 11px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .add-plus {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in oklab, var(--accent) 18%, var(--item));
+        color: var(--accent);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/finance.js"></script>
+<script>
+const { caption, legend, mount } = Kit;
+const { shelf } = Shell;
+const { icon, head, ASSETS, CATALOG, MACRO, bySymbol, flipPrice, toneFor, sparkline, marketChart } = Fin;
+
+function dock(activeFilter = "All", opts = {}) {
+    const { stale = false, customize = false, detail = false } = opts;
+    const filters = ["All", "Stocks", "Crypto"];
+    return `<div class="f-dock" data-spec="Quiet dock · {h}px">
+        <div class="f-dock-l">
+            ${
+                detail
+                    ? `<span class="f-btn">${icon("back", 13)}All pinned</span>`
+                    : `<div class="f-seg">${filters.map((f) => `<span class="${f === activeFilter ? "on" : ""}">${f}</span>`).join("")}</div>`
+            }
+        </div>
+        <div class="f-dock-c">
+            ${
+                stale
+                    ? `<span class="stale-banner"><span class="live-dot stale"></span>Updated 18 min ago · Offline <span class="stale-retry">Try again</span></span>`
+                    : `<span class="live-pill"><span class="live-dot"></span>Live · 15s</span>`
+            }
+        </div>
+        <div class="f-dock-r">
+            <span class="f-btn${customize ? " on" : ""}">${icon(customize ? "check" : "pinLine", 13)}${customize ? "Done" : "Pin & order"}</span>
+        </div>
+    </div>`;
+}
+
+function horizonView(opts = {}) {
+    const { activeSym = "NVDA", filter = "All", stale = false, detail = false, chartMode = "line" } = opts;
+    const a = bySymbol(activeSym);
+    const tone = toneFor(a);
+    const leftM = filter === "Crypto" ? MACRO.btcDom : MACRO.sp500;
+    const rightM = filter === "Crypto" ? { label: "24h Market", val: "$3.28T", pct: "+2.4%", up: true } : MACRO.gold;
+    const ribbonAssets =
+        filter === "Crypto"
+            ? [
+                  bySymbol("BTC"),
+                  bySymbol("ETH"),
+                  {
+                      symbol: "SOL",
+                      name: "Solana",
+                      market: "crypto",
+                      currency: "$",
+                      price: "238.40",
+                      prev: 227.4,
+                      pct: "+4.82%",
+                      up: true,
+                      flip: null,
+                      spark: [227, 229, 228, 231, 233, 232, 235, 236, 235.5, 237, 238.4],
+                  },
+              ]
+            : ASSETS;
+
+    return shelf(
+        `<div class="fin-atmos" style="--wash:${tone};--wash-x:50%;--wash-y:46%"></div>` +
+            head(stale ? "confused" : "neutral", { gazeY: 0.72 }) +
+            `<div class="stage">
+                <div class="hero-band stale-dim">
+                    <div class="macro-wing l" data-spec="Left macro wing · {w}px">
+                        <div class="m-halo" style="--w-tone:var(--fin-up)">${icon(filter === "Crypto" ? "crypto" : "stocks", 16)}</div>
+                        <div class="m-meta">
+                            <div class="m-top"><span class="m-val">${leftM.val}</span><span class="m-pct ${leftM.up ? "up" : "down"}">${leftM.pct}</span></div>
+                            <div class="m-lbl">${leftM.label}</div>
+                        </div>
+                    </div>
+                    <div class="anchor-center" data-spec="Lead price anchor · flips up on poll" data-spec-tag="below">
+                        ${flipPrice(a, { size: 42, weight: 450, showFlip: !stale })}
+                        <div class="anchor-sub">
+                            <span class="kind-dot ${a.market}"></span>
+                            <span class="sym">${a.symbol}</span>
+                            <span>${a.name}</span>
+                            <span class="delta-pill ${a.up ? "up" : "down"}">${a.pct}</span>
+                        </div>
+                    </div>
+                    <div class="macro-wing r" data-spec="Right macro wing · {w}px">
+                        <div class="m-halo" style="--w-tone:var(--fin-gold)">${icon(filter === "Crypto" ? "finance" : "metal", 16)}</div>
+                        <div class="m-meta">
+                            <div class="m-top"><span class="m-pct ${rightM.up ? "up" : "down"}">${rightM.pct}</span><span class="m-val">${rightM.val}</span></div>
+                            <div class="m-lbl">${rightM.label}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sky-pane stale-dim" data-spec="Panoramic chart · {w}×{h}">
+                    <div class="chart-bar">
+                        <div class="r-chips">
+                            <span class="r-chip on">1D</span>
+                            <span class="r-chip">1W</span>
+                            <span class="r-chip">1M</span>
+                            <span class="r-chip">3M</span>
+                            <span class="r-chip">1Y</span>
+                            ${detail ? `<span class="r-chip">All</span>` : ""}
+                        </div>
+                        <div class="chart-bar-r">
+                            <span class="muted" style="font-size:11px">${a.exchange} · ${a.session}</span>
+                            <div class="mini-mode">
+                                <span class="${chartMode === "line" ? "on" : ""}">${icon("lineChart", 11)} Line</span>
+                                <span class="${chartMode === "candle" ? "on" : ""}">${icon("candle", 11)} Candles</span>
+                            </div>
+                        </div>
+                    </div>
+                    ${marketChart(a, {
+                        w: 664,
+                        h: detail ? 142 : 108,
+                        mode: chartMode,
+                        rail: true,
+                        scrubIndex: detail ? 14 : null,
+                        tone,
+                    })}
+                </div>
+
+                ${
+                    detail
+                        ? `<div class="fund-grid stale-dim" data-spec="Key metrics strip · 5 columns">
+                              ${a.stats
+                                  .map(([k, v]) => `<div class="fund-card"><span class="fund-k">${k}</span><span class="fund-v">${v}</span></div>`)
+                                  .join("")}
+                           </div>`
+                        : `<div class="ribbon${ribbonAssets.length === 3 ? " cols-3" : ""} stale-dim" data-spec="Pinned ticker ribbon · Weather 7-day sibling">
+                              ${ribbonAssets
+                                  .map((item) => {
+                                      const on = item.symbol === a.symbol;
+                                      const itTone = toneFor(item);
+                                      return `<div class="tile${on ? " on" : ""}">
+                                          <div class="tile-head">
+                                              <span class="tile-sym">${item.symbol}</span>
+                                              <span class="kind-dot ${item.market}"></span>
+                                          </div>
+                                          ${sparkline(item.spark, { w: ribbonAssets.length === 3 ? 136 : 82, h: 19, tone: itTone, baseline: item.prev, dot: false, pad: 2 })}
+                                          <div class="tile-foot">
+                                              ${flipPrice(item, { size: 13.5, weight: 500, showFlip: !stale && Boolean(item.flip) })}
+                                              <span class="tile-pct ${item.up ? "up" : "down"}">${item.pct}</span>
+                                          </div>
+                                      </div>`;
+                                  })
+                                  .join("")}
+                           </div>`
+                }
+            </div>` +
+            dock(filter, { stale, detail }),
+        `fin-shelf${stale ? " is-stale" : ""}`,
+    );
+}
+
+function customizeView() {
+    return shelf(
+        `<div class="fin-atmos" style="--wash:var(--accent);--wash-x:50%;--wash-y:54%"></div>` +
+            head("neutral", { gazeY: 0.72 }) +
+            `<div class="stage">
+                <div class="cust-wrap">
+                    <div>
+                        <div class="slot-label" style="margin-bottom:8px">
+                            <span>Pinned ribbon order (drag to rearrange)</span>
+                            <span class="muted" style="font-size:11px">6 of 6 visible on ribbon</span>
+                        </div>
+                        <div class="ribbon">
+                            ${ASSETS.map(
+                                (a) => `<div class="slot-tile">
+                                    <span class="slot-x">${icon("x", 10)}</span>
+                                    <span style="color:var(--ink-muted);opacity:.6">${icon("grip", 13)}</span>
+                                    <div style="display:flex;align-items:center;gap:5px"><span class="kind-dot ${a.market}"></span><span class="tile-sym">${a.symbol}</span></div>
+                                    <span style="font:500 11.5px/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--ink-soft)">${a.currency}${a.price}${a.suffixUnit || ""}</span>
+                                    <span class="muted" style="font-size:10px">${a.marketLabel}</span>
+                                </div>`,
+                            ).join("")}
+                        </div>
+                    </div>
+
+                    <div class="carved add-panel">
+                        <div class="add-top">
+                            <div class="f-search" style="flex:1">${icon("search", 14)}<span>Search stocks, crypto, gold, treasury bonds…</span></div>
+                            <div class="r-chips">
+                                <span class="r-chip on">All</span>
+                                <span class="r-chip">Stocks</span>
+                                <span class="r-chip">Crypto</span>
+                                <span class="r-chip">Gold</span>
+                                <span class="r-chip">Bonds</span>
+                            </div>
+                        </div>
+                        <div class="add-grid">
+                            ${CATALOG.map(
+                                (c) => `<div class="add-card">
+                                    <div class="add-sym"><span>${c.symbol}</span><span class="kind-dot ${c.market}"></span></div>
+                                    <div class="add-nm">${c.name}</div>
+                                    <div class="add-foot">
+                                        <span class="add-p">${c.price}</span>
+                                        <span class="add-plus">${icon("plus", 12)}</span>
+                                    </div>
+                                </div>`,
+                            ).join("")}
+                        </div>
+                    </div>
+                </div>
+            </div>` +
+            dock("All", { customize: true }),
+        "fin-shelf",
+    );
+}
+
+const SPEC_LEGEND = legend(
+    { right: 24, bottom: 20 },
+    [
+        [
+            "Direction 02 · Horizon Tape",
+            [
+                ["Family", "Direct sibling to Weather 04 (Anchor + Wings + Panorama + Strip)"],
+                ["Stage", "688 × 308 px + 36 px dock inside 720 px shelf"],
+                ["Ribbon", "6 pinned tiles across Stocks, Crypto, Gold, Bonds; active lifts"],
+            ],
+        ],
+        [
+            "Flip-up Price Odometer",
+            [
+                ["Hero & Tiles", "42 px center anchor & 13.5 px tiles share the upward flip aperture"],
+                ["Chart", "Panoramic 664 px curve with Line/Candles toggle & price rail"],
+            ],
+        ],
+    ],
+);
+
+mount({
+    finance: () => ({
+        island: horizonView({ activeSym: "NVDA", filter: "All" }),
+        caption: caption("Finance 02 — Horizon Tape (Weather Skyline Twin)", [
+            "Mirrors Wisp Weather's approved grammar: centered price anchor flanked by ambient macro wings (S&P 500 left, Gold right), a wide panoramic curve in the middle, and a 6-tile pinned ticker ribbon below.",
+            "Only the active ticker lifts with Wisp's warm accent rim. Switching between Stocks, Crypto, Gold and Bonds sweeps the panoramic curve cleanly.",
+            "Updated digits flip upward from below on both the 42 px lead anchor and the ribbon tiles.",
+        ]),
+        legend: SPEC_LEGEND,
+    }),
+    "finance-detail": () => ({
+        island: horizonView({ activeSym: "NVDA", filter: "All", detail: true, chartMode: "candle" }),
+        caption: caption("Finance 02 — Deep Focus (Quiet Candles + Fundamentals)", [
+            "Opening an asset expands the panoramic chart with translucent TradingView candlesticks + scrubbed crosshair and swaps the bottom ticker strip for 5 sculpted stat cards.",
+        ]),
+    }),
+    "finance-crypto": () => ({
+        island: horizonView({ activeSym: "BTC", filter: "Crypto", chartMode: "line" }),
+        caption: caption("Finance 02 — Crypto Scope (24/7 Market Pulse)", [
+            "Filtering to Crypto updates the macro wings to BTC Dominance and 24h Crypto Market Cap while widening the bottom ribbon to your pinned digital assets.",
+        ]),
+    }),
+    "finance-customize": () => ({
+        island: customizeView(),
+        caption: caption("Finance 02 — Customize Ribbon Slots", [
+            "Your exact 6 ribbon slots sit along the top for drag-and-drop ordering or 1-tap unpinning, directly above a multi-asset search shelf for Stocks, Crypto, Gold and Bonds.",
+        ]),
+    }),
+    "finance-stale": () => ({
+        island: horizonView({ activeSym: "NVDA", filter: "All", stale: true }),
+        caption: caption("Finance 02 — Offline / Stale State (Visible Trust)", [
+            "Dims prices, chart and ribbon to 0.55 opacity and surfaces one calm neutral status line with Try again in the bottom dock.",
+        ]),
+    }),
+});
+</script>
+</body>
+</html>

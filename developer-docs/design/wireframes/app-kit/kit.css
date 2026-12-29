@@ -1,0 +1,63 @@
+/* Kit chrome only: option caption, catalogue layout, and still-mode freeze.
+   Tokens, surfaces, typography, and controls inherit from the app's real stylesheet.
+   Never declare CSS custom properties in this file. */
+
+.wf-caption {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 5;
+  max-width: 380px;
+  padding: 10px 14px;
+  border-radius: var(--r-control);
+  font-size: var(--t-fine);
+  line-height: 1.5;
+  color: var(--ink-soft);
+  background: var(--glass-fill);
+}
+
+.wf-caption b {
+  color: var(--ink-primary);
+}
+
+.wf-caption p {
+  margin: 4px 0 0;
+}
+
+.wf-sheet {
+  display: grid;
+  gap: 24px;
+  width: min(960px, 100%);
+  padding: 40px 24px 96px;
+  margin: 0 auto;
+}
+
+.wf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.wf-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 10px;
+}
+
+.wf-icons figure {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--t-fine);
+  color: var(--ink-muted);
+}
+
+/* ?still: captures show the settled state rather than mid-flight motion. */
+[data-still] *,
+[data-still] *::before,
+[data-still] *::after {
+  animation: none !important;
+  transition: none !important;
+}

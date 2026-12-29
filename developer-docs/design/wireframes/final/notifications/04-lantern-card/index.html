@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wireframe — Notifications 04-lantern-card</title>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+  import { mount } from "/developer-docs/design/wireframes/app-kit/mount";
+  import Option from "./Option.svelte";
+  mount({
+    name: "04 Lantern card, refined", app: Option,
+    options: ["04-lantern-card"],
+    caption: "Round 1's Lantern card with one icon size, a clearer name, Open on hover, and a clear button on every notification.",
+  });
+</script>
+</body>
+</html>

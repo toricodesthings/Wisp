@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — System 05, CPU temperature consent</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/system.css" />
+<style>
+    .stage {
+        height: 284px;
+    }
+    /* The CPU tab underneath (04), trimmed to what the sheet leaves visible. */
+    .under-page {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 12px;
+        transition: opacity 0.2s;
+    }
+    .under-page.dim {
+        opacity: 0.28;
+        filter: blur(2px);
+    }
+    .lead {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 4px;
+    }
+    .lead .v {
+        font: 450 48px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .lead .v .u {
+        font-size: 18px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+    }
+    .lead .sbar {
+        margin: 4px 0 2px;
+    }
+    .lead .model {
+        font: 400 12.5px/1 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .pair {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        white-space: nowrap;
+    }
+    .mini > div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .mini b {
+        font: 500 18px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .mini b small {
+        font-size: 12px;
+        color: var(--ink-muted);
+        font-weight: 400;
+        margin-left: 2px;
+    }
+    .mini span {
+        font: 400 11px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .mini span a {
+        color: var(--accent);
+        font-weight: 500;
+    }
+    .mini.ring-on .halo {
+        box-shadow: 0 0 0 2px var(--accent);
+    }
+    .hist {
+        padding: 14px 16px 12px;
+        display: flex;
+        flex-direction: column;
+    }
+    .hist .trace {
+        margin-top: auto;
+    }
+
+    .s-dock .seg > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 14px;
+        font: 500 12.5px/1 var(--font-display);
+    }
+    .s-dock .seg > span.on svg {
+        color: var(--accent);
+    }
+
+    /* ---- The consent sheet: menu surface, centred over the stage, never over the dock. ---- */
+    .sheet {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        width: 452px;
+        padding: 20px 20px 16px;
+        border-radius: 22px;
+        corner-shape: superellipse(1.3);
+        background: var(--surface-menu);
+        backdrop-filter: blur(22px) saturate(1.6);
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge),
+            0 24px 50px -20px rgb(0 0 0 / 0.55);
+        z-index: 3;
+    }
+    .s-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .s-head .orb {
+        width: 38px;
+        height: 38px;
+        color: var(--accent);
+        background: var(--accent-soft);
+    }
+    .s-head b {
+        font: 550 17px/1.15 var(--font-display);
+    }
+    .facts {
+        margin: 16px 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .facts li {
+        display: grid;
+        grid-template-columns: 18px 1fr;
+        gap: 10px;
+        align-items: start;
+        font: 400 12.5px/1.4 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .facts li .icon {
+        color: var(--ink-muted);
+        margin-top: 1px;
+    }
+    .facts li b {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .s-line {
+        margin-top: 14px;
+        font: 400 13px/1.45 var(--font-sans);
+        color: var(--ink-soft);
+    }
+    .s-line b {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .s-act {
+        margin-top: 18px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+    .s-act .pill {
+        height: 34px;
+        padding: 0 16px;
+        font-size: 13px;
+    }
+    .s-act .pill.control {
+        color: var(--ink-soft);
+    }
+    .waiting-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 0 4px var(--accent-soft);
+        vertical-align: 1px;
+    }
+
+    /* ---- Settings › Privacy (same grammar as Spotify's rows). ---- */
+    .set {
+        position: relative;
+        width: 720px;
+        padding: 18px 24px 22px;
+        border-radius: 0 0 34px 34px;
+        corner-shape: superellipse(1.3);
+    }
+    .set-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .set-top h2 {
+        margin: 0;
+        font: 550 20px/1 var(--font-display);
+    }
+    .set .pill {
+        height: 34px;
+        padding: 0 16px;
+        font-size: 13px;
+    }
+    .set .seg {
+        display: flex;
+        width: max-content;
+        margin: 14px auto 0;
+    }
+    .set .seg > span {
+        padding: 8px 14px;
+        font: 500 13px/1 var(--font-display);
+    }
+    .set-h {
+        margin: 18px 4px 8px;
+        font: 500 10.5px/1 var(--font-display);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+    }
+    .group {
+        border-radius: 18px;
+        corner-shape: superellipse(1.3);
+        background: var(--card);
+        box-shadow:
+            inset 0 1px 0 var(--card-rim),
+            inset 0 0 0 1px var(--card-edge);
+    }
+    .group .r {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 16px;
+    }
+    .group .r + .r {
+        border-top: 1px solid var(--track);
+    }
+    .group .r > div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-right: auto;
+    }
+    .group .r b {
+        font: 500 14px/1 var(--font-display);
+    }
+    .group .r span {
+        font: 400 12px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .note {
+        margin: 10px 4px 0;
+        font: 400 12px/1.4 var(--font-sans);
+        color: var(--ink-muted);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/system.js"></script>
+<script>
+    const { caption, legend, mount, icon: kitIcon } = Kit;
+    const { icon, head, SCENES, heat, deg, word, bar, halo, history, trace, power, taskManager } = Sys;
+
+    const s = SCENES.calm;
+    const p = s.cpu;
+    const EXTRA = {
+        shield: '<path d="M12 3.8 5.5 6.3v5.2c0 4 2.8 7.3 6.5 8.7 3.7-1.4 6.5-4.7 6.5-8.7V6.3z"/><path d="m9.2 12 2 2 3.8-4"/>',
+        admin: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8.5 12.2 11 14.5l4.5-5"/>',
+    };
+    const ico = (n, sz = 16) => (EXTRA[n] ? `<svg class="icon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true">${EXTRA[n]}</svg>` : icon(n, sz));
+
+    const tabs = `<span class="seg"><span>Overview</span><span class="on">${icon("system", 15)}CPU</span><span>${icon("gpu", 15)}GPU</span><span>${icon("memory", 15)}Memory</span></span>`;
+    const dock = `<div class="s-dock">${power()}${tabs}${taskManager(false)}</div>`;
+
+    function cpuPage({ temp = null, dim = false, glow = false } = {}) {
+        const heatMini = `<div class="mini${glow ? " ring-on" : ""}"${temp == null ? ' data-spec="Allow · the entry point"' : ' data-spec="First reading"'}>${halo("thermo", heat(temp, p.tmax))}<div><b style="color:${heat(temp, p.tmax)}">${deg(temp)}</b><span>${
+            temp == null ? "No reading · <a>Allow</a>" : `<span style="color:${heat(temp, p.tmax)}">${word(temp, p.tmax)}</span> · ${p.tmax}° max`
+        }</span></div></div>`;
+        return `<div class="under-page${dim ? " dim" : ""}"><div class="lead"><span class="v">${p.load}<span class="u">%</span></span>${bar(p.load, "thick work")}<span class="model">${p.maker} ${p.model}</span>
+            <div class="pair">${heatMini}<div class="mini">${halo("pulse")}<div><b>${p.ghz}<small>GHz</small></b><span>Speed</span></div></div></div></div>
+            <div class="hist card"><span class="micro-l">Last minute</span>${trace(history(5, 40, p.load), 344, 176, { grid: true })}</div></div>`;
+    }
+
+    const sheetHead = `<div class="s-head"><div class="orb">${icon("thermo", 18)}</div><b>Show your CPU's temperature</b></div>`;
+    const FACTS = `<ul class="facts" data-spec="What it enables, installs, reads; how to undo">
+        <li>${ico("thermo")}<span>Reads <b>only your processor's temperature sensors</b>. Nothing else on your PC.</span></li>
+        <li>${ico("shield")}<span>Installs <b>PawnIO</b>, a free, open-source driver signed by Microsoft, and a small <b>Wisp sensor service</b> that can only read temperatures through it.</span></li>
+        <li>${ico("admin")}<span>Windows asks for your approval <b>once</b>.</span></li>
+        <li>${kitIcon("reset", 16)}<span>Turn it off or remove it any time in <b>Settings › Privacy</b>.</span></li></ul>`;
+    const btn = (label, lit = false, spec = "") => `<span class="pill ${lit ? "lit" : "control"}"${spec ? ` data-spec="${spec}"` : ""}>${label}</span>`;
+
+    const SHEETS = {
+        ask: `${sheetHead}${FACTS}<div class="s-act">${btn("Not now")}${btn("Allow", true, "One lit action")}</div>`,
+        waiting: `${sheetHead}<div class="s-line"><span class="waiting-dot"></span>Approve <b>PawnIO</b> in the Windows prompt. Wisp keeps working while you decide.</div><div class="s-act">${btn("Cancel")}</div>`,
+        declined: `${sheetHead}<div class="s-line">Nothing was installed, and nothing else changed. Allow stays beside the temperature whenever you want it.</div><div class="s-act">${btn("Close")}${btn("Try again")}</div>`,
+    };
+
+    function flow(step) {
+        const pose = { ask: "curious", waiting: "thinking", declined: "content", done: "happy" }[step];
+        const sheet = SHEETS[step] ? `<div class="sheet" role="dialog" aria-modal="true" aria-label="Show your CPU's temperature" data-spec="Sheet · 452 wide, menu surface · {h}">${SHEETS[step]}</div>` : "";
+        return `<div class="shelf glass">${head(pose)}<div class="stage">${cpuPage({ temp: step === "done" ? p.temp : null, dim: !!sheet, glow: step === "done" })}${sheet}</div>${dock}</div>`;
+    }
+
+    function settings({ wisp = true } = {}) {
+        const sections = ["General", "Wisp", "Appearance", "Privacy", "About"];
+        return `<div class="set glass"><div class="set-top"><h2>Settings</h2>${btn("Done")}</div>
+            <span class="seg">${sections.map((l) => `<span class="${l === "Privacy" ? "on" : ""}">${l}</span>`).join("")}</span>
+            <div class="set-h">System</div>
+            <div class="group" data-spec="Sensors · off switch, then the driver">
+                <div class="r"><div><b>CPU temperature</b><span>Read through PawnIO while the System page is open</span></div><span class="toggle on" role="switch" aria-checked="true" aria-label="CPU temperature"></span></div>
+                <div class="r"><div><b>Sensor service</b><span>${wisp ? "Wisp sensor service and PawnIO driver · Installed by Wisp" : "Wisp sensor service · PawnIO came from another app and stays"}</span></div>${btn("Remove")}</div></div>
+            <div class="note">Reads temperature sensors only. Removing asks Windows for approval once; turning it off doesn't.</div></div>`;
+    }
+
+    const pages = {
+        ask: () => ({
+            island: flow("ask"),
+            caption: caption("System 05 — Allow, step 1: ask", [
+                "Allow (on the CPU tab, or the dash on Overview) opens one sheet over the page. The dock stays usable; Esc or Not now closes it.",
+                "It says, in order, what turns on, what's installed, what's read, what Windows will ask, and how to undo it. One lit action.",
+                "If another app already installed PawnIO, the driver half of that line drops away; Windows still asks once, for Wisp's sensor service.",
+            ]),
+            legend: legend({ left: 24, top: 600 }, [
+                ["Sheet", [["Size", "452 wide, padding 20, squircle 22, --surface-menu"], ["Head", "orb 38 on --accent-soft · title 17/550"], ["Facts", "4 rows, 18 icon + 12.5 Sora, key words in ink"], ["Actions", "right-aligned: control + lit, 34 tall"]]],
+                ["Behaviour", [["Under", "page dims to 28 % with 2 px blur; dock stays live"], ["Focus", "trapped in the sheet; Esc closes; focus returns to Allow"]]],
+            ]),
+        }),
+        waiting: () => ({
+            island: flow("waiting"),
+            caption: caption("System 05 — Step 2: Windows asks", [
+                "Windows' own approval prompt takes over the screen. The sheet says what to look for and that Wisp keeps running. Cancel ends the wait; nothing is installed.",
+            ]),
+        }),
+        done: () => ({
+            island: flow("done"),
+            caption: caption("System 05 — Step 3: reading", [
+                "The sheet closes on approval and the first reading lands where Allow was, with a brief accent ring. The wisp lights up once (Happy), then settles.",
+                "From now on the reading simply appears; Wisp never asks again.",
+            ]),
+        }),
+        declined: () => ({
+            island: flow("declined"),
+            caption: caption("System 05 — Declined or cancelled", [
+                "Neutral words, no blame: nothing was installed, nothing changed, Allow stays put. The wisp stays content, never disappointed.",
+                "An install error uses the same sheet with its reason in one line and Try again.",
+            ]),
+        }),
+        settings: () => ({
+            scene: `<div class="stars"></div>${Kit.hills()}<div class="island">${settings()}</div>${Kit.spec ? "" : caption("System 05 — Settings › Privacy", [
+                "Two rows: the reading itself (a switch, no Windows prompt) and what Wisp installed (Remove, which asks Windows once and takes both away).",
+                "If another app installed PawnIO, Remove takes away only Wisp's sensor service: Wisp only removes what it installed.",
+            ])}`,
+        }),
+        "settings-other": () => ({
+            scene: `<div class="stars"></div>${Kit.hills()}<div class="island">${settings({ wisp: false })}</div>${caption("System 05 — PawnIO from another app", ["Wisp reuses PawnIO and leaves it in place; Remove takes away only Wisp's own sensor service."])}`,
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

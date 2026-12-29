@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Home 05, silk ribbon (refined)</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/sky.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/clock.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/home.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/music.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/home-stage.css" />
+<style>
+    /* Wrapper lets the upward Volume & Output popover float cleanly outside .hm-card's overflow-hidden glow clip. */
+    .hm-wrap {
+        position: relative;
+        width: 100%;
+    }
+
+    /* Playing bar: symmetric 200 · 1fr · 200 grid locks the Harmonic Silk Wave dead-center under the Celestial Clock. */
+    .hm-ribbon {
+        height: 64px;
+        padding: 0 14px 0 12px;
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr) 200px;
+        align-items: center;
+        gap: 14px;
+    }
+
+    /* Track identity left: 42 px haloed cover + Outfit title with adjacent Spotify Heart + quiet source/artist subline. */
+    .hm-id {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+    }
+    .hm-meta {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .hm-title-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+    }
+    .hm-title {
+        font: 500 14.5px/1.18 var(--font-display);
+        letter-spacing: -0.015em;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .hm-sub {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font: 400 11.5px/1.2 var(--font-sans);
+        color: var(--ink-muted);
+        min-width: 0;
+    }
+    .hm-sub > span:last-child {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Center bay: Harmonic Silk Wave (playing) or Slumbering Silk / Quick-Resume pills (idle). */
+    .hm-wave-bay {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+    .hm-wave-svg {
+        display: block;
+        flex: 1;
+        height: 26px;
+        overflow: visible;
+    }
+
+    /* Right bay: frameless transport + quiet vertical divider + circular 34 px Volume Ring pinned far right. */
+    .hm-right {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+    .hm-ctl {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .hm-div {
+        width: 1px;
+        height: 18px;
+        border-radius: 1px;
+        background: color-mix(in oklab, var(--ink) 12%, transparent);
+        flex: none;
+    }
+    :root[data-theme="day"] .hm-div {
+        background: color-mix(in oklab, var(--ink) 14%, transparent);
+    }
+
+    /* Jewel-like 34 px circular Volume Ring: echoes Home's Ember Ring & Sky Medallion without adding bar clutter.
+       Scroll to adjust live; click to open the upward frosted Volume + Output popover. */
+    .vol-ring {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        flex: none;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--ink-soft);
+    }
+    .vol-ring.open {
+        color: var(--accent);
+        background: color-mix(in oklab, var(--accent) 11%, transparent);
+    }
+    .vol-ring > svg.vr-arc {
+        position: absolute;
+        inset: 0;
+        width: 34px;
+        height: 34px;
+        overflow: visible;
+    }
+    .vol-ring > svg.icon {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Frosted upward Volume & Output popover (matches 04-silk-hearth's Menu material). */
+    .vol-pop {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        right: 0;
+        z-index: 10;
+        width: 232px;
+        padding: 6px 5px 4px;
+        border-radius: 17px;
+        corner-shape: superellipse(1.3);
+        background: var(--surface-menu);
+        backdrop-filter: blur(22px) saturate(1.7);
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge),
+            0 20px 44px -16px rgb(2 6 16 / 0.72);
+    }
+    :root[data-theme="day"] .vol-pop {
+        box-shadow:
+            inset 0 1px 0 white,
+            inset 0 0 0 1px var(--glass-edge),
+            0 18px 36px -14px rgb(94 72 41 / 0.32);
+    }
+    .vp-slider {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 3px 9px 7px;
+        color: var(--ink-soft);
+    }
+    .vp-slider .vol-track {
+        flex: 1;
+        width: auto;
+    }
+    .vp-rule {
+        height: 1px;
+        margin: 0 7px 3px;
+        background: var(--glass-edge);
+    }
+    .vol-pop .row {
+        padding: 5px 9px;
+        gap: 9px;
+        font-size: 12.5px;
+        border-radius: 11px;
+    }
+    .vol-pop .row.on {
+        background: var(--row-hover);
+    }
+    .vol-pop .row .s {
+        font-size: 10.5px;
+        margin-top: 1px;
+    }
+    .vol-pop .row .check {
+        margin-left: auto;
+        color: var(--accent);
+    }
+
+    /* ---- Idle / Nothing Playing state: same 64 px carved glass — Output Switcher left, Resume/Silk center, Volume right. ---- */
+    .hm-idle {
+        height: 64px;
+        padding: 0 16px 0 12px;
+        display: grid;
+        grid-template-columns: 170px minmax(0, 1fr) 170px;
+        align-items: center;
+        gap: 12px;
+        background:
+            radial-gradient(48% 170% at 50% 50%, color-mix(in oklab, var(--accent) 7%, transparent), transparent 72%),
+            color-mix(in oklab, var(--ink) 4.2%, transparent);
+    }
+    :root[data-theme="day"] .hm-idle {
+        background:
+            radial-gradient(48% 170% at 50% 50%, color-mix(in oklab, var(--accent) 5%, transparent), transparent 72%),
+            color-mix(in oklab, white 48%, transparent);
+    }
+    .hm-idle.plain {
+        grid-template-columns: 196px minmax(0, 1fr) 196px;
+        gap: 14px;
+    }
+
+    /* Tactile Audio Output Switcher button anchored left in Idle (zero filler text; instant device switch). */
+    .idle-dev {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 44px;
+        padding: 0 11px 0 6px;
+        border-radius: 15px;
+        corner-shape: superellipse(1.3);
+        background: color-mix(in oklab, var(--ink) 5%, transparent);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 9%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, white 3.5%, transparent);
+        color: var(--ink);
+        min-width: 0;
+        justify-self: start;
+    }
+    .idle-dev.open {
+        background: color-mix(in oklab, var(--accent) 10%, color-mix(in oklab, var(--ink) 5%, transparent));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 24%, transparent);
+    }
+    :root[data-theme="day"] .idle-dev {
+        background: color-mix(in oklab, white 60%, transparent);
+        box-shadow:
+            inset 0 1px 0 white,
+            inset 0 0 0 1px rgb(60 40 10 / 0.06);
+    }
+    .idle-dev .id-orb {
+        width: 32px;
+        height: 32px;
+        flex: none;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in oklab, var(--ink) 7%, transparent);
+        color: var(--ink-soft);
+    }
+    .idle-dev.open .id-orb {
+        background: color-mix(in oklab, var(--accent) 18%, transparent);
+        color: var(--accent);
+    }
+    .idle-dev .id-txt {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+        text-align: left;
+    }
+    .idle-dev .id-name {
+        font: 500 13px/1.15 var(--font-display);
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .idle-dev .id-sub {
+        font: 400 10.5px/1.15 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .idle-dev .id-chev {
+        color: var(--ink-muted);
+        flex: none;
+        margin-left: 1px;
+    }
+
+    /* Upward Audio Output Switcher menu anchored above the left device button in Idle. */
+    .dev-pop {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 0;
+        z-index: 10;
+        width: 232px;
+        padding: 5px;
+        border-radius: 17px;
+        corner-shape: superellipse(1.3);
+        background: var(--surface-menu);
+        backdrop-filter: blur(22px) saturate(1.7);
+        box-shadow:
+            inset 0 1px 0 var(--glass-rim),
+            inset 0 0 0 1px var(--glass-edge),
+            0 20px 44px -16px rgb(2 6 16 / 0.72);
+    }
+    :root[data-theme="day"] .dev-pop {
+        box-shadow:
+            inset 0 1px 0 white,
+            inset 0 0 0 1px var(--glass-edge),
+            0 18px 36px -14px rgb(94 72 41 / 0.32);
+    }
+    .dev-pop .row {
+        padding: 6.5px 10px;
+        gap: 9px;
+        font-size: 12.5px;
+        border-radius: 11px;
+    }
+    .dev-pop .row.on {
+        background: var(--row-hover);
+    }
+    .dev-pop .row .s {
+        font-size: 10.5px;
+        margin-top: 1px;
+    }
+    .dev-pop .row .check {
+        margin-left: auto;
+        color: var(--accent);
+    }
+
+    /* Quick-resume Spotify pills in Idle center (dead-center under Celestial Clock). */
+    .idle-pills {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-width: 0;
+    }
+    .idle-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 12px 0 6px;
+        border-radius: 13px;
+        corner-shape: superellipse(1.3);
+        background:
+            radial-gradient(80% 120% at 14% 50%, color-mix(in oklab, var(--ip-wash, var(--accent)) 14%, transparent), transparent 72%),
+            color-mix(in oklab, var(--ink) 4.6%, transparent);
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, white 10%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, white 4%, transparent);
+        min-width: 0;
+    }
+    :root[data-theme="day"] .idle-pill {
+        background:
+            radial-gradient(80% 120% at 14% 50%, color-mix(in oklab, var(--ip-wash, var(--accent)) 11%, transparent), transparent 72%),
+            color-mix(in oklab, white 62%, transparent);
+        box-shadow:
+            inset 0 1px 0 white,
+            inset 0 0 0 1px rgb(60 40 10 / 0.06);
+    }
+    .idle-pill .ip-name {
+        font: 500 12.5px/1 var(--font-display);
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Gossamer slumbering silk horizon centered in plain Idle (wakes smoothly into the live Silk Wave). */
+    .slumber-mini {
+        display: block;
+        width: 204px;
+        height: 26px;
+        overflow: visible;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/weather.js"></script>
+<script src="../../../app-kit/legacy/sky.js"></script>
+<script src="../../../app-kit/legacy/clock.js"></script>
+<script src="../../../app-kit/legacy/home.js"></script>
+<script src="../../../app-kit/legacy/music.js"></script>
+<script src="../../../app-kit/legacy/home-stage.js"></script>
+<script>
+    const { icon: kitIcon, caption, legend, mount } = Kit;
+    const M = MusicKit;
+    const { renderHomeShell, silkWaveSvg } = HomeStage;
+
+    const polar = (cx, cy, r, deg) => {
+        const a = ((deg - 90) * Math.PI) / 180;
+        return [+(cx + r * Math.cos(a)).toFixed(2), +(cy + r * Math.sin(a)).toFixed(2)];
+    };
+    const arcPath = (cx, cy, r, a0, a1) => {
+        const [x0, y0] = polar(cx, cy, r, a0);
+        const [x1, y1] = polar(cx, cy, r, a1);
+        const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+        const sweep = a1 >= a0 ? 1 : 0;
+        return `M${x0},${y0} A${r},${r} 0 ${large} ${sweep} ${x1},${y1}`;
+    };
+
+    // 34 px circular Volume Ring: 270° studio-dial arc around the speaker icon (scroll live, click for popover).
+    function volumeRing(pct = 68, { open = false, spec = "" } = {}) {
+        const cx = 17;
+        const cy = 17;
+        const r = 13.5;
+        const a0 = -135;
+        const a1 = 135;
+        const aVal = a0 + (Math.max(4, Math.min(100, pct)) / 100) * (a1 - a0);
+        const [tx, ty] = polar(cx, cy, r, aVal);
+        const col = open ? "var(--accent)" : "var(--ink-soft)";
+        const specAttr = spec ? ` data-spec="${spec}" data-spec-tag="below"` : "";
+        return `<span class="vol-ring${open ? " open" : ""}" aria-label="Volume ${pct}%" aria-expanded="${open}"${specAttr}>
+            <svg class="vr-arc" viewBox="0 0 34 34" aria-hidden="true">
+                <path d="${arcPath(cx, cy, r, a0, a1)}" fill="none" stroke="var(--track)" stroke-width="2" stroke-linecap="round"/>
+                <path d="${arcPath(cx, cy, r, a0, aVal)}" fill="none" stroke="${col}" stroke-opacity="${open ? 1 : 0.78}" stroke-width="2.1" stroke-linecap="round"/>
+                ${open ? `<circle cx="${tx}" cy="${ty}" r="2.1" fill="var(--accent)"/>` : ""}
+            </svg>
+            ${kitIcon(pct === 0 ? "muted" : "speaker", 13.5)}
+        </span>`;
+    }
+
+    function volumePopover(pct = 68) {
+        const devs = [
+            ["headphones", "Headphones", "Bluetooth · WH-1000XM5"],
+            ["speaker", "Desk Speakers", "Realtek Audio"],
+            ["monitor", "Monitor", "DELL U2723 · HDMI"],
+        ];
+        return `<div class="vol-pop" role="dialog" aria-label="Volume and audio output" data-spec="Volume & output popover · upward frosted">
+            <div class="vp-slider">
+                ${kitIcon("speaker", 14)}
+                <span class="vol-track"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></span>
+                <span class="vol-pct">${pct}%</span>
+            </div>
+            <div class="vp-rule"></div>
+            ${devs
+                .map(
+                    ([ic, n, d], k) =>
+                        `<div class="row${k === 0 ? " on" : ""}" role="menuitemradio" aria-checked="${k === 0}">${kitIcon(ic, 15)}<div style="min-width:0"><div>${n}</div><div class="s">${d}</div></div>${k === 0 ? `<span class="check">${kitIcon("check", 15)}</span>` : ""}</div>`,
+                )
+                .join("")}
+        </div>`;
+    }
+
+    // Gossamer slumbering silk horizon for unlinked Idle — occupies the exact center coordinates of the live Silk Wave.
+    let slUid = 0;
+    function slumberMiniSvg() {
+        const uid = ++slUid;
+        return `<svg class="slumber-mini" viewBox="0 0 204 26" aria-hidden="true">
+            <defs>
+                ${M.bloomDef(`hsm-${uid}`, 2)}
+                <linearGradient id="hsm-g-${uid}" x1="0" x2="1">
+                    <stop offset="0" stop-color="var(--accent)" stop-opacity="0"/>
+                    <stop offset=".25" stop-color="var(--lunar)" stop-opacity="${M.isDay ? 0.3 : 0.34}"/>
+                    <stop offset=".5" stop-color="var(--accent)" stop-opacity="${M.isDay ? 0.45 : 0.56}"/>
+                    <stop offset=".75" stop-color="var(--lunar)" stop-opacity="${M.isDay ? 0.3 : 0.34}"/>
+                    <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="hsm-f-${uid}" x1="0" x2="1">
+                    <stop offset="0" stop-color="var(--accent)" stop-opacity="0"/>
+                    <stop offset=".5" stop-color="var(--accent)" stop-opacity="${M.isDay ? 0.1 : 0.14}"/>
+                    <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>
+                </linearGradient>
+            </defs>
+            <path d="M0,13 C42,13 68,5 102,5 C136,5 162,13 204,13 C162,13 136,21 102,21 C68,21 42,13 0,13 Z" fill="url(#hsm-f-${uid})"/>
+            <path d="M0,13 C44,13 70,5.5 102,5.5 C134,5.5 160,13 204,13" fill="none" stroke="url(#hsm-g-${uid})" stroke-width="1.25" stroke-linecap="round"/>
+            <path d="M0,13 C44,13 70,20.5 102,20.5 C134,20.5 160,13 204,13" fill="none" stroke="url(#hsm-g-${uid})" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+            <path d="M18,13 C58,8.5 76,17.5 102,13 C128,8.5 146,17.5 186,13" fill="none" stroke="url(#hsm-g-${uid})" stroke-opacity=".42" stroke-width=".9" stroke-linecap="round"/>
+            <circle cx="102" cy="13" r="2.2" fill="var(--accent)" opacity=".85" filter="url(#hsm-${uid})"/>
+            <circle cx="102" cy="13" r="1.4" fill="var(--accent)"/>
+            <circle cx="66" cy="9.5" r="1.1" fill="var(--lunar)" opacity=".7"/>
+            <circle cx="140" cy="16.5" r="1.1" fill="var(--accent)" opacity=".65"/>
+        </svg>`;
+    }
+
+    function playingWidget({ smtc = false, volumeOpen = false } = {}) {
+        const t = smtc ? M.TRACK.smtc : M.TRACK.spotify;
+        const srcIcon = smtc ? M.icon("music", 11) : M.icon("spotify", 12);
+        const heart = smtc
+            ? ""
+            : `<span class="ghost-btn${t.liked ? " on" : ""}" style="width:20px;height:20px" aria-label="Saved">${M.icon(t.liked ? "heartFill" : "heart", 13.5)}</span>`;
+
+        return `<div class="hm-wrap">
+            ${volumeOpen ? volumePopover(68) : ""}
+            <div class="hm-card hm-ribbon" style="--wash:${t.wash}" data-spec="Home Music · 64 px carved glass · tap track to open Music">
+                <div class="hm-id" data-spec="42 px haloed art + adjacent Heart" data-spec-tag="below">
+                    <div class="hm-cover-halo" style="--wash:${t.wash}">${M.art(t.cover, 42, 11)}</div>
+                    <div class="hm-meta">
+                        <div class="hm-title-row"><div class="hm-title">${t.title}</div>${heart}</div>
+                        <div class="hm-sub"><span class="hm-src-dot">${srcIcon}</span><span>${t.artist}</span></div>
+                    </div>
+                </div>
+                <div class="hm-wave-bay" data-spec="Centered Silk Wave · 26 px live scrubber" data-spec-tag="below">
+                    <span class="hm-time">${t.elapsed}</span>
+                    ${silkWaveSvg(t.frac, t.wash, { width: 166, height: 26, samples: 30, barCount: 32, barW: 1.8, amp: 10.5, dotR: 3.3 })}
+                    <span class="hm-time">${t.remaining}</span>
+                </div>
+                <div class="hm-right">
+                    <div class="hm-ctl" data-spec="Frameless transport">
+                        <span class="ghost-btn" style="width:26px;height:26px" aria-label="Previous">${M.icon("prev", 14.5)}</span>
+                        <span class="hm-play-halo"><span class="play-orb lit" style="width:38px;height:38px" aria-label="Pause">${M.icon("pause", 15)}</span></span>
+                        <span class="ghost-btn" style="width:26px;height:26px" aria-label="Next">${M.icon("next", 14.5)}</span>
+                    </div>
+                    <span class="hm-div" aria-hidden="true"></span>
+                    ${volumeRing(68, { open: volumeOpen, spec: "34 px Volume Ring · scroll or click" })}
+                </div>
+            </div>
+        </div>`;
+    }
+
+    function devicePopover() {
+        const devs = [
+            ["headphones", "Headphones", "Bluetooth · WH-1000XM5"],
+            ["speaker", "Desk Speakers", "Realtek Audio"],
+            ["monitor", "Monitor", "DELL U2723 · HDMI"],
+        ];
+        return `<div class="dev-pop" role="menu" aria-label="Audio output devices" data-spec="Audio output switcher · upward frosted">
+            ${devs
+                .map(
+                    ([ic, n, d], k) =>
+                        `<div class="row${k === 0 ? " on" : ""}" role="menuitemradio" aria-checked="${k === 0}">${kitIcon(ic, 15)}<div style="min-width:0"><div>${n}</div><div class="s">${d}</div></div>${k === 0 ? `<span class="check">${kitIcon("check", 15)}</span>` : ""}</div>`,
+                )
+                .join("")}
+        </div>`;
+    }
+
+    function idleWidget({ spotify = true, menuOpen = false } = {}) {
+        const resumes = [
+            { cover: "lanterns", name: "Lantern Dusk", wash: "#d9895b" },
+            { cover: "terrace", name: "Rainy Terrace", wash: "#7a98c4" },
+        ];
+        const center = spotify
+            ? `<div class="idle-pills" data-spec="One-tap Spotify quick-resume">${resumes
+                  .map(
+                      (r) =>
+                          `<span class="idle-pill" style="--ip-wash:${r.wash}">${M.art(r.cover, 24, 7)}<span class="ip-name">${r.name}</span></span>`,
+                  )
+                  .join("")}</div>`
+            : `<div class="hm-wave-bay" data-spec="Slumbering silk horizon · tap to open Music" data-spec-tag="below">${slumberMiniSvg()}</div>`;
+
+        return `<div class="hm-wrap">
+            ${menuOpen ? devicePopover() : ""}
+            <div class="hm-card hm-idle${spotify ? "" : " plain"}" data-spec="Home Idle · 64 px carved glass · zero filler text">
+                <span class="idle-dev${menuOpen ? " open" : ""}" aria-haspopup="menu" aria-expanded="${menuOpen}" data-spec="Audio output switcher · tap to switch" data-spec-tag="below">
+                    <span class="id-orb">${kitIcon("headphones", 15)}</span>
+                    <span class="id-txt"><span class="id-name">Headphones</span><span class="id-sub">Audio output</span></span>
+                    <span class="id-chev">${kitIcon("down", 12)}</span>
+                </span>
+                ${center}
+                <div class="hm-right">
+                    ${M.volumeControl(68, spotify ? 82 : 94)}
+                </div>
+            </div>
+        </div>`;
+    }
+
+    const pages = {
+        home: () => ({
+            island: renderHomeShell("home", playingWidget()),
+            caption: caption("Home Music 05 — Silk Ribbon (Refined)", [
+                "Spotify Heart sits cleanly beside the track title & artwork on the left (matching Spotify & 04-silk-hearth), while the Harmonic Silk Wave stays mathematically dead-center beneath the Celestial Clock.",
+                "Volume integrates cleanly on the far right as a jewel-like 34 px circular Volume Ring (echoing the Ember Ring & Sky Medallion above) — scroll to adjust live, or click to open Volume & Output.",
+            ]),
+            legend: legend({ left: 24, top: 382 }, [
+                ["Playing Layout", [["Grid", "200 px (track + heart) · 1fr (dead-center Silk Wave) · 200 px (transport | volume)"], ["Heart", "13.5 px inline beside Outfit title next to artwork; omitted cleanly on SMTC"], ["Volume Ring", "34 px 270° radial gauge pinned far-right — scroll live, click for frosted popover"]]],
+                ["Idle Continuity", [["Height", "Exact 64 px carved glass across Playing & Idle (zero vertical jump)"], ["Spotify Idle", "Audio Output switcher left · 2 quick-resume pills center · inline Volume slider right"], ["Plain Idle", "Audio Output switcher left · slumbering silk horizon center · inline Volume right"]]],
+            ]),
+        }),
+        "home-smtc": () => ({
+            island: renderHomeShell("home", playingWidget({ smtc: true })),
+            caption: caption("Home Music 05 — Windows SMTC (No Dead Chrome)", [
+                "Spotify Heart vanishes cleanly beside the title while the centered Silk Wave, frameless transport, and 34 px Volume Ring stay calmly anchored.",
+            ]),
+        }),
+        "home-volume": () => ({
+            island: renderHomeShell("home", playingWidget({ volumeOpen: true })),
+            caption: caption("Home Music 05 — Volume & Output Popover", [
+                "Clicking the 34 px Volume Ring lifts a frosted upward popover (var(--surface-menu)) combining Mute, sleek horizontal volume slider, percentage, and instant audio output switching in one calm layer.",
+            ]),
+        }),
+        "home-idle": () => ({
+            island: renderHomeShell("home-night", idleWidget({ spotify: true })),
+            caption: caption("Home Music 05 — Nothing Playing (Spotify Linked)", [
+                "Zero unnecessary filler text: Audio Output switcher ('Headphones ▾') leads on the left, two one-tap Spotify quick-resume pills sit dead-center, and direct inline Volume sits on the right.",
+            ]),
+        }),
+        "home-idle-output": () => ({
+            island: renderHomeShell("home-night", idleWidget({ spotify: true, menuOpen: true })),
+            caption: caption("Home Music 05 — Nothing Playing · Audio Output Switcher Open", [
+                "Clicking the left output button opens Wisp's upward frosted device menu (Headphones, Desk Speakers, Monitor) directly on Home without shifting layout.",
+            ]),
+        }),
+        "home-idle-plain": () => ({
+            island: renderHomeShell("home-night", idleWidget({ spotify: false })),
+            caption: caption("Home Music 05 — Nothing Playing (Unlinked / Audio Only)", [
+                "Audio Output switcher left, gossamer slumbering silk horizon dead-center (tappable to open Music; wakes smoothly into the live Silk Wave when audio starts), and direct inline Volume slider right.",
+            ]),
+        }),
+        "home-analog": () => ({
+            island: renderHomeShell("home-analog", playingWidget()),
+            caption: caption("Home Music 05 — Paired with Analog Clock & Clear Sky", [
+                "The circular Volume Ring harmonizes naturally with the Timer dial, frameless analog clock, and Weather medallion above.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

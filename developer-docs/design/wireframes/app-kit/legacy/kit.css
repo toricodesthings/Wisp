@@ -1,0 +1,480 @@
+@font-face {
+    font-family: "Outfit Variable";
+    src: url("/apps/desktop/node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2") format("woff2");
+    font-weight: 100 900;
+}
+@font-face {
+    font-family: "Sora Variable";
+    src: url("/apps/desktop/node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2") format("woff2");
+    font-weight: 100 800;
+}
+
+:root {
+    --font-display: "Outfit Variable", system-ui, sans-serif;
+    --font-sans: "Sora Variable", system-ui, sans-serif;
+    --ink: #ededed;
+    --ink-soft: #bdbdbd;
+    --ink-muted: #949494;
+    --accent: #ffc98a;
+    --accent-ink: #2a1608;
+    --accent-soft: color-mix(in oklab, #ffc98a 16%, transparent);
+    --glass-fill: color-mix(in oklab, #141414 84%, transparent);
+    --glass-sheen: color-mix(in oklab, white 7%, transparent);
+    --glass-glow: color-mix(in oklab, white 11%, transparent);
+    --glass-rim: color-mix(in oklab, white 18%, transparent);
+    --glass-edge: color-mix(in oklab, white 8%, transparent);
+    --glass-edge-hi: color-mix(in oklab, white 16%, transparent);
+    --glass-edge-lo: color-mix(in oklab, white 4%, transparent);
+    --item: color-mix(in oklab, var(--ink) 7%, transparent);
+    --row-hover: color-mix(in oklab, var(--ink) 6%, transparent);
+    --surface-menu: color-mix(in oklab, #1a1a1a 72%, transparent);
+    --sky-calm: #9fb4d8;
+    --track: color-mix(in oklab, var(--ink) 12%, transparent);
+    --shadow: 0 28px 70px -24px rgb(0 0 0 / 0.6);
+    --shadow-float: 0 18px 40px -16px rgb(0 0 0 / 0.6);
+    --wallpaper:
+        radial-gradient(40% 30% at 78% 92%, #e79a6a66, transparent 70%),
+        radial-gradient(60% 50% at 15% 10%, #2a3f6680, transparent 70%),
+        linear-gradient(180deg, #08112a 0%, #142446 38%, #2f3560 64%, #6a4b66 84%, #b87664 100%);
+    --hill-a: #1a2347;
+    --hill-b: #10183a;
+    --star: #fbeedd;
+    --board: rgb(7 14 26 / 0.72);
+    --board-ink: #ededed;
+    --redline: #7ee0d4;
+    color-scheme: dark;
+}
+
+:root[data-theme="day"] {
+    --ink: #1c1c1c;
+    --ink-soft: #4a4a4a;
+    --ink-muted: #5e5e5e;
+    --accent: #964200;
+    --accent-ink: #ffffff;
+    --accent-soft: color-mix(in oklab, #964200 12%, transparent);
+    --glass-fill: color-mix(in oklab, #f7f7f7 80%, transparent);
+    --glass-sheen: color-mix(in oklab, white 42%, transparent);
+    --glass-glow: color-mix(in oklab, white 34%, transparent);
+    --glass-rim: color-mix(in oklab, white 70%, transparent);
+    --glass-edge: rgb(0 0 0 / 0.1);
+    --glass-edge-hi: color-mix(in oklab, white 72%, transparent);
+    --glass-edge-lo: rgb(0 0 0 / 0.07);
+    --item: color-mix(in oklab, white 45%, transparent);
+    --row-hover: rgb(0 0 0 / 0.045);
+    --surface-menu: color-mix(in oklab, #fafafa 78%, transparent);
+    --sky-calm: #4f6a94;
+    --track: rgb(0 0 0 / 0.1);
+    --shadow: 0 28px 70px -26px rgb(0 0 0 / 0.18);
+    --shadow-float: 0 18px 36px -14px rgb(0 0 0 / 0.16);
+    --wallpaper:
+        radial-gradient(45% 40% at 80% 18%, #fff3dccc, transparent 70%),
+        linear-gradient(180deg, #bcd3e4 0%, #d9e3e6 40%, #efe2cf 72%, #f0cfa8 100%);
+    --hill-a: #b9c6a8;
+    --hill-b: #98ad8f;
+    --star: transparent;
+    --board: rgb(248 246 243 / 0.82);
+    --board-ink: #1c1c1c;
+    --redline: #00637d;
+    color-scheme: light;
+}
+
+* {
+    box-sizing: border-box;
+}
+html,
+body {
+    margin: 0;
+    overflow: hidden;
+}
+body {
+    font-family: var(--font-sans);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum" 0;
+}
+
+.desk {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: var(--wallpaper);
+    overflow: hidden;
+}
+.desk > svg.hills {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 34%;
+}
+.stars {
+    position: absolute;
+    inset: 0 0 50% 0;
+    background-image:
+        radial-gradient(1px 1px at 12% 18%, var(--star), transparent),
+        radial-gradient(1px 1px at 22% 42%, var(--star), transparent),
+        radial-gradient(1.2px 1.2px at 34% 12%, var(--star), transparent),
+        radial-gradient(1px 1px at 66% 30%, var(--star), transparent),
+        radial-gradient(1.3px 1.3px at 84% 14%, var(--star), transparent),
+        radial-gradient(1px 1px at 91% 38%, var(--star), transparent),
+        radial-gradient(1px 1px at 6% 52%, var(--star), transparent);
+    opacity: 0.55;
+}
+
+.island {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    color: var(--ink);
+}
+
+.glass {
+    position: relative;
+    isolation: isolate;
+    background:
+        linear-gradient(180deg, var(--glass-sheen), transparent 46%),
+        radial-gradient(120% 140% at 50% 120%, var(--glass-glow), transparent 62%), var(--glass-fill);
+    backdrop-filter: blur(48px) saturate(1.35);
+    box-shadow:
+        inset 0 -1px 0 var(--glass-rim),
+        inset 1px 0 0 var(--glass-edge-hi),
+        inset -1px 0 0 var(--glass-edge-lo),
+        inset 0 0 0 1px var(--glass-edge),
+        var(--shadow);
+}
+.float {
+    background: var(--surface-menu);
+    backdrop-filter: blur(16px) saturate(1.3);
+    box-shadow:
+        inset 0 1px 0 var(--glass-rim),
+        inset 0 0 0 1px var(--glass-edge),
+        var(--shadow-float);
+}
+
+.wisp-slot {
+    position: relative;
+    aspect-ratio: 120 / 62;
+}
+.wisp-slot > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.icon {
+    display: block;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.display {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+.micro {
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+.soft {
+    color: var(--ink-soft);
+}
+.muted {
+    color: var(--ink-muted);
+}
+.num {
+    font-variant-numeric: tabular-nums;
+}
+
+.lit {
+    color: var(--accent-ink);
+    background: linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--accent), white 16%),
+        var(--accent) 58%,
+        color-mix(in oklab, var(--accent), black 6%)
+    );
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.4),
+        inset 0 -1px 0 rgb(0 0 0 / 0.12),
+        0 8px 20px -8px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+.control {
+    background: var(--item);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+    color: var(--ink);
+}
+.pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 14px;
+    corner-shape: superellipse(1.3);
+}
+.row.hover {
+    background: var(--row-hover);
+}
+.row .t {
+    font-size: 15px;
+    line-height: 1.25;
+}
+.row .s {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.3;
+    margin-top: 2px;
+}
+.carved {
+    border-radius: 18px;
+    corner-shape: superellipse(1.3);
+    background: color-mix(in oklab, var(--ink) 4.2%, transparent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, white 9%, transparent),
+        inset 0 0 0 1px color-mix(in oklab, white 4.5%, transparent);
+}
+:root[data-theme="day"] .carved {
+    background: color-mix(in oklab, white 50%, transparent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, white 88%, transparent),
+        inset 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+.orb {
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 999px;
+    background: var(--item);
+    color: var(--ink-soft);
+}
+.cover {
+    flex: none;
+    border-radius: 10px;
+    background:
+        radial-gradient(70% 70% at 30% 25%, #f4c48a, transparent 70%),
+        linear-gradient(150deg, #5b3f7a, #1e3a5c);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.toggle {
+    position: relative;
+    width: 40px;
+    height: 24px;
+    flex: none;
+    border-radius: 999px;
+    background: var(--track);
+}
+.toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--ink-soft);
+}
+.toggle.on {
+    background: var(--accent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.toggle.on::after {
+    left: 19px;
+    background: var(--accent-ink);
+}
+kbd {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--item);
+    color: var(--ink-soft);
+    box-shadow: inset 0 -1px 0 var(--glass-edge);
+}
+
+.seg {
+    display: inline-flex;
+    height: 30px;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--item);
+}
+.seg > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+}
+.seg > span.on svg {
+    color: var(--accent);
+}
+.seg > span.on {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--ink) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
+}
+
+.device {
+    gap: 10px;
+    height: 44px;
+    padding: 0 14px 0 6px;
+}
+.device .name {
+    display: block;
+    text-align: left;
+    font: 400 14px/1.2 var(--font-sans);
+}
+.device .what {
+    display: block;
+    text-align: left;
+    font: 400 11.5px/1.2 var(--font-sans);
+    color: var(--ink-muted);
+}
+.menu {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    z-index: 2;
+    width: 236px;
+    padding: 4px;
+    border-radius: 14px;
+    corner-shape: superellipse(1.3);
+    text-align: left;
+}
+.menu .row {
+    padding: 8px 10px;
+    gap: 10px;
+    font-size: 14px;
+    border-radius: 10px;
+}
+.menu .row.on {
+    background: var(--row-hover);
+}
+.menu .row .check {
+    margin-left: auto;
+    color: var(--accent);
+}
+.caption {
+    position: absolute;
+    left: 24px;
+    bottom: 20px;
+    max-width: 560px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--board);
+    backdrop-filter: blur(12px);
+    color: var(--board-ink);
+    font-size: 12px;
+    line-height: 1.55;
+}
+.caption b {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 4px;
+}
+.caption .m {
+    opacity: 0.75;
+}
+
+.spec-box {
+    position: absolute;
+    border: 1px dashed var(--redline);
+    border-radius: 4px;
+    pointer-events: none;
+}
+.spec-tag {
+    position: absolute;
+    top: -17px;
+    left: -1px;
+    white-space: nowrap;
+    font: 600 10px/1 var(--font-sans);
+    color: #04121a;
+    background: var(--redline);
+    padding: 3px 5px;
+    border-radius: 4px;
+}
+:root[data-theme="day"] .spec-tag {
+    color: #fff;
+}
+.legend {
+    position: absolute;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--board);
+    backdrop-filter: blur(12px);
+    color: var(--board-ink);
+    font-size: 11.5px;
+    line-height: 1.55;
+}
+.legend h4 {
+    margin: 0 0 6px;
+    font: 600 10.5px/1.2 var(--font-sans);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--redline);
+}
+.legend table {
+    border-collapse: collapse;
+}
+.legend td {
+    padding: 1px 12px 1px 0;
+    vertical-align: top;
+}
+.legend td:first-child {
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+.scene-grid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+}
+.scene {
+    position: relative;
+    overflow: hidden;
+    border-right: 1px solid rgb(255 255 255 / 0.06);
+}
+.scene .label {
+    position: absolute;
+    left: 20px;
+    bottom: 18px;
+    right: 20px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--board);
+    color: var(--board-ink);
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+.scene .label b {
+    display: block;
+    font: 600 13px/1.3 var(--font-display);
+}

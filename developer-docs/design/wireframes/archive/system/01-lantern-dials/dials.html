@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — System 01, lantern dials</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/system.css" />
+<style>
+    /* Three tiers line up across the alcoves: figure on the ring centres, name under it, then heat or room. */
+    .alcoves {
+        display: grid;
+        grid-template-columns: 1fr 208px 1fr;
+        align-items: start;
+    }
+    .dial,
+    .mem {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .rw {
+        position: relative;
+        width: 144px;
+        height: 144px;
+    }
+    .rw .ring {
+        position: absolute;
+        inset: 0;
+    }
+    .rc,
+    .mc {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .mc {
+        position: relative;
+        height: 144px;
+    }
+    .v {
+        font-size: 34px;
+        font-weight: 450;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .v .u {
+        font-size: 15px;
+        color: var(--ink-muted);
+        margin-left: 2px;
+    }
+    .k {
+        font: 500 12px/1 var(--font-display);
+        color: var(--ink-soft);
+    }
+    /* The heat chip sits in the ring's open mouth, like a lantern's flame window. */
+    .meta {
+        margin-top: -22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+    .meta .ghz {
+        font: 500 12px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .model {
+        margin-top: 8px;
+        font: 400 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    /* Hover swaps the quiet line for the details, in place: nothing grows, nothing moves. */
+    .model.more,
+    .mline.more {
+        color: var(--ink);
+    }
+    .mem .sbar {
+        width: 176px;
+    }
+    .mem .mline {
+        width: 176px;
+        margin-top: 8px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 11.5px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+    }
+    .mem .mline .muted {
+        color: var(--ink-muted);
+        font-weight: 400;
+    }
+    .mem .meta {
+        margin-top: -22px;
+    }
+    .drives {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/system.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { head, SCENES, heat, heatChip, ring, bar, drive, live, allow, taskManager, hot } = Sys;
+
+    const dial = (p, spec, more) =>
+        `<div class="dial" data-spec="${spec}"><div class="rw">${ring(p.load, 144, 9)}<div class="rc"><span class="v">${p.load}<span class="u">%</span></span><span class="k">${p.name}</span></div></div>
+            <div class="meta">${heatChip(p.temp)}<span class="ghz">${p.ghz} GHz</span></div>
+            <div class="model${more ? " more" : ""}">${more ? (p.vram ? `${p.vram[0]} of ${p.vram[1]} GB video memory · ${p.watts} W` : `${p.cores} cores · ${p.threads.length} threads · peak ${p.peak}%`) : p.model}</div></div>`;
+    const mem = (m, more) =>
+        `<div class="mem" data-spec="Memory · a bar, because room fills · {w}"><div class="mc"><span class="v">${m.used}<span class="u">GB</span></span><span class="k">Memory</span></div>
+            <div class="meta" style="flex-direction:column;align-items:stretch;justify-content:center;gap:0">${bar(Math.round((m.used / m.total) * 100), "thick")}</div>
+            <div class="mline${more ? " more" : ""}">${more ? `<span>${m.cached} GB cached</span><span>${(m.total - m.used - m.cached).toFixed(1)} GB free</span>` : `<span>${Math.round((m.used / m.total) * 100)}% in use</span><span class="muted">of ${m.total} GB</span>`}</div></div>`;
+
+    function system({ scene = "calm", pose, open = null, more = null } = {}) {
+        const s = SCENES[scene];
+        const face = pose || (hot(s) ? "focused" : scene === "nosensor" ? "thinking" : "neutral");
+        return `<div class="shelf glass${hot(s) ? " hot" : ""}">${head(face)}
+            <div class="stage">
+                <div class="alcoves">${dial(s.cpu, "Processor · ring = usage · {w}", more === "cpu")}${mem(s.mem, more === "mem")}${dial(s.gpu, "Graphics · mirrors Processor · {w}", more === "gpu")}</div>
+                <div class="drives" data-spec="Storage · one card per drive · {w}">${s.drives.map((d) => drive(d, { on: d.l === open })).join("")}</div>
+            </div>
+            <div class="s-dock"><span></span>${live(s)}${s.cpu.temp == null ? allow : taskManager()}</div></div>`;
+    }
+
+    const pages = {
+        system: () => ({
+            island: system(),
+            caption: caption("System 01 — Lantern Dials", [
+                "Everything at once, in Home's shape: two mirrored instruments flank a centre anchor, and the drives sit underneath like a shelf.",
+                "Work is a ring (it moves); room is a bar (it fills). The figure, the name and the heat line up across all three alcoves.",
+                "Heat sits in the ring's open mouth: a glyph, the degrees and a word, in one ramp from moonlight to ember. Colour never speaks alone.",
+            ]),
+            legend: legend({ left: 24, top: 560 }, [
+                ["Layout", [["Island", "720 wide · stage 688"], ["Alcoves", "1fr · 208 · 1fr; rings 144, stroke 9, 270° open at the bottom"], ["Figures", "34/450 Outfit tabular, unit 15 muted; name 12/500"], ["Drives", "3 equal cards, gap 8, squircle 18, bar 6"]]],
+                ["Heat", [["Ramp", "40° moonlight · 58° sea glass · 72° gold · 84° orange · 94° ember"], ["Words", "Cool < 50 · Normal < 70 · Warm < 85 · Hot"], ["Hot", "glass glow warms to ember 15 %; wisp Focused"]]],
+            ]),
+        }),
+        "system-hot": () => ({
+            island: system({ scene: "hot" }),
+            caption: caption("System 01 — Under load", [
+                "Mid-game: the rings run full and the heat chips turn ember and say Hot. The glass picks up a faint warm glow from below.",
+                "The wisp looks focused, working alongside you, never alarmed. No glance, no badge: this is only what you see when you open it.",
+            ]),
+        }),
+        "system-storage": () => ({
+            island: system({ scene: "full", open: "D:" }),
+            caption: caption("System 01 — A drive almost full", [
+                "Past 90 % a drive's bar turns lantern-gold and the line says Almost full with what's left. Not red: running low isn't an error.",
+                "Hovering a drive lifts it and shows a chevron: click opens it in File Explorer.",
+            ]),
+        }),
+        "system-gpu": () => ({
+            island: system({ more: "gpu" }),
+            caption: caption("System 01 — Hovering Graphics", ["Hover swaps the model line for the details, in place: video memory and power. Nothing grows or moves; leaving puts the model back."]),
+        }),
+        "system-memory": () => ({
+            island: system({ more: "mem" }),
+            caption: caption("System 01 — Hovering Memory", ["Same rule for memory: the line under the bar becomes what's cached and what's truly free."]),
+        }),
+        "system-nosensor": () => ({
+            island: system({ scene: "nosensor" }),
+            caption: caption("System 01 — No temperature readings", [
+                "Some sensors need permission on Windows. Usage, speed, memory and storage still work; only the heat chips go quiet and say No reading.",
+                "The status says why once, in the dock, with one next step on the right: Allow.",
+            ]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>

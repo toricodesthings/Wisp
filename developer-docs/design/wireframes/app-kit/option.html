@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wireframe — option</title>
+<!-- Copy to drafts/<feature>/NN-<name>/index.html; put only this option's delta CSS in option.css. -->
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+  import { mount } from "/developer-docs/design/wireframes/app-kit/mount";
+  mount({
+    name: "NN Option name",
+    options: ["01-name", "02-name", "03-name"],
+    caption: "This option bets that ___.",
+  });
+</script>
+</body>
+</html>

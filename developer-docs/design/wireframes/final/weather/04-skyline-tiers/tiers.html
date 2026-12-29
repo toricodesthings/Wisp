@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Wisp wireframe — Weather 04, skyline · tiers</title>
+<link rel="stylesheet" href="../../../app-kit/legacy/kit.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/shell.css" />
+<link rel="stylesheet" href="../../../app-kit/legacy/sky.css" />
+<style>
+    .week {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+    }
+    .d {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 0 10px;
+        border-radius: 18px;
+        corner-shape: superellipse(1.3);
+    }
+    /* The chosen day carries a whisper of the eyes' colour, tying it to the glass glow below. */
+    .d.on {
+        background: color-mix(in oklab, var(--accent) 7%, color-mix(in oklab, var(--ink) 9%, transparent));
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--accent) 24%, var(--glass-rim)),
+            inset 0 0 0 1px color-mix(in oklab, var(--accent) 16%, var(--glass-edge));
+    }
+    .d:not(.on):hover {
+        background: var(--row-hover);
+    }
+    .dn {
+        font: 500 11.5px/1 var(--font-sans);
+        color: var(--ink-muted);
+    }
+    .d.on .dn {
+        color: var(--ink);
+    }
+    .hl {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        font-family: var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+    .hl b {
+        font-size: 15px;
+        font-weight: 550;
+        color: var(--ink);
+    }
+    .hl i {
+        font-style: normal;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+    }
+    .bar {
+        position: relative;
+        width: 72%;
+        height: 3.5px;
+        border-radius: 3px;
+        background: var(--track);
+    }
+    .bar s {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 3px;
+    }
+    .bar b {
+        position: absolute;
+        top: 50%;
+        width: 4.5px;
+        height: 4.5px;
+        translate: -50% -50%;
+        border-radius: 999px;
+        background: var(--ink);
+        box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--ink) 25%, transparent), 0 0 6px color-mix(in oklab, var(--ink) 40%, transparent);
+    }
+    .rp {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        height: 12px;
+        font: 600 11px/1 var(--font-sans);
+        color: var(--wx-rain);
+    }
+    .rp.snow {
+        color: var(--wx-snow);
+    }
+</style>
+</head>
+<body>
+<script src="../../../../mascot/final/rig.js"></script>
+<script src="../../../app-kit/legacy/kit.js"></script>
+<script src="../../../app-kit/legacy/shell.js"></script>
+<script src="../../../app-kit/legacy/weather.js"></script>
+<script src="../../../app-kit/legacy/sky.js"></script>
+<script>
+    const { caption, legend, mount } = Kit;
+    const { align, shelf, deg } = Shell;
+    const { now, days, fields } = Sample;
+    const { atmos, wx, ramp, pct, header, chart, declutter } = Sky;
+    const settle = () => (align(), declutter());
+
+    // Same phase rule as the chart: a flake when the day's precipitation is snow, a drop for anything liquid.
+    const rainPct = (p, ic) => `<span class="rp${ic === "snow" ? " snow" : ""}">${p >= 30 ? `${wx(ic === "snow" ? "flake" : "drop", 11)}${p}%` : ""}</span>`;
+    const week = (pick, list = days) =>
+        `<div class="week" data-spec="7 days · one lift, day / icon / high·low / range · {w}">${list
+            .map(
+                ([d, ic, hi, lo, p], i) => `<div class="d${i === pick ? " on" : ""}"${i === 3 ? ' data-spec="Range · shared week scale"' : ""}>
+                    <span class="dn">${d}</span>${wx(ic, 24)}
+                    <span class="hl"><b>${deg(hi)}</b><i>${deg(lo)}</i></span>
+                    <span class="bar"><s style="left:${pct(lo)}%;width:${pct(hi) - pct(lo)}%;background:linear-gradient(90deg, ${ramp(lo)}, ${ramp(hi)})"></s>${i === 0 ? `<b style="left:${pct(now.temp)}%" aria-label="Now"></b>` : ""}</span>
+                    ${rainPct(p, ic)}</div>`,
+            )
+            .join("")}</div>`;
+
+    // Other current conditions for the backdrop pages: what's happening now, what changes next, today's row, and the 24 h curve moved to fit.
+    const SCENES = {
+        rain: { sky: ["rain", { strength: "light" }] },
+        snow: {
+            sky: ["snow", { strength: "moderate" }],
+            now: { ...now, temp: 0, feels: -5, label: "Light snow" },
+            next: ["snow", "6", "pm", "Snow eases"],
+            today: ["Today", "snow", 1, -4, 80],
+            kind: "snow",
+            shift: -8,
+        },
+        freezing: {
+            sky: ["freezing", { strength: "light" }],
+            now: { ...now, temp: -1, feels: -6, label: "Freezing rain" },
+            next: ["rain", "5", "pm", "Ice turns to rain"],
+            today: ["Today", "rain", 2, -4, 80],
+            shift: -9,
+        },
+        fog: {
+            sky: ["fog"],
+            now: { ...now, temp: 6, feels: 4, label: "Fog" },
+            next: ["cloud", "11", "am", "Fog lifts"],
+            today: ["Today", "cloud", 9, 2, 10],
+            kind: null,
+        },
+    };
+
+    function weather({ scrub, stale = false, gaze, pick = 0, day, scene = "rain" } = {}) {
+        const c = SCENES[scene];
+        return shelf(
+            atmos(...c.sky) +
+                header({ stale, gaze, now: c.now, next: c.next }) +
+                `<div class="body">${chart({ scrub, band: true, day, kind: c.kind === undefined ? "rain" : c.kind, shift: c.shift })}${week(pick, c.today ? [c.today, ...days.slice(1)] : days)}</div>`,
+            stale ? "stale" : "",
+        );
+    }
+
+    const pages = {
+        weather: () => ({
+            island: weather(),
+            after: settle,
+            caption: caption("Weather 04 — Skyline · Tiers", [
+                "The glass carries the weather outside, faintly: light rain falls behind the page, slanting with the wind. Clear or cloudy skies leave it empty.",
+                "One temperature in the centre (feels like sits under it); wind left, the next change right.",
+                "The week is a quiet grid: only the chosen day lifts. Each day stacks name, colour glyph, high·low and its range on one shared week scale.",
+                "Rain shows as a number only at 30 % or more, in the chart and on the day.",
+            ]),
+            legend:
+                legend({ left: 24, top: 600 }, [
+                    ["Layout", [["Island", "720 wide"], ["Chart", "688 × 170; top 36 px band for marks and the readout"], ["Week", "7 columns, gap 6; selected = accent 7 % over ink 9 %, squircle 18"], ["Tiers", "11.5 Sora · 24 glyph · 15/550 high · 12.5 low · 3.5 px range at 72 %, now dot on today"]]],
+                    ["Backdrop", [["Layer", "inside the glass, under all content; clear above 70 px, full from 190 px"], ["Planes", "2–3 tiles of 220 px, translate only; slant 0.6° per km/h, max 16°"], ["Strength", "rain 22 % · snow 45 % · ice 28 % · fog 20 % (daylight 20 / 50 / 28 / 26); 0.45 px blur on every particle"], ["Particles", "rain 26–38 px streaks · snow: 12–16 px branched crystals near, 7–9 px crystals mid, 2–3 px dots far; no glow"], ["Empty", "clear, mostly clear, cloudy, overcast"], ["Still", "offline (half strength) and reduced motion"]]],
+                ]) + legend({ right: 16, top: 330, width: 250 }, [["Open-Meteo request", fields]]),
+        }),
+        "weather-alt": () => ({
+            island: weather({ scrub: 7, gaze: { gazeX: -0.45, gazeY: 0.8 } }),
+            after: settle,
+            caption: caption("Weather 04 — Scrubbing", [
+                "Hovering the line writes that hour into the sky's top band, right-aligned; nothing floats, so nothing clips.",
+                "The 3-hourly labels step back, so only one temperature is read at a time. A sun mark hides only if it would touch the readout.",
+            ]),
+        }),
+        "weather-edge": () => ({
+            island: weather({ scrub: 23, gaze: { gazeX: 0.8, gazeY: 0.8 } }),
+            after: settle,
+            caption: caption("Weather 04 — Scrubbing the last hour", ["The readout never moves, so the ends need no special case; the guide and dot cut a clean gap in the line."]),
+        }),
+        "weather-pick": () => ({
+            island: weather({ pick: 3, day: "Monday" }),
+            after: settle,
+            caption: caption("Weather 04 — Another day picked", ["Picking a day moves the one lift there and names it quietly in the sky's top band."]),
+        }),
+        "weather-snow": () => ({
+            island: weather({ scene: "snow" }),
+            after: settle,
+            caption: caption("Weather 04 — Snowing now", [
+                "Snow falls at three depths, swaying a little: branched crystals up close, plain crystals behind, fine dots far away.",
+                "What falls decides the mark: the chart's veil and the week say 80% with a flake when it's snow, with a drop when it's rain, drizzle or freezing rain. The readout names it in words.",
+            ]),
+        }),
+        "weather-freezing": () => ({
+            island: weather({ scene: "freezing" }),
+            after: settle,
+            caption: caption("Weather 04 — Freezing rain", ["Short, slow, ice-pale streaks, and the glass frosts faintly along its lower rim. It's still liquid when it falls, so the chart keeps the drop."]),
+        }),
+        "weather-fog": () => ({
+            island: weather({ scene: "fog" }),
+            after: settle,
+            caption: caption("Weather 04 — Fog", ["Wide, heavily blurred banks drift sideways at two speeds, repeating only across, so there are no edges or stripes. Nothing falls, so the chart has no veil."]),
+        }),
+        "weather-stale": () => ({
+            island: weather({ stale: true }),
+            after: settle,
+            caption: caption("Weather 04 — Offline", ["Last forecast stays, dimmed. The line under the temperature becomes the status, with one next step on the same line.", "The backdrop stops where it was, at half strength: a still sky is old weather."]),
+        }),
+    };
+    mount(pages);
+</script>
+</body>
+</html>
