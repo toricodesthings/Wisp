@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-29
+
 Tidies Wisp under the hood and fixes a false network speed spike.
 
 ### Fixed
