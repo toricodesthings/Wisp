@@ -4,7 +4,6 @@
     import Menu from "../../../../apps/desktop/src/lib/ui/Menu.svelte";
     import OutputPicker from "../../../../apps/desktop/src/lib/ui/OutputPicker.svelte";
     import PrefRow from "../../../../apps/desktop/src/lib/ui/PrefRow.svelte";
-    import Search from "../../../../apps/desktop/src/lib/ui/Search.svelte";
     import Tabs from "../../../../apps/desktop/src/lib/ui/Tabs.svelte";
     import WeatherGlyph from "../../../../apps/desktop/src/lib/ui/WeatherGlyph.svelte";
     import { GLYPHS, type GlyphName } from "../../../../apps/desktop/src/lib/ui/glyphs.ts";
@@ -13,10 +12,14 @@
     import { Glide } from "../../../../apps/desktop/src/lib/ui/primitives/glide.svelte.ts";
     import { HoverPlate } from "../../../../apps/desktop/src/lib/ui/primitives/hover.svelte.ts";
     import Mark from "../../../../apps/desktop/src/lib/ui/primitives/Mark.svelte";
+    import HitArea from "../../../../apps/desktop/src/lib/ui/primitives/HitArea.svelte";
     import Plate from "../../../../apps/desktop/src/lib/ui/primitives/Plate.svelte";
+    import Search from "../../../../apps/desktop/src/lib/ui/primitives/Search.svelte";
     import Segmented from "../../../../apps/desktop/src/lib/ui/primitives/Segmented.svelte";
     import Skeleton from "../../../../apps/desktop/src/lib/ui/primitives/Skeleton.svelte";
     import Slider from "../../../../apps/desktop/src/lib/ui/primitives/Slider.svelte";
+    import TextButton from "../../../../apps/desktop/src/lib/ui/primitives/TextButton.svelte";
+    import VolumeSlider from "../../../../apps/desktop/src/lib/ui/primitives/VolumeSlider.svelte";
 
     const icons = Object.keys(ICONS) as IconName[];
     const glyphs = Object.keys(GLYPHS) as GlyphName[];
@@ -67,6 +70,13 @@
     <div class="wf-row">
         <div class="wide"><Slider label="Level" value={level} min={0} max={100} step={1} onchange={(v) => (level = v)} /></div>
         <Skeleton w={160} h={14} />
+        <VolumeSlider />
+    </div>
+
+    <h2>TextButton and HitArea</h2>
+    <div class="wf-row">
+        <TextButton onclick={() => (on = !on)}>Allow</TextButton>
+        <span class="anchor">Whole surface<HitArea aria-label="Open" onclick={() => (on = !on)} /></span>
     </div>
 
     <h2>HoverPlate (Plate)</h2>

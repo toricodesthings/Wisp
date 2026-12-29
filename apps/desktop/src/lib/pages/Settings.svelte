@@ -37,7 +37,7 @@
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
     import Skeleton from "../ui/primitives/Skeleton.svelte";
-    import Search from "../ui/Search.svelte";
+    import Search from "../ui/primitives/Search.svelte";
 
     type Props = {
         section: SettingsSection;

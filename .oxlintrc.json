@@ -93,27 +93,20 @@
                 "apps/desktop/src/lib/pages/Finance.svelte",
                 "apps/desktop/src/lib/pages/Music.svelte",
                 "apps/desktop/src/lib/pages/Weather.svelte",
-                "apps/desktop/src/lib/ui/BottomBar.svelte",
                 "apps/desktop/src/lib/ui/CelestialCrest.svelte",
                 "apps/desktop/src/lib/ui/DialSegment.svelte",
-                "apps/desktop/src/lib/ui/HomeAlcove.svelte",
                 "apps/desktop/src/lib/ui/Menu.svelte",
                 "apps/desktop/src/lib/ui/MusicDock.svelte",
                 "apps/desktop/src/lib/ui/PrefRow.svelte",
                 "apps/desktop/src/lib/ui/RadialDial.svelte",
-                "apps/desktop/src/lib/ui/Search.svelte",
                 "apps/desktop/src/lib/ui/SoundBar.svelte",
                 "apps/desktop/src/lib/ui/Tabs.svelte",
                 "apps/desktop/src/lib/ui/VolumeRing.svelte",
-                "apps/desktop/src/lib/ui/VolumeSlider.svelte",
                 "apps/desktop/src/lib/ui/finance/SentimentView.svelte",
                 "apps/desktop/src/lib/ui/notes/FormatBar.svelte",
                 "apps/desktop/src/lib/ui/notes/NoteCardHead.svelte",
                 "apps/desktop/src/lib/ui/notes/NoteMenu.svelte",
-                "apps/desktop/src/lib/ui/system/Detail.svelte",
-                "apps/desktop/src/lib/ui/system/DriveCard.svelte",
-                "apps/desktop/src/lib/ui/system/HeatChip.svelte",
-                "apps/desktop/src/lib/ui/system/Overview.svelte"
+                "apps/desktop/src/lib/ui/system/DriveCard.svelte"
             ],
             "rules": {
                 "wisp/raw-controls": "off"

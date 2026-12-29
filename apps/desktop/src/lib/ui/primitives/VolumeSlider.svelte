@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { sound } from "../modules/sound.svelte.ts";
-    import type { Layout } from "../settings.ts";
+    import { sound } from "../../modules/sound.svelte.ts";
+    import type { Layout } from "../../settings.ts";
 
     type Props = {
         layout?: Layout;

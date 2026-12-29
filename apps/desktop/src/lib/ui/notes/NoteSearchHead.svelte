@@ -1,6 +1,6 @@
 <script lang="ts">
     import Icon from "../Icon.svelte";
-    import Search from "../Search.svelte";
+    import Search from "../primitives/Search.svelte";
     import Button from "../primitives/Button.svelte";
 
     type Props = {

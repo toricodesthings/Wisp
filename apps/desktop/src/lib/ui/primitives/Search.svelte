@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
     import type { HTMLInputAttributes } from "svelte/elements";
-    import Icon from "./Icon.svelte";
+    import Icon from "../Icon.svelte";
 
     type Props = Omit<HTMLInputAttributes, "type" | "value" | "class"> & {
         value: string;

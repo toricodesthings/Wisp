@@ -35,7 +35,7 @@
     import { ScrollRail } from "../ui/finance/scrollRail.svelte.ts";
     import Plate from "../ui/primitives/Plate.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
-    import Search from "../ui/Search.svelte";
+    import Search from "../ui/primitives/Search.svelte";
     import SilkWave from "../ui/SilkWave.svelte";
     import SlumberHorizon from "../ui/SlumberHorizon.svelte";
     import ScrollThumb from "../ui/ScrollThumb.svelte";

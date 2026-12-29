@@ -25,8 +25,8 @@ Owns the island window UI, pages, modules, mascot rig and primitives, with tests
 
 ## UI primitives and components
 
-- Primitives in `src/lib/ui/primitives/`: `Button`, `Segmented`, `Slider`, `Skeleton`, `Mark`, `Plate`, `Glide`, `HoverPlate`, `arrows.ts`, and `reorder.ts`.
-- Shared components in `src/lib/ui/`: `Tabs` (page shelf with `Menu` overflow, not `Segmented`), `Search`, `Menu`, `OutputPicker` (the only audio output menu), `Group`, `PrefRow`, `ScrollThumb`, and `MuteButton`.
+- Primitives in `src/lib/ui/primitives/`: `Button`, `Segmented`, `Slider`, `Skeleton`, `Mark`, `Plate`, `Glide`, `HoverPlate`, `HitArea`, `TextButton`, `Search`, `VolumeSlider`, `arrows.ts`, and `reorder.ts`.
+- Shared components in `src/lib/ui/`: `Tabs` (page shelf with `Menu` overflow, not `Segmented`), `Menu`, `OutputPicker` (the only audio output menu), `Group`, `PrefRow`, `ScrollThumb`, and `MuteButton`.
 - Use `row` or `HoverPlate` for hover plates, `float` for floating surfaces, and `Skeleton` (via `pending` on `Widget`, `Anchor`, and `HomeAlcove`) for loading states.
 - Keep one control size and icon treatment per layout across all pages.
 - Put component styling in scoped `<style>`; use Tailwind classes only for layout (`min-w-0`, `truncate`, flex, gap, margin).

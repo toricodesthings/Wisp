@@ -10,7 +10,7 @@ const wireframes = join(desktop, "../../developer-docs/design/wireframes");
 const kit = join(wireframes, "app-kit");
 const skip = !existsSync(kit) && "developer-docs is not in this checkout";
 const read = (path: string) => readFileSync(path, "utf8");
-const shared = ["Group", "Menu", "OutputPicker", "PrefRow", "Search", "Tabs"];
+const shared = ["Group", "Menu", "OutputPicker", "PrefRow", "Tabs"];
 
 // legacy/ is the frozen copy-style kit that older wireframes still load.
 const sources = () => readdirSync(kit).filter((f) => f !== "legacy");

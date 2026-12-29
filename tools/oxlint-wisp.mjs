@@ -286,7 +286,7 @@ const rawControls = svelteRule(
 const searchField = svelteRule(
     { search: "Use Search; it is the only search field (line {{line}})." },
     ({ ast, report, file }) => {
-        if (file.endsWith("ui/Search.svelte")) return;
+        if (file.endsWith("ui/primitives/Search.svelte")) return;
         elements(ast, (el) => {
             const type = attr(el, "type");
             if (el.name === "input" && type && type.value !== true && strings(type.value).join("") === "search")

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import HitArea from "./primitives/HitArea.svelte";
     import type { Snippet } from "svelte";
     import type { Layout } from "../settings.ts";
     import CornerLink from "./CornerLink.svelte";
@@ -18,7 +19,7 @@
 
 {#snippet openHit()}
     {#if onopen}
-        <button type="button" class="bar-hit" aria-label="Open Music" onclick={onopen}></button><CornerLink />
+        <HitArea class="bar-hit" aria-label="Open Music" onclick={onopen} /><CornerLink />
     {/if}
 {/snippet}
 
@@ -94,12 +95,12 @@
     }
 
     @media (hover: hover) {
-        .bar.linked:has(.bar-hit:hover) {
+        .bar.linked:has(:global(.bar-hit:hover)) {
             box-shadow: var(--rim-hover);
         }
     }
 
-    .bar.linked:has(.bar-hit:active) {
+    .bar.linked:has(:global(.bar-hit:active)) {
         scale: 0.99;
     }
 
@@ -117,12 +118,8 @@
             scale 100ms var(--ease-fold);
     }
 
-    .bar-hit {
-        position: absolute;
-        inset: 0;
+    .bar :global(.bar-hit) {
         z-index: 0;
-        border-radius: inherit;
-        cursor: pointer;
     }
 
     .bar.linked .slot-left,

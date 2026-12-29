@@ -8,7 +8,7 @@
     import OutputPicker from "./OutputPicker.svelte";
     import Button from "./primitives/Button.svelte";
     import SlumberHorizon from "./SlumberHorizon.svelte";
-    import VolumeSlider from "./VolumeSlider.svelte";
+    import VolumeSlider from "./primitives/VolumeSlider.svelte";
     import VolumeStrip from "./VolumeStrip.svelte";
 
     type Props = {

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import HitArea from "./primitives/HitArea.svelte";
     import type { Snippet } from "svelte";
     import CornerLink from "./CornerLink.svelte";
     import Skeleton from "./primitives/Skeleton.svelte";
@@ -36,7 +37,7 @@
 >
     {@render backdrop?.()}
     {#if onclick && !pending}
-        <button type="button" class="alcove-hit" aria-label={label} {onclick}></button>
+        <HitArea class="alcove-hit" aria-label={label} {onclick} />
         <CornerLink left={side === "r"} />
     {/if}
     <div class="dial-slot">
@@ -81,21 +82,17 @@
         text-align: right;
     }
 
-    .alcove-hit {
-        position: absolute;
-        inset: 0;
+    .alcove :global(.alcove-hit) {
         z-index: 1;
-        border-radius: inherit;
-        cursor: pointer;
     }
 
     @media (hover: hover) {
-        .alcove.interactive:has(.alcove-hit:hover) {
+        .alcove.interactive:has(:global(.alcove-hit:hover)) {
             box-shadow: var(--rim-hover);
         }
     }
 
-    .alcove.interactive:has(.alcove-hit:active) {
+    .alcove.interactive:has(:global(.alcove-hit:active)) {
         scale: 0.99;
     }
 

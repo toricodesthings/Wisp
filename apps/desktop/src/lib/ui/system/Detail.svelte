@@ -1,4 +1,5 @@
 <script lang="ts">
+    import TextButton from "../primitives/TextButton.svelte";
     import { system } from "../../modules/system.svelte.ts";
     import { heatColor, heatWord, type SystemFrame } from "../../modules/system.ts";
     import Marquee from "../Marquee.svelte";
@@ -45,7 +46,7 @@
                 >
                     {#if p.temp === null}
                         No reading{#if tab === "cpu" && onallow}
-                            · <button type="button" class="allow" onclick={onallow}>Allow</button>
+                            · <TextButton onclick={onallow}>Allow</TextButton>
                         {/if}
                     {:else}
                         <span style:color={heatColor(p.temp, p.tmax)}>{heatWord(p.temp, p.tmax)}</span>
@@ -137,12 +138,6 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 12px;
-    }
-
-    .allow {
-        color: var(--accent);
-        font-weight: 500;
-        cursor: pointer;
     }
 
     .breakdown {

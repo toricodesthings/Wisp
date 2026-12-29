@@ -6,7 +6,7 @@
     import Group from "../ui/Group.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
-    import Search from "../ui/Search.svelte";
+    import Search from "../ui/primitives/Search.svelte";
     import { logStore } from "./logStore.svelte.ts";
 
     type Props = { layout: Layout };

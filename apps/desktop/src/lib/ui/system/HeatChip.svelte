@@ -1,4 +1,5 @@
 <script lang="ts">
+    import TextButton from "../primitives/TextButton.svelte";
     import { band, heatColor, heatWord } from "../../modules/system.ts";
     import Icon from "../Icon.svelte";
 
@@ -13,12 +14,13 @@
         <b>{temp === null ? "—" : `${temp}°`}</b>
     </span>
     {#if temp === null && onallow}
-        <button type="button" class="allow" onclick={(e) => (e.stopPropagation(), onallow())}>Allow</button>
+        <TextButton onclick={(e) => (e.stopPropagation(), onallow())}>Allow</TextButton>
     {/if}
 </span>
 
 <style>
     .chip {
+        --text-button-weight: 600;
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -45,11 +47,5 @@
     .chip.none {
         color: var(--ink-muted);
         background: color-mix(in oklab, var(--ink) 6%, transparent);
-    }
-
-    .allow {
-        color: var(--accent);
-        font-weight: 600;
-        cursor: pointer;
     }
 </style>

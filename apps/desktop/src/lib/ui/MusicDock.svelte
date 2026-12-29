@@ -8,7 +8,7 @@
     import MuteButton from "./MuteButton.svelte";
     import OutputPicker from "./OutputPicker.svelte";
     import Segmented from "./primitives/Segmented.svelte";
-    import VolumeSlider from "./VolumeSlider.svelte";
+    import VolumeSlider from "./primitives/VolumeSlider.svelte";
 
     import type { IconName } from "./icons.ts";
 

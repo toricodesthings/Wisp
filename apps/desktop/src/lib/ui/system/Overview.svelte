@@ -1,4 +1,5 @@
 <script lang="ts">
+    import HitArea from "../primitives/HitArea.svelte";
     import type { Drive, SystemFrame } from "../../modules/system.ts";
     import CornerLink from "../CornerLink.svelte";
     import Marquee from "../Marquee.svelte";
@@ -20,7 +21,7 @@
 
 {#snippet alcove(frame: SystemFrame, tab: Tab, name: string, pct: number, figure: string, unit: string)}
     <div class="alc row">
-        <button type="button" class="hit" aria-label="Open {name} details" onclick={() => onopen(tab)}></button>
+        <HitArea class="hit" aria-label="Open {name} details" onclick={() => onopen(tab)} />
         <CornerLink />
         {#if tab === "mem"}
             <div class="mc">
@@ -125,24 +126,24 @@
             scale 100ms var(--ease-fold);
     }
 
-    .alc:has(.hit:focus-visible) {
+    .alc:has(:global(.hit:focus-visible)) {
         background: var(--row-hover);
     }
 
     @media (hover: hover) {
-        .alc:has(.hit:hover) {
+        .alc:has(:global(.hit:hover)) {
             background: var(--row-hover);
             box-shadow:
                 inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
                 inset 0 0 0 1px color-mix(in oklab, white 7%, transparent);
         }
 
-        .alc:has(.hit:hover) :global(.dial) {
+        .alc:has(:global(.hit:hover)) :global(.dial) {
             scale: 1.025;
         }
     }
 
-    .alc:has(.hit:active) {
+    .alc:has(:global(.hit:active)) {
         scale: 0.985;
     }
 
@@ -161,13 +162,6 @@
     :global(:root[data-calm="true"]) .alc,
     :global(:root[data-calm="true"]) .alc :global(.dial) {
         transition-duration: 1ms;
-    }
-
-    .hit {
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        cursor: pointer;
     }
 
     .v {

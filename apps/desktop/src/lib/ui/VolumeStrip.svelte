@@ -1,7 +1,7 @@
 <script lang="ts">
     import { sound } from "../modules/sound.svelte.ts";
     import MuteButton from "./MuteButton.svelte";
-    import VolumeSlider from "./VolumeSlider.svelte";
+    import VolumeSlider from "./primitives/VolumeSlider.svelte";
 
     type Props = {
         variant?: "ribbon" | "fluid";

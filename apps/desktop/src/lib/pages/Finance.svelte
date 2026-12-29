@@ -32,7 +32,7 @@
     import Button from "../ui/primitives/Button.svelte";
     import Skeleton from "../ui/primitives/Skeleton.svelte";
     import Segmented from "../ui/primitives/Segmented.svelte";
-    import Search from "../ui/Search.svelte";
+    import Search from "../ui/primitives/Search.svelte";
     import AssetBadge from "../ui/finance/AssetBadge.svelte";
     import FlipPrice from "../ui/finance/FlipPrice.svelte";
     import MarketChart from "../ui/finance/MarketChart.svelte";
