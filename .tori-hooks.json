@@ -2,7 +2,7 @@
     "format": {
         "*.{ts,js,mjs,svelte,css,json,html}": "pnpm exec oxfmt",
         "*.rs": "rustfmt --edition 2024",
-        "*.{md,svg,toml,yaml,yml,lock,xml,nsh}": null
+        "*.{md,svg,toml,yaml,yml,lock,xml,nsh,ps1}": null
     },
     "push": ["pnpm lint", "pnpm typecheck"]
 }

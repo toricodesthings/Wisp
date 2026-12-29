@@ -20,17 +20,20 @@
     "ask": [
       "Bash(git push*)",
       "Bash(git tag*)",
-      "Bash(pnpm release*)"
+      "Bash(pnpm release*)",
+      "Bash(pnpm run release*)",
+      "Bash(pnpm exec release-it*)",
+      "Bash(gh release*)"
     ]
   },
   "enabledPlugins": {
-    "tori-design@toricodesthings": true
+    "toris-stack@toricodesthings": true
   },
   "extraKnownMarketplaces": {
     "toricodesthings": {
       "source": {
         "source": "github",
-        "repo": "toricodesthings/toris-design"
+        "repo": "toricodesthings/toris-stack"
       }
     }
   }
