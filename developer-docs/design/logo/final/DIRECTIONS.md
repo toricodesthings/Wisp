@@ -6,7 +6,7 @@ Shipped assets:
 - `apps/landing/public/logo.svg`, `apps/landing/public/logo-sm.svg`, `apps/landing/public/logo.png` (`1024×1024` RGBA PNG)
 - `apps/desktop/public/logo.svg`, `apps/desktop/public/logo-sm.svg`
 
-Open [`../drafts/preview.html`](../drafts/preview.html) or view [`../drafts/preview.png`](../drafts/preview.png) to inspect it across pure white, light paper, pitch dark, desktop wallpaper, `96px` → `16px` scales, eye-covered silhouette, and side-by-side with Cadence and Mixlog.
+Open [`../drafts/preview.html`](../drafts/preview.html) to inspect it across pure white, light paper, pitch dark, desktop wallpaper, `96px` → `16px` scales, eye-covered silhouette, and side-by-side with Cadence and Mixlog.
 
 *(Superseded drafts `01-orbital-lantern`, `02-spirit-wisp`, `03-cozy-flame`, `04-wisp-ribbon`, and `05-hearth-spirit` are preserved in `../archive/`.)*
 

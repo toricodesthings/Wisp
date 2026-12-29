@@ -1,6 +1,6 @@
 # Developer docs
 
-This folder holds your local, uncommitted docs for Wisp: product rules, release plans, design drafts, and the codebase map.
+This folder holds Wisp's docs: product rules, release plans, design drafts, and the codebase map. It is committed, except release plans, shipped plans, run logs and design screenshots, which stay on your machine.
 
 ## What lives here
 
@@ -18,4 +18,4 @@ When you are ready to ship a release from a clean `main` branch:
 
 1. Add a one-line release summary under `## [Unreleased]` in `CHANGELOG.md`.
 2. Preview the bump with `pnpm release --dry-run`, then run `pnpm release` (or pass `patch`, `minor`, or `major`).
-3. If you edited doc links here, verify them from the repo root with `python3 -I .agents/skills/tori-repo/scripts/links.py developer-docs --skip archive`.
+3. If you edited doc links here, verify them from the repo root (`<tori-repo>` is the installed skill folder) with `python3 -I <tori-repo>/scripts/links.py developer-docs --skip archive`.

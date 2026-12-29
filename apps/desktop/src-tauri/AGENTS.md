@@ -11,7 +11,9 @@ Owns the native window, tray, global hotkey, OS integrations, local storage and 
 
 ## Memory bench
 
-`scripts/memory.mjs` (with `memory.ps1`) measures the whole process tree of a Windows release build at cold Rest, Open peak, Rest after Open, after a soak, and suspended. Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, so it runs beside an installed Wisp on its own profile. Then run `node memory.mjs <wisp.exe> --out result.json` with Windows Node, from a Windows folder. Compare builds in alternating runs.
+`scripts/memory.mjs` (with `memory.ps1`) measures the whole process tree of a Windows release build at cold Rest, Open peak, Rest after Open, after a soak, and suspended.
+
+Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, so it runs beside an installed Wisp on its own profile. Then run `node memory.mjs <wisp.exe> --out result.json` with Windows Node, from a Windows folder. Compare builds in alternating runs.
 
 ## Module boundaries
 
