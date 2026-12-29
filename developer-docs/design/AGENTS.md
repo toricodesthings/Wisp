@@ -11,6 +11,10 @@ Every design change starts here; only the user approves. Mascot, logo and wirefr
 
 Follow the stage rules, then the section for your subject.
 
+- **Stages:** `drafts/` (in review) → `final/` (approved) → `archive/` (lost or superseded). Move folders between stages; never delete one or edit `archive/`.
+- **Numbers:** draft numbers never repeat (`max(drafts/, archive/) + 1`). Mascot finals count separately; `mascot/final/rig.md` opens with `final NN (draft MM)`.
+- **Isolation:** mascot folders load only their own files. A draft option loads only its own files and `app-kit/`. Wireframes made before `app-kit/` load the frozen `app-kit/legacy/` and `mascot/final/rig.js`: don't build new ones on it.
+
 ## Outputs
 
 - Numbered drafts, and approved work under `final/`.
@@ -18,10 +22,6 @@ Follow the stage rules, then the section for your subject.
 ## Check
 
 The user picks the winner; nothing moves to `final/` without that.
-
-- **Stages:** `drafts/` (in review) → `final/` (approved) → `archive/` (lost or superseded). Move folders between stages; never delete one or edit `archive/`.
-- **Numbers:** draft numbers never repeat (`max(drafts/, archive/) + 1`). Mascot finals count separately; `mascot/final/rig.md` opens with `final NN (draft MM)`.
-- **Isolation:** mascot folders load only their own files. A draft option loads only its own files and `app-kit/`. Wireframes made before `app-kit/` load the frozen `app-kit/legacy/` and `mascot/final/rig.js`: don't build new ones on it.
 
 ## Mascot
 
