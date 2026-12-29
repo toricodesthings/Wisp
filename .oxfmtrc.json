@@ -8,7 +8,6 @@
     "svelte": true,
     "sortTailwindcss": {},
     "ignorePatterns": [
-        ".jscpd-baseline.json",
         "**/*.md",
         "pnpm-lock.yaml",
         "**/dist/**",

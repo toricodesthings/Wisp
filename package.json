@@ -15,7 +15,7 @@
         "build:landing": "pnpm --filter @wisp/landing build",
         "typecheck": "turbo run typecheck",
         "test": "pnpm --filter @wisp/desktop test && cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml",
-        "lint": "oxlint --deny-warnings && oxfmt --check && jscpd --silent --baseline .jscpd-baseline.json --fail-on-new-clones",
+        "lint": "oxlint --deny-warnings && oxfmt --check && jscpd --silent",
         "lint:rust": "cargo fmt --check --manifest-path apps/desktop/src-tauri/Cargo.toml && cargo clippy --all-targets --manifest-path apps/desktop/src-tauri/Cargo.toml -- -D warnings",
         "format": "oxfmt && cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml",
         "release": "release-it"

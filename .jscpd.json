@@ -3,6 +3,7 @@
     "format": ["typescript", "javascript", "svelte", "css", "rust"],
     "minTokens": 35,
     "mode": "weak",
+    "threshold": 0.5,
     "gitignore": true,
     "ignore": ["**/tests/**", "**/*.d.ts", "**/node_modules/**", "**/dist/**", "**/src-tauri/target/**"],
     "reporters": ["consoleFull"],
