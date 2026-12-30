@@ -24,11 +24,11 @@ const horizon = (arrow: string) =>
 
 export const GLYPHS = {
     sun: `<defs>${SUN}</defs><circle cx="12" cy="12" r="10" fill="url(#{i}a)"/><path d="${rays(12, 12, 6.7, 8.6)}" stroke="var(--wx-ray)" stroke-width="1.7" fill="none"/><circle cx="12" cy="12" r="4.4" fill="url(#{i}s)"/>`,
-    moon: `<path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8z" fill="var(--wx-moon)"/>`,
-    cloud: `<defs>${fade("{i}c", "--wx-cloud", "--wx-cloud-belly")}${cut(CLOUD)}</defs><g transform="translate(-.96 -.96) scale(1.08)"><g mask="url(#{i}m)"><path d="${CLOUD}" transform="translate(6 -2.6) scale(.78)" fill="var(--wx-cloud-back)"/></g><path d="${CLOUD}" fill="url(#{i}c)"/></g>`,
-    partly: `<defs>${SUN}${fade("{i}c", "--wx-cloud", "--wx-cloud-belly")}${cut(PUFF)}</defs><g mask="url(#{i}m)"><circle cx="9.3" cy="9.2" r="7.5" fill="url(#{i}a)"/><path d="${rays(9.3, 9.2, 5.2, 6.7)}" stroke="var(--wx-ray)" stroke-width="1.5" fill="none"/><circle cx="9.3" cy="9.2" r="3.4" fill="url(#{i}s)"/></g><path d="${PUFF}" fill="url(#{i}c)"/>`,
+    moon: `<path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8z" fill="var(--wx-moon)" transform="translate(0 -.9)"/>`,
+    cloud: `<defs>${fade("{i}c", "--wx-cloud", "--wx-cloud-belly")}${cut(CLOUD)}</defs><g transform="translate(-.96 1.04) scale(1.08)"><g mask="url(#{i}m)"><path d="${CLOUD}" transform="translate(6 -2.6) scale(.78)" fill="var(--wx-cloud-back)"/></g><path d="${CLOUD}" fill="url(#{i}c)"/></g>`,
+    partly: `<g transform="translate(0 1.4)"><defs>${SUN}${fade("{i}c", "--wx-cloud", "--wx-cloud-belly")}${cut(PUFF)}</defs><g mask="url(#{i}m)"><circle cx="9.3" cy="9.2" r="7.5" fill="url(#{i}a)"/><path d="${rays(9.3, 9.2, 5.2, 6.7)}" stroke="var(--wx-ray)" stroke-width="1.5" fill="none"/><circle cx="9.3" cy="9.2" r="3.4" fill="url(#{i}s)"/></g><path d="${PUFF}" fill="url(#{i}c)"/></g>`,
     rain: `<defs>${fade("{i}c", "--wx-wet", "--wx-wet-belly")}</defs><path d="${CLOUD_HI}" fill="url(#{i}c)"/><path d="m9 17.6-1 2.3M12.5 17.6l-1 2.3M16 17.6l-1 2.3" stroke="var(--wx-rain)" stroke-width="1.9" fill="none"/>`,
-    snow: `<defs>${fade("{i}c", "--wx-wet", "--wx-wet-belly")}</defs><path d="${CLOUD_HI}" fill="url(#{i}c)"/><path d="${flake(8.4, 19.6, 2.6)}${flake(15.6, 19.6, 2.6)}" stroke="var(--wx-snow)" stroke-width="1.5" fill="none"/>`,
+    snow: `<g transform="translate(0 -1.6)"><defs>${fade("{i}c", "--wx-wet", "--wx-wet-belly")}</defs><path d="${CLOUD_HI}" fill="url(#{i}c)"/><path d="${flake(8.4, 19.6, 2.6)}${flake(15.6, 19.6, 2.6)}" stroke="var(--wx-snow)" stroke-width="1.5" fill="none"/></g>`,
     flake: `<path d="${flake(12, 12, 7.5)}" stroke="var(--wx-snow)" stroke-width="2.4" fill="none"/>`,
     drop: `<path d="M12 4.5s5.5 6 5.5 9.8a5.5 5.5 0 0 1-11 0C6.5 10.5 12 4.5 12 4.5z" fill="var(--wx-rain)"/>`,
     sunset: horizon("M12 2.5v7M8.6 6.4 12 9.6l3.4-3.2"),
