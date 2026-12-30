@@ -161,8 +161,8 @@ fn encode_rgb_png_closes_its_chunks() {
 
 #[test]
 fn clip_radius_and_blur_sigma_scale_with_dpi() {
-    assert!((squircle_clip_radius(34.0, 1.0) - 27.2).abs() < 0.05);
-    assert!((squircle_clip_radius(18.0, 1.5) - 21.6).abs() < 0.05);
+    assert!((squircle_clip_radius(40.0, 1.0) - 32.8).abs() < 0.05);
+    assert!((squircle_clip_radius(22.0, 1.5) - 27.06).abs() < 0.05);
     assert_eq!(squircle_clip_radius(-5.0, 1.0), 0.0);
     assert_eq!([1.0, 1.5, 3.0].map(blur_sigma), [30.0, 45.0, 64.0]);
 }
@@ -185,7 +185,7 @@ fn spring_curves_run_from_zero_to_one() {
 #[test]
 fn clip_arc_stays_close_to_the_css_squircle_on_the_diagonal() {
     let css_exponent = 2f64.powf(1.3);
-    for (radius, scale) in [(34.0, 1.0), (34.0, 1.5), (34.0, 2.0)] {
+    for (radius, scale) in [(40.0, 1.0), (40.0, 1.5), (40.0, 2.0)] {
         let squircle = radius * scale * (1.0 - 0.5f64.powf(1.0 / css_exponent));
         let arc = f64::from(squircle_clip_radius(radius, scale)) * (1.0 - std::f64::consts::FRAC_1_SQRT_2);
         let gap = (squircle - arc) * std::f64::consts::SQRT_2;

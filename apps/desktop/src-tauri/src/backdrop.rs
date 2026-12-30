@@ -19,7 +19,7 @@ pub const FOLD_CURVE: [f32; 29] = [
 ];
 
 pub fn squircle_clip_radius(css_radius: f64, scale: f64) -> f32 {
-    (css_radius.max(0.0) * 0.80 * scale.max(0.5)) as f32
+    (css_radius.max(0.0) * 0.82 * scale.max(0.5)) as f32
 }
 
 pub fn blur_sigma(scale: f64) -> f32 {
@@ -666,7 +666,7 @@ mod win {
         let scale = window.scale_factor().unwrap_or(1.0);
         let init_w = (128.0 * scale).round() as f32;
         let init_h = (48.0 * scale).round() as f32;
-        let init_r = squircle_clip_radius(18.0, scale);
+        let init_r = squircle_clip_radius(22.0, scale);
 
         let surface_hwnd = create_surface_hwnd(init_w as i32, init_h as i32)?;
         let compositor = match Compositor::new() {
