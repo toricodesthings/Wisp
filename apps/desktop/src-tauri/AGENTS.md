@@ -1,6 +1,6 @@
 # src-tauri — the Rust side of the island
 
-Owns the native window, tray, global hotkey, OS integrations, local storage and network/WebSocket fetches, with tests in `tests/`, one file per module. Never owns UI layout or styling (`apps/desktop/src/` does), so native code stays free of look decisions.
+Owns the native window, tray, global hotkey, OS integrations, local storage and network/WebSocket fetches, with one test file per module in `tests/`. Never owns UI layout or styling (`apps/desktop/src/` does).
 
 ## Window and controls
 
@@ -11,13 +11,13 @@ Owns the native window, tray, global hotkey, OS integrations, local storage and 
 
 ## Twins in `../src/lib/`
 
-Change both sides together: `logging.rs` redaction lists and `logCore.ts`; `notes.rs` `plain` and `modules/noteText.ts` `toPlain`; `media.rs` `track_hash` and `modules/media.ts` `trackHash`; `waveform.rs` `BUCKETS` and `modules/silkWave.ts` `WAVE_BUCKETS`; `system.rs` power mode ids and `modules/system.ts` `POWER_MODES`.
+Change both sides: `logging.rs` redaction lists and `logCore.ts`; `notes.rs` `plain` and `modules/noteText.ts` `toPlain`; `media.rs` `track_hash` and `modules/media.ts` `trackHash`; `waveform.rs` `BUCKETS` and `modules/silkWave.ts` `WAVE_BUCKETS`; `system.rs` power mode ids and `modules/system.ts` `POWER_MODES`.
 
 ## Memory bench
 
-`scripts/memory.mjs` (with `memory.ps1`) measures the whole process tree of a Windows release build at cold Rest, Open peak, Rest after Open, after a soak, and suspended.
+`scripts/memory.mjs` measures a Windows release build's process tree across Rest, Open, soak and suspended.
 
-Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, so it runs beside an installed Wisp on its own profile. Then run `node memory.mjs <wisp.exe> --out result.json` with Windows Node, from a Windows folder. Compare builds in alternating runs.
+Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, to run beside an installed Wisp, then `node memory.mjs <wisp.exe> --out result.json` with Windows Node, from a Windows folder. Alternate builds to compare.
 
 ## Module boundaries
 
