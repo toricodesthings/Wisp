@@ -170,7 +170,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        color: var(--ink-muted);
+        color: var(--accent);
     }
 
     .branch::before,
