@@ -58,9 +58,15 @@
             }}
             {@attach () => account.profileShown()}
         >
-            <span class="picture">
-                <ProfilePicture src={account.picture} size={72} iconSize={32} />
-            </span>
+            <div class="pair">
+                <img src="/mistwood.svg" alt="Mistwood" width="72" height="72" />
+                <span class={["branch", view.kind === "in" && "joined"]}>
+                    <Icon name="link" size={16} />
+                </span>
+                <span class="picture">
+                    <ProfilePicture src={account.picture} size={72} iconSize={32} />
+                </span>
+            </div>
 
             <div class="who" role="status">
                 <div class="name">{view.title}</div>
@@ -117,6 +123,39 @@
 
     .profile.horizon {
         width: 560px;
+    }
+
+    .pair {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Dashed until the account is linked, then solid. */
+    .branch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--ink-muted);
+    }
+
+    .branch::before,
+    .branch::after {
+        content: "";
+        width: 24px;
+        height: 2px;
+        border-radius: 1px;
+        background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 8px);
+        mask-image: linear-gradient(90deg, transparent, black);
+    }
+
+    .branch::after {
+        scale: -1 1;
+    }
+
+    .branch.joined::before,
+    .branch.joined::after {
+        background: currentColor;
     }
 
     .picture {
