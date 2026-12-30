@@ -20,7 +20,9 @@ Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --
 - `src/http.rs`: shared lazy `reqwest` pool (gzip + brotli) and `Singleflight` request deduplication; Yahoo Finance keeps a separate client in `FinanceState` (`src/finance.rs`).
 - `src/logging.rs`: `tracing` + `WispLayer` with panic hook, secret redaction, dev-only ring buffer (`log:entry` stream), and `release_max_level_warn` in release builds.
 - `src/backdrop.rs`: Windows Composition backdrop blur, wallpaper-sampled Mica fallback, and `UISettings` transparency watcher.
-- `src/spotify.rs`: PKCE loopback OAuth and Credential Manager token storage; tokens never reach the UI.
+- `src/oauth.rs`: the sign-in pieces `spotify.rs` and `mistwood.rs` share: PKCE, loopback callback and its page, Credential Manager.
+- `src/spotify.rs`: Spotify sign-in and Web API; tokens never reach the UI.
+- `src/mistwood.rs`: Mistwood account sign-in and profile. Refreshes hold the session lock, because a refresh token used twice signs the person out.
 - `src/lyrics.rs`: LRCLIB then NetEase fallback, one lookup per track at a time, debounced disk cache.
 - `src/system.rs`, `src/network.rs`, `src/speedtest.rs`: `system.rs` runs one 1 s sampler thread (Windows code in `src/system/win.rs`) only while subscribed; `network.rs` runs pings and Wi-Fi lookups only while `watch_network_detail` is on; `speedtest.rs` polls cancel flags every 100 ms.
 - `src/notes.rs`: stores files in `app_data_dir()/notes` with id validation, atomic writes, and off-thread I/O and search.

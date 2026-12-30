@@ -12,8 +12,10 @@ pub mod location;
 pub mod logging;
 pub mod lyrics;
 pub mod media;
+pub mod mistwood;
 pub mod network;
 pub mod notes;
+pub mod oauth;
 pub mod power;
 pub mod sensor_app;
 pub mod sensors;
@@ -134,6 +136,7 @@ pub fn run() {
         .manage(media::MediaStore::default())
         .manage(lyrics::LyricsCache::new())
         .manage(spotify::SpotifyState::default())
+        .manage(mistwood::MistwoodState::default())
         .manage(finance::FinanceState::default())
         .manage(system::SystemState::default())
         .manage(speedtest::SpeedState::default())
@@ -179,6 +182,13 @@ pub fn run() {
             spotify::spotify_browse,
             spotify::spotify_playlist,
             spotify::spotify_search,
+            mistwood::account_status,
+            mistwood::account_connect,
+            mistwood::account_reopen_browser,
+            mistwood::account_cancel_connect,
+            mistwood::account_refresh,
+            mistwood::account_sign_out,
+            mistwood::account_open,
             finance::finance_watch,
             finance::finance_retry,
             finance::finance_chart,
