@@ -8,6 +8,7 @@ const log = createLogger("account");
 let status = $state.raw<AccountStatus>({ state: "out", ended: false });
 let busy = $state(false);
 let error = $state<string | null>(null);
+let leaving = $state(false);
 let checkedAt = 0;
 let visited = false;
 let checking = false;
@@ -46,6 +47,9 @@ export const account = {
     },
     get busy() {
         return busy;
+    },
+    get leaving() {
+        return leaving;
     },
     get error() {
         return error;
@@ -86,7 +90,9 @@ export const account = {
         generation++;
         busy = false;
         error = null;
-        void apply("account_sign_out", api.signOut());
+        // Sign-out waits for a refresh in flight, which can take a while on a hanging network.
+        leaving = true;
+        void apply("account_sign_out", api.signOut()).then(() => (leaving = false));
     },
     openMistwood() {
         visited = true;

@@ -91,7 +91,9 @@
                             </Button>
                         </PrefRow>
                         <PrefRow title="This PC" subtitle="Your account and other devices stay as they are">
-                            <Button size="chip" onclick={() => account.signOut()}>Sign out</Button>
+                            <Button size="chip" disabled={account.leaving} onclick={() => account.signOut()}>
+                                {account.leaving ? "Signing out" : "Sign out"}
+                            </Button>
                         </PrefRow>
                     </Group>
                 </div>
