@@ -17,7 +17,7 @@ Change both sides: `logging.rs` redaction lists and `logCore.ts`; `notes.rs` `pl
 
 `scripts/memory.mjs` measures a Windows release build's process tree across Rest, Open, soak and suspended.
 
-Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, to run beside an installed Wisp, then `node memory.mjs <wisp.exe> --out result.json` with Windows Node, from a Windows folder. Alternate builds to compare.
+Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, (runs beside installed Wisp), then `node memory.mjs <wisp.exe> --out result.json` with Windows Node from a Windows folder. Alternate compared builds.
 
 ## Module boundaries
 
