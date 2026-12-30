@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Rust tracing layer that redacts events into a dev ring and streams them as log:entry
 cites: [apps/desktop/src-tauri/src/logging.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/Cargo.toml, apps/desktop/src-tauri/tests/logging.rs]
-stamp: 77167f96d5ab
+stamp: 01b778d40bc7
 ---
 
 # Rust log layer
@@ -29,7 +29,7 @@ A raw fmt layer would print unredacted data. The release comment says so directl
 - Panic hook logs under scope `runtime` (`apps/desktop/src-tauri/src/logging.rs:334-363`).
 - Helpers the rest of the backend calls: `http_done` (`apps/desktop/src-tauri/src/logging.rs:219`: info for 2xx and 404 in debug, warn for other codes, error for transport failures), `ws_event` (`apps/desktop/src-tauri/src/logging.rs:271`), `service_event` (`apps/desktop/src-tauri/src/logging.rs:305`).
 - Commands: `log_history` (`apps/desktop/src-tauri/src/logging.rs:621`) and `log_clear` (`apps/desktop/src-tauri/src/logging.rs:633`). `log_history` returns empty in release; `log_clear` does nothing in release.
-- Wiring: `logging::init()` (`apps/desktop/src-tauri/src/lib.rs:117`), commands registered (`apps/desktop/src-tauri/src/lib.rs:204-205`), `attach_app` in setup (`apps/desktop/src-tauri/src/lib.rs:218`).
+- Wiring: `logging::init()` (`apps/desktop/src-tauri/src/lib.rs:119`), commands registered (`apps/desktop/src-tauri/src/lib.rs:214-215`), `attach_app` in setup (`apps/desktop/src-tauri/src/lib.rs:228`).
 - `LogEntry` (`apps/desktop/src-tauri/src/logging.rs:38-57`) serialises as camelCase with `side: "rust"`, and mirrors the TS type in `logCore.ts`.
 
 ## Connected to

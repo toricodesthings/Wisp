@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Menu, the shared dropdown that fits its clipping ancestor and scrolls its list (fitMenu is its pure math)
 cites: [apps/desktop/src/lib/ui/Menu.svelte, apps/desktop/src/lib/ui/menuFit.ts, apps/desktop/tests/unit/lib/ui/menuFit.test.ts, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/ui/OutputPicker.svelte, apps/desktop/src/lib/ui/system/PowerMode.svelte, apps/desktop/src/app.css]
-stamp: a7aae1f77a81
+stamp: def2742a44f0
 ---
 
 # Menu
@@ -29,7 +29,7 @@ A menu opened near an edge of a clipped island must not spill out of it. Fitting
 
 - **owns:** fitting, dismissal, roving focus inside the list.
 - **owned-by:** none; used directly.
-- **joins:** [tabs](tabs.md) (the `more` drawer, `apps/desktop/src/lib/ui/Tabs.svelte:118-126`); `pages/Settings.svelte` (currency `:556`, another `:463`); `apps/desktop/src/lib/ui/OutputPicker.svelte:14`; `ui/notes/*` menus; `pages/Clock.svelte` and `pages/Music.svelte`; `apps/desktop/src/lib/ui/system/PowerMode.svelte:27`.
+- **joins:** [tabs](tabs.md) (the `more` drawer, `apps/desktop/src/lib/ui/Tabs.svelte:128-136`); `pages/Settings.svelte` (currency `:556`, another `:463`); `apps/desktop/src/lib/ui/OutputPicker.svelte:14`; `ui/notes/*` menus; `pages/Clock.svelte` and `pages/Music.svelte`; `apps/desktop/src/lib/ui/system/PowerMode.svelte:27`.
 - **looks-like-but-is-not:** [segmented](segmented.md) (a visible choice, not a popup), and the `float` utility in `app.css`, which Menu uses for its surface and which is not a component.
 
 ## If you change this

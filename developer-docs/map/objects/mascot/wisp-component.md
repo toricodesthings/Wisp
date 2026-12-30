@@ -2,10 +2,10 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Wisp.svelte, the Svelte wrapper that mounts createWisp and forwards props through attachments
 cites: [apps/desktop/src/lib/mascot/Wisp.svelte, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Customize.svelte]
-stamp: 514669056526
+stamp: 9550b888c4e4
 ---
 
 # Wisp component (Wisp.svelte)
@@ -29,13 +29,13 @@ Svelte attachments (not `$effect`) do the mount, option update and emotion push,
 ## Connected to
 
 - **owns:** [wisp-instance](wisp-instance.md)
-- **owned-by:** `apps/desktop/src/lib/island/Island.svelte:891-903` (passes `lod="full"`, `base={settings.face}`, `follow`, `calm`, `dozed`, `paused`); `apps/desktop/src/lib/pages/Customize.svelte:60-65` (preview).
+- **owned-by:** `apps/desktop/src/lib/island/Island.svelte:895-907` (passes `lod="full"`, `base={settings.face}`, `follow`, `calm`, `dozed`, `paused`); `apps/desktop/src/lib/pages/Customize.svelte:60-65` (preview).
 - **joins:** [resting-face](resting-face.md) (through `base`).
 - **looks-like-but-is-not:** the Wisp product name; this file is the mascot's Svelte shell only.
 
 ## If you change this
 
-- **Hits:** `apps/desktop/src/lib/mascot/Wisp.svelte`; both callers (`apps/desktop/src/lib/island/Island.svelte:891-903`, `apps/desktop/src/lib/pages/Customize.svelte:60-65`); `WispOptions` in `apps/desktop/src/lib/mascot/wisp.ts:7-16` if a new prop is added.
+- **Hits:** `apps/desktop/src/lib/mascot/Wisp.svelte`; both callers (`apps/desktop/src/lib/island/Island.svelte:895-907`, `apps/desktop/src/lib/pages/Customize.svelte:60-65`); `WispOptions` in `apps/desktop/src/lib/mascot/wisp.ts:7-16` if a new prop is added.
 - **Does not hit:** `rig.ts` (no props there); the island's mood ladder (it only decides which `emotion` string is passed).
 
 ## See

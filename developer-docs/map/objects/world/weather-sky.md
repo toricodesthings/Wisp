@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Sky visuals for weather: temperature chart geometry, rain/snow particle planes, sky colour ramps
 cites: [apps/desktop/src/lib/modules/sky.ts, apps/desktop/src/lib/modules/atmos.ts, apps/desktop/tests/unit/lib/modules/sky.test.ts, apps/desktop/tests/unit/lib/modules/atmos.test.ts, apps/desktop/src/lib/modules/weather.ts, apps/desktop/src/lib/ui/SkyChart.svelte, apps/desktop/src/lib/ui/SkyDome.svelte, apps/desktop/src/lib/ui/Atmos.svelte, apps/desktop/src/lib/ui/WeatherMedallion.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/modules/clock.ts]
-stamp: 0f4ac7b0afb8
+stamp: 03de43126a91
 ---
 
 # Weather sky
@@ -20,7 +20,7 @@ Both modules return plain numbers and strings so they can be tested without a DO
 
 - `sky.ts`: chart size `W = 688`, `H = 170`, `PAD = 24`: `apps/desktop/src/lib/modules/sky.ts:3-5`. Monotone curve `monotone` `:15`. Colour `ramp(c, min, max, mode)` `:50`. `chartGeometry(hours, events)` `:71`.
 - `atmos.ts`: `TILE = 220` and `STRENGTH` (light 0.6, moderate 1, heavy 1.6) `apps/desktop/src/lib/modules/atmos.ts:3-4`; `seeded(seed)` `:10`; `planes(kind, strength)` `:89`.
-- Sky kind comes from the WMO table: `Sky` type at `apps/desktop/src/lib/modules/weather.ts:73-76`; rain/freezing/snow/fog mapping in `wmo()` `apps/desktop/src/lib/modules/weather.ts:110-115`.
+- Sky kind comes from the WMO table: `Sky` type at `apps/desktop/src/lib/modules/weather.ts:74-77`; rain/freezing/snow/fog mapping in `wmo()` `apps/desktop/src/lib/modules/weather.ts:111-116`.
 - `sky.ts` imports `Hour`, `Phase`, `SunEvent` from `apps/desktop/src/lib/modules/weather.ts:1`; `atmos.ts` imports `Sky` at `:1`.
 
 ## Connected to

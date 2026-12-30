@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: Island state becomes a mood, is held for a dwell, and the wisp springs into the emotion
 consumes: [../objects/mascot/mood.md, ../objects/mascot/reactions.md, ../objects/mascot/held-moods.md, ../objects/mascot/emotions.md, ../objects/mascot/wisp-component.md]
 produces: [../objects/mascot/wisp-instance.md, ../objects/mascot/rig.md]
 cites: [apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/mascot/mood.ts, apps/desktop/src/lib/mascot/Wisp.svelte, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/tests/unit/lib/mascot/mood.test.ts]
-stamp: 77c35dfafefb
+stamp: fa674d70bbe9
 ---
 
 # Mood to expression
@@ -22,10 +22,10 @@ The dwell stops a 1-second flicker from showing. Routing through stops (waking, 
 
 ## Steps
 
-1. Inputs built: `apps/desktop/src/lib/island/Island.svelte:562-579`.
+1. Inputs built: `apps/desktop/src/lib/island/Island.svelte:567-584`.
 2. Ladder: `apps/desktop/src/lib/mascot/mood.ts:60-66`.
-3. Dwell: `apps/desktop/src/lib/island/Island.svelte:594-608` (600 ms at `:136`).
-4. Precedence: `apps/desktop/src/lib/island/Island.svelte:618-623` (preview, settings, typing, reaction, held, shown).
+3. Dwell: `apps/desktop/src/lib/island/Island.svelte:599-613` (600 ms at `:139`).
+4. Precedence: `apps/desktop/src/lib/island/Island.svelte:623-628` (preview, settings, typing, reaction, held, shown).
 5. Pass down: `apps/desktop/src/lib/mascot/Wisp.svelte:57-59` `express` attachment.
 6. Walk: `apps/desktop/src/lib/mascot/wisp.ts:171-194` `setEmotion`, route from `apps/desktop/src/lib/mascot/rig.ts:54-61`, hold from `apps/desktop/src/lib/mascot/wisp.ts:190`.
 7. Targets: `apps/desktop/src/lib/mascot/wisp.ts:154-169` `target`, with group delays `apps/desktop/src/lib/mascot/wisp.ts:43-47`.
@@ -33,7 +33,7 @@ The dwell stops a 1-second flicker from showing. Routing through stops (waking, 
 
 ## If you change this
 
-- **Hits:** `apps/desktop/src/lib/island/Island.svelte:562-579` and `:594-623` (inputs and precedence); `mood.ts`; `wisp.ts` route walk or springs; `apps/desktop/tests/unit/lib/mascot/mood.test.ts`, `apps/desktop/tests/unit/lib/mascot/rig.test.ts`.
+- **Hits:** `apps/desktop/src/lib/island/Island.svelte:567-584` and `:599-628` (inputs and precedence); `mood.ts`; `wisp.ts` route walk or springs; `apps/desktop/tests/unit/lib/mascot/mood.test.ts`, `apps/desktop/tests/unit/lib/mascot/rig.test.ts`.
 - **Does not hit:** the cursor stream (it sets gaze, not emotion); the reference rig (names and params are unchanged).
 
 ## See

@@ -2,15 +2,15 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Notes page (Notes.svelte): lifecycle flushes, keyboard shortcuts, layout and save status
 cites: [apps/desktop/src/lib/pages/Notes.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/ui/notes/hold.ts, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/platform/window.ts, apps/desktop/tests/e2e/notes-bundle.test.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
-stamp: 616ea82ca64b
+stamp: 83790e845db1
 ---
 
 # Notes page
 
-The page `Notes.svelte` glues the engine, the editor, the list and the menus together. It is a lazy chunk of the island (`island/Island.svelte`, loader at `:76`, render at `:953-954`), so the editor, list and export code load only when the user opens Notes.
+The page `Notes.svelte` glues the engine, the editor, the list and the menus together. It is a lazy chunk of the island (`island/Island.svelte`, loader at `:78`, render at `:957-958`), so the editor, list and export code load only when the user opens Notes.
 
 ## Why this shape
 

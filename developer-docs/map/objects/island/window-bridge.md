@@ -2,10 +2,10 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: src/lib/platform/window.ts, the typed JS wrapper over island, controls and cursor IPC and events
 cites: [apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/island.rs, apps/desktop/src-tauri/src/controls.rs, apps/desktop/src/lib/log.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/modules/weather.svelte.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/platform/media.ts]
-stamp: 7af55747368e
+stamp: 02f60493408f
 ---
 
 # Window bridge
@@ -18,7 +18,7 @@ The UI must run in a browser preview with no Tauri. Every wrapper returns early 
 
 ## Shape
 
-Commands (JS name -> Rust handler, registered in `apps/desktop/src-tauri/src/lib.rs:144-154`):
+Commands (JS name -> Rust handler, registered in `apps/desktop/src-tauri/src/lib.rs:147-157`):
 
 - `fit` -> `island::fit` (`apps/desktop/src/lib/platform/window.ts:27`; `apps/desktop/src-tauri/src/island.rs:161`). `fitSize` dedupes identical sizes (`apps/desktop/src/lib/platform/window.ts:20`).
 - `focus` -> `island::focus` (`apps/desktop/src/lib/platform/window.ts:46`; `apps/desktop/src-tauri/src/island.rs:189`).

@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Frontend media store (media.svelte.ts) and pure timing helpers (media.ts) for the SMTC session
 cites: [apps/desktop/src/lib/modules/media.svelte.ts, apps/desktop/src/lib/modules/media.ts, apps/desktop/src/lib/platform/media.ts, apps/desktop/tests/unit/lib/modules/media.test.ts, apps/desktop/src-tauri/src/media.rs, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/modules/spotify.svelte.ts]
-stamp: c21674129d57
+stamp: 9d1647aa44aa
 ---
 
 # Media store

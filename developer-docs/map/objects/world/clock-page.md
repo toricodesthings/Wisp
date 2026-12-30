@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Clock page: four tools (clock, timer, pomodoro, stopwatch) and the dial geometry behind them
 cites: [apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/modules/clock.ts, apps/desktop/tests/unit/lib/modules/clock.test.ts, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/ui/SkyDome.svelte, apps/desktop/src/lib/time.ts, apps/desktop/src/lib/pages/Weather.svelte]
-stamp: 7cbb50c70ffc
+stamp: 184c0fc4f025
 ---
 
 # Clock page
@@ -36,7 +36,7 @@ The page holds no timer state of its own. Each tool reads a store (`timer`, `pom
 
 ## If you change this
 
-- **Hits:** `pages/Clock.svelte`; `modules/clock.ts` and `tests/unit/lib/modules/clock.test.ts`; `ClockTool` state in `island/Island.svelte` (`clockTool` at `:158`, `ontool` at `:934`); the timer/pomodoro/stopwatch stages.
+- **Hits:** `pages/Clock.svelte`; `modules/clock.ts` and `tests/unit/lib/modules/clock.test.ts`; `ClockTool` state in `island/Island.svelte` (`clockTool` at `:161`, `ontool` at `:938`); the timer/pomodoro/stopwatch stages.
 - **Does not hit:** `tick.svelte.ts`, which the page reads but does not own (see [clock-tick](clock-tick.md)).
 
 ## See

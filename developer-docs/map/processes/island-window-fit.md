@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: Island content size flows to a fit command that resizes and places the one window, holding the peak until settled
 consumes: [../objects/island/notch-sizes.md, ../objects/island/island-shell.md, ../objects/island/morph-springs.md]
 produces: [../objects/island/island-window.md, ../objects/island/window-bridge.md]
 cites: [apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src-tauri/src/island.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/tauri.conf.json, apps/desktop/src/lib/island/notch.ts, apps/desktop/src-tauri/tests/island.rs]
-stamp: 62c9740b8f5a
+stamp: 923db6f1aeb6
 ---
 
 # Island window fit
@@ -18,12 +18,12 @@ The shell derives a stage size from the target and the held size. The stage elem
 
 ## Why this shape
 
-The window is never configured in `tauri.conf.json` (`apps/desktop/src-tauri/tauri.conf.json:13`); the UI sizes it. The held size stops the window shrinking mid-morph, which would clip the spring (`apps/desktop/src/lib/island/Island.svelte:520-527`).
+The window is never configured in `tauri.conf.json` (`apps/desktop/src-tauri/tauri.conf.json:13`); the UI sizes it. The held size stops the window shrinking mid-morph, which would clip the spring (`apps/desktop/src/lib/island/Island.svelte:525-532`).
 
 ## Steps
 
-1. `stage` = `max(target, held)` per axis (`apps/desktop/src/lib/island/Island.svelte:515-518`); `held` only grows while the glass animates (`:520-527`) and is reset on settle (`:756-761`).
-2. `<main>` has `{@attach fitWindow}` and `{@attach syncStage}` (`apps/desktop/src/lib/island/Island.svelte:850-851`); `syncStage` calls `fitSize(stage.width, stage.height)` (`:268-270`).
+1. `stage` = `max(target, held)` per axis (`apps/desktop/src/lib/island/Island.svelte:520-523`); `held` only grows while the glass animates (`:525-532`) and is reset on settle (`:762-767`).
+2. `<main>` has `{@attach fitWindow}` and `{@attach syncStage}` (`apps/desktop/src/lib/island/Island.svelte:854-855`); `syncStage` calls `fitSize(stage.width, stage.height)` (`:271-273`).
 3. `fitSize` dedupes and invokes `fit` (`apps/desktop/src/lib/platform/window.ts:20-30`); `fitWindow` also observes resizes (`apps/desktop/src/lib/platform/window.ts:32-42`).
 4. Rust `fit` (`apps/desktop/src-tauri/src/island.rs:161-186`): on Windows the work runs on the main thread: `place` with the new size (`SetWindowPos` in the Windows `set_bounds`, `apps/desktop/src-tauri/src/island.rs:100-132`, call at `:116`), then the first `show` and the backdrop mark.
 5. Non-Windows: `set_size`, `set_position`, `set_always_on_top` (`apps/desktop/src-tauri/src/island.rs:100-132`).

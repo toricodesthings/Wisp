@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Home glance tiles: Widget (figure + line), Anchor (big clock figure), HomeAlcove (side card with dial)
 cites: [apps/desktop/src/lib/ui/Widget.svelte, apps/desktop/src/lib/ui/Anchor.svelte, apps/desktop/src/lib/ui/HomeAlcove.svelte, apps/desktop/src/lib/ui/CornerLink.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/app.css, apps/desktop/src/lib/island/Shelf.svelte]
-stamp: 29b7b7a9d452
+stamp: 02c9c417017c
 ---
 
 # Home tiles (Widget, Anchor, HomeAlcove)
@@ -33,7 +33,7 @@ Each tile holds one fact and one line of words, the Law 1 "one fact per line" ru
 
 ## If you change this
 
-- **Hits:** the call sites in Home, Clock and Weather (11 `Widget`, 7 `Anchor`, 5 `HomeAlcove`); the Skeleton shapes (`w`/`h` values `apps/desktop/src/lib/ui/Widget.svelte:32`, `apps/desktop/src/lib/ui/HomeAlcove.svelte:46`) that must match the real figure size; `--anchor-size` (`ui/Anchor.svelte:28`, set by `island/Shelf.svelte:158`) and `--alcove-wash` (`ui/HomeAlcove.svelte:35`).
+- **Hits:** the call sites in Home, Clock and Weather (11 `Widget`, 7 `Anchor`, 5 `HomeAlcove`); the Skeleton shapes (`w`/`h` values `apps/desktop/src/lib/ui/Widget.svelte:32`, `apps/desktop/src/lib/ui/HomeAlcove.svelte:46`) that must match the real figure size; `--anchor-size` (`ui/Anchor.svelte:28`, set by `island/Shelf.svelte:160`) and `--alcove-wash` (`ui/HomeAlcove.svelte:35`).
 - **Does not hit:** `WeatherMedallion` and `CelestialCrest`, which are inner art, not the tile frame.
 
 ## See

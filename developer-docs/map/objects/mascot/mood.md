@@ -2,10 +2,10 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: mood(), the priority ladder that picks the resting emotion from live inputs, plus sleep thresholds and typing holds
 cites: [apps/desktop/src/lib/mascot/mood.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/island.rs, apps/desktop/tests/unit/lib/mascot/mood.test.ts]
-stamp: 95d49cc57c93
+stamp: 74c898efdfda
 ---
 
 # Mood (resting emotion)
@@ -22,11 +22,11 @@ One pure function with an explicit order means the priority is readable in one p
 - `apps/desktop/src/lib/mascot/mood.ts:60-66` `mood()` ladder, in order: expressions off → neutral (`:61`); glance → happy (`:62`); timer running or pomodoro focus → focused (`:63`); break → content (`:64`); idle past the sleep thresholds → asleep, then drowsy (`:47-52`); desktop typing → focused (`:55`); loading ≥ 1 s → confused, or thinking past 8 s (`:56`); stopwatch → focused (`:57`); else neutral.
 - `apps/desktop/src/lib/mascot/mood.ts:37-40` `isNight` (23:00 to 06:00). `apps/desktop/src/lib/mascot/mood.ts:42-45` `sleepAt`: night 60 s drowsy and 300 s asleep, day 180 s and 480 s; both doubled while music plays.
 - `apps/desktop/src/lib/mascot/mood.ts:5-6` TYPING_HOLD_MS 1600 (typing in the island) and DESKTOP_TYPING_HOLD_MS 2500.
-- `apps/desktop/src/lib/island/Island.svelte:562-579` builds `MoodInput`; idle seconds are zeroed while open (`:566`).
-- `apps/desktop/src/lib/island/Island.svelte:541` idle poll: 5 s once drowsy, else 60 s; `apps/desktop/src/lib/island/Island.svelte:543-559` `pollIdle`.
-- `apps/desktop/src/lib/island/Island.svelte:594-608` `settleMood`: a new mood waits `MOOD_DWELL_MS` (600 ms, `apps/desktop/src/lib/island/Island.svelte:136`) before it shows.
-- `apps/desktop/src/lib/island/Island.svelte:618-623` `emotion` precedence: preview, then settings "content", then in-island typing → thinking (`:621`), then reaction, then held, then shown mood.
-- `apps/desktop/src-tauri/src/island.rs:355-375` watches keyboard activity outside Wisp and emits `desktop-typing` with no keys; `apps/desktop/src/lib/platform/window.ts:70-81` wraps it; `apps/desktop/src/lib/island/Island.svelte:349-356` sets `desktopTyping`; `apps/desktop/src/lib/island/Island.svelte:369-376` handles typing inside the open island.
+- `apps/desktop/src/lib/island/Island.svelte:567-584` builds `MoodInput`; idle seconds are zeroed while open (`:571`).
+- `apps/desktop/src/lib/island/Island.svelte:546` idle poll: 5 s once drowsy, else 60 s; `apps/desktop/src/lib/island/Island.svelte:548-564` `pollIdle`.
+- `apps/desktop/src/lib/island/Island.svelte:599-613` `settleMood`: a new mood waits `MOOD_DWELL_MS` (600 ms, `apps/desktop/src/lib/island/Island.svelte:139`) before it shows.
+- `apps/desktop/src/lib/island/Island.svelte:623-628` `emotion` precedence: preview, then settings "content", then in-island typing → thinking (`:626`), then reaction, then held, then shown mood.
+- `apps/desktop/src-tauri/src/island.rs:355-375` watches keyboard activity outside Wisp and emits `desktop-typing` with no keys; `apps/desktop/src/lib/platform/window.ts:70-81` wraps it; `apps/desktop/src/lib/island/Island.svelte:352-359` sets `desktopTyping`; `apps/desktop/src/lib/island/Island.svelte:372-379` handles typing inside the open island.
 
 ## Connected to
 
@@ -37,7 +37,7 @@ One pure function with an explicit order means the priority is readable in one p
 
 ## If you change this
 
-- **Hits:** `apps/desktop/src/lib/mascot/mood.ts` (`mood`, `isNight`, `sleepAt`, holds); `apps/desktop/src/lib/island/Island.svelte:540-557` (the only place the input is built) and `:618-623`; `apps/desktop/tests/unit/lib/mascot/mood.test.ts`; `apps/desktop/src-tauri/src/island.rs:355-375` if typing semantics change; `CHANGELOG.md` if the user sees it (AGENTS rule).
+- **Hits:** `apps/desktop/src/lib/mascot/mood.ts` (`mood`, `isNight`, `sleepAt`, holds); `apps/desktop/src/lib/island/Island.svelte:545-562` (the only place the input is built) and `:623-628`; `apps/desktop/tests/unit/lib/mascot/mood.test.ts`; `apps/desktop/src-tauri/src/island.rs:355-375` if typing semantics change; `CHANGELOG.md` if the user sees it (AGENTS rule).
 - **Does not hit:** `rig.ts` (names only); `wisp.ts` (draws whatever name arrives); the cursor stream.
 
 ## See

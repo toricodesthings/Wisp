@@ -2,10 +2,10 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: How the pointer, and the desktop cursor stream, turn into eye gaze and when the stream runs
 cites: [apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/island.rs, apps/desktop/tests/unit/lib/mascot/rig.test.ts, developer-docs/design/mascot/final/rig.js]
-stamp: 2b4cc2b983c2
+stamp: c137299ebaa3
 ---
 
 # Eye gaze
@@ -26,9 +26,9 @@ The eyes look at the pointer. Inside the island, the webview's own pointer event
 - `apps/desktop/src-tauri/src/island.rs:141-143` `cursor_wanted`: follow on, island not hidden, display on.
 - `apps/desktop/src-tauri/src/island.rs:507-540` `feed_cursor` thread: sends `[x, y]` over the channel when the cursor moves (`apps/desktop/src-tauri/src/island.rs:524-538`); polls every 33 ms, or 200 ms once still 300 ticks (`apps/desktop/src-tauri/src/island.rs:16-18`).
 - `apps/desktop/src-tauri/src/island.rs:426-431` `subscribe_cursor`; `apps/desktop/src/lib/platform/window.ts:90-94` `onCursor`; `apps/desktop/src/lib/platform/window.ts:83-87` `followCursor`.
-- `apps/desktop/src/lib/island/Island.svelte:343-348` `onCursor` calls `wispRef.look`, and wakes a sleepy wisp (`:346`).
-- `apps/desktop/src/lib/island/Island.svelte:626-632` `wantsCursor`: follow, not calm, not fullscreen-hidden, display on, and the emotion tracks (`track` > 0) or idle past the drowsy threshold.
-- `apps/desktop/src/lib/island/Island.svelte:238-240` pushes `wantsCursor` to Rust through `followCursor`.
+- `apps/desktop/src/lib/island/Island.svelte:346-351` `onCursor` calls `wispRef.look`, and wakes a sleepy wisp (`:349`).
+- `apps/desktop/src/lib/island/Island.svelte:631-637` `wantsCursor`: follow, not calm, not fullscreen-hidden, display on, and the emotion tracks (`track` > 0) or idle past the drowsy threshold.
+- `apps/desktop/src/lib/island/Island.svelte:241-243` pushes `wantsCursor` to Rust through `followCursor`.
 
 ## Connected to
 
@@ -39,7 +39,7 @@ The eyes look at the pointer. Inside the island, the webview's own pointer event
 
 ## If you change this
 
-- **Hits:** `apps/desktop/src/lib/mascot/wisp.ts` (`look`, `retarget`); `rig.ts` (`gazeFor`, ATTENTION) and `developer-docs/design/mascot/final/rig.js:436-444`; `apps/desktop/src-tauri/src/island.rs` (`feed_cursor`, `cursor_wanted`); `apps/desktop/src/lib/island/Island.svelte:605-611` gate; `apps/desktop/tests/unit/lib/mascot/rig.test.ts:34`.
+- **Hits:** `apps/desktop/src/lib/mascot/wisp.ts` (`look`, `retarget`); `rig.ts` (`gazeFor`, ATTENTION) and `developer-docs/design/mascot/final/rig.js:436-444`; `apps/desktop/src-tauri/src/island.rs` (`feed_cursor`, `cursor_wanted`); `apps/desktop/src/lib/island/Island.svelte:610-616` gate; `apps/desktop/tests/unit/lib/mascot/rig.test.ts:34`.
 - **Does not hit:** `track` in EMOTIONS (it is a weight the gaze uses, edited in [emotions](emotions.md)); the Customize "Attention" slider (it edits the `track` param of the face).
 
 ## See

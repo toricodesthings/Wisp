@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Home page, drawn two ways: horizon (wide notch with alcoves) and vertical (a compact column)
 cites: [apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/settings.svelte.ts, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/tests/unit/lib/modules/home.test.ts, apps/desktop/src/lib/island/Island.svelte]
-stamp: a38f655f3aab
+stamp: 44084699112f
 ---
 
 # Home page
@@ -29,7 +29,7 @@ The same data appears in two geometries. Horizon is a wide bar with two alcoves 
 ## Connected to
 
 - **owns:** the two arrangements and their snippets.
-- **owned-by:** `island/Island.svelte` lazy-loads it (`LOADERS`) and `warmFirstOpen` preloads it (`apps/desktop/src/lib/island/Island.svelte:106-109`).
+- **owned-by:** `island/Island.svelte` lazy-loads it (`LOADERS`) and `warmFirstOpen` preloads it (`apps/desktop/src/lib/island/Island.svelte:109-112`).
 - **joins:** [home tiles](home-tiles.md) (`HomeAlcove`, `Widget`, `Anchor`); `island/Shelf.svelte` (frame and bottom slot); `settings` store for `layout`, `clockFace`, `clockFormat`, `pagesOff`; `CelestialCrest` and `MusicBar`/`SoundBar` in `ui/`.
 - **looks-like-but-is-not:** the Clock page (`pages/Clock.svelte`), which reuses the same tile components for a full page; Home is the glance surface, not the page.
 

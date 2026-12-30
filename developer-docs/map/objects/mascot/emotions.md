@@ -2,10 +2,10 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The named expressions (EMOTIONS table), transitional stops, hold times and idle poses
 cites: [apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/mood.ts, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/src/lib/pages/Customize.svelte, apps/desktop/tests/e2e/callback-eyes.test.ts, developer-docs/design/mascot/final/rig.js]
-stamp: a4d848ed1e4f
+stamp: f0939f8a778e
 ---
 
 # Emotions

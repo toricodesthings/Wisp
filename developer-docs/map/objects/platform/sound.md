@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: sound store: audio output devices, volume and mute, driven by the Rust audio commands and a sound event
 cites: [apps/desktop/src/lib/modules/sound.svelte.ts, apps/desktop/src/lib/platform/sound.ts, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/audio.rs]
-stamp: abe7485931ce
+stamp: 614832b471dc
 ---
 
 # Sound
@@ -24,7 +24,7 @@ The store is the only place the UI holds sound state. Rust pushes the full `Soun
 - `setVolume` (`:63-67`) clamps to 0..1 and updates locally before calling `setVolume`. `wheel` (`:68-71`) steps volume by 0.02.
 - `toggleMute` (`:72-75`) flips `muted` locally and calls `setMute`.
 - `platform/sound.ts` wraps the commands: `getSoundState` (`:27-35`), `setOutput` (`:37-46`), `setVolume` (`:48-53`), `setMute` (`:55-60`), `onSound` (`:21-25`). Each returns nothing outside Tauri (`isTauri()` guards).
-- The Rust commands are registered at `apps/desktop/src-tauri/src/lib.rs:162-165` (`audio::sound_state`, `set_output`, `set_volume`, `set_mute`).
+- The Rust commands are registered at `apps/desktop/src-tauri/src/lib.rs:165-168` (`audio::sound_state`, `set_output`, `set_volume`, `set_mute`).
 
 ## Connected to
 

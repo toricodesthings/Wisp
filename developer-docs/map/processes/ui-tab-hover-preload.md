@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: Hovering or focusing a page tab warms that page's lazy chunk so the click shows it at once
 consumes: [../objects/ui/tabs.md]
 produces: [../objects/ui/tabs.md, ../objects/ui/settings-page.md, ../objects/ui/customize-page.md]
 cites: [apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/warm.ts]
-stamp: 112867c56d0a
+stamp: 50420a823b69
 ---
 
 # Tab hover preload
@@ -22,11 +22,11 @@ The island's pages are lazy chunks, and a cold chunk would flash on the first cl
 
 ## Steps
 
-1. `Tabs` `enter` sets `hovered` and calls `onwarm?.(id)` for real pages, not `more` (`apps/desktop/src/lib/ui/Tabs.svelte:54-57`). Focus goes through the same path (`:78`).
-2. `Shelf` reads the context with `getContext(warmKey)` (`apps/desktop/src/lib/island/Shelf.svelte:54`) and passes it on (`:102`, `:110`).
-3. `Island` sets the context to `preloadPage` (`apps/desktop/src/lib/island/Island.svelte:104`).
-4. `preloadPage` warms Customize whenever Settings is warmed (`apps/desktop/src/lib/island/Island.svelte:87`), returns early if the page is already loaded (`:88`), and reuses an in-flight promise from `loading` (`:89-100`).
-5. The first-open warm loads Home and two fonts on idle (`apps/desktop/src/lib/island/Island.svelte:106-116`).
+1. `Tabs` `enter` sets `hovered` and calls `onwarm?.(id)` for real pages, not `more` (`apps/desktop/src/lib/ui/Tabs.svelte:57-60`). Focus goes through the same path (`:82`).
+2. `Shelf` reads the context with `getContext(warmKey)` (`apps/desktop/src/lib/island/Shelf.svelte:55`) and passes it on (`:104`, `:112`).
+3. `Island` sets the context to `preloadPage` (`apps/desktop/src/lib/island/Island.svelte:107`).
+4. `preloadPage` warms Customize whenever Settings is warmed (`apps/desktop/src/lib/island/Island.svelte:90`), returns early if the page is already loaded (`:91`), and reuses an in-flight promise from `loading` (`:92-103`).
+5. The first-open warm loads Home and two fonts on idle (`apps/desktop/src/lib/island/Island.svelte:109-119`).
 
 ## If you change this
 

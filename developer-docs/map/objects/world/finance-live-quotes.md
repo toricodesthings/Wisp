@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Rust watch loop: Yahoo REST quotes plus Coinbase, Kraken and Yahoo WebSocket ticks, sent to the UI
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src-tauri/tests/finance.rs, apps/desktop/tests/unit/lib/modules/finance.test.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src-tauri/src/lib.rs]
-stamp: 958898cfcac0
+stamp: 65c09655f747
 ---
 
 # Finance live quotes

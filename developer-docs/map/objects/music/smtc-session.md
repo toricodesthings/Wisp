@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Windows SMTC reader in media.rs: emits the "media" event and serves media_state, cover and control
 cites: [apps/desktop/src-tauri/src/media.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src/lib/platform/media.ts, apps/desktop/src/lib/modules/media.ts, apps/desktop/tests/unit/lib/modules/media.test.ts, apps/desktop/src-tauri/tests/waveform.rs]
-stamp: b334280b2afc
+stamp: 08a4e505b38f
 ---
 
 # SMTC session (now playing)
@@ -18,7 +18,7 @@ Windows already owns the list of playing apps. Wisp reads the current session an
 
 ## Shape
 
-- `MediaState`, camelCase payload: `apps/desktop/src-tauri/src/media.rs:5-20`. `MediaStore` holds the last state and cover bytes: `apps/desktop/src-tauri/src/media.rs:22-26`, managed in `apps/desktop/src-tauri/src/lib.rs:134`.
+- `MediaState`, camelCase payload: `apps/desktop/src-tauri/src/media.rs:5-20`. `MediaStore` holds the last state and cover bytes: `apps/desktop/src-tauri/src/media.rs:22-26`, managed in `apps/desktop/src-tauri/src/lib.rs:136`.
 - Event: `app.emit("media", ...)` in `emit_current`: `apps/desktop/src-tauri/src/media.rs:255`. Cleared with `None` in `clear_media`: `apps/desktop/src-tauri/src/media.rs:136-148`.
 - Session swap: `wire_session` removes old tokens and subscribes new ones: `apps/desktop/src-tauri/src/media.rs:258-302`. `init` requests the manager on a thread and watches `CurrentSessionChanged`: `apps/desktop/src-tauri/src/media.rs:304-323`.
 - Timeline: while playing, position advances by the drift since `LastUpdatedTime`, capped at the duration: `apps/desktop/src-tauri/src/media.rs:190-202`.
@@ -39,7 +39,7 @@ Windows already owns the list of playing apps. Wisp reads the current session an
 ## If you change this
 
 - **Hits:** `MediaState` fields in `apps/desktop/src-tauri/src/media.rs:5-20` and `MediaPayload` in `apps/desktop/src/lib/platform/media.ts:7-20`; the `MediaHint` built at `apps/desktop/src-tauri/src/media.rs:227-235`; `track_hash` on both sides (`apps/desktop/src-tauri/src/media.rs:56`, `apps/desktop/src/lib/modules/media.ts:44`) and `apps/desktop/tests/unit/lib/modules/media.test.ts:41` and `apps/desktop/src-tauri/tests/waveform.rs:234`; cards [media-store](media-store.md), [playback-merge](playback-merge.md), [visualizer-frames](visualizer-frames.md).
-- **Does not hit:** the Spotify snapshot (`SpotifyPlayerSnapshot` in `apps/desktop/src-tauri/src/spotify.rs:274-289`). Changing it does not touch the `media` event.
+- **Does not hit:** the Spotify snapshot (`SpotifyPlayerSnapshot` in `apps/desktop/src-tauri/src/spotify.rs:224-239`). Changing it does not touch the `media` event.
 
 ## See
 

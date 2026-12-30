@@ -2,10 +2,10 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The one lazy reqwest pool for stateless calls, logged_send, and Singleflight dedupe
 cites: [apps/desktop/src-tauri/src/http.rs, apps/desktop/src-tauri/src/lyrics.rs, apps/desktop/src-tauri/src/finance.rs, apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src-tauri/src/speedtest.rs, apps/desktop/src-tauri/Cargo.toml]
-stamp: e2e2eee2d91d
+stamp: c44b8d861a0d
 ---
 
 # HTTP client pool
@@ -22,7 +22,7 @@ Building a TLS context at boot would slow cold start, so the client is created o
 - `logged_send` (`apps/desktop/src-tauri/src/http.rs:21-54`): sends, times the call, and reports the status or error to `logging::http_done` (`:31-39`, `:43-50`). It returns the response unchanged.
 - `Singleflight<K, T>` (`apps/desktop/src-tauri/src/http.rs:57-82`): `run(key, work)` puts a `OnceCell` per key into a map. Callers with the same key await the same cell. The entry is removed once it resolves (`:76-79`), so later calls run fresh.
 - Callers of `Singleflight`: `apps/desktop/src-tauri/src/lyrics.rs:61` (field) with `flight.run` at `:88` (lookup per key), and `apps/desktop/src-tauri/src/finance.rs:949` (field) with `chart_flight.run` at `apps/desktop/src-tauri/src/finance.rs:1710`.
-- Callers of `client()`: `apps/desktop/src-tauri/src/spotify.rs:633`, `:695` and `:811`, `apps/desktop/src-tauri/src/speedtest.rs:365`, `apps/desktop/src-tauri/src/lyrics.rs:577`, `apps/desktop/src-tauri/src/finance.rs:1017-1018` (`stateless_get`).
+- Callers of `client()`: `apps/desktop/src-tauri/src/spotify.rs:338`, `:400` and `:517`, `apps/desktop/src-tauri/src/speedtest.rs:365`, `apps/desktop/src-tauri/src/lyrics.rs:577`, `apps/desktop/src-tauri/src/finance.rs:1017-1018` (`stateless_get`).
 - Yahoo: `FinanceState` holds its own `OnceLock<reqwest::Client>` (`apps/desktop/src-tauri/src/finance.rs:947`), built in `yahoo_http` (`apps/desktop/src-tauri/src/finance.rs:975-977`).
 
 ## Connected to

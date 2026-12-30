@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Count-up stopwatch with laps, persisted under wisp.stopwatch and a 5 s undo on reset
 cites: [apps/desktop/src/lib/modules/stopwatch.ts, apps/desktop/src/lib/modules/stopwatch.svelte.ts, apps/desktop/tests/unit/lib/modules/stopwatch.test.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/modules/undo.ts, apps/desktop/src/lib/island/state.ts]
-stamp: 2541efb31ee2
+stamp: df71df7bd3f4
 ---
 
 # Stopwatch

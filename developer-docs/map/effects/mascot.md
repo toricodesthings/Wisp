@@ -12,7 +12,7 @@ Open the cards named in each row before editing. Hits are first-order only.
 | Sleep or night thresholds | [mood](../objects/mascot/mood.md) | `mood.ts`, `Island.svelte`, `tests/unit/lib/mascot/mood.test.ts` |
 | Typing holds or the desktop-typing hook | [mood](../objects/mascot/mood.md) | `mood.ts`, `Island.svelte`, `island.rs`, `platform/window.ts` |
 | A one-shot reaction or its duration | [reactions](../objects/mascot/reactions.md) | `mood.ts`, callers in `Island.svelte`, `Weather.svelte`, `Finance.svelte`, `tests/unit/lib/mascot/mood.test.ts` |
-| A page's held expression | [held-moods](../objects/mascot/held-moods.md) | `mood.ts`, the page (`Finance.svelte`, `System.svelte`, `Weather.svelte`), `tests/unit/lib/modules/system.test.ts` |
+| A page's held expression | [held-moods](../objects/mascot/held-moods.md) | `mood.ts`, the page (`Finance.svelte`, `System.svelte`, `Weather.svelte`, `Profile.svelte`), `tests/unit/lib/modules/system.test.ts` |
 | Resting-face sliders (FACE keys, ranges) | [resting-face](../objects/mascot/resting-face.md) | `face.ts`, `rig.ts` RANGES, `settings.ts`, `tests/unit/lib/settings.test.ts` |
 | Gaze mapping (gazeFor, ATTENTION, track) | [eye-gaze](../objects/mascot/eye-gaze.md) | `rig.ts`, `rig.js`, `wisp.ts`, `tests/unit/lib/mascot/rig.test.ts` |
 | Cursor stream gating or rate | [eye-gaze](../objects/mascot/eye-gaze.md) | `island.rs`, `Island.svelte`, `platform/window.ts` |

@@ -2,10 +2,10 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Focus/break cycle with presets and a phase-done event that becomes an island glance
 cites: [apps/desktop/src/lib/modules/pomodoro.ts, apps/desktop/src/lib/modules/pomodoro.svelte.ts, apps/desktop/tests/unit/lib/modules/pomodoro.test.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/modules/timer.ts, apps/desktop/src/lib/modules/undo.ts, apps/desktop/src/lib/island/peek.ts, apps/desktop/src/lib/ui/LanternChain.svelte, apps/desktop/src/lib/modules/clock.ts]
-stamp: ac35cea2d7e0
+stamp: f503481d119b
 ---
 
 # Pomodoro
@@ -26,7 +26,7 @@ Each phase end is an absolute `endsAt`, the same wall-clock design as the [timer
 - Store: `save()` writes the snapshot, schedules the phase timeout, and fires listeners only when `doneIsFresh` (`apps/desktop/src/lib/modules/pomodoro.svelte.ts:40-50`, fresh check `:63`).
 - Listener registry `onPomodoroDone`: `apps/desktop/src/lib/modules/pomodoro.svelte.ts:32-35`.
 - Public object (`toggle`, `skip`, `setCadence`, `undo`): `apps/desktop/src/lib/modules/pomodoro.svelte.ts:75-105`.
-- Glance: `apps/desktop/src/lib/island/Island.svelte:436` (`pomodoroGlance`) and subscription at `:461`.
+- Glance: `apps/desktop/src/lib/island/Island.svelte:439` (`pomodoroGlance`) and subscription at `:464`.
 
 ## Connected to
 

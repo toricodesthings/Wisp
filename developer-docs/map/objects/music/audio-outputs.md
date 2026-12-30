@@ -2,10 +2,10 @@
 type: object
 cluster: music
 universe: live
-status: stale
+status: verified
 description: Windows audio outputs and master volume: device list, default switch, mute, OutputPicker
 cites: [apps/desktop/src-tauri/src/audio.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src/lib/platform/sound.ts, apps/desktop/src/lib/modules/sound.svelte.ts, apps/desktop/src/lib/ui/OutputPicker.svelte, apps/desktop/src/lib/ui/MusicDock.svelte, apps/desktop/src/lib/ui/SoundBar.svelte, apps/desktop/src/lib/ui/MusicBar.svelte]
-stamp: 224192b233d2
+stamp: dd50032fb2d8
 ---
 
 # Audio outputs
@@ -24,7 +24,7 @@ Windows keeps its own volume and device list, so Wisp reads and drives them thro
 - Commands travel as `Cmd` `:90-96`. Default switch uses the undocumented `IPolicyConfig::set_default_endpoint` for three roles `:225-238`; interface declared `:74-87`.
 - Volume and mute: `SetMasterVolumeLevelScalar` and `SetMute` `:284-293`.
 - Commands `sound_state` `:371-377`, `set_output` `:379-385`, `set_volume` `:387-393`, `set_mute` `:395-401`. Non-Windows no-ops `:336-363`.
-- Started from `apps/desktop/src-tauri/src/lib.rs:229`.
+- Started from `apps/desktop/src-tauri/src/lib.rs:239`.
 - Frontend: `apps/desktop/src/lib/platform/sound.ts:7-60`; store `apps/desktop/src/lib/modules/sound.svelte.ts:11-76` (default volume 0.68 `:13`, wheel step 0.02 `:70`, `pickOutput` sets `switchFailed` on error `:55-62`). Menu `apps/desktop/src/lib/ui/OutputPicker.svelte:13-22` is the only output menu; it goes read-only with a note on failure `:18-19`.
 - Consumers: `apps/desktop/src/lib/ui/MusicDock.svelte:32`, `apps/desktop/src/lib/ui/SoundBar.svelte:33` and `:67`, each opened by `apps/desktop/src/lib/ui/OutputTrigger.svelte`, and the volume controls via the `sound` store.
 

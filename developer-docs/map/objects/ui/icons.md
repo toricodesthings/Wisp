@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Icon, the SVG renderer over the ICONS path table, and GLYPHS for weather art
 cites: [apps/desktop/src/lib/ui/Icon.svelte, apps/desktop/src/lib/ui/icons.ts, apps/desktop/src/lib/ui/glyphs.ts, apps/desktop/src/lib/ui/WeatherGlyph.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/ui/WeatherMedallion.svelte, tools/oxlint-wisp.mjs]
-stamp: b8197c54c8af
+stamp: d4e07ed52b5d
 ---
 
 # Icons (Icon, ICONS, GLYPHS)
@@ -18,7 +18,7 @@ Every icon shares one stroke and viewBox, so a new icon is a table entry, not a 
 
 ## Shape
 
-- `ICONS` is an object of path strings; `IconName` (`apps/desktop/src/lib/ui/icons.ts:127`) is its key union. `apps/desktop/src/lib/ui/icons.ts:1` starts the table; examples used by settings: `cog` `:37`, `key` `:54`, `eyes` `:84`, `terminal` `:100`.
+- `ICONS` is an object of path strings; `IconName` (`apps/desktop/src/lib/ui/icons.ts:128`) is its key union. `apps/desktop/src/lib/ui/icons.ts:1` starts the table; examples used by settings: `cog` `:37`, `key` `:54`, `eyes` `:84`, `terminal` `:100`.
 - `Icon` props: `name`, `size` (default 18), `class`. `apps/desktop/src/lib/ui/Icon.svelte:4-5`. It renders `{@html ICONS[name]}` in an `aria-hidden` svg. `apps/desktop/src/lib/ui/Icon.svelte:8-9`.
 - Stroke 1.6, round caps and joins, `fill: none`, `stroke: currentColor` `apps/desktop/src/lib/ui/Icon.svelte:13-21`. Icons are decorative; a label must come from the surrounding control (lint `iconLabel` only checks `Button`, `tools/oxlint-wisp.mjs:244`).
 - `GLYPHS` `apps/desktop/src/lib/ui/glyphs.ts:25`, with `GlyphName` `:38`; helpers `rays`, `flake`, cloud paths `:1-15`.

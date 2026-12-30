@@ -1,11 +1,11 @@
 ---
 type: process
-status: stale
+status: verified
 description: pnpm release end to end: release-it bumps, rolls the changelog, syncs desktop files, commits and tags
 consumes: [../objects/platform/release-flow.md, ../objects/platform/version-changelog-gate.md]
 produces: [../objects/platform/version-changelog-gate.md]
 cites: [package.json, .release-it.json, apps/desktop/scripts/sync-version.mjs, apps/desktop/release-info.ts, CHANGELOG.md]
-stamp: e08231a6d3d6
+stamp: f396301e4941
 ---
 
 # platform-release-flow
@@ -25,7 +25,7 @@ The hook is the only place the Tauri files get the version, so the version is ty
 1. `package.json:21`: `pnpm release` runs `release-it`.
 2. `.release-it.json:7-8`: aborts unless on `main` with a clean working tree.
 3. release-it bumps the root `package.json` version (`package.json:3`).
-4. `.release-it.json:19-25`: the keep-a-changelog plugin rolls `CHANGELOG.md` into the new version and recreates `[Unreleased]` (`addUnreleased`, `:40`).
+4. `.release-it.json:19-25`: the keep-a-changelog plugin rolls `CHANGELOG.md` into the new version and recreates `[Unreleased]` (`addUnreleased`, `:56`).
 5. `.release-it.json:16-18`: `after:bump` runs `pnpm --filter @wisp/desktop sync-version`.
 6. `apps/desktop/scripts/sync-version.mjs:18-22`, `:24-35`, `:37-42`: writes `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`.
 7. `.release-it.json:4-6`: commits `release vX.Y.Z` and tags `vX.Y.Z`.

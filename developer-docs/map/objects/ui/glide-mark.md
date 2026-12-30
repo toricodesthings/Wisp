@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The sliding active indicator (Glide class + Mark span) that remembers its rest across remounts
 cites: [apps/desktop/src/lib/ui/primitives/glide.svelte.ts, apps/desktop/src/lib/ui/primitives/Mark.svelte, apps/desktop/src/lib/ui/primitives/Segmented.svelte, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/tests/integration/lib/ui/primitives/glide.test.ts]
-stamp: 1df62f3bfca2
+stamp: 6c234540860f
 ---
 
 # Sliding mark (Glide + Mark)

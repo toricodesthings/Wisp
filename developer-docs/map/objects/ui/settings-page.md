@@ -2,10 +2,10 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The Settings page: section switcher and General, Pages, Wisp, Appearance, Privacy, About (and Dev in DEV builds)
 cites: [apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/settings.svelte.ts, apps/desktop/src/lib/modules/order.ts, apps/desktop/src/lib/island/modules.ts, apps/desktop/src/lib/island/state.ts, apps/desktop/src/lib/island/notch.ts]
-stamp: d8e14da0d0b6
+stamp: e51233203184
 ---
 
 # Settings page
@@ -34,7 +34,7 @@ Preferences are written in place (`settings.x = ...`) and persisted by the store
 
 - **owns:** the section list and the row composition.
 - **owned-by:** `island/Island.svelte` mounts it as a lazy page.
-- **joins:** [settings store](settings-store.md) (every write); [segmented](segmented.md), [menu](menu.md), [button](button.md), [search field](search-field.md) (place search `:638`); the [customize page](customize-page.md) via `oncustomize`; `island/modules.ts` for page labels and icons; `modules/order.ts` for the reorder maths; platform autostart via `platform/window.ts` (`autostart`, `:120`).
+- **joins:** [settings store](settings-store.md) (every write); [segmented](segmented.md), [menu](menu.md), [button](button.md), [search field](search-field.md) (place search `:643`); the [customize page](customize-page.md) via `oncustomize`; `island/modules.ts` for page labels and icons; `modules/order.ts` for the reorder maths; platform autostart via `platform/window.ts` (`autostart`, `:120`).
 - **looks-like-but-is-not:** [customize page](customize-page.md), which edits the mascot's look only; and `island/Island.svelte` warming (`preloadPage("customize")` on settings, see [tab hover preload](../../processes/ui-tab-hover-preload.md)).
 
 ## If you change this

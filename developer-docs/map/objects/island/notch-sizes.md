@@ -2,10 +2,10 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: The island's pixel sizes per state (NOTCH, wingsSize, glanceSize, open widths, radii, nav slots)
 cites: [apps/desktop/src/lib/island/notch.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/tests/unit/lib/island/notch.test.ts, apps/desktop/tests/integration/lib/island/notch.test.ts, apps/desktop/src-tauri/src/island.rs, apps/desktop/src/app.css, apps/desktop/src-tauri/src/backdrop.rs, apps/desktop/src-tauri/tauri.conf.json, apps/desktop/src/lib/ui/Tabs.svelte]
-stamp: c4ef6f79efb3
+stamp: 58924a8b4e67
 ---
 
 # Notch sizes
@@ -25,7 +25,7 @@ Sizes are data, not CSS, because the window fit (Rust) and the mascot fit test b
 - `RADIUS` notch 22, glance 28, open 40; `WISP_OPEN` 64.
 - `NAV_SLOTS` horizon 6, vertical 2.
 - `openWidth(layout, page)` returns 880 only for horizon Notes.
-- The shell picks a target from these in `apps/desktop/src/lib/island/Island.svelte:495-509`, and the rest pill widens to `wingsSize` when live data exists (`apps/desktop/src/lib/island/Island.svelte:498`).
+- The shell picks a target from these in `apps/desktop/src/lib/island/Island.svelte:500-514`, and the rest pill widens to `wingsSize` when live data exists (`apps/desktop/src/lib/island/Island.svelte:503`).
 - Test guards: `apps/desktop/tests/unit/lib/island/notch.test.ts:39-41` (Home stage 736 + 2x16 = 768), `:43-47` (openWidth), `:49-51` (six tabs fit left of the Wisp at 768), `:53-59` (wingsSize), `:61-64` (glanceSize); `apps/desktop/tests/integration/lib/island/notch.test.ts:6-13` (the Rust `STAGE_W` equals the widest open width, the Mica source width matches, and the app.css Mica size uses it).
 - Rust mirror: `STAGE_W` 880.0 and `STAGE_H` 680 in `apps/desktop/src-tauri/src/island.rs:19-21`.
 

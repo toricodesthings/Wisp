@@ -2,10 +2,10 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: Shelf.svelte, the page chrome inside the open island: nav tabs, Settings tab, and horizon wing alignment
 cites: [apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/island/align.ts, apps/desktop/src/lib/island/modules.ts, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/tests/unit/lib/island/align.test.ts, apps/desktop/tests/unit/lib/island/state.test.ts]
-stamp: 351ed83ec7cb
+stamp: 465c51a7576c
 ---
 
 # Island shelf
@@ -18,11 +18,11 @@ Every page wears the same chrome, so the nav and its overflow live in one compon
 
 ## Shape
 
-- Props: `layout`, `page`, `onnavigate`, optional `wide`, `compactBottom`, `stale` and snippets `left`, `right`, `anchor`, `under`, `body`, `bottom` (`apps/desktop/src/lib/island/Shelf.svelte:33-50`).
-- Nav: `splitNav(shownModules(...), NAV_SLOTS[layout])` (`apps/desktop/src/lib/island/Shelf.svelte:56-58`); bar items come from `MODULE_TABS` (`apps/desktop/src/lib/island/modules.ts:4-11`), More entries carry a detail (weather temperature, music title) (`apps/desktop/src/lib/island/Shelf.svelte:60-71`).
-- Left `Tabs` (`apps/desktop/src/lib/island/Shelf.svelte:95-103`) receives `onwarm` from context (`:54`); right `Tabs` holds only Settings (`:111`).
-- Horizon body: `left`, a `core` with `coreHead` (wing reserve, anchor, under), then `body` (`apps/desktop/src/lib/island/Shelf.svelte:123-129`).
-- Alignment: `alignShelf` is attached to the root (`apps/desktop/src/lib/island/Shelf.svelte:88`). It is a no-op unless `data-layout` is horizon (`apps/desktop/src/lib/island/align.ts:37`), measures the anchor baseline and wing lines, and writes `top` and `marginTop` (`apps/desktop/src/lib/island/align.ts:71-94`). It re-runs on resize, DOM mutation and `document.fonts.ready` (`apps/desktop/src/lib/island/align.ts:88-92`).
+- Props: `layout`, `page`, `onnavigate`, optional `wide`, `compactBottom`, `stale` and snippets `left`, `right`, `anchor`, `under`, `body`, `bottom` (`apps/desktop/src/lib/island/Shelf.svelte:34-51`).
+- Nav: `splitNav(shownModules(...), NAV_SLOTS[layout])` (`apps/desktop/src/lib/island/Shelf.svelte:57-59`); bar items come from `MODULE_TABS` (`apps/desktop/src/lib/island/modules.ts:4-11`), More entries carry a detail (weather temperature, music title) (`apps/desktop/src/lib/island/Shelf.svelte:61-72`).
+- Left `Tabs` (`apps/desktop/src/lib/island/Shelf.svelte:97-105`) receives `onwarm` from context (`:55`); right `Tabs` holds the two sheets, Settings and Profile (`SHEETS` `:73-76`, rendered `:113`); Profile carries the account picture, and labels show only in Horizon.
+- Horizon body: `left`, a `core` with `coreHead` (wing reserve, anchor, under), then `body` (`apps/desktop/src/lib/island/Shelf.svelte:125-131`).
+- Alignment: `alignShelf` is attached to the root (`apps/desktop/src/lib/island/Shelf.svelte:90`). It is a no-op unless `data-layout` is horizon (`apps/desktop/src/lib/island/align.ts:37`), measures the anchor baseline and wing lines, and writes `top` and `marginTop` (`apps/desktop/src/lib/island/align.ts:71-94`). It re-runs on resize, DOM mutation and `document.fonts.ready` (`apps/desktop/src/lib/island/align.ts:88-92`).
 - `alignWings` (`apps/desktop/src/lib/island/align.ts:16-31`): pure math for wing tops and line shifts. Test: `apps/desktop/tests/unit/lib/island/align.test.ts:5`.
 - Consumers: every page file in the pages folder imports `Shelf`.
 

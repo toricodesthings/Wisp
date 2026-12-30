@@ -2,10 +2,10 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: stale
+status: verified
 description: face.ts, the user's resting-face overrides (settings.face) drawn beneath every emotion
 cites: [apps/desktop/src/lib/mascot/face.ts, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/pages/Customize.svelte, apps/desktop/tests/unit/lib/settings.test.ts, apps/desktop/src/lib/island/Island.svelte]
-stamp: e3550b06e75b
+stamp: be0dc5284588
 ---
 
 # Resting face (face.ts)
@@ -29,7 +29,7 @@ A face is an override map, so an untouched face is `{}` and the defaults stay Ne
 
 - **owns:** none
 - **owned-by:** `apps/desktop/src/lib/settings.ts:131` (persisted field `face`)
-- **joins:** [wisp-component](wisp-component.md) (`base` prop, `apps/desktop/src/lib/island/Island.svelte:897`); [wisp-instance](wisp-instance.md)
+- **joins:** [wisp-component](wisp-component.md) (`base` prop, `apps/desktop/src/lib/island/Island.svelte:901`); [wisp-instance](wisp-instance.md)
 - **looks-like-but-is-not:** [emotions](emotions.md): a face is a user's constant base; an emotion is a transient pose drawn over it.
 
 ## If you change this

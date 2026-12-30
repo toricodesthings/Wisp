@@ -2,10 +2,10 @@
 type: object
 cluster: machine
 universe: live
-status: stale
+status: verified
 description: The System page and its store: subscribes to frames, keeps 60 s history, hosts the sheets and tabs
 cites: [apps/desktop/src/lib/pages/System.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/mascot/mood.ts, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/ui/system/ConsentSheet.svelte, apps/desktop/src-tauri/src/system.rs]
-stamp: 076ca23699f2
+stamp: 72bfcebb032d
 ---
 
 # System page
