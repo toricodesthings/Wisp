@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-29
+
 Sign in with your Mistwood account and see your profile in Wisp.
 
 ### Added
