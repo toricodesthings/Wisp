@@ -105,6 +105,21 @@ export function systemMood(input: {
     return input.hot || input.testing ? "focused" : null;
 }
 
+/** The Profile page's held expression. A sign-in that failed gets soft worry, never judgement. */
+export function accountMood(input: {
+    state: "in" | "out" | "unavailable";
+    busy: boolean;
+    failed: boolean;
+    ended: boolean;
+    offline: boolean;
+}): EmotionName | null {
+    if (input.state === "unavailable") return null;
+    if (input.state === "in") return input.offline ? "drowsy" : "content";
+    if (input.busy) return "thinking";
+    if (input.failed) return "concerned";
+    return input.ended ? "puzzled" : "curious";
+}
+
 const MOVE_REACTIONS: [(pct: number) => boolean, Reaction][] = [
     [(pct) => pct >= 5, { emotion: "happy", ms: 1500 }],
     [(pct) => pct >= 1.5, { emotion: "delighted", ms: 1400 }],
@@ -135,6 +150,7 @@ export const REACTIONS = {
         const move = MOVE_REACTIONS.find(([moved]) => moved(pctChange));
         return move ? { ...move[1] } : null;
     },
+    signedIn: (): Reaction => ({ emotion: "delighted", ms: 1600 }),
     wake: (): Reaction => ({ emotion: "content", ms: 1700 }),
     relief: (): Reaction => ({ emotion: "content", ms: 600 }),
 };

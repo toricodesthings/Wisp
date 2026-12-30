@@ -12,6 +12,7 @@ Sign in with your Mistwood account and see your profile in Wisp.
 
 - Sign in with your Mistwood account and see your name, picture and email on a new Profile page.
 - A profile button next to Settings, showing your Mistwood picture once you sign in.
+- Wisp's eyes react on the Profile page: curious, pondering while you sign in, and delighted once you're in.
 
 ## [1.4.5] - 2026-12-29
 

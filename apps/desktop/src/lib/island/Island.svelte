@@ -973,7 +973,7 @@
                         initialSearch={openLocationSearch}
                     />
                 {:else if page === "profile" && pages.profile}
-                    <pages.profile ondone={leaveSheet} />
+                    <pages.profile ondone={leaveSheet} onfeel={feel} oncue={cue} />
                 {/if}
             </div>
         {/if}

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+    accountMood,
     REACTIONS,
     financeMood,
     isNight,
@@ -164,4 +165,15 @@ test("financePick reacts to ticker price moves and throttles only repeated click
     assert.equal(REACTIONS.financePick(3.0, 5000, true), null);
     assert.ok(REACTIONS.financePick(3.0, 15_000, true));
     assert.ok(REACTIONS.financePick(-3.0, 500, false));
+});
+
+test("the Profile page feels each account state", () => {
+    const out = { state: "out", busy: false, failed: false, ended: false, offline: false } as const;
+    assert.equal(accountMood(out), "curious");
+    assert.equal(accountMood({ ...out, busy: true, failed: true }), "thinking");
+    assert.equal(accountMood({ ...out, failed: true, ended: true }), "concerned");
+    assert.equal(accountMood({ ...out, ended: true }), "puzzled");
+    assert.equal(accountMood({ ...out, state: "in" }), "content");
+    assert.equal(accountMood({ ...out, state: "in", offline: true }), "drowsy");
+    assert.equal(accountMood({ ...out, state: "unavailable" }), null);
 });

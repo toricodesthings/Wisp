@@ -1,5 +1,8 @@
 <script lang="ts">
+    import { untrack } from "svelte";
+    import type { PageProps } from "../island/pageProps.ts";
     import Shelf from "../island/Shelf.svelte";
+    import { accountMood, REACTIONS } from "../mascot/mood.ts";
     import { account } from "../modules/account.svelte.ts";
     import { settings } from "../settings.svelte.ts";
     import Group from "../ui/Group.svelte";
@@ -8,8 +11,8 @@
     import Button from "../ui/primitives/Button.svelte";
     import ProfilePicture from "../ui/ProfilePicture.svelte";
 
-    type Props = { ondone: () => void };
-    let { ondone }: Props = $props();
+    type Props = Pick<PageProps, "onfeel" | "oncue"> & { ondone: () => void };
+    let { ondone, onfeel, oncue }: Props = $props();
 
     const layout = $derived(settings.layout);
 
@@ -29,6 +32,34 @@
             detail: "One account for Wisp, Cadence and more. Wisp works without it.",
         };
     });
+
+    const pageMood = $derived.by(() => {
+        const status = account.status;
+        return accountMood({
+            state: status.state,
+            busy: account.busy,
+            failed: account.error !== null,
+            ended: status.state === "out" && status.ended,
+            offline: status.state === "in" && !status.live,
+        });
+    });
+    function syncMood() {
+        const next = pageMood;
+        untrack(() => onfeel?.(next));
+    }
+    const releaseMood = () => () => onfeel?.(null);
+
+    /** Celebrates only a sign-in that finishes while the page is watching. */
+    let waiting = false;
+    function greet() {
+        const { busy } = account;
+        const signedIn = account.status.state === "in";
+        if (busy) waiting = true;
+        else if (waiting) {
+            waiting = false;
+            if (signedIn) untrack(() => oncue?.(REACTIONS.signedIn()));
+        }
+    }
 
     /** A button that disappears takes keyboard focus with it; its replacement takes it back. */
     let hadFocus = false;
@@ -57,6 +88,9 @@
                 if (e.relatedTarget) hadFocus = e.currentTarget.contains(e.relatedTarget as Node);
             }}
             {@attach () => account.profileShown()}
+            {@attach syncMood}
+            {@attach releaseMood}
+            {@attach greet}
         >
             <div class="pair">
                 <img src="/mistwood.svg" alt="Mistwood" width="72" height="72" />

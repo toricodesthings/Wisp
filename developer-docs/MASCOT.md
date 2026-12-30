@@ -38,7 +38,7 @@ The guide to Wisp's mascot: who it is, how it behaves, and how its eyes are rigg
 
 ### When each one shows
 
-Three layers. A **mood** lasts as long as its cause. A **reaction** is a short event that overrides the mood and then lets it return. A **held** expression lasts as long as a page or gesture holds it (typing in any text field, scrubbing the Weather chart, Music playback state, or Finance status and Sentiment). Active, user-facing events outrank passive ones. The full precedence is: an emotion preview in Settings, then Content while Settings → Wisp is open, then Thinking while typing in any text field, then a running reaction, then the held expression, then the mood.
+Three layers. A **mood** lasts as long as its cause. A **reaction** is a short event that overrides the mood and then lets it return. A **held** expression lasts as long as a page or gesture holds it (typing in any text field, scrubbing the Weather chart, Music playback state, Finance status and Sentiment, or the Profile page's account state). Active, user-facing events outrank passive ones. The full precedence is: an emotion preview in Settings, then Content while Settings → Wisp is open, then Thinking while typing in any text field, then a running reaction, then the held expression, then the mood.
 
 **Mood:** `mood()` checks these in order, and the first match wins:
 
@@ -71,9 +71,10 @@ Three layers. A **mood** lasts as long as its cause. A **reaction** is a short e
 | You return while it's drowsy | One blink | — |
 | You pick a day on the Weather page | Snow day: Happy 1.2 s. Clear or mostly clear: Content 0.8 s | Same day within 20 s, or any pick within 4 s of the last: none |
 | You open the Weather page while it's snowing | Happy 1.5 s | At most once per 10 min |
+| A sign-in finishes while the Profile page is open | Delighted 1.6 s | — |
 | You click a ticker on the Finance page | ≥ +5%: Happy 1.5 s · +1.5%..+5%: Delighted 1.4 s · +0.15%..+1.5%: Content 1.1 s · −0.15%..−5%: Concerned 1.3 s · ≤ −5%: Surprised 1.4 s | Same ticker within 15 s: none; silent while stale |
 
-**Held:** page-scoped expressions (`skyMood()`, Music playback, `financeMood()`) change at most every 250 ms and drop when the gesture ends, the page changes or the island closes. They are off when Expressions are off, and never fire the wake or blink reactions.
+**Held:** page-scoped expressions (`skyMood()`, Music playback, `financeMood()`, `accountMood()`) change at most every 250 ms and drop when the gesture ends, the page changes or the island closes. They are off when Expressions are off, and never fire the wake or blink reactions.
 
 | Context | Emotion |
 | --- | --- |
@@ -90,6 +91,9 @@ Three layers. A **mood** lasts as long as its cause. A **reaction** is a short e
 | Finance: stale (> 90 s without error) | Drowsy |
 | Finance Sentiment view: loading | Thinking |
 | Finance Sentiment view: Extreme Fear (< 25) / Fear (25–44) / Neutral (45–55) / Greed (56–74) / Extreme Greed (≥ 75) | Concerned / Puzzled / Curious / Content / Delighted |
+| Profile: signed out / ended by Mistwood / sign-in failed | Curious / Puzzled / Concerned |
+| Profile: waiting for the browser | Thinking |
+| Profile: signed in / showing saved details offline | Content / Drowsy |
 | Anything else | None, so the mood shows |
 
 No reactions fire while the forecast is stale.
@@ -111,8 +115,6 @@ Each preset only overrides Neutral. The exact values live in the reference `rig.
 | Concerned | Soft worry, still kind | Inner brow ends up (`browTilt` 1, `browLift` 0.62, `browArch` 0.65), `lidTilt` −0.15, `pupil` 1.08, `glow` 0.9, `gazeY` 0.15, head −3°, `track` 0.6 |
 | Confused | `@.@` | `open` 0.95, `swirl` 1 (the pupil fades and a swirl spins in, then holds still), no catchlights, `glow` 0.6, left brow up, head 7°, `track` 0 |
 | Asleep | Closed eyes, drifting z's | `open` 0, `smile` −0.45 deepens the closed `‿`, brows low and soft, `glow` 0.55, `sleep` 1, `track` 0, head 2.5° |
-
-Delighted, Surprised, Curious and Concerned have no trigger yet; they show only in the reference preview until a row in [When each one shows](#when-each-one-shows) picks them.
 
 An emotion may list `idle` poses. A live view alternates between them every 1.8–3.2 s once its route has arrived, never under calm or while hidden.
 
@@ -282,5 +284,4 @@ These follow from Law 3 (light on the machine) and the Tori motion rules:
 
 ## Next
 
-- **Triggers for the new emotions:** Delighted, Surprised, Curious and Concerned need rows in [When each one shows](#when-each-one-shows), held to §6.
 - **More triggers:** new module events that pick an emotion get a row in [When each one shows](#when-each-one-shows), and stay rare, like glances.
