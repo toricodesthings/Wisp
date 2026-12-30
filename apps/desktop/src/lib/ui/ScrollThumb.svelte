@@ -38,11 +38,11 @@
     }
     @media (prefers-reduced-motion: reduce) {
         .scroll-thumb {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .scroll-thumb {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

@@ -249,7 +249,7 @@
         align-items: center;
         gap: 12px;
         text-align: left;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
     }
 
     .hm-cover-halo {
@@ -260,7 +260,7 @@
     .hm-cover-halo::before {
         inset: -11px;
         z-index: 0;
-        border-radius: 20px;
+        border-radius: calc(var(--r-tile) + 11px);
         pointer-events: none;
     }
 
@@ -272,7 +272,7 @@
         height: 40px;
         object-fit: cover;
         background: var(--cover-art);
-        border-radius: 10px;
+        border-radius: var(--r-tile);
         corner-shape: superellipse(1.3);
         box-shadow:
             inset 0 0 0 1px color-mix(in oklab, white 16%, transparent),
@@ -395,7 +395,7 @@
         width: 40px;
         height: 40px;
         flex: none;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
         object-fit: cover;
         box-shadow: inset 0 0 0 1px color-mix(in oklab, white 12%, transparent);
     }

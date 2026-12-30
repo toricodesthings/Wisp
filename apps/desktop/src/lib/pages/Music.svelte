@@ -1,7 +1,8 @@
 <script lang="ts">
+    import Pressable from "../ui/primitives/Pressable.svelte";
+    import TextField from "../ui/primitives/TextField.svelte";
     import type { PageProps } from "../island/pageProps.ts";
     import { flushSync, untrack } from "svelte";
-    import { MediaQuery } from "svelte/reactivity";
     import Shelf, { type Page } from "../island/Shelf.svelte";
     import type { EmotionName } from "../mascot/rig.ts";
     import { activeLineIndex } from "../modules/lyrics.ts";
@@ -28,6 +29,7 @@
     import type { IconName } from "../ui/icons.ts";
     import Marquee from "../ui/Marquee.svelte";
     import Menu from "../ui/Menu.svelte";
+    import { still } from "../ui/motion.ts";
     import MusicDock, { type MusicView } from "../ui/MusicDock.svelte";
     import Button from "../ui/primitives/Button.svelte";
     import { HoverPlate } from "../ui/primitives/hover.svelte.ts";
@@ -237,7 +239,6 @@
         else void spotify.transport({ type: "seek", ms: rounded });
     }
 
-    const still = new MediaQuery("(prefers-reduced-motion: reduce)");
     const cardHover = new HoverPlate();
     const rowHover = new HoverPlate();
     const resumeHover = new HoverPlate();
@@ -246,8 +247,7 @@
     const vt = (name: string) => (morphing ? name : null);
 
     function morph(update: () => void) {
-        const calm = still.current || document.documentElement.dataset.calm === "true";
-        if (calm || !document.startViewTransition) return update();
+        if (still() || !document.startViewTransition) return update();
         morphing = true;
         flushSync();
         const transition = document.startViewTransition(() => {
@@ -387,8 +387,7 @@
 {/snippet}
 
 {#snippet trackRow(t: SpotifyCard, n: number, live: boolean, onplay: () => void)}
-    <button
-        type="button"
+    <Pressable
         class={["trk", live && "live"]}
         aria-label="Play {t.name} by {t.subline}"
         onpointerenter={rowHover.enter}
@@ -412,7 +411,7 @@
         </span>
         <span class="al truncate">{t.album}</span>
         <span class="du caption">{clockText(t.durationMs).main}</span>
-    </button>
+    </Pressable>
 {/snippet}
 
 <Shelf layout="horizon" page="music" wide compactBottom {onnavigate} {onlook}>
@@ -502,8 +501,7 @@
                         </div>
                     </div>
                     {#if nextUp}
-                        <button
-                            type="button"
+                        <Pressable
                             class="row upnext"
                             aria-label="Play {nextUp.name}"
                             onclick={() => void spotify.playQueued(0, nextUp.uri)}
@@ -525,7 +523,7 @@
                                     <span class="mini-sub block truncate">{nextUp.subline}</span>
                                 </span>
                             </span>
-                        </button>
+                        </Pressable>
                     {/if}
                 </div>
 
@@ -623,14 +621,13 @@
                     <div class="lyric-stream" aria-live="off" style:view-transition-name={vt("music-lyrics")}>
                         <div class="lyric-track" {@attach follow(activeLine)}>
                             {#each lyrics.lines as line, i (i)}
-                                <button
-                                    type="button"
+                                <Pressable
                                     class={["lyric", i < activeLine ? "past" : i === activeLine ? "now" : "next"]}
                                     tabindex={Math.abs(i - activeLine) <= 2 ? 0 : -1}
                                     onclick={() => seek(line.timeMs)}
                                 >
                                     {line.text}
-                                </button>
+                                </Pressable>
                             {/each}
                         </div>
                     </div>
@@ -729,7 +726,7 @@
                                 {#each { length: 8 } as _, i (i)}
                                     <div class="trk" role="status" aria-label="Loading tracks">
                                         <span class="ix"><Skeleton w="2ch" /></span>
-                                        <span class="trk-art"><Skeleton w={32} h={32} r={8} /></span>
+                                        <span class="trk-art"><Skeleton w={32} h={32} r="var(--r-tile)" /></span>
                                         <span class="tt">
                                             <span class="t1"><Skeleton w="70%" /></span>
                                             <span class="t2"><Skeleton w="45%" /></span>
@@ -854,7 +851,9 @@
                                 <div class="card" role="listitem" aria-label="Loading Spotify">
                                     <div class="card-hit">
                                         <span class="art-box">
-                                            <span class="art-frame"><Skeleton w="100%" h="100%" r={10} /></span>
+                                            <span class="art-frame">
+                                                <Skeleton w="100%" h="100%" r="var(--r-tile)" />
+                                            </span>
                                         </span>
                                         <span class="min-w-0">
                                             <span class="card-name block"><Skeleton w="80%" /></span>
@@ -870,8 +869,7 @@
                             )}
                             {const openable = $derived(opensList(card.uri))}
                             <div class={["card", active && "active"]} role="listitem" onpointerenter={cardHover.enter}>
-                                <button
-                                    type="button"
+                                <Pressable
                                     class="card-hit"
                                     aria-label="{openable ? 'Open' : 'Play'} {card.name}"
                                     onclick={() => (openable ? openCard(card) : void spotify.play(card.uri))}
@@ -886,7 +884,7 @@
                                         </span>
                                         <span class="card-sub block truncate">{card.subline}</span>
                                     </span>
-                                </button>
+                                </Pressable>
                                 {#if active}
                                     <Button
                                         variant="lit"
@@ -971,9 +969,9 @@
                                 Signed in as {spotify.status?.accountName}
                             {:else if phase === "byo1"}
                                 Add this Redirect URI at
-                                <button type="button" class="link" onclick={() => spotify.openDashboard()}>
+                                <Pressable class="link" onclick={() => spotify.openDashboard()}>
                                     developer.spotify.com
-                                </button>
+                                </Pressable>
                             {:else if phase === "byo2"}
                                 Found in your app's Settings on Spotify
                             {:else}
@@ -987,9 +985,7 @@
                                 <Icon name="spotify" size={18} />
                                 Connect Spotify
                             </Button>
-                            <button type="button" class="link" onclick={() => toStep("byo1")}>
-                                Use personal Client ID
-                            </button>
+                            <Pressable class="link" onclick={() => toStep("byo1")}>Use personal Client ID</Pressable>
                         {:else if phase === "waiting"}
                             <span class="connect-row">
                                 <Button size="md" onclick={() => spotify.reopen()}>
@@ -1017,7 +1013,7 @@
                             </span>
                         {:else if phase === "byo2"}
                             <label class="id-input">
-                                <input
+                                <TextField
                                     class="mono"
                                     placeholder="32-character Client ID"
                                     aria-label="Spotify Client ID"
@@ -1081,8 +1077,7 @@
                         >
                             <Plate hover={resumeHover} />
                             {#each spotify.quickResume as card (card.uri)}
-                                <button
-                                    type="button"
+                                <Pressable
                                     class="card"
                                     aria-label="Play {card.name}"
                                     onpointerenter={resumeHover.enter}
@@ -1093,7 +1088,7 @@
                                         <span class="card-name block truncate">{card.name}</span>
                                         <span class="card-sub block truncate">{card.subline}</span>
                                     </span>
-                                </button>
+                                </Pressable>
                             {/each}
                         </div>
                     {/if}
@@ -1175,7 +1170,7 @@
     .art-halo::before {
         inset: -16px;
         z-index: -1;
-        border-radius: 30px;
+        border-radius: calc(var(--r-card) + 16px);
     }
 
     .art {
@@ -1183,7 +1178,7 @@
         width: 86px;
         height: 86px;
         flex: none;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         object-fit: cover;
         background: var(--cover-art);
@@ -1336,7 +1331,7 @@
         color: var(--ink-muted);
     }
 
-    .upnext {
+    :global(.pressable.upnext) {
         flex: 0 1 auto;
         width: fit-content;
         min-width: 0;
@@ -1345,20 +1340,21 @@
         flex-direction: column;
         gap: 8px;
         padding: 8px 12px;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         text-align: left;
         cursor: pointer;
     }
 
-    .upnext,
-    .card {
+    :global(.pressable.upnext),
+    .card,
+    :global(.pressable.card) {
         background: color-mix(in oklab, var(--ink) 4%, transparent);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 9%, transparent);
     }
 
     @media (hover: hover) {
-        .upnext:hover {
+        :global(.pressable.upnext:hover) {
             background: color-mix(in oklab, var(--ink) 8%, transparent);
         }
     }
@@ -1390,7 +1386,7 @@
         inset: 0;
         display: grid;
         place-items: center;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
         corner-shape: superellipse(1.3);
         color: white;
         background: color-mix(in oklab, black 45%, transparent);
@@ -1398,31 +1394,32 @@
         transition: opacity 140ms var(--ease-fold);
     }
 
-    .upnext:focus-visible .upnext-play {
+    :global(.upnext:focus-visible) .upnext-play {
         opacity: 1;
     }
 
     @media (hover: hover) {
-        .upnext:hover .upnext-play {
+        :global(.upnext:hover) .upnext-play {
             opacity: 1;
         }
     }
 
     @media (prefers-reduced-motion: reduce) {
         .upnext-play {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .upnext-play {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
-    .mini-art {
+    .mini-art,
+    .trk-art {
         flex: none;
         width: 32px;
         height: 32px;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
         corner-shape: superellipse(1.3);
         object-fit: cover;
         background: var(--cover-art);
@@ -1452,7 +1449,7 @@
     .mini-track .art {
         width: 36px;
         height: 36px;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
     }
 
     .mini-title {
@@ -1524,7 +1521,8 @@
         transition: translate 680ms var(--ease-lyric);
     }
 
-    .lyric {
+    .lyric,
+    :global(.pressable.lyric) {
         min-height: 20px;
         font: 500 var(--t-lg)/1.22 var(--font-display);
         letter-spacing: -0.015em;
@@ -1540,12 +1538,14 @@
             text-shadow 320ms var(--ease-fold);
     }
 
-    .lyric.past {
+    .lyric.past,
+    :global(.pressable.lyric.past) {
         color: var(--ink-muted);
         opacity: 0.68;
     }
 
-    .lyric.now {
+    .lyric.now,
+    :global(.pressable.lyric.now) {
         color: var(--ink);
         opacity: 1;
         scale: 1;
@@ -1553,7 +1553,8 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .lyric:not(.now):hover {
+        .lyric:not(.now):hover,
+        :global(.pressable.lyric:not(.now):hover) {
             color: var(--ink);
             opacity: 1;
         }
@@ -1593,7 +1594,7 @@
     }
 
     .cards {
-        --plate-radius: 18px;
+        --plate-radius: var(--r-card);
         position: relative;
         flex: 1;
         min-height: 0;
@@ -1610,14 +1611,15 @@
         align-content: start;
     }
 
-    .card {
+    .card,
+    :global(.pressable.card) {
         position: relative;
         display: flex;
         flex-direction: column;
         gap: 8px;
         --card-pad: 8px;
         padding: var(--card-pad);
-        border-radius: 18px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         text-align: left;
         min-width: 0;
@@ -1625,11 +1627,13 @@
         transition: scale 160ms var(--ease-fold);
     }
 
-    .card:active {
+    .card:active,
+    :global(.pressable.card:active) {
         scale: 0.98;
     }
 
-    .card.active {
+    .card.active,
+    :global(.pressable.card.active) {
         background: color-mix(in oklab, var(--accent) 8%, transparent);
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 36%, transparent);
     }
@@ -1642,7 +1646,7 @@
     .art-frame {
         display: block;
         overflow: hidden;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
         corner-shape: superellipse(1.3);
         background: var(--cover-art);
     }
@@ -1658,7 +1662,8 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .card:hover .card-art {
+        .card:hover .card-art,
+        :global(.card:hover) .card-art {
             scale: 1.045;
         }
     }
@@ -1674,13 +1679,15 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .cards .card {
+    .cards .card,
+    .cards :global(.card) {
         container-type: inline-size;
         content-visibility: auto;
         contain-intrinsic-size: auto 180px;
     }
 
-    .card-hit {
+    .card-hit,
+    :global(.pressable.card-hit) {
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -1733,7 +1740,7 @@
         display: grid;
         place-items: center;
         overflow: hidden;
-        border-radius: 12px;
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
         color: var(--accent);
         background: var(--cover-art);
@@ -1767,7 +1774,8 @@
     }
 
     .pl-head,
-    .trk {
+    .trk,
+    :global(.pressable.trk) {
         display: flex;
         align-items: center;
         gap: 12px;
@@ -1813,7 +1821,7 @@
     }
 
     .pl-rows {
-        --plate-radius: 12px;
+        --plate-radius: var(--r-row);
         position: relative;
         flex: 1;
         min-height: 0;
@@ -1822,11 +1830,12 @@
         mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
     }
 
-    .trk {
+    .trk,
+    :global(.pressable.trk) {
         position: relative;
         width: 100%;
         height: 42px;
-        border-radius: 12px;
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
         text-align: left;
         cursor: pointer;
@@ -1834,7 +1843,7 @@
         contain-intrinsic-size: auto 42px;
     }
 
-    .trk.live {
+    :global(.pressable.trk.live) {
         background: color-mix(in oklab, var(--accent) 8%, transparent);
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent);
     }
@@ -1849,34 +1858,24 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .trk .cue {
+    :global(.trk) .cue {
         display: none;
         color: var(--ink);
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .trk:hover .num {
+        :global(.trk:hover) .num {
             display: none;
         }
 
-        .trk:hover .cue {
+        :global(.trk:hover) .cue {
             display: grid;
         }
     }
 
-    .trk.live .ix,
-    .trk.live .t1 {
+    :global(.trk.live) .ix,
+    :global(.trk.live) .t1 {
         color: var(--accent);
-    }
-
-    .trk-art {
-        flex: none;
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        corner-shape: superellipse(1.3);
-        object-fit: cover;
-        background: var(--cover-art);
     }
 
     .tt {
@@ -1915,7 +1914,7 @@
     }
 
     .resume {
-        --plate-radius: 16px;
+        --plate-radius: var(--r-group);
         position: relative;
         width: 616px;
         margin-top: 12px;
@@ -1924,13 +1923,14 @@
         gap: 12px;
     }
 
-    .resume .card {
+    .resume .card,
+    .resume :global(.card) {
         flex-direction: row;
         align-items: center;
         gap: 8px;
         height: 52px;
         padding: 8px 12px;
-        border-radius: 16px;
+        border-radius: var(--r-group);
     }
 
     .resume .art-box {
@@ -1939,7 +1939,7 @@
     }
 
     .resume .art-frame {
-        border-radius: 8px;
+        border-radius: var(--r-tile);
     }
 
     .vt-play {
@@ -2046,12 +2046,12 @@
         border-radius: 999px;
         display: grid;
         place-items: center;
-        font: 600 18px/1 var(--font-display);
+        font: 600 var(--t-lead)/1 var(--font-display);
         color: var(--accent);
         background: var(--accent-soft);
     }
 
-    .link {
+    :global(.pressable.link) {
         font: 500 var(--t-xs)/1.2 var(--font-sans);
         color: var(--ink-muted);
         text-decoration: underline;
@@ -2060,7 +2060,8 @@
         cursor: pointer;
     }
 
-    .mono {
+    .mono,
+    :global(.text-field.mono) {
         font-variant-numeric: tabular-nums;
         letter-spacing: 0.02em;
     }
@@ -2083,7 +2084,7 @@
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 44%, var(--glass-edge));
     }
 
-    .id-input input {
+    .id-input :global(input) {
         flex: 1;
         min-width: 0;
         font-size: var(--t-xs);
@@ -2162,6 +2163,14 @@
         --ease-lyric: var(--ease-fold);
     }
 
+    :global(:root) {
+        view-transition-name: none;
+    }
+
+    :global(::view-transition) {
+        pointer-events: none;
+    }
+
     :global(::view-transition-group(*)) {
         animation-duration: 520ms;
         animation-timing-function: var(--ease-unfold);
@@ -2190,25 +2199,31 @@
 
     @media (prefers-reduced-motion: reduce) {
         .card,
+        :global(.pressable.card),
         .card-art,
         .card :global(.fab),
         .status-line,
         .lyric,
+        :global(.pressable.lyric),
         .lyric-track:global([data-glide]) {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
 
-        .card:active {
+        .card:active,
+        :global(.pressable.card:active) {
             scale: 1;
         }
     }
 
     :global(:root[data-calm="true"]) .card,
+    :global(:root[data-calm="true"]) :global(.pressable.card),
     :global(:root[data-calm="true"]) .card-art,
+    :global(:root[data-calm="true"]) .card :global(.fab),
     :global(:root[data-calm="true"]) .card :global(.fab),
     :global(:root[data-calm="true"]) .status-line,
     :global(:root[data-calm="true"]) .lyric,
+    :global(:root[data-calm="true"]) :global(.pressable.lyric),
     :global(:root[data-calm="true"]) .lyric-track:global([data-glide]) {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

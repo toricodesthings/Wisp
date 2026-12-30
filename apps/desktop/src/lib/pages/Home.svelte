@@ -24,6 +24,7 @@
     import SoundBar from "../ui/SoundBar.svelte";
     import WeatherGlyph from "../ui/WeatherGlyph.svelte";
     import WeatherMedallion from "../ui/WeatherMedallion.svelte";
+    import WeatherOffer from "../ui/WeatherOffer.svelte";
     import Widget from "../ui/Widget.svelte";
 
     type Props = {
@@ -236,32 +237,6 @@
     {/if}
 {/snippet}
 
-{#snippet offerActions()}
-    <span class="offer-row" aria-describedby="weather-offer-note">
-        <span id="weather-offer-note" class="sr-only">Uses your location to fetch the forecast from Open-Meteo.</span>
-        <Button size="chip" onclick={() => weather.dismissOffer()}>Not now</Button>
-        <Button variant="lit" size="chip" onclick={() => void weather.enable()}>Show</Button>
-    </span>
-{/snippet}
-
-{#snippet weatherOfferAlcove(side: "l" | "r")}
-    <HomeAlcove {side}>
-        {#snippet dial()}
-            <div class="orb offer-medallion">
-                <Icon name="pin" size={20} />
-            </div>
-        {/snippet}
-        <div class="display fig offer-fig">Weather</div>
-        {#if weather.locationDenied}
-            <div class="offer-row">
-                <Button variant="lit" size="chip" onclick={onopenlocation}>Choose a place</Button>
-            </div>
-        {:else}
-            {@render offerActions()}
-        {/if}
-    </HomeAlcove>
-{/snippet}
-
 {#snippet timerWidget(side: "l" | "r")}
     <Widget
         {side}
@@ -317,27 +292,6 @@
     {/if}
 {/snippet}
 
-{#snippet weatherOffer()}
-    <Widget side="r" {layout}>
-        {#snippet top()}
-            <div class="orb" style:width="{orbSize}px" style:height="{orbSize}px">
-                <Icon name="pin" size={orbIcon} />
-            </div>
-            <div class="display offer-title">Weather<span class="base"></span></div>
-        {/snippet}
-        {#snippet line()}
-            {#if weather.locationDenied}
-                <span class="offer-row">
-                    <span class="denied">Location is off ·</span>
-                    <Button variant="lit" size="chip" onclick={onopenlocation}>Choose a place</Button>
-                </span>
-            {:else}
-                {@render offerActions()}
-            {/if}
-        {/snippet}
-    </Widget>
-{/snippet}
-
 {#snippet stopwatchWidget()}
     <Widget side="r" {layout} figure={swText}>
         {#snippet lead()}
@@ -379,7 +333,7 @@
                 {#if showWeather || weather.pending}
                     {@render weatherAlcove("r")}
                 {:else if showOffer}
-                    {@render weatherOfferAlcove("r")}
+                    <WeatherOffer side="r" onchoose={onopenlocation} />
                 {:else}
                     {@render stopwatchAlcove("r")}
                 {/if}
@@ -403,10 +357,14 @@
         {#snippet right()}
             {#if showWeather || weather.pending}
                 {@render weatherWidget()}
-            {:else if showOffer}
-                {@render weatherOffer()}
             {:else}
                 {@render stopwatchWidget()}
+            {/if}
+        {/snippet}
+
+        {#snippet body()}
+            {#if showOffer && !weather.pending}
+                <div class="offer"><WeatherOffer side="l" onchoose={onopenlocation} /></div>
             {/if}
         {/snippet}
     </Shelf>
@@ -447,17 +405,6 @@
     .fig .deg-u {
         margin-left: -1px;
         letter-spacing: -0.02em;
-    }
-
-    .offer-fig {
-        font-size: var(--t-lg);
-        color: var(--ink-soft);
-    }
-
-    .offer-medallion {
-        width: 46px;
-        height: 46px;
-        box-shadow: inset 0 1px 0 var(--glass-rim);
     }
 
     .sub-line {
@@ -513,26 +460,8 @@
         color: var(--ink-muted);
     }
 
-    .offer-title {
-        font-size: var(--t-lg);
-        font-weight: 450;
-        color: var(--ink-soft);
-        white-space: nowrap;
-    }
-
-    .base {
-        display: inline-block;
-        width: 0;
-        height: 0;
-    }
-
-    .offer-row {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .denied {
-        color: var(--ink-muted);
+    .offer {
+        width: 100%;
+        margin-top: 20px;
     }
 </style>

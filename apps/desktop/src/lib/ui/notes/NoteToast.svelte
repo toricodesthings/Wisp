@@ -36,7 +36,7 @@
         height: 40px;
         padding: 0 5px 0 14px;
         border-radius: 999px;
-        font: 400 13px/1 var(--font-sans);
+        font: 400 var(--t-sm)/1 var(--font-sans);
         color: var(--ink);
         white-space: nowrap;
     }

@@ -36,7 +36,7 @@
         display: flex;
         flex-direction: column;
         padding: 4px;
-        border-radius: 16px;
+        border-radius: var(--r-group);
         corner-shape: superellipse(1.3);
         background: var(--item);
         box-shadow: inset 0 0 0 1px var(--glass-edge);
@@ -61,14 +61,13 @@
     .group-card :global(.pref-row) {
         position: relative;
         width: 100%;
-        padding: 8px 12px;
-        border-radius: 12px;
+        padding: 12px;
+        border-radius: var(--r-row);
         justify-content: space-between;
         text-align: left;
     }
 
     :global([data-layout="vertical"]) .group-card :global(.pref-row) {
-        padding: 8px 12px;
         gap: 12px;
     }
 

@@ -11,7 +11,7 @@
 
 <div class={["vol-strip", variant]} onwheel={(e) => sound.wheel(e)}>
     <MuteButton size={24} icon={14} />
-    <VolumeSlider {variant} />
+    <VolumeSlider width={variant === "ribbon" ? 94 : undefined} />
     <span class="vol-pct caption">{sound.percent}%</span>
 </div>
 

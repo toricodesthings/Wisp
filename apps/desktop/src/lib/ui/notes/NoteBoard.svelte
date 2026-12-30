@@ -44,6 +44,7 @@
         startReorderDrag({
             event,
             container: gridEl,
+            attr: "data-note-id",
             startIndex: notes.findIndex((n) => n.id === note.id),
             threshold: 8,
             onDrag: (slot) => {
@@ -98,7 +99,7 @@
 
     <div class="board" bind:this={gridEl}>
         {#each list as note, i (note.id)}
-            <div class="cell">
+            <div class={["cell", note.id === dragId && "lifted"]}>
                 {#if dropIndex === i && dragId && dragId !== note.id}
                     <div class="drop-slot" aria-hidden="true"></div>
                 {/if}
@@ -171,12 +172,16 @@
         position: relative;
     }
 
+    .cell.lifted {
+        z-index: 4;
+    }
+
     .drop-slot {
         position: absolute;
         inset: 0;
         z-index: 3;
         pointer-events: none;
-        border-radius: 20px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--accent) 8%, transparent);
         box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 45%, transparent);

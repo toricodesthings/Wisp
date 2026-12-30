@@ -107,28 +107,30 @@
 
         {#snippet body()}
             <div class="stage">
-                <div class={["under", sensors.sheet && "dim"]}>
-                    {#if tab === "over"}
-                        <Overview
-                            {frame}
-                            onopen={pick}
-                            onopendrive={(d) => handOff(() => openDrive(d.letter))}
-                            onallow={() => sensors.ask()}
-                        />
-                    {:else if tab === "net"}
-                        {#if speedView && frame}
-                            <SpeedTest last={frame.net.last} onback={back} />
-                        {:else}
-                            <NetworkPane
-                                net={frame?.net ?? null}
-                                onspeed={() => (speedView = true)}
-                                onsettings={() => handOff(openNetworkSettings)}
+                {#key tab === "net" && speedView ? "speed" : tab}
+                    <div class={["under fade-in", sensors.sheet && "dim"]}>
+                        {#if tab === "over"}
+                            <Overview
+                                {frame}
+                                onopen={pick}
+                                onopendrive={(d) => handOff(() => openDrive(d.letter))}
+                                onallow={() => sensors.ask()}
                             />
+                        {:else if tab === "net"}
+                            {#if speedView && frame}
+                                <SpeedTest last={frame.net.last} onback={back} />
+                            {:else}
+                                <NetworkPane
+                                    net={frame?.net ?? null}
+                                    onspeed={() => (speedView = true)}
+                                    onsettings={() => handOff(openNetworkSettings)}
+                                />
+                            {/if}
+                        {:else}
+                            <Detail {tab} {frame} onallow={() => sensors.ask()} fresh={sensors.fresh} />
                         {/if}
-                    {:else}
-                        <Detail {tab} {frame} onallow={() => sensors.ask()} fresh={sensors.fresh} />
-                    {/if}
-                </div>
+                    </div>
+                {/key}
                 <ConsentSheet />
             </div>
         {/snippet}
@@ -179,18 +181,18 @@
 
     @media (prefers-reduced-motion: reduce) {
         .ember {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .ember {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .stage {
         position: relative;
         width: 100%;
-        height: 284px;
+        height: 320px;
         margin: 0 auto;
         display: flex;
         flex-direction: column;
@@ -219,12 +221,12 @@
 
     @media (prefers-reduced-motion: reduce) {
         .under {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .under {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .dock {

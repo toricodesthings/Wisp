@@ -300,7 +300,7 @@
         display: block;
         width: 100%;
         height: 170px;
-        border-radius: 22px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         box-shadow: inset 0 1px 0 var(--sky-rim);
         overflow: hidden;
@@ -312,17 +312,17 @@
     }
 
     .sky .lbl {
-        font: 500 11.5px var(--font-sans);
+        font: 500 var(--t-xs) var(--font-sans);
         fill: var(--ink-soft);
     }
 
     .sky .mark {
-        font: 500 11px var(--font-sans);
+        font: 500 var(--t-xs) var(--font-sans);
         fill: var(--ink-soft);
     }
 
     .sky .rainpct {
-        font: 600 11px var(--font-sans);
+        font: 600 var(--t-xs) var(--font-sans);
         fill: var(--ink-soft);
     }
 
@@ -336,11 +336,11 @@
 
     @media (prefers-reduced-motion: reduce) {
         .sky .temps {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .sky .temps {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

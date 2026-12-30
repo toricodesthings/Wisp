@@ -44,11 +44,11 @@
     }
     @media (prefers-reduced-motion: reduce) {
         s {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) s {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

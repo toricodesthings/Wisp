@@ -3,70 +3,36 @@
     import { parts } from "../time.ts";
     import Marquee from "../ui/Marquee.svelte";
     import type { PeekRight } from "./peek.ts";
+    import Wings from "./Wings.svelte";
 
     type Props = {
         now: Date;
-        right: PeekRight;
+        fact: PeekRight;
+        onwing: (width: number) => void;
     };
-    let { now, right }: Props = $props();
+    let { now, fact, onwing }: Props = $props();
     const t = $derived(parts(now, undefined, settings.clockFormat));
 </script>
 
-<div class="peek">
-    <span class="display time">
-        {t.main}{#if t.suffix}<span class="suffix">{t.suffix}</span>{/if}
-    </span>
-    <div class="center-gap" aria-hidden="true"></div>
-    {#if right.truncate}
-        <span class={["track", right.tone]}><Marquee text={right.text} /></span>
-    {:else}
-        <span class={["right", "display figure", right.tone]}>{right.text}</span>
-    {/if}
-</div>
+<Wings {onwing}>
+    {#snippet left()}
+        <span class="display ink">{t.main}</span>
+    {/snippet}
+    {#snippet right()}
+        {#if fact.truncate}
+            <span class={["track", fact.tone]}><Marquee text={fact.text} /></span>
+        {:else}
+            <span class={["display", fact.tone]}>{fact.text}</span>
+        {/if}
+    {/snippet}
+</Wings>
 
 <style>
-    .peek {
-        width: 100%;
-        height: 48px;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-        align-items: center;
-        padding: 0 20px;
-        pointer-events: none;
-    }
-
-    .center-gap {
-        width: 96px;
-        height: 48px;
-    }
-
-    .time {
-        justify-self: end;
-    }
-
-    .time,
-    .figure {
-        font-size: 20px;
-        font-weight: 500;
-        white-space: nowrap;
-    }
-
-    .suffix {
-        font-family: var(--font-sans);
-        font-size: 13px;
-        font-weight: 400;
-        color: var(--ink-muted);
-        margin-left: 3px;
-    }
-
-    .right {
-        justify-self: end;
-        text-align: right;
-    }
-
     .track {
-        min-width: 0;
-        font-size: 13px;
+        display: block;
+        max-width: 80px;
+        font-size: var(--t-sm);
+        font-weight: 400;
     }
 
     .accent {

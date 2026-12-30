@@ -46,7 +46,9 @@
             <span class={["v", pingShown === null && "wait"]}>
                 {pingShown === null ? "—" : Math.round(pingShown)}<small>ms</small>
             </span>
-            <span class="p">{pingShown === null ? "Measuring first" : `Jitter ${Math.round(jitterShown)} ms`}</span>
+            <span class="p caption">
+                {pingShown === null ? "Measuring first" : `Jitter ${Math.round(jitterShown)} ms`}
+            </span>
         </div>
         <div class="mid">
             <Dial pct={testing || last ? sweep(shown) : 0} size={176} stroke={10} dim={!testing && !result}>
@@ -59,7 +61,7 @@
                         <span class="a">↓</span> Download
                     {/if}
                 </span>
-                {#if sub}<span class="p">{sub}</span>{/if}
+                {#if sub}<span class="p caption">{sub}</span>{/if}
             </Dial>
             <div class="under">
                 {#if testing}
@@ -83,7 +85,7 @@
                         <Icon name="speed" size={14} />
                         <span>{result ? "Test again" : stopped ? "Try again" : "Start test"}</span>
                     </Button>
-                    <span class="sub">
+                    <span class="sub caption">
                         {stopped ? `Test stopped · ${speed.reason}` : "Uses about 400 MB"}
                     </span>
                 {/if}
@@ -94,7 +96,7 @@
             <span class={["v", upShown === null && "wait"]}>
                 {upShown === null ? "—" : mbps(upShown)}<small>Mb/s</small>
             </span>
-            <span class="p">{upShown === null ? "After download" : "From this PC"}</span>
+            <span class="p caption">{upShown === null ? "After download" : "From this PC"}</span>
         </div>
     </div>
 </div>
@@ -122,7 +124,7 @@
         border-radius: 999px;
         background: var(--item);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
-        font: 500 13px/1 var(--font-display);
+        font: 500 var(--t-sm)/1 var(--font-display);
         color: var(--ink-soft);
     }
 
@@ -147,18 +149,18 @@
     }
 
     .k {
-        font: 500 13px/1 var(--font-display);
+        font: 500 var(--t-sm)/1 var(--font-display);
         color: var(--ink-soft);
     }
 
     .v {
-        font: 450 36px/1 var(--font-display);
+        font: 450 var(--t-2xl)/1 var(--font-display);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
     .v.big {
-        font-size: 40px;
+        font-size: var(--t-2xl);
     }
 
     .v.wait {
@@ -166,14 +168,14 @@
     }
 
     small {
-        font-size: 15px;
+        font-size: var(--t-md);
         color: var(--ink-muted);
         margin-left: 3px;
     }
 
     .u {
         margin-top: -2px;
-        font: 400 13px/1 var(--font-display);
+        font: 400 var(--t-sm)/1 var(--font-display);
         color: var(--ink-muted);
     }
 
@@ -183,8 +185,6 @@
 
     .p,
     .sub {
-        font: 400 11px/1 var(--font-sans);
-        color: var(--ink-muted);
         white-space: nowrap;
     }
 
@@ -248,7 +248,7 @@
 
     em {
         text-align: center;
-        font: 500 11px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-display);
         font-style: normal;
         color: var(--ink-muted);
     }

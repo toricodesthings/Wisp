@@ -4,9 +4,9 @@
 
 <script lang="ts">
     import { sound } from "../modules/sound.svelte.ts";
-    import Icon from "./Icon.svelte";
     import MuteButton from "./MuteButton.svelte";
     import OutputPicker from "./OutputPicker.svelte";
+    import OutputTrigger from "./OutputTrigger.svelte";
     import Segmented from "./primitives/Segmented.svelte";
     import VolumeSlider from "./primitives/VolumeSlider.svelte";
 
@@ -24,26 +24,11 @@
     ]);
 
     let menuOpen = $state(false);
-    const active = $derived(sound.activeDevice);
 </script>
 
 <div class="dock">
     <div class="dock-l">
-        <button
-            type="button"
-            class="out-pill"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            disabled={sound.devices.length === 0}
-            onclick={() => (menuOpen = !menuOpen)}
-        >
-            <span class="out-orb">
-                <Icon name={active?.kind ?? "speaker"} size={13} />
-            </span>
-            <span class="out-name truncate">{active?.name ?? "System output"}</span>
-            <span class="chev"><Icon name="down" size={13} /></span>
-        </button>
-
+        <OutputTrigger bind:open={menuOpen} />
         <OutputPicker open={menuOpen} align="start" onclose={() => (menuOpen = false)} />
     </div>
 
@@ -53,7 +38,7 @@
 
     <div class="dock-r" onwheel={(e) => sound.wheel(e)}>
         <MuteButton size={36} icon={17} />
-        <VolumeSlider compact />
+        <VolumeSlider width={104} />
         <span class="vol-pct">{sound.percent}%</span>
     </div>
 </div>
@@ -74,7 +59,7 @@
         align-items: center;
         justify-self: start;
         min-width: 0;
-        max-width: 100%;
+        max-width: 196px;
     }
 
     .dock-c {
@@ -90,77 +75,11 @@
         gap: 8px;
     }
 
-    .out-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        height: 36px;
-        max-width: 196px;
-        padding: 0 12px 0 4px;
-        border-radius: 999px;
-        background: var(--item);
-        box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
-        color: var(--ink);
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        white-space: nowrap;
-        cursor: pointer;
-        transition: background-color 140ms var(--ease-fold);
-    }
-
-    .out-pill:disabled {
-        cursor: default;
-        opacity: 0.78;
-    }
-
-    @media (hover: hover) {
-        .out-pill:not(:disabled):hover {
-            background: color-mix(in oklab, var(--item), var(--ink) 8%);
-        }
-    }
-
-    .out-orb {
-        flex: none;
-        width: 28px;
-        height: 28px;
-        border-radius: 999px;
-        display: grid;
-        place-items: center;
-        background: color-mix(in oklab, var(--ink) 8%, transparent);
-        color: var(--ink-soft);
-    }
-
-    .out-name {
-        min-width: 0;
-    }
-
-    .chev {
-        flex: none;
-        color: var(--ink-muted);
-        margin-left: -2px;
-        display: inline-flex;
-    }
-
     .vol-pct {
         font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink);
         font-variant-numeric: tabular-nums;
         min-width: 34px;
         text-align: right;
-    }
-
-    @media (prefers-color-scheme: light) {
-        .out-pill {
-            box-shadow: inset 0 1px 0 color-mix(in oklab, white 75%, transparent);
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .out-pill {
-            transition-duration: 1ms;
-        }
-    }
-
-    :global(:root[data-calm="true"]) .out-pill {
-        transition-duration: 1ms;
     }
 </style>

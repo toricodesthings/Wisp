@@ -87,7 +87,7 @@
 
     .tick {
         fill: var(--ink-muted);
-        font: 10px var(--font-display);
+        font: var(--t-micro) var(--font-display);
     }
 
     .axis {

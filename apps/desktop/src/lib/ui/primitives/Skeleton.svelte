@@ -2,7 +2,7 @@
     let {
         w = "100%",
         h = "0.75em",
-        r = 8,
+        r = "var(--r-tile)",
     }: { w?: number | string; h?: number | string; r?: number | string } = $props();
     const px = (v: number | string) => (typeof v === "number" ? `${v}px` : v);
 </script>

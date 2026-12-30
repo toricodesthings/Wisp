@@ -8,10 +8,10 @@ export const ICONS = {
     timer: '<path d="M7 4h10M7 20h10M8 4v3a4 4 0 0 0 1.6 3.2L12 12l-2.4 1.8A4 4 0 0 0 8 17v3M16 4v3a4 4 0 0 1-1.6 3.2L12 12l2.4 1.8A4 4 0 0 1 16 17v3"/>',
     pomodoro: '<circle cx="12" cy="13.5" r="6.5"/><path d="M12 7V4.5M9.2 5.8 12 7l2.8-1.2"/>',
     stopwatch: '<circle cx="12" cy="13.5" r="6.5"/><path d="m12 13.5 2.8-2.4M12 4v3M10.5 4h3"/>',
-    play: '<path d="M8.5 6.5v11l9-5.5z" fill="currentColor"/>',
+    play: '<path d="M8 4.8v14.4L20 12z" fill="currentColor"/>',
     pause: '<path d="M9 6.5v11M15 6.5v11" stroke-width="2.6"/>',
     plus: '<path d="M12 6.5v11M6.5 12h11"/>',
-    reset: '<path d="M6.5 12a5.5 5.5 0 1 0 1.8-4.1"/><path d="M6.5 5.5v3h3"/>',
+    reset: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 3.2v4h4"/>',
     flag: '<path d="M7 20V5M7 5.5h9l-1.8 3.2L16 12H7"/>',
     moon: '<path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8z"/>',
     pin: '<path d="M12 20s-5.5-5.2-5.5-9.5a5.5 5.5 0 0 1 11 0C17.5 14.8 12 20 12 20z"/><circle cx="12" cy="10.5" r="2"/>',
@@ -21,7 +21,7 @@ export const ICONS = {
     up: '<path d="m7 14 5-5 5 5"/>',
     sliders:
         '<path d="M4.5 8h8M17.5 8h2M4.5 16h2M11.5 16h8"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/>',
-    check: '<path d="m6 12.5 4 4 8-9"/>',
+    check: '<path d="m4.5 12.8 5 5L19.5 6.5"/>',
     speaker: '<path d="M5 9.5h3l4-3.5v12l-4-3.5H5z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
     muted: '<path d="M5 9.5h3l4-3.5v12l-4-3.5H5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
     headphones:

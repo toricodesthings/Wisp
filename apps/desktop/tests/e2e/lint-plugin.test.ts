@@ -18,6 +18,7 @@ const RULES = [
     "layers",
     "motion",
     "fonts",
+    "radius",
     "no-dom-title",
     "icon-label",
     "primitives",

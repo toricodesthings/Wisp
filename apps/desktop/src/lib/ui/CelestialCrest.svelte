@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "./primitives/Pressable.svelte";
     import type { SolarSummary } from "../modules/clock.ts";
     import { CREST_FULL_ARC, CREST_H, CREST_STAR, CREST_W, crestGeometry } from "../modules/home.ts";
     import type { ClockFace as ClockFaceMode } from "../settings.ts";
@@ -63,8 +64,7 @@
         {/if}
     </svg>
 
-    <button
-        type="button"
+    <Pressable
         class={["c-stack", analog && "analog"]}
         aria-label={analog ? "Switch to digital clock" : "Switch to analog clock"}
         onclick={ontoggleface}
@@ -89,7 +89,7 @@
                 <span class="c-solar">{solar.event} in {solar.countdown}</span>
             {/if}
         {/if}
-    </button>
+    </Pressable>
 </div>
 
 <style>
@@ -109,7 +109,7 @@
         pointer-events: none;
     }
 
-    .c-stack {
+    :global(.pressable.c-stack) {
         position: relative;
         z-index: 1;
         margin-top: 12px;
@@ -118,17 +118,18 @@
         align-items: center;
         gap: 4px;
         cursor: pointer;
-        border-radius: 16px;
+        border-radius: var(--r-row);
         padding: 4px 8px;
     }
 
-    .c-stack.analog {
+    :global(.pressable.c-stack.analog) {
         margin-top: 2px;
         gap: 4px;
     }
 
     .c-num {
-        font-size: 50px;
+        font-size: var(--t-hero);
+        word-spacing: -0.2em;
         font-weight: 450;
         white-space: nowrap;
         color: var(--ink);

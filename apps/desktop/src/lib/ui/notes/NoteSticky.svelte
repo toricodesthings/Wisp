@@ -70,7 +70,7 @@
         min-width: 0;
         height: 184px;
         padding: 16px;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         overflow: hidden;
         cursor: pointer;
@@ -86,7 +86,8 @@
             box-shadow 160ms var(--ease-fold);
     }
 
-    .sticky.lift {
+    .sticky.lift,
+    .sticky.lift:hover {
         z-index: 2;
         scale: 1.03;
         box-shadow:
@@ -161,11 +162,11 @@
 
     @media (prefers-reduced-motion: reduce) {
         .sticky {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .sticky {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

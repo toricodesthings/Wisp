@@ -1,4 +1,6 @@
 <script lang="ts">
+    import TextButton from "../ui/primitives/TextButton.svelte";
+    import Pressable from "../ui/primitives/Pressable.svelte";
     import { MediaQuery } from "svelte/reactivity";
     import { solarSummary, type ClockTool, type RibbonSegment } from "../modules/clock.ts";
     import {
@@ -15,6 +17,7 @@
     import { MAX_DURATION_MS, MIN_DURATION_MS } from "../modules/timer.ts";
     import { timer } from "../modules/timer.svelte.ts";
     import { weather } from "../modules/weather.svelte.ts";
+    import { leave } from "../island/appear.ts";
     import type { Page } from "../island/Shelf.svelte";
     import Shelf from "../island/Shelf.svelte";
     import { holdFocus } from "../platform/window.ts";
@@ -492,7 +495,7 @@
 {#snippet undoLine(what: string, onundo: () => void)}
     <span class="undo-line">
         <span>{what} reset ·</span>
-        <button type="button" class="undo-btn" onclick={onundo}>Undo</button>
+        <TextButton class="undo-btn" onclick={onundo}>Undo</TextButton>
     </span>
 {/snippet}
 
@@ -522,8 +525,7 @@
                         setLabel={solar?.setLabel}
                         {isDay}
                     />
-                    <button
-                        type="button"
+                    <Pressable
                         class={["readout", analog && "analog"]}
                         aria-label={analog ? "Switch to digital clock" : "Switch to analog clock"}
                         onclick={() => (settings.clockFace = analog ? "digital" : "analog")}
@@ -544,7 +546,7 @@
                             </span>
                             <span class="date-hero">{dateHero}</span>
                         {/if}
-                    </button>
+                    </Pressable>
                     <div class={["clock-below", analog && "analog-below"]}>
                         {#if analog}
                             <span class="date-hero">{dateHero}</span>
@@ -557,7 +559,7 @@
                                 in <span class="meta-dur">{solar.countdown}</span>
                             {:else}
                                 Location off ·
-                                <button type="button" class="loc-link" onclick={onopenlocation}>Set a place</button>
+                                <TextButton class="loc-link" onclick={onopenlocation}>Set a place</TextButton>
                                 for sunrise &amp; sunset
                             {/if}
                         </span>
@@ -851,7 +853,7 @@
                         {#if stopwatch.hasUndo}
                             {@render undoLine("Stopwatch", () => stopwatch.undo())}
                         {:else if stopwatch.laps.length > 0 && swBestText && lastLap}
-                            <span class="lapstrip">
+                            <span class="lapstrip" out:leave>
                                 <span class="best">Best {swBestText.main}{swBestText.centis}</span>
                                 <span class="sep">·</span>
                                 <span>Last {lastLap.main}{lastLap.centis}</span>
@@ -1058,7 +1060,7 @@
     .stage {
         position: relative;
         width: 688px;
-        height: 226px;
+        height: 264px;
         margin: 0 auto;
         display: flex;
         flex-direction: column;
@@ -1069,6 +1071,8 @@
         --phase: var(--wx-sun);
         --phase-tint: var(--sky-calm);
         display: block;
+        height: 226px;
+        margin-block: 19px;
     }
 
     .stage.clock-stage.is-night {
@@ -1078,10 +1082,10 @@
 
     .stage.tool-stage {
         display: grid;
-        grid-template-rows: 84px 64px 44px 22px;
+        grid-template-rows: 92px 64px 44px 16px;
         align-items: center;
         justify-items: center;
-        row-gap: 4px;
+        row-gap: 16px;
     }
 
     .track-slot {
@@ -1092,7 +1096,7 @@
         justify-content: center;
     }
 
-    .readout {
+    :global(.pressable.readout) {
         position: absolute;
         left: 50%;
         top: 40px;
@@ -1102,18 +1106,18 @@
         align-items: center;
         gap: 12px;
         cursor: pointer;
-        border-radius: 16px;
+        border-radius: var(--r-row);
         padding: 4px 12px;
     }
 
-    .readout.analog {
+    :global(.pressable.readout.analog) {
         top: 32px;
         padding: 0;
         border-radius: 999px;
     }
 
     .t {
-        font-size: 56px;
+        font-size: var(--t-hero);
         font-weight: 450;
         white-space: nowrap;
         color: var(--ink);
@@ -1198,8 +1202,8 @@
         color: var(--phase);
     }
 
-    .loc-link,
-    .undo-btn {
+    :global(.text-button.loc-link),
+    :global(.text-button.undo-btn) {
         font-weight: 500;
         color: var(--accent);
         cursor: pointer;
@@ -1209,19 +1213,19 @@
     }
 
     @media (hover: hover) {
-        .loc-link:hover,
-        .undo-btn:hover {
+        :global(.text-button.loc-link:hover),
+        :global(.text-button.undo-btn:hover) {
             color: color-mix(in oklab, var(--accent) 70%, var(--ink));
         }
     }
 
     .hero-block {
-        height: 84px;
+        height: 92px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 8px;
     }
 
     .hero-slot {
@@ -1290,7 +1294,7 @@
     }
 
     .stage-foot {
-        height: 22px;
+        height: 16px;
         display: flex;
         justify-content: center;
         align-items: center;
@@ -1395,11 +1399,11 @@
         .hero-dial,
         .undo-line,
         .lapstrip {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) :is(.stage, .cadence-edit, .hero-dial, .undo-line, .lapstrip) {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

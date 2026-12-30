@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "./primitives/Pressable.svelte";
     import Icon from "./Icon.svelte";
 
     type Props = {
@@ -28,8 +29,7 @@
 </script>
 
 <span class={["dial-seg", font, active && "active"]} {onwheel}>
-    <button
-        type="button"
+    <Pressable
         tabindex={tabbable ? 0 : -1}
         class="dial-hit"
         aria-label="Edit {label}"
@@ -39,28 +39,26 @@
         onclick={onselect}
     >
         {value}{#if unit}<small>{unit}</small>{/if}
-    </button>
+    </Pressable>
     <span class="dial-chevs">
-        <button
-            type="button"
-            tabindex="-1"
+        <Pressable
+            tabindex={-1}
             class="dial-chev"
             aria-label="Increase {label}"
             onmousedown={(e) => e.preventDefault()}
             onclick={() => onstep(1)}
         >
             <Icon name="up" size={12} />
-        </button>
-        <button
-            type="button"
-            tabindex="-1"
+        </Pressable>
+        <Pressable
+            tabindex={-1}
             class="dial-chev"
             aria-label="Decrease {label}"
             onmousedown={(e) => e.preventDefault()}
             onclick={() => onstep(-1)}
         >
             <Icon name="down" size={12} />
-        </button>
+        </Pressable>
     </span>
 </span>
 
@@ -72,7 +70,7 @@
         justify-content: center;
         min-width: 74px;
         padding: 4px 28px 4px 8px;
-        border-radius: 14px;
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 5%, transparent);
         color: var(--ink);
@@ -115,7 +113,7 @@
         background: var(--accent);
     }
 
-    .dial-hit {
+    :global(.pressable.dial-hit) {
         font: inherit;
         color: inherit;
         cursor: pointer;
@@ -131,7 +129,7 @@
         justify-content: space-between;
     }
 
-    .dial-chev {
+    :global(.pressable.dial-chev) {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -143,7 +141,8 @@
         cursor: pointer;
         transition:
             opacity 140ms var(--ease-fold),
-            color 140ms var(--ease-fold);
+            color 140ms var(--ease-fold),
+            scale 160ms var(--ease-fold);
     }
 
     @media (hover: hover) {
@@ -151,12 +150,12 @@
             background: color-mix(in oklab, var(--ink) 8%, transparent);
         }
 
-        .dial-seg:hover .dial-chev {
+        .dial-seg:hover :global(.dial-chev) {
             opacity: 0.65;
         }
     }
 
-    .dial-seg.active .dial-chev {
+    .dial-seg.active :global(.dial-chev) {
         color: var(--accent);
         opacity: 0.72;
     }
@@ -166,12 +165,12 @@
             background: var(--accent-soft);
         }
 
-        .dial-chev:hover {
+        :global(.pressable.dial-chev:hover) {
             color: var(--ink);
             opacity: 1;
         }
 
-        .dial-seg.active .dial-chev:hover {
+        .dial-seg.active :global(.dial-chev:hover) {
             color: var(--accent);
             opacity: 1;
         }
@@ -179,13 +178,13 @@
 
     @media (prefers-reduced-motion: reduce) {
         .dial-seg,
-        .dial-chev {
-            transition-duration: 1ms;
+        :global(.pressable.dial-chev) {
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .dial-seg,
-    :global(:root[data-calm="true"]) .dial-chev {
-        transition-duration: 1ms;
+    :global(:root[data-calm="true"]) :global(.pressable.dial-chev) {
+        transition: var(--still);
     }
 </style>

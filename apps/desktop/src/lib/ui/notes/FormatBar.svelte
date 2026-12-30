@@ -1,4 +1,5 @@
 <script lang="ts">
+    import TextField from "../primitives/TextField.svelte";
     import Icon from "../Icon.svelte";
     import type { IconName } from "../icons.ts";
     import Menu, { type MenuItem } from "../Menu.svelte";
@@ -228,7 +229,7 @@
         </Button>
         {#if linkOpen}
             <form class="link-pop float" onsubmit={applyLink}>
-                <input
+                <TextField
                     type="url"
                     class="link-input"
                     placeholder="Paste a link"
@@ -316,7 +317,7 @@
         gap: 2px;
         height: 40px;
         padding: 0 4px;
-        border-radius: 16px;
+        border-radius: var(--r-group);
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--ink) 4%, transparent);
         box-shadow: inset 0 0 0 1px var(--glass-edge);
@@ -348,7 +349,7 @@
     }
 
     .s-title {
-        font: 550 19px/1 var(--font-display);
+        font: 550 var(--t-lead)/1 var(--font-display);
     }
 
     .s-heading {
@@ -392,11 +393,11 @@
         align-items: center;
         gap: 8px;
         padding: 4px 4px 4px 12px;
-        border-radius: 14px;
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
     }
 
-    .link-input {
+    :global(.text-field.link-input) {
         width: 196px;
         background: transparent;
         border: 0;
@@ -404,7 +405,7 @@
         color: var(--ink);
     }
 
-    .link-input::placeholder {
+    :global(.text-field.link-input::placeholder) {
         color: var(--ink-muted);
     }
 </style>

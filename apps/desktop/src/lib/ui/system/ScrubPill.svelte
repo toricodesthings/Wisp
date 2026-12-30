@@ -17,7 +17,7 @@
     }
 
     text {
-        font: 500 10.5px var(--font-sans);
+        font: 500 var(--t-micro) var(--font-sans);
         font-variant-numeric: tabular-nums;
         fill: var(--ink);
         pointer-events: none;

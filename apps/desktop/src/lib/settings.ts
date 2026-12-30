@@ -16,7 +16,7 @@ export const CURRENCIES = ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "CHF"] as c
 export type CurrencyCode = (typeof CURRENCIES)[number];
 export const MODULES = ["clock", "weather", "music", "finance", "system", "notes"] as const;
 export type ModuleId = (typeof MODULES)[number];
-export type SettingsSection = "general" | "wisp" | "appearance" | "privacy" | "about" | "dev";
+export type SettingsSection = "general" | "pages" | "wisp" | "appearance" | "privacy" | "about" | "dev";
 export type PreviewKind = "follow" | "expressions" | "sleep" | "calm" | "tint";
 export type Place = { name: string; lat: number; lon: number };
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "./primitives/Pressable.svelte";
     import { DIAL_CX, DIAL_CY, DIAL_SIZE, stopwatchRingGeometry, timerRingGeometry } from "../modules/home.ts";
     import type { TimerStatus } from "../modules/timer.ts";
     import DialHalo from "./DialHalo.svelte";
@@ -115,9 +116,9 @@
 
     <div class="core">
         {#if isRunning}
-            <button type="button" class="soft-orb" aria-label={props.ariaLabel} onclick={props.ontoggle}>
+            <Pressable class="soft-orb" aria-label={props.ariaLabel} onclick={props.ontoggle}>
                 <Icon name="pause" size={15} />
-            </button>
+            </Pressable>
         {:else}
             <Button variant="lit" size={38} aria-label={props.ariaLabel} onclick={props.ontoggle}>
                 <Icon name="play" size={15} />
@@ -141,7 +142,7 @@
         pointer-events: auto;
     }
 
-    .soft-orb {
+    :global(.pressable.soft-orb) {
         width: 38px;
         height: 38px;
         display: grid;
@@ -155,18 +156,18 @@
     }
 
     @media (hover: hover) {
-        .soft-orb:hover {
+        :global(.pressable.soft-orb:hover) {
             background: color-mix(in oklab, var(--accent) 24%, var(--item));
         }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .soft-orb {
-            transition-duration: 1ms;
+        :global(.pressable.soft-orb) {
+            transition: var(--still);
         }
     }
 
-    :global(:root[data-calm="true"]) .soft-orb {
-        transition-duration: 1ms;
+    :global(:root[data-calm="true"]) :global(.pressable.soft-orb) {
+        transition: var(--still);
     }
 </style>

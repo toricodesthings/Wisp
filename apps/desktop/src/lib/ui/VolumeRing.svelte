@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "./primitives/Pressable.svelte";
     import { arcPath, polar } from "../modules/home.ts";
     import { sound } from "../modules/sound.svelte.ts";
     import Icon from "./Icon.svelte";
@@ -25,9 +26,8 @@
     const col = $derived(open ? "var(--accent)" : "var(--ink-soft)");
 </script>
 
-<button
-    bind:this={button}
-    type="button"
+<Pressable
+    bind:element={button}
     class={["vol-ring", open && "open"]}
     aria-label={silent ? "Volume muted" : `Volume ${sound.percent}%`}
     aria-haspopup="menu"
@@ -54,10 +54,10 @@
     <span class="vr-ic" aria-hidden="true">
         <Icon name={silent ? "muted" : "speaker"} size={13.5} />
     </span>
-</button>
+</Pressable>
 
 <style>
-    .vol-ring {
+    :global(.pressable.vol-ring) {
         position: relative;
         width: 34px;
         height: 34px;
@@ -72,13 +72,13 @@
             background-color 140ms var(--ease-fold);
     }
 
-    .vol-ring.open {
+    :global(.pressable.vol-ring.open) {
         color: var(--accent);
         background: color-mix(in oklab, var(--accent) 11%, transparent);
     }
 
     @media (hover: hover) {
-        .vol-ring:not(.open):hover {
+        :global(.pressable.vol-ring:not(.open):hover) {
             color: var(--ink);
             background: var(--row-hover);
         }
@@ -101,12 +101,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .vol-ring {
-            transition-duration: 1ms;
+        :global(.pressable.vol-ring) {
+            transition: var(--still);
         }
     }
 
-    :global(:root[data-calm="true"]) .vol-ring {
-        transition-duration: 1ms;
+    :global(:root[data-calm="true"]) :global(.pressable.vol-ring) {
+        transition: var(--still);
     }
 </style>

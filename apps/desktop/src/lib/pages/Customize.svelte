@@ -161,16 +161,20 @@
     }
 
     .cust.vertical {
-        max-height: 340px;
+        max-height: 420px;
         overflow-y: auto;
         scrollbar-width: thin;
         scrollbar-color: var(--glass-edge) transparent;
-        scrollbar-gutter: stable;
+        scrollbar-gutter: stable both-edges;
     }
 
     .stage {
         display: grid;
         gap: 16px;
+    }
+
+    .cust.horizon .prefs {
+        margin-inline: -10px;
     }
 
     .cust.horizon .stage {
@@ -206,20 +210,17 @@
         align-items: start;
     }
 
-    .cust.horizon .faces {
-        grid-template-columns: 1fr 1fr;
-    }
-
     .slide {
         display: flex;
         align-items: center;
         gap: 8px;
-        width: 176px;
+        flex: 0 999 200px;
+        min-width: 0;
     }
 
     .num {
         flex: none;
-        width: 34px;
+        min-width: 5ch;
         text-align: right;
         font-size: var(--t-xs);
         color: var(--ink-muted);

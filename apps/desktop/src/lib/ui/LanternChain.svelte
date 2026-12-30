@@ -76,7 +76,7 @@
     }
 
     .chain-lbl {
-        font: 500 11.5px var(--font-sans);
+        font: 500 var(--t-xs) var(--font-sans);
         fill: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }

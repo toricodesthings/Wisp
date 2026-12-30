@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "../ui/primitives/Pressable.svelte";
     import { arrowStep } from "../ui/primitives/arrows.ts";
     import { NEUTRAL, render, TINTS, type Mode, type TintName } from "./rig.ts";
 
@@ -25,36 +26,35 @@
 
 <div class="tints" role="radiogroup" aria-label="Eye colour" tabindex="-1" {onkeydown}>
     {#each eyes as eye (eye.name)}
-        <button
-            type="button"
+        <Pressable
             role="radio"
             class="tint"
             data-tint={eye.name}
             aria-checked={value === eye.name}
             aria-label={eye.label}
             tabindex={value === eye.name ? 0 : -1}
-            style:--glow={eye.glow}
+            style="--glow:{eye.glow}"
             onclick={() => onpick(eye.name)}
         >
             <span class="eyes" aria-hidden="true">{@html eye.svg}</span>
-        </button>
+        </Pressable>
     {/each}
 </div>
 
 <style>
     .tints {
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 8px;
-        padding: 4px 14px 10px;
+        padding: 4px 12px 12px;
     }
 
-    .tint {
+    :global(.pressable.tint) {
         position: relative;
         display: grid;
         place-items: center;
         height: 46px;
-        border-radius: 16px;
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
         background: var(--item);
         cursor: pointer;
@@ -64,15 +64,15 @@
             background-color 200ms var(--ease-fold);
     }
 
-    .tint:hover {
+    :global(.pressable.tint:hover) {
         background: color-mix(in oklab, var(--glow) 10%, var(--item));
     }
 
-    .tint:active {
+    :global(.pressable.tint:active) {
         scale: 0.97;
     }
 
-    .tint[aria-checked="true"] {
+    :global(.pressable.tint[aria-checked="true"]) {
         background: color-mix(in oklab, var(--glow) 14%, var(--item));
         box-shadow:
             inset 0 0 0 1.5px color-mix(in oklab, var(--glow) 70%, transparent),
@@ -80,7 +80,8 @@
     }
 
     .eyes {
-        width: 68px;
+        width: 100%;
+        max-width: 68px;
         pointer-events: none;
     }
 
@@ -91,12 +92,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .tint {
-            transition-duration: 1ms;
+        :global(.pressable.tint) {
+            transition: var(--still);
         }
     }
 
-    :global(:root[data-calm="true"]) .tint {
-        transition-duration: 1ms;
+    :global(:root[data-calm="true"]) :global(.pressable.tint) {
+        transition: var(--still);
     }
 </style>

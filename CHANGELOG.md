@@ -6,6 +6,37 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Wisp sits evenly around its eyes, and every page has more room.
+
+### Changed
+
+- The hover preview and live timer now sit evenly around the eyes, and are only as wide as they need to be.
+- The hover preview shows the time without am or pm.
+- The weather prompt has clearer text and larger, equal buttons, and says that it uses your location.
+- Clock, System, Finance, Notes and Settings have more space between things.
+- Finance's bottom bar now has its views in the middle, with the live status on the left.
+- Hover previews and pages now fade in instead of snapping into place.
+- Vertical Home keeps the stopwatch beside the timer while the weather prompt is showing.
+- Corners are rounder across the whole app.
+- Pages has its own section in Settings, so General is shorter.
+- Dragged notes follow your pointer, show where they will land, and slide into place.
+- Settings, System and Finance fade between views, and system dials glide to each new reading.
+- Reduced motion and Calm now fade gently instead of switching instantly.
+- Quiet text is easier to read, and note checkboxes are easier to click.
+
+### Fixed
+
+- "Choose a place" is no longer cut off in the Vertical layout.
+- Customize sliders and eye colours no longer spill out of their cards.
+- Volume and Customize sliders are easier to grab.
+- Customize percentages stay inside their cards, also with larger text.
+- Dragging a market to a new place now always drops it, and Esc cancels only the drag.
+- Clicks are no longer ignored while Music changes view.
+- Menus and Notes no longer flash when closed early.
+- Rows and switches fade their colour on hover again.
+- Home offers to try again when weather can't load, instead of asking for your location again.
+- Long notices, such as a long break starting, no longer touch the edge of the glass.
+
 ## [1.4.4] - 2026-12-29
 
 Tidies Wisp under the hood and fixes a false network speed spike.

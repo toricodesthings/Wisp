@@ -74,7 +74,7 @@
     }
 
     .squircle {
-        border-radius: var(--btn-radius, 12px);
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
     }
 
@@ -234,12 +234,12 @@
     @media (prefers-reduced-motion: reduce) {
         .btn,
         .ghost::after {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .btn,
     :global(:root[data-calm="true"]) .ghost::after {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

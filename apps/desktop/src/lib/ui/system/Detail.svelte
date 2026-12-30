@@ -27,8 +27,8 @@
                 <span class="model"><Skeleton w="14em" /></span>
             </div>
             <div class="pair">
-                <Skeleton w="100%" h={36} r={12} />
-                <Skeleton w="100%" h={36} r={12} />
+                <Skeleton w="100%" h={36} r="var(--r-tile)" />
+                <Skeleton w="100%" h={36} r="var(--r-tile)" />
             </div>
         {:else if p}
             <div class="lead">
@@ -93,7 +93,7 @@
     {#if frame}
         <LastMinute {series} room={tab === "mem"} />
     {:else}
-        <Skeleton w="100%" h="100%" r={18} />
+        <Skeleton w="100%" h="100%" r="var(--r-card)" />
     {/if}
 </div>
 
@@ -112,14 +112,14 @@
     }
 
     .v {
-        font-size: 48px;
+        font-size: var(--t-hero);
         font-weight: 450;
         line-height: 1;
         font-variant-numeric: tabular-nums;
     }
 
     .u {
-        font-size: 18px;
+        font-size: var(--t-lead);
         color: var(--ink-muted);
         margin-left: 2px;
     }

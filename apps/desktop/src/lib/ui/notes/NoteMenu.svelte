@@ -1,4 +1,6 @@
 <script lang="ts">
+    import Pressable from "../primitives/Pressable.svelte";
+    import TextField from "../primitives/TextField.svelte";
     import { INKS, INK_WORDS, inkLabel, inkVar, type Ink, type NoteMeta } from "../../modules/notes.ts";
     import Menu, { type MenuItem } from "../Menu.svelte";
 
@@ -81,8 +83,7 @@
     {#snippet header()}
         <div class="inks">
             {#each swatches as k (k ?? "none")}
-                <button
-                    type="button"
+                <Pressable
                     class={["swatch", !k && "none", k === note.ink && "on"]}
                     style="--c:{inkVar(k)}"
                     aria-pressed={k === note.ink}
@@ -91,19 +92,19 @@
                         onink(k);
                         editingInk = false;
                     }}
-                ></button>
+                ></Pressable>
             {/each}
         </div>
-        <div class="ink-name">
+        <div class="ink-name caption">
             <span>{note.ink ? INK_WORDS[note.ink] : "No ink"}</span>
             {#if note.ink}
                 {#if editingInk}
                     <form class="name-form" onsubmit={commitName}>
-                        <input
+                        <TextField
                             type="text"
                             class="name-input"
                             placeholder="Name this ink"
-                            maxlength="24"
+                            maxlength={24}
                             bind:value={draftName}
                             {@attach focusField}
                             onblur={commitName}
@@ -116,9 +117,9 @@
                         />
                     </form>
                 {:else}
-                    <button type="button" class={["name-btn", !inks[note.ink] && "act"]} onclick={beginNameEdit}>
+                    <Pressable class={["name-btn", !inks[note.ink] && "act"]} onclick={beginNameEdit}>
                         {inks[note.ink] || "Name it"}
-                    </button>
+                    </Pressable>
                 {/if}
             {/if}
         </div>
@@ -132,7 +133,7 @@
         padding: 6px 8px 4px;
     }
 
-    .swatch {
+    :global(.pressable.swatch) {
         width: 22px;
         height: 22px;
         border-radius: 999px;
@@ -140,12 +141,12 @@
         cursor: pointer;
     }
 
-    .swatch.none {
+    :global(.pressable.swatch.none) {
         background: none;
         box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 30%, transparent);
     }
 
-    .swatch.on {
+    :global(.pressable.swatch.on) {
         box-shadow:
             0 0 0 2px var(--surface-menu),
             0 0 0 3.5px var(--c);
@@ -157,17 +158,15 @@
         justify-content: space-between;
         gap: 8px;
         padding: 4px 8px 6px;
-        font: 400 12px/1 var(--font-sans);
-        color: var(--ink-muted);
     }
 
-    .name-btn {
-        font: 500 12.5px/1 var(--font-display);
+    :global(.pressable.name-btn) {
+        font: 500 var(--t-xs)/1 var(--font-display);
         color: var(--ink);
         cursor: pointer;
     }
 
-    .name-btn.act {
+    :global(.pressable.name-btn.act) {
         color: var(--accent);
     }
 
@@ -177,13 +176,13 @@
         justify-content: flex-end;
     }
 
-    .name-input {
+    :global(.text-field.name-input) {
         width: 112px;
         padding: 2px 6px;
         border-radius: 6px;
         border: 0;
         background: var(--item);
-        font: 500 12px/1.2 var(--font-display);
+        font: 500 var(--t-xs)/1.2 var(--font-display);
         color: var(--ink);
         text-align: right;
     }

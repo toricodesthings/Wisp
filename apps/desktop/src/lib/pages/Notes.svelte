@@ -555,7 +555,7 @@
 
     .sheet.desk {
         max-width: 556px;
-        margin-top: 2px;
+        margin-top: 12px;
         --settle-x: -144px;
         --settle-y: 0px;
         --settle-s: 1;
@@ -613,13 +613,13 @@
         .strip,
         .row34,
         .n-stage :global(.shelf-col) {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .strip,
     :global(:root[data-calm="true"]) .row34,
     :global(:root[data-calm="true"]) .n-stage :global(.shelf-col) {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

@@ -35,6 +35,7 @@
 
     let listEl = $state<HTMLDivElement>();
     let dragId = $state<string | null>(null);
+    let dropIndex = $state<number | null>(null);
 
     const hitMap = $derived(new Map(hits.map((h) => [h.id, h.snippet])));
     const displayed = $derived(filterNotes(notes, inkFilter, query, new Set(hitMap.keys())));
@@ -51,10 +52,17 @@
         startReorderDrag({
             event,
             container: listEl,
+            attr: "data-note-id",
             startIndex: notes.findIndex((n) => n.id === note.id),
-            onDrag: () => (dragId = note.id),
+            onDrag: (slot) => {
+                dragId = note.id;
+                dropIndex = slot;
+            },
             onDrop: (_from, to) => onmove(note.id, to),
-            onEnd: () => (dragId = null),
+            onEnd: () => {
+                dragId = null;
+                dropIndex = null;
+            },
         });
     }
 
@@ -80,9 +88,9 @@
         active={note.id === openId}
         menuOpen={note.id === menuId}
         dragging={note.id === dragId}
+        dropHere={idx === dropIndex && note.id !== dragId}
         {query}
         snippetOverride={hitMap.get(note.id) ?? ""}
-        index={idx}
         onopen={() => onopen(note.id)}
         onmenu={(trigger) => onmenu(note.id, trigger)}
         onkeydown={(e) => onSlipKey(note, idx, e)}
@@ -90,7 +98,11 @@
     />
 {/snippet}
 
-<aside class="shelf-col settle" style="--settle-x:-28px;--settle-y:0px;--settle-s:1" aria-label="Notes">
+<aside
+    class="shelf-col settle"
+    style="--settle-x:-28px;--settle-y:0px;--settle-s:1;--settle-t:240ms"
+    aria-label="Notes"
+>
     <NoteSearchHead {query} bind:searchInput {ontoggleshelf} {onsearch} />
 
     <div class="ink-row">
@@ -137,23 +149,23 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-top: 10px;
+        margin-top: 12px;
         flex: none;
     }
 
     .hits {
         margin: 8px 4px 0;
-        font: 500 12px/1.3 var(--font-display);
+        font: 500 var(--t-xs)/1.3 var(--font-display);
         color: var(--ink-muted);
     }
 
     .slips {
         flex: 1;
         min-height: 0;
-        margin-top: 10px;
+        margin-top: 12px;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 8px;
         padding-bottom: 48px;
         overflow-y: auto;
         scrollbar-width: none;

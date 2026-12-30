@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "../primitives/Pressable.svelte";
     import type { NoteMeta } from "../../modules/notes.ts";
     import { highlightSegments } from "../../modules/notesView.ts";
     import Icon from "../Icon.svelte";
@@ -28,10 +29,9 @@
         <span class="pin" aria-label="Pinned"><Icon name="tack" size={large ? 14 : 13} /></span>
     {/if}
     {#if when}
-        <span class="sw">{when}</span>
+        <span class="sw caption">{when}</span>
     {/if}
-    <button
-        type="button"
+    <Pressable
         class="kb"
         aria-label="Note options"
         aria-haspopup="menu"
@@ -42,7 +42,7 @@
         }}
     >
         <Icon name="kebab" size={large ? 16 : 15} />
-    </button>
+    </Pressable>
 </div>
 
 <style>
@@ -58,12 +58,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font: 550 14px/1.3 var(--font-display);
+        font: 550 var(--t-sm)/1.3 var(--font-display);
         color: var(--ink-soft);
     }
 
     .large .st {
-        font-size: 15px;
+        font-size: var(--t-md);
         color: var(--ink);
     }
 
@@ -77,12 +77,10 @@
     }
 
     .sw {
-        font: 400 11.5px/1 var(--font-sans);
-        color: var(--ink-muted);
         white-space: nowrap;
     }
 
-    .kb {
+    :global(.pressable.kb) {
         display: none;
         place-items: center;
         width: 24px;
@@ -94,8 +92,8 @@
         cursor: pointer;
     }
 
-    :global(.menu-open) .kb,
-    :global(:focus-within) > .s1 .kb {
+    :global(.menu-open) :global(.pressable.kb),
+    :global(:focus-within) > .s1 :global(.pressable.kb) {
         display: grid;
     }
 
@@ -107,7 +105,7 @@
     }
 
     @media (hover: hover) {
-        :global(.note-card:hover) .kb {
+        :global(.note-card:hover) :global(.pressable.kb) {
             display: grid;
         }
 

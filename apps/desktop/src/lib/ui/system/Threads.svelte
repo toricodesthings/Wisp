@@ -38,16 +38,16 @@
 
     .foot {
         margin-top: 8px;
-        font: 500 11px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-display);
         color: var(--ink-muted);
     }
     @media (prefers-reduced-motion: reduce) {
         s {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) s {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

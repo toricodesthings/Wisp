@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "../ui/primitives/Pressable.svelte";
     import { type LogEntry, type LogLevel, type LogSide, filterEntries, formatEntryJson } from "../logCore.ts";
     import { logClear } from "../platform/log.ts";
     import { holdFocus } from "../platform/window.ts";
@@ -100,8 +101,7 @@
                 {#each filtered as entry (entry.id)}
                     {const open = $derived(expandedId === entry.id)}
                     <div class="entry">
-                        <button
-                            type="button"
+                        <Pressable
                             class="row log-row"
                             aria-expanded={open}
                             onclick={() => (expandedId = open ? null : entry.id)}
@@ -113,7 +113,7 @@
                             {#if entry.count && entry.count > 1}
                                 <span class="count">×{entry.count}</span>
                             {/if}
-                        </button>
+                        </Pressable>
 
                         {#if open}
                             <div class="detail">
@@ -200,7 +200,7 @@
     .empty {
         padding: 20px 12px;
         text-align: center;
-        font-size: 12.5px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
     }
 
@@ -208,14 +208,14 @@
         border-top: 1px solid var(--glass-edge);
     }
 
-    .log-row {
+    :global(.pressable.log-row) {
         width: 100%;
         padding: 7px 10px;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
         gap: 8px;
         text-align: left;
         cursor: pointer;
-        font-size: 12px;
+        font-size: var(--t-xs);
         line-height: 1.3;
         color: var(--ink);
     }
@@ -241,14 +241,14 @@
 
     .time {
         flex: none;
-        font-size: 11px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
     }
 
     .tag {
         flex: none;
-        font-size: 11px;
+        font-size: var(--t-xs);
         color: var(--ink-soft);
     }
 
@@ -264,7 +264,7 @@
         border-radius: 999px;
         background: var(--card);
         color: var(--ink-soft);
-        font-size: 11px;
+        font-size: var(--t-xs);
         font-variant-numeric: tabular-nums;
     }
 
@@ -274,9 +274,9 @@
         gap: 4px;
         margin: 2px 6px 8px;
         padding: 8px 10px;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
         background: var(--card);
-        font-size: 11.5px;
+        font-size: var(--t-xs);
         user-select: text;
     }
 
@@ -301,11 +301,11 @@
     .stack {
         margin: 4px 0 0;
         padding: 6px 8px;
-        border-radius: 8px;
+        border-radius: var(--r-tile);
         background: var(--item);
         color: var(--ink-soft);
         font-family: var(--font-sans);
-        font-size: 11px;
+        font-size: var(--t-xs);
         line-height: 1.4;
         max-height: 110px;
         overflow: auto;

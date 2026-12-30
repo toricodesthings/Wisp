@@ -76,7 +76,14 @@
 </script>
 
 <div
-    class={["shelf", layout, page === "settings" && "is-settings", wide && "is-wide", stale && "stale"]}
+    class={[
+        "shelf",
+        layout,
+        page === "notes" && "notes",
+        page === "settings" && "is-settings",
+        wide && "is-wide",
+        stale && "stale",
+    ]}
     data-layout={layout}
     {@attach alignShelf}
 >
@@ -141,7 +148,7 @@
 <style>
     .shelf {
         --face: calc(4px + 64px * 0.543);
-        --shelf-gap: 12px;
+        --shelf-gap: 16px;
         position: relative;
         width: 100%;
         padding: 4px 16px 16px;
@@ -149,7 +156,7 @@
     }
 
     .shelf.horizon {
-        --anchor-size: 56px;
+        --anchor-size: var(--t-hero);
         --sub-size: 18px;
     }
 
@@ -192,11 +199,11 @@
     }
 
     .shelf.vertical .corner.l {
-        left: 18px;
+        left: 16px;
     }
 
     .shelf.vertical .corner.r {
-        right: 18px;
+        right: 16px;
     }
 
     .core {
@@ -210,6 +217,27 @@
     .is-settings .core,
     .is-wide .core {
         width: 100%;
+    }
+
+    .shelf:not(.notes) :is(.core, .pair, .bottom-wrap) {
+        animation: page-in 160ms ease-out backwards;
+    }
+
+    @keyframes page-in {
+        from {
+            opacity: 0;
+            translate: 0 6px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .shelf:not(.notes) :is(.core, .pair, .bottom-wrap) {
+            animation: fade-in 160ms ease-out;
+        }
+    }
+
+    :global(:root[data-calm="true"]) .shelf:not(.notes) :is(.core, .pair, .bottom-wrap) {
+        animation: fade-in 160ms ease-out;
     }
 
     .stale :global(.wing),

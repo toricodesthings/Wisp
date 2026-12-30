@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "../primitives/Pressable.svelte";
     import { driveState, formatSize, type Drive } from "../../modules/system.ts";
     import Icon from "../Icon.svelte";
     import Skeleton from "../primitives/Skeleton.svelte";
@@ -10,7 +11,7 @@
 </script>
 
 {#if drive && s}
-    <button type="button" class="drive carved" aria-label="Open {drive.letter}: in File Explorer" onclick={onopen}>
+    <Pressable class="drive carved" aria-label="Open {drive.letter}: in File Explorer" onclick={onopen}>
         <span class="top">
             <Icon name="drive" size={14} />
             <b>{drive.letter}:</b>
@@ -26,7 +27,7 @@
             {/if}
             <span class="of">of {formatSize(drive.totalGb)}</span>
         </span>
-    </button>
+    </Pressable>
 {:else}
     <div class="drive carved">
         <span class="top"><Skeleton w={15} h={15} r={4} /><Skeleton w="12ch" /></span>
@@ -36,22 +37,27 @@
 {/if}
 
 <style>
-    .drive {
+    .drive,
+    :global(.pressable.drive) {
         display: flex;
         flex-direction: column;
         gap: 8px;
         padding: 12px;
         text-align: left;
         cursor: pointer;
-        transition: background-color 160ms var(--ease-fold);
+        transition:
+            background-color 160ms var(--ease-fold),
+            scale 160ms var(--ease-fold);
     }
 
-    .drive:focus-visible {
+    .drive:focus-visible,
+    :global(.pressable.drive:focus-visible) {
         background: var(--card-hi);
     }
 
     @media (hover: hover) {
-        .drive:hover {
+        .drive:hover,
+        :global(.pressable.drive:hover) {
             background: var(--card-hi);
         }
     }
@@ -106,12 +112,14 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .drive {
-            transition-duration: 1ms;
+        .drive,
+        :global(.pressable.drive) {
+            transition: var(--still);
         }
     }
 
-    :global(:root[data-calm="true"]) .drive {
-        transition-duration: 1ms;
+    :global(:root[data-calm="true"]) .drive,
+    :global(:root[data-calm="true"]) :global(.pressable.drive) {
+        transition: var(--still);
     }
 </style>

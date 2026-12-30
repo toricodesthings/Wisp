@@ -56,12 +56,12 @@
     <div class="now carved">
         <div>
             <b><span class="a">↓</span> {mbps(net.downMbps)}<small>{unit(net.downMbps)}</small></b>
-            <span>Download now</span>
+            <span class="caption">Download now</span>
         </div>
         <i></i>
         <div>
             <b><span class="m">↑</span> {mbps(net.upMbps)}<small>{unit(net.upMbps)}</small></b>
-            <span>Upload now</span>
+            <span class="caption">Upload now</span>
         </div>
     </div>
 </div>
@@ -162,11 +162,6 @@
         color: var(--ink-muted);
         font-weight: 400;
         margin-left: 2px;
-    }
-
-    .now span {
-        font: 400 var(--t-xs)/1 var(--font-sans);
-        color: var(--ink-muted);
     }
 
     .a {

@@ -14,11 +14,13 @@
     import Mark from "../../../../apps/desktop/src/lib/ui/primitives/Mark.svelte";
     import HitArea from "../../../../apps/desktop/src/lib/ui/primitives/HitArea.svelte";
     import Plate from "../../../../apps/desktop/src/lib/ui/primitives/Plate.svelte";
+    import Pressable from "../../../../apps/desktop/src/lib/ui/primitives/Pressable.svelte";
     import Search from "../../../../apps/desktop/src/lib/ui/primitives/Search.svelte";
     import Segmented from "../../../../apps/desktop/src/lib/ui/primitives/Segmented.svelte";
     import Skeleton from "../../../../apps/desktop/src/lib/ui/primitives/Skeleton.svelte";
     import Slider from "../../../../apps/desktop/src/lib/ui/primitives/Slider.svelte";
     import TextButton from "../../../../apps/desktop/src/lib/ui/primitives/TextButton.svelte";
+    import TextField from "../../../../apps/desktop/src/lib/ui/primitives/TextField.svelte";
     import VolumeSlider from "../../../../apps/desktop/src/lib/ui/primitives/VolumeSlider.svelte";
 
     const icons = Object.keys(ICONS) as IconName[];
@@ -76,6 +78,8 @@
     <h2>TextButton and HitArea</h2>
     <div class="wf-row">
         <TextButton onclick={() => (on = !on)}>Allow</TextButton>
+        <Pressable onclick={() => (on = !on)}>Unstyled button</Pressable>
+        <TextField aria-label="Field" placeholder="Unstyled field" />
         <span class="anchor">Whole surface<HitArea aria-label="Open" onclick={() => (on = !on)} /></span>
     </div>
 

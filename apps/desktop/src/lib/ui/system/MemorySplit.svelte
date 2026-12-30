@@ -12,9 +12,9 @@
     <s class="free"></s>
 </div>
 <div class="keys">
-    <span style:width={w(s.used)}>In use</span>
-    <span style:width={w(s.cached)}>Cached<b>{s.cached} GB</b></span>
-    <span class="rest">Free<b>{s.free} GB</b></span>
+    <span class="caption" style:width={w(s.used)}>In use</span>
+    <span class="caption" style:width={w(s.cached)}>Cached<b>{s.cached} GB</b></span>
+    <span class="rest caption">Free<b>{s.free} GB</b></span>
 </div>
 
 <style>
@@ -52,13 +52,11 @@
         display: flex;
         flex-direction: column;
         gap: 4px;
-        font: 400 11px/1 var(--font-sans);
-        color: var(--ink-muted);
         white-space: nowrap;
     }
 
     b {
-        font: 550 13px/1 var(--font-display);
+        font: 550 var(--t-sm)/1 var(--font-display);
         color: var(--ink);
         font-variant-numeric: tabular-nums;
     }
@@ -69,11 +67,11 @@
     }
     @media (prefers-reduced-motion: reduce) {
         s {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) s {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

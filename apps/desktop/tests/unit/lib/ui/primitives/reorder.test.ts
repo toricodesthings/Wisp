@@ -1,11 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-    gridArrowDelta,
-    measureChildren,
-    nearestSlot,
-    startReorderDrag,
-} from "../../../../../src/lib/ui/primitives/reorder.ts";
+import { gridArrowDelta, nearestSlot, startReorderDrag } from "../../../../../src/lib/ui/primitives/reorder.ts";
 
 test("nearestSlot picks the closest rect centre and preserves current when empty", () => {
     assert.equal(nearestSlot({ x: 10, y: 10 }, [], 2), 2);
@@ -16,19 +11,6 @@ test("nearestSlot picks the closest rect centre and preserves current when empty
     ];
     assert.equal(nearestSlot({ x: 68, y: 20 }, rects, 0), 1);
     assert.equal(nearestSlot({ x: 120, y: 15 }, rects, 0), 2);
-});
-
-test("measureChildren maps child bounding rects", () => {
-    const container = {
-        children: [
-            { getBoundingClientRect: () => ({ left: 10, top: 20, width: 30, height: 40 }) },
-            { getBoundingClientRect: () => ({ left: 50, top: 20, width: 30, height: 40 }) },
-        ],
-    } as unknown as HTMLElement;
-    assert.deepEqual(measureChildren(container), [
-        { x: 10, y: 20, w: 30, h: 40 },
-        { x: 50, y: 20, w: 30, h: 40 },
-    ]);
 });
 
 test("gridArrowDelta computes deltas for single-column and multi-column grids", () => {
@@ -55,78 +37,129 @@ test("startReorderDrag ignores non-primary clicks, buttons, and missing containe
         }) as unknown as PointerEvent;
     const container = { children: [] } as unknown as HTMLElement;
 
-    startReorderDrag({ event: mkEvent(2), container, startIndex: 0, onDrag: noop, onDrop: noop, onEnd: noop });
-    startReorderDrag({ event: mkEvent(0), container, startIndex: -1, onDrag: noop, onDrop: noop, onEnd: noop });
     startReorderDrag({
-        event: mkEvent(0),
-        container: undefined,
+        event: mkEvent(2),
+        container,
+        attr: "id",
         startIndex: 0,
         onDrag: noop,
         onDrop: noop,
         onEnd: noop,
     });
-    startReorderDrag({ event: mkEvent(0, true), container, startIndex: 0, onDrag: noop, onDrop: noop, onEnd: noop });
+    startReorderDrag({
+        event: mkEvent(0),
+        container,
+        attr: "id",
+        startIndex: -1,
+        onDrag: noop,
+        onDrop: noop,
+        onEnd: noop,
+    });
+    startReorderDrag({
+        event: mkEvent(0),
+        container: undefined,
+        attr: "id",
+        startIndex: 0,
+        onDrag: noop,
+        onDrop: noop,
+        onEnd: noop,
+    });
+    startReorderDrag({
+        event: mkEvent(0, true),
+        container,
+        attr: "id",
+        startIndex: 0,
+        onDrag: noop,
+        onDrop: noop,
+        onEnd: noop,
+    });
     assert.equal(called, 0);
 });
 
-test("startReorderDrag waits for threshold, tracks nearest slot, drops on move, and cleans up", () => {
-    const origAdd = globalThis.addEventListener;
-    const origRemove = globalThis.removeEventListener;
-    const listeners = new Map<string, (ev: PointerEvent) => void>();
+type Card = { style: { translate: string }; getAnimations: () => []; animate: () => void };
 
-    globalThis.addEventListener = ((type: string, fn: (ev: PointerEvent) => void) => {
-        listeners.set(type, fn);
-    }) as never;
-    globalThis.removeEventListener = ((type: string) => {
-        listeners.delete(type);
-    }) as never;
+function board() {
+    const listeners = new Map<string, (ev: unknown) => void>();
+    let slides = 0;
+    const card = (id: string, x: number) => {
+        const style = { translate: "" };
+        return {
+            style,
+            getAttribute: () => id,
+            getAnimations: () => [],
+            animate: () => slides++,
+            getBoundingClientRect: () => {
+                const [dx = 0, dy = 0] = style.translate ? style.translate.split(" ").map(Number.parseFloat) : [];
+                return { left: x + dx, top: dy, width: 40, height: 40 };
+            },
+        };
+    };
+    const cards = [card("a", 0), card("b", 60)];
+    Object.assign(globalThis, {
+        addEventListener: (type: string, fn: (ev: unknown) => void) => listeners.set(type, fn),
+        removeEventListener: (type: string) => listeners.delete(type),
+        matchMedia: () => ({ matches: false }),
+        document: { documentElement: { dataset: {} } },
+        getComputedStyle: () => ({ getPropertyValue: () => "ease-out" }),
+    });
+    const log = { drags: [] as number[], drops: [] as [number, number][], ends: 0 };
+    startReorderDrag({
+        event: {
+            button: 0,
+            clientX: 20,
+            clientY: 20,
+            target: { closest: () => null },
+            currentTarget: cards[0],
+        } as unknown as PointerEvent,
+        container: { scrollTop: 0, querySelectorAll: () => cards } as unknown as HTMLElement,
+        attr: "id",
+        startIndex: 0,
+        onDrag: (s) => log.drags.push(s),
+        onDrop: (a, b) => log.drops.push([a, b]),
+        onEnd: () => log.ends++,
+    });
+    const fire = (type: string, ev: object = {}) => listeners.get(type)?.(ev);
+    return { card: cards[0] as unknown as Card, log, fire, listeners, slides: () => slides };
+}
 
-    try {
-        const container = {
-            children: [
-                { getBoundingClientRect: () => ({ left: 0, top: 0, width: 40, height: 40 }) },
-                { getBoundingClientRect: () => ({ left: 60, top: 0, width: 40, height: 40 }) },
-            ],
-        } as unknown as HTMLElement;
+const settled = () => new Promise((done) => setTimeout(done, 5));
 
-        const drags: number[] = [];
-        const drops: [number, number][] = [];
-        let ends = 0;
+test("a dragged card follows the pointer, drops on the nearest slot and slides home", async () => {
+    const b = board();
+    b.fire("pointermove", { clientX: 22, clientY: 20 });
+    assert.deepEqual([b.log.drags, b.card.style.translate], [[], ""]);
 
-        startReorderDrag({
-            event: { button: 0, clientX: 20, clientY: 20, target: { closest: () => null } } as unknown as PointerEvent,
-            container,
-            startIndex: 0,
-            onDrag: (s) => drags.push(s),
-            onDrop: (a, b) => drops.push([a, b]),
-            onEnd: () => ends++,
-        });
+    b.fire("pointermove", { clientX: 60, clientY: 25 });
+    b.fire("pointermove", { clientX: 80, clientY: 30 });
+    assert.equal(b.card.style.translate, "60px 10px");
+    assert.deepEqual(b.log.drags, [1, 1]);
 
-        listeners.get("pointermove")!({ clientX: 22, clientY: 20 } as PointerEvent);
-        assert.deepEqual(drags, []);
+    b.fire("pointerup");
+    let swallowed = 0;
+    b.fire("click", { preventDefault: () => swallowed++, stopPropagation: () => swallowed++ });
+    await settled();
+    assert.equal(swallowed, 2);
+    assert.deepEqual([b.log.drops, b.log.ends, b.card.style.translate], [[[0, 1]], 1, ""]);
+    assert.equal(b.slides(), 1);
+    assert.equal(b.listeners.size, 0);
+});
 
-        listeners.get("pointermove")!({ clientX: 80, clientY: 20 } as PointerEvent);
-        assert.deepEqual(drags, [1]);
+async function cancelWith(type: string, ev: object) {
+    const b = board();
+    b.fire("keydown", ev);
+    b.fire("pointermove", { clientX: 80, clientY: 20 });
+    b.fire(type, ev);
+    await settled();
+    assert.deepEqual([b.log.drops, b.log.ends, b.card.style.translate], [[], 1, ""]);
+}
 
-        listeners.get("pointerup")!({} as PointerEvent);
-        assert.deepEqual(drops, [[0, 1]]);
-        assert.equal(ends, 1);
-        assert.equal(listeners.size, 0);
+test("Escape puts the card back without a drop", () =>
+    cancelWith("keydown", { key: "Escape", preventDefault() {}, stopPropagation() {} }));
 
-        startReorderDrag({
-            event: { button: 0, clientX: 20, clientY: 20, target: { closest: () => null } } as unknown as PointerEvent,
-            container,
-            startIndex: 0,
-            threshold: 10,
-            onDrag: (s) => drags.push(s),
-            onDrop: (a, b) => drops.push([a, b]),
-            onEnd: () => ends++,
-        });
-        listeners.get("pointercancel")!({} as PointerEvent);
-        assert.equal(drops.length, 1);
-        assert.equal(ends, 2);
-    } finally {
-        globalThis.addEventListener = origAdd;
-        globalThis.removeEventListener = origRemove;
-    }
+test("a lost pointer puts the card back without a drop", () => cancelWith("pointercancel", {}));
+
+test("a press without a move only ends", () => {
+    const b = board();
+    b.fire("pointerup");
+    assert.deepEqual([b.log.drags, b.log.drops, b.log.ends], [[], [], 1]);
 });

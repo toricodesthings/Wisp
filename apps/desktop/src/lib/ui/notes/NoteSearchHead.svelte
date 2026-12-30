@@ -61,12 +61,11 @@
     }
 
     .head-row :global(.notes-search) {
-        height: 36px;
         padding: 0 8px 0 12px;
     }
 
     .search-kbd {
-        font-size: 10.5px;
+        font-size: var(--t-micro);
         padding: 2px 6px;
     }
 </style>

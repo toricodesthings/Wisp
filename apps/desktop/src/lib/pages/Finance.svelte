@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "../ui/primitives/Pressable.svelte";
     import type { PageProps } from "../island/pageProps.ts";
     import { untrack } from "svelte";
     import type { Page } from "../island/Shelf.svelte";
@@ -68,6 +69,7 @@
     let trayKind = $state<Kind>("all");
     let detail = $state(false);
     let editing = $state(false);
+    let holdingTile = $state(false);
     let timeframe = $state<Timeframe>("1D");
     let chartMode = $state<ChartMode>("line");
     let scrubPoint = $state<OhlcPoint | null>(null);
@@ -317,7 +319,7 @@
     }
 
     function escapeTarget(): (() => void) | undefined {
-        if (editing) return () => setEditing(false);
+        if (editing) return holdingTile ? undefined : () => setEditing(false);
         if (!detail) return undefined;
         return () => {
             detail = false;
@@ -408,8 +410,7 @@
     {const p = $derived(finance.priceOf(q))}
     {const known = $derived(hasPrice(q))}
     {const sparkTone = $derived(p.flat ? "var(--accent)" : p.up ? "var(--fin-up)" : "var(--fin-down)")}
-    <button
-        type="button"
+    <Pressable
         class={["row t-row", active.symbol === q.symbol && "on"]}
         aria-current={active.symbol === q.symbol ? "true" : undefined}
         aria-label={known ? undefined : q.symbol}
@@ -441,7 +442,7 @@
                 <span class="t-pct"><Skeleton w="4ch" /></span>
             {/if}
         </div>
-    </button>
+    </Pressable>
 {/snippet}
 
 <div
@@ -466,378 +467,386 @@
         {/snippet}
 
         {#snippet body()}
-            <div class={["stage", finance.stale && "is-stale"]}>
-                {#if editing}
-                    <MarketCustomizer
-                        items={finance.pinnedQuotes}
-                        onreorder={(from, to) => finance.reorder(from, to)}
-                        onunpin={(sym) => finance.unpin(sym)}
-                    />
-                    <section class="carved tray" aria-label="Pin markets">
-                        <div class="tray-top">
-                            <Search
-                                placeholder="Search markets…"
-                                label="Search to pin stocks or crypto"
-                                bind:value={searchQuery}
-                                onfocus={onSearchFocus}
-                                onblur={onSearchBlur}
-                                oninput={onSearchInput}
-                                onkeydown={onSearchKeyDown}
-                            />
-                            <Segmented
-                                size="xs"
-                                label="Market kind"
-                                items={KINDS}
-                                value={trayKind}
-                                onchange={(k) => (trayKind = k)}
-                            />
-                        </div>
-                        <div class="tray-cards">
-                            {#each trayCards as hit (hit.symbol)}
-                                {const pinned = $derived(finance.isPinned(hit.symbol))}
-                                <div class="tray-card well">
-                                    <div class="tc-top">
-                                        <AssetBadge symbol={hit.symbol} market={hit.market} size={18} />
-                                        <span>{hit.symbol}</span>
-                                    </div>
-                                    <div class="tc-nm truncate">
-                                        {searchQuery.trim() ? `${hit.name} · ${kindOf(hit)}` : hit.name}
-                                    </div>
-                                    <div class="tc-foot">
-                                        <span class="tc-p">{hitPriceText(hit)}</span>
-                                        <PinButton
-                                            symbol={hit.symbol}
-                                            {pinned}
-                                            size="chip"
-                                            iconSize={12}
-                                            onpointerdown={(e) => e.preventDefault()}
-                                            onclick={() => finance.togglePin(hit.symbol, hit)}
-                                        />
-                                    </div>
-                                </div>
-                            {:else}
-                                {#if finance.searching}
-                                    {#each { length: 3 } as _, i (i)}
-                                        <div class="tray-card well" role="status" aria-label="Loading results">
-                                            <div class="tc-top">
-                                                <Skeleton w={18} h={18} r={999} />
-                                                <Skeleton w="5ch" />
-                                            </div>
-                                            <div class="tc-nm truncate"><Skeleton w="80%" /></div>
-                                        </div>
-                                    {/each}
-                                {:else}
-                                    <p class="tray-empty caption">{searchQuery.trim() ? "No matches" : ""}</p>
-                                {/if}
-                            {/each}
-                        </div>
-                    </section>
-                {:else if view === "sentiment"}
-                    <SentimentView
-                        gaugePending={finance.sentimentPending}
-                        newsPending={finance.newsPending}
-                        headlines={finance.headlines}
-                        sentiment={finance.sentiment}
-                        nowMs={finance.nowMs}
-                        onopen={(id) => void finance.openHeadline(id)}
-                    />
-                {:else if detail}
-                    <div class="carved detail-wrap stale-dim">
-                        <div class="detail-top">
-                            <div class="detail-id">
-                                <Button
-                                    variant="control"
-                                    size={30}
-                                    aria-label="Back to watchlist"
-                                    onclick={() => {
-                                        detail = false;
-                                        scrubPoint = null;
-                                    }}
-                                >
-                                    <Icon name="back" size={15} />
-                                </Button>
-                                <AssetBadge symbol={active.symbol} market={active.market} size={30} />
-                                <div class="fh-left">
-                                    <div class="fh-title-row">
-                                        <span class="fh-sym">{active.symbol}</span>
-                                        <span class="detail-name caption">{active.name}</span>
-                                    </div>
-                                    {#if !finance.stale}
-                                        <div class="fh-sub muted">
-                                            {#if active.exchange}
-                                                <span>{active.exchange}</span>
-                                                <span>·</span>
-                                            {/if}
-                                            {#if activeKnown}<span>{sessionText}</span>{:else}<Skeleton w="6em" />{/if}
-                                            {#if active.delayed}
-                                                <span class="fh-tag">Delayed</span>
-                                            {/if}
-                                        </div>
-                                    {/if}
-                                </div>
-                            </div>
-                            <div class="detail-price-col">
-                                {#if activeKnown}
-                                    {@render flip(30)}
-                                    {@render deltaPill()}
-                                {:else}
-                                    <Skeleton w="7ch" h={30} />
-                                    <Skeleton w="9ch" h={22} r={999} />
-                                {/if}
-                                <PinButton
-                                    symbol={active.symbol}
-                                    pinned={activePinned}
-                                    size={28}
-                                    iconSize={14}
-                                    onclick={() => finance.togglePin(active.symbol)}
-                                />
-                            </div>
-                        </div>
-
-                        <div class="detail-tools">
-                            {@render timeframes("Detail timeframe", FULL_TIMEFRAMES)}
-                            <Segmented
-                                items={CHART_MODES}
-                                value={chartMode}
-                                label="Chart mode"
-                                size="xs"
-                                onchange={(m) => {
-                                    chartMode = m;
-                                    scrubPoint = null;
-                                }}
-                            />
-                        </div>
-
-                        <div class="detail-chart">
-                            {#if finance.chartPending(active.symbol, timeframe)}
-                                <Skeleton w={656} h={138} r={12} />
-                            {:else}
-                                <MarketChart
-                                    {...chartProps}
-                                    mode={chartMode}
-                                    width={656}
-                                    height={138}
-                                    liveGuide
-                                    label="{active.symbol} {timeframe} price chart"
-                                    onscrub={(pt) => (scrubPoint = pt)}
-                                />
-                            {/if}
-                        </div>
-
-                        <StatRow
-                            items={detailStats.map(([k, v]) => ({ k, v, pending: !activeKnown }))}
-                            skeletonWidth="5ch"
-                            gap={12}
-                            scrub={Boolean(scrubPoint)}
+            {#key editing ? "edit" : detail ? "detail" : view === "sentiment"}
+                <div class={["stage fade-in", finance.stale && "is-stale"]}>
+                    {#if editing}
+                        <MarketCustomizer
+                            items={finance.pinnedQuotes}
+                            onreorder={(from, to) => finance.reorder(from, to)}
+                            onunpin={(sym) => finance.unpin(sym)}
+                            bind:holding={holdingTile}
                         />
-                    </div>
-                {:else}
-                    <div class="split">
-                        <div class="list-panel">
-                            <div class="mb-2 flex flex-none">
+                        <section class="carved tray" aria-label="Pin markets">
+                            <div class="tray-top">
                                 <Search
-                                    bind:input={searchInputEl}
-                                    placeholder={SEARCH_LABEL[kind]}
-                                    label={SEARCH_LABEL[kind].slice(0, -1)}
+                                    placeholder="Search markets…"
+                                    label="Search to pin stocks or crypto"
                                     bind:value={searchQuery}
                                     onfocus={onSearchFocus}
                                     onblur={onSearchBlur}
                                     oninput={onSearchInput}
                                     onkeydown={onSearchKeyDown}
-                                >
-                                    {#snippet trailing()}
-                                        {#if searchQuery}
-                                            <Button
-                                                variant="ghost"
-                                                size={20}
-                                                aria-label="Clear search"
-                                                onpointerdown={(e) => e.preventDefault()}
-                                                onclick={clearSearch}
-                                            >
-                                                <Icon name="close" size={12} />
-                                            </Button>
-                                        {:else}
-                                            <kbd class="ml-auto" aria-hidden="true">{searchFocused ? "Esc" : "/"}</kbd>
-                                        {/if}
-                                    {/snippet}
-                                </Search>
+                                />
+                                <Segmented
+                                    size="xs"
+                                    label="Market kind"
+                                    items={KINDS}
+                                    value={trayKind}
+                                    onchange={(k) => (trayKind = k)}
+                                />
                             </div>
-
-                            {#if showingSearch}
-                                {const list = $derived(searchQuery.trim() ? results : recentHits)}
-                                {const isRecent = $derived(!searchQuery.trim())}
-                                <div class="list-scroll-wrap">
-                                    <div class="list-col">
-                                        <div class="res-sec">
-                                            {#if isRecent}
-                                                <Icon name="history" size={12} />
-                                                <span>Recent</span>
-                                            {:else}
-                                                <span>Results</span>
-                                            {/if}
+                            <div class="tray-cards">
+                                {#each trayCards as hit (hit.symbol)}
+                                    {const pinned = $derived(finance.isPinned(hit.symbol))}
+                                    <div class="tray-card well">
+                                        <div class="tc-top">
+                                            <AssetBadge symbol={hit.symbol} market={hit.market} size={18} />
+                                            <span>{hit.symbol}</span>
                                         </div>
-                                        {#if finance.searching && list.length === 0}
-                                            <div role="status" aria-label="Loading results">
-                                                {#each { length: 4 } as _, i (i)}
-                                                    <div class="row res-row">
-                                                        <div class="res-main">
-                                                            <Skeleton w={24} h={24} r={999} />
-                                                            <div class="t-id">
-                                                                <span class="t-sym"><Skeleton w="4ch" /></span>
-                                                                <span class="res-kind truncate">
-                                                                    <Skeleton w="10ch" />
-                                                                </span>
-                                                            </div>
-                                                            <span class="res-p"><Skeleton w="6ch" /></span>
-                                                        </div>
-                                                    </div>
-                                                {/each}
-                                            </div>
-                                        {/if}
-                                        {#each list as hit (hit.symbol)}
-                                            {const pinned = $derived(finance.isPinned(hit.symbol))}
-                                            <div class={["row res-row", active.symbol === hit.symbol && "on"]}>
-                                                <button
-                                                    type="button"
-                                                    class="res-main"
-                                                    onpointerdown={(e) => e.preventDefault()}
-                                                    onclick={() => pickSearchHit(hit, searchInputEl)}
-                                                >
-                                                    <AssetBadge symbol={hit.symbol} market={hit.market} size={24} />
-                                                    <div class="t-id">
-                                                        <span class="t-sym">{hit.symbol}</span>
-                                                        <span class="res-kind truncate">
-                                                            {hit.name} · {kindLabel(hit)}
-                                                        </span>
-                                                    </div>
-                                                    <span class="res-p">{hitPriceText(hit)}</span>
-                                                </button>
-                                                <PinButton
-                                                    symbol={hit.symbol}
-                                                    {pinned}
-                                                    size={28}
-                                                    iconSize={14}
-                                                    onpointerdown={(e) => e.preventDefault()}
-                                                    onclick={() => finance.togglePin(hit.symbol, hit)}
-                                                />
-                                            </div>
-                                        {/each}
-                                    </div>
-                                </div>
-                            {:else}
-                                <div class={["list-scroll-wrap", listRail.hasMore && "has-more"]}>
-                                    <div
-                                        class="list-col stale-dim"
-                                        onscroll={listRail.onScroll}
-                                        {@attach listRail.attach}
-                                    >
-                                        {#if recentRows.length > 0}
-                                            <div class="list-sec">
-                                                <Icon name="history" size={12} />
-                                                <span>Recent</span>
-                                            </div>
-                                            {#each recentRows as q (q.symbol)}
-                                                {@render row(q)}
-                                            {/each}
-                                        {/if}
-                                        {#if kind !== "all"}
-                                            <div class={["list-sec", recentRows.length > 0 && "spaced"]}>
-                                                Pinned {kind}
-                                            </div>
-                                        {/if}
-                                        {#each listPins as q (q.symbol)}
-                                            {@render row(q)}
-                                        {/each}
-                                    </div>
-                                    <ScrollThumb rail={listRail} />
-                                </div>
-                            {/if}
-                        </div>
-
-                        <section
-                            class="carved focus-pane stale-dim"
-                            aria-label="{active.symbol} overview"
-                            role={activeKnown ? undefined : "status"}
-                            aria-busy={activeKnown ? undefined : "true"}
-                        >
-                            <div>
-                                <div class="focus-head">
-                                    <div class="fh-id-wrap">
-                                        <AssetBadge symbol={active.symbol} market={active.market} size={30} />
-                                        <div class="fh-left">
-                                            <div class="fh-title-row">
-                                                <span class="fh-sym">{active.symbol}</span>
-                                                {#if active.exchange}
-                                                    <span class="fh-ex">{active.exchange}</span>
-                                                {/if}
-                                            </div>
-                                            <div class="fh-sub">
-                                                <span class="truncate">{active.name}</span>
-                                                {#if !finance.stale}
-                                                    <span class="muted">·</span>
-                                                    {#if activeKnown}
-                                                        <span class="muted">{sessionText}</span>
-                                                    {:else}
-                                                        <Skeleton w="6em" />
-                                                    {/if}
-                                                    {#if active.delayed}
-                                                        <span class="fh-tag">Delayed</span>
-                                                    {/if}
-                                                {/if}
-                                            </div>
+                                        <div class="tc-nm truncate">
+                                            {searchQuery.trim() ? `${hit.name} · ${kindOf(hit)}` : hit.name}
+                                        </div>
+                                        <div class="tc-foot">
+                                            <span class="tc-p">{hitPriceText(hit)}</span>
+                                            <PinButton
+                                                symbol={hit.symbol}
+                                                {pinned}
+                                                size="chip"
+                                                iconSize={12}
+                                                onpointerdown={(e) => e.preventDefault()}
+                                                onclick={() => finance.togglePin(hit.symbol, hit)}
+                                            />
                                         </div>
                                     </div>
-                                    <div class="fh-right">
-                                        {#if activeKnown}
-                                            {@render flip(26)}
-                                            <div class="fh-delta-row">
-                                                {@render deltaPill()}
+                                {:else}
+                                    {#if finance.searching}
+                                        {#each { length: 3 } as _, i (i)}
+                                            <div class="tray-card well" role="status" aria-label="Loading results">
+                                                <div class="tc-top">
+                                                    <Skeleton w={18} h={18} r={999} />
+                                                    <Skeleton w="5ch" />
+                                                </div>
+                                                <div class="tc-nm truncate"><Skeleton w="80%" /></div>
                                             </div>
-                                        {:else}
-                                            <Skeleton w="7ch" h={26} />
-                                            <div class="fh-delta-row"><Skeleton w="9ch" h={22} r={999} /></div>
-                                        {/if}
-                                    </div>
-                                </div>
-
-                                <div class="focus-bar">
-                                    {@render timeframes("Focus timeframe", FOCUS_TIMEFRAMES)}
+                                        {/each}
+                                    {:else}
+                                        <p class="tray-empty caption">{searchQuery.trim() ? "No matches" : ""}</p>
+                                    {/if}
+                                {/each}
+                            </div>
+                        </section>
+                    {:else if view === "sentiment"}
+                        <SentimentView
+                            gaugePending={finance.sentimentPending}
+                            newsPending={finance.newsPending}
+                            headlines={finance.headlines}
+                            sentiment={finance.sentiment}
+                            nowMs={finance.nowMs}
+                            onopen={(id) => void finance.openHeadline(id)}
+                        />
+                    {:else if detail}
+                        <div class="carved detail-wrap stale-dim">
+                            <div class="detail-top">
+                                <div class="detail-id">
                                     <Button
                                         variant="control"
-                                        size="chip"
+                                        size={30}
+                                        aria-label="Back to watchlist"
                                         onclick={() => {
-                                            detail = true;
+                                            detail = false;
                                             scrubPoint = null;
                                         }}
                                     >
-                                        <Icon name="expand" size={12} />
-                                        <span>Full chart</span>
+                                        <Icon name="back" size={15} />
                                     </Button>
+                                    <AssetBadge symbol={active.symbol} market={active.market} size={30} />
+                                    <div class="fh-left">
+                                        <div class="fh-title-row">
+                                            <span class="fh-sym">{active.symbol}</span>
+                                            <span class="detail-name caption">{active.name}</span>
+                                        </div>
+                                        {#if !finance.stale}
+                                            <div class="fh-sub muted">
+                                                {#if active.exchange}
+                                                    <span>{active.exchange}</span>
+                                                    <span>·</span>
+                                                {/if}
+                                                {#if activeKnown}
+                                                    <span>{sessionText}</span>
+                                                {:else}
+                                                    <Skeleton w="6em" />
+                                                {/if}
+                                                {#if active.delayed}
+                                                    <span class="fh-tag">Delayed</span>
+                                                {/if}
+                                            </div>
+                                        {/if}
+                                    </div>
+                                </div>
+                                <div class="detail-price-col">
+                                    {#if activeKnown}
+                                        {@render flip(30)}
+                                        {@render deltaPill()}
+                                    {:else}
+                                        <Skeleton w="7ch" h={30} />
+                                        <Skeleton w="9ch" h={22} r={999} />
+                                    {/if}
+                                    <PinButton
+                                        symbol={active.symbol}
+                                        pinned={activePinned}
+                                        size={28}
+                                        iconSize={14}
+                                        onclick={() => finance.togglePin(active.symbol)}
+                                    />
                                 </div>
                             </div>
 
-                            <div class="focus-chart">
+                            <div class="detail-tools">
+                                {@render timeframes("Detail timeframe", FULL_TIMEFRAMES)}
+                                <Segmented
+                                    items={CHART_MODES}
+                                    value={chartMode}
+                                    label="Chart mode"
+                                    size="xs"
+                                    onchange={(m) => {
+                                        chartMode = m;
+                                        scrubPoint = null;
+                                    }}
+                                />
+                            </div>
+
+                            <div class="detail-chart">
                                 {#if finance.chartPending(active.symbol, timeframe)}
-                                    <Skeleton w={376} h={122} r={12} />
+                                    <Skeleton w={656} h={138} r="var(--r-tile)" />
                                 {:else}
                                     <MarketChart
                                         {...chartProps}
-                                        mode="line"
-                                        width={376}
-                                        height={122}
-                                        label="{active.symbol} {timeframe} chart"
+                                        mode={chartMode}
+                                        width={656}
+                                        height={138}
+                                        liveGuide
+                                        label="{active.symbol} {timeframe} price chart"
+                                        onscrub={(pt) => (scrubPoint = pt)}
                                     />
                                 {/if}
                             </div>
 
                             <StatRow
-                                items={assetStats.slice(0, 4).map(([k, v]) => ({ k, v, pending: !activeKnown }))}
+                                items={detailStats.map(([k, v]) => ({ k, v, pending: !activeKnown }))}
                                 skeletonWidth="5ch"
+                                gap={12}
+                                scrub={Boolean(scrubPoint)}
                             />
-                        </section>
-                    </div>
-                {/if}
-            </div>
+                        </div>
+                    {:else}
+                        <div class="split">
+                            <div class="list-panel">
+                                <div class="mb-2 flex flex-none">
+                                    <Search
+                                        bind:input={searchInputEl}
+                                        placeholder={SEARCH_LABEL[kind]}
+                                        label={SEARCH_LABEL[kind].slice(0, -1)}
+                                        bind:value={searchQuery}
+                                        onfocus={onSearchFocus}
+                                        onblur={onSearchBlur}
+                                        oninput={onSearchInput}
+                                        onkeydown={onSearchKeyDown}
+                                    >
+                                        {#snippet trailing()}
+                                            {#if searchQuery}
+                                                <Button
+                                                    variant="ghost"
+                                                    size={20}
+                                                    aria-label="Clear search"
+                                                    onpointerdown={(e) => e.preventDefault()}
+                                                    onclick={clearSearch}
+                                                >
+                                                    <Icon name="close" size={12} />
+                                                </Button>
+                                            {:else}
+                                                <kbd class="ml-auto" aria-hidden="true">
+                                                    {searchFocused ? "Esc" : "/"}
+                                                </kbd>
+                                            {/if}
+                                        {/snippet}
+                                    </Search>
+                                </div>
+
+                                {#if showingSearch}
+                                    {const list = $derived(searchQuery.trim() ? results : recentHits)}
+                                    {const isRecent = $derived(!searchQuery.trim())}
+                                    <div class="list-scroll-wrap">
+                                        <div class="list-col">
+                                            <div class="res-sec">
+                                                {#if isRecent}
+                                                    <Icon name="history" size={12} />
+                                                    <span>Recent</span>
+                                                {:else}
+                                                    <span>Results</span>
+                                                {/if}
+                                            </div>
+                                            {#if finance.searching && list.length === 0}
+                                                <div role="status" aria-label="Loading results">
+                                                    {#each { length: 4 } as _, i (i)}
+                                                        <div class="row res-row">
+                                                            <div class="res-main">
+                                                                <Skeleton w={24} h={24} r={999} />
+                                                                <div class="t-id">
+                                                                    <span class="t-sym"><Skeleton w="4ch" /></span>
+                                                                    <span class="res-kind truncate">
+                                                                        <Skeleton w="10ch" />
+                                                                    </span>
+                                                                </div>
+                                                                <span class="res-p"><Skeleton w="6ch" /></span>
+                                                            </div>
+                                                        </div>
+                                                    {/each}
+                                                </div>
+                                            {/if}
+                                            {#each list as hit (hit.symbol)}
+                                                {const pinned = $derived(finance.isPinned(hit.symbol))}
+                                                <div class={["row res-row", active.symbol === hit.symbol && "on"]}>
+                                                    <Pressable
+                                                        class="res-main"
+                                                        onpointerdown={(e) => e.preventDefault()}
+                                                        onclick={() => pickSearchHit(hit, searchInputEl)}
+                                                    >
+                                                        <AssetBadge symbol={hit.symbol} market={hit.market} size={24} />
+                                                        <div class="t-id">
+                                                            <span class="t-sym">{hit.symbol}</span>
+                                                            <span class="res-kind truncate">
+                                                                {hit.name} · {kindLabel(hit)}
+                                                            </span>
+                                                        </div>
+                                                        <span class="res-p">{hitPriceText(hit)}</span>
+                                                    </Pressable>
+                                                    <PinButton
+                                                        symbol={hit.symbol}
+                                                        {pinned}
+                                                        size={28}
+                                                        iconSize={14}
+                                                        onpointerdown={(e) => e.preventDefault()}
+                                                        onclick={() => finance.togglePin(hit.symbol, hit)}
+                                                    />
+                                                </div>
+                                            {/each}
+                                        </div>
+                                    </div>
+                                {:else}
+                                    <div class={["list-scroll-wrap", listRail.hasMore && "has-more"]}>
+                                        <div
+                                            class="list-col stale-dim"
+                                            onscroll={listRail.onScroll}
+                                            {@attach listRail.attach}
+                                        >
+                                            {#if recentRows.length > 0}
+                                                <div class="list-sec">
+                                                    <Icon name="history" size={12} />
+                                                    <span>Recent</span>
+                                                </div>
+                                                {#each recentRows as q (q.symbol)}
+                                                    {@render row(q)}
+                                                {/each}
+                                            {/if}
+                                            {#if kind !== "all"}
+                                                <div class={["list-sec", recentRows.length > 0 && "spaced"]}>
+                                                    Pinned {kind}
+                                                </div>
+                                            {/if}
+                                            {#each listPins as q (q.symbol)}
+                                                {@render row(q)}
+                                            {/each}
+                                        </div>
+                                        <ScrollThumb rail={listRail} />
+                                    </div>
+                                {/if}
+                            </div>
+
+                            <section
+                                class="carved focus-pane stale-dim"
+                                aria-label="{active.symbol} overview"
+                                role={activeKnown ? undefined : "status"}
+                                aria-busy={activeKnown ? undefined : "true"}
+                            >
+                                <div>
+                                    <div class="focus-head">
+                                        <div class="fh-id-wrap">
+                                            <AssetBadge symbol={active.symbol} market={active.market} size={30} />
+                                            <div class="fh-left">
+                                                <div class="fh-title-row">
+                                                    <span class="fh-sym">{active.symbol}</span>
+                                                    {#if active.exchange}
+                                                        <span class="fh-ex">{active.exchange}</span>
+                                                    {/if}
+                                                </div>
+                                                <div class="fh-sub">
+                                                    <span class="truncate">{active.name}</span>
+                                                    {#if !finance.stale}
+                                                        <span class="muted">·</span>
+                                                        {#if activeKnown}
+                                                            <span class="muted">{sessionText}</span>
+                                                        {:else}
+                                                            <Skeleton w="6em" />
+                                                        {/if}
+                                                        {#if active.delayed}
+                                                            <span class="fh-tag">Delayed</span>
+                                                        {/if}
+                                                    {/if}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="fh-right">
+                                            {#if activeKnown}
+                                                {@render flip(26)}
+                                                <div class="fh-delta-row">
+                                                    {@render deltaPill()}
+                                                </div>
+                                            {:else}
+                                                <Skeleton w="7ch" h={26} />
+                                                <div class="fh-delta-row"><Skeleton w="9ch" h={22} r={999} /></div>
+                                            {/if}
+                                        </div>
+                                    </div>
+
+                                    <div class="focus-bar">
+                                        {@render timeframes("Focus timeframe", FOCUS_TIMEFRAMES)}
+                                        <Button
+                                            variant="control"
+                                            size="chip"
+                                            onclick={() => {
+                                                detail = true;
+                                                scrubPoint = null;
+                                            }}
+                                        >
+                                            <Icon name="expand" size={12} />
+                                            <span>Full chart</span>
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                <div class="focus-chart">
+                                    {#if finance.chartPending(active.symbol, timeframe)}
+                                        <Skeleton w={376} h={122} r="var(--r-tile)" />
+                                    {:else}
+                                        <MarketChart
+                                            {...chartProps}
+                                            mode="line"
+                                            width={376}
+                                            height={122}
+                                            label="{active.symbol} {timeframe} chart"
+                                        />
+                                    {/if}
+                                </div>
+
+                                <StatRow
+                                    items={assetStats.slice(0, 4).map(([k, v]) => ({ k, v, pending: !activeKnown }))}
+                                    skeletonWidth="5ch"
+                                />
+                            </section>
+                        </div>
+                    {/if}
+                </div>
+            {/key}
         {/snippet}
 
         {#snippet bottom()}
@@ -855,9 +864,6 @@
                     </div>
                 {:else}
                     <div class="f-dock-l">
-                        <Segmented items={VIEWS} value={view} label="Finance view" size="sm" onchange={changeView} />
-                    </div>
-                    <div class="f-dock-c">
                         {#if finance.stale}
                             <span class="dock-card stale">
                                 {#if finance.error === "offline"}
@@ -894,6 +900,9 @@
                                 {/if}
                             </span>
                         {/if}
+                    </div>
+                    <div class="f-dock-c">
+                        <Segmented items={VIEWS} value={view} label="Finance view" size="sm" onchange={changeView} />
                     </div>
                     <div class="f-dock-r">
                         <Button variant="control" size="sm" onclick={() => setEditing(true)}>
@@ -932,7 +941,7 @@
     .stage {
         position: relative;
         width: 100%;
-        height: 292px;
+        height: 332px;
         margin: 0 auto;
         display: flex;
         flex-direction: column;
@@ -948,7 +957,7 @@
         min-height: 0;
         display: grid;
         grid-template-columns: 274px minmax(0, 1fr);
-        gap: 12px;
+        gap: 16px;
     }
 
     .list-panel {
@@ -956,7 +965,7 @@
         display: flex;
         flex-direction: column;
         min-height: 0;
-        height: 292px;
+        height: 332px;
     }
 
     .list-scroll-wrap {
@@ -984,7 +993,7 @@
         mask-image: linear-gradient(to bottom, black 0%, black 80%, transparent 100%);
     }
 
-    .t-row {
+    :global(.pressable.t-row) {
         display: grid;
         grid-template-columns: 28px minmax(0, 1fr) 40px auto;
         align-items: center;
@@ -998,12 +1007,12 @@
     }
 
     @media (hover: hover) {
-        .t-row:not(.on):hover {
+        :global(.pressable.t-row:not(.on):hover) {
             background: var(--row-hover);
         }
     }
 
-    .t-row.on {
+    :global(.pressable.t-row.on) {
         background: color-mix(in oklab, var(--accent) 7.5%, var(--card-hi));
         box-shadow:
             inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, var(--card-rim)),
@@ -1021,6 +1030,10 @@
         font: 550 var(--t-sm)/1 var(--font-display);
         color: var(--ink);
         letter-spacing: 0;
+    }
+
+    :global(.pressable.t-row.on) .t-name {
+        color: var(--ink-soft);
     }
 
     .t-name,
@@ -1162,7 +1175,8 @@
         background: color-mix(in oklab, var(--accent) 7.5%, var(--card-hi));
     }
 
-    .res-main {
+    .res-main,
+    :global(.pressable.res-main) {
         display: grid;
         grid-template-columns: 24px minmax(0, 1fr) auto;
         align-items: center;
@@ -1333,7 +1347,7 @@
         position: relative;
         height: 36px;
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-columns: 1fr auto 1fr;
         align-items: center;
         gap: 12px;
     }

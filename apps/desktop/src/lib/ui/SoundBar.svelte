@@ -1,12 +1,12 @@
 <script lang="ts">
+    import Pressable from "./primitives/Pressable.svelte";
     import { sound } from "../modules/sound.svelte.ts";
     import { spotify } from "../modules/spotify.svelte.ts";
     import type { Layout } from "../settings.ts";
     import BottomBar from "./BottomBar.svelte";
-    import Icon from "./Icon.svelte";
     import MuteButton from "./MuteButton.svelte";
     import OutputPicker from "./OutputPicker.svelte";
-    import Button from "./primitives/Button.svelte";
+    import OutputTrigger from "./OutputTrigger.svelte";
     import SlumberHorizon from "./SlumberHorizon.svelte";
     import VolumeSlider from "./primitives/VolumeSlider.svelte";
     import VolumeStrip from "./VolumeStrip.svelte";
@@ -18,8 +18,7 @@
     let { layout, onopenmusic }: Props = $props();
 
     let menuOpen = $state(false);
-    let deviceBtn = $state<HTMLButtonElement | null>(null);
-    const active = $derived(sound.activeDevice);
+    let deviceBtn = $state<HTMLElement | null>(null);
     const resume = $derived(spotify.quickResume.slice(0, 2));
 
     function loadShelf() {
@@ -37,35 +36,17 @@
 {#if layout === "horizon"}
     <BottomBar layout="horizon" cols="idle" popover={devicePopover} onopen={onopenmusic}>
         {#snippet left()}
-            <button
-                bind:this={deviceBtn}
-                type="button"
-                class={["idle-dev", menuOpen && "open"]}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                disabled={sound.devices.length === 0}
-                onclick={() => (menuOpen = !menuOpen)}
-            >
-                <span class="id-orb" aria-hidden="true">
-                    <Icon name={active?.kind ?? "speaker"} size={15} />
-                </span>
-                <span class="id-txt">
-                    <span class="id-name truncate">{active?.name ?? "System output"}</span>
-                </span>
-                <span class="id-chev" aria-hidden="true">
-                    <Icon name="down" size={12} />
-                </span>
-            </button>
+            <OutputTrigger bind:open={menuOpen} bind:el={deviceBtn} />
         {/snippet}
 
         {#snippet center()}
             {#if resume.length > 0}
                 <div class="resume" {@attach loadShelf}>
                     {#each resume as card (card.uri)}
-                        <button type="button" class="resume-pill" onclick={() => void spotify.play(card.uri)}>
+                        <Pressable class="resume-pill" onclick={() => void spotify.play(card.uri)}>
                             {#if card.imageUrl}<img src={card.imageUrl} alt="" width="24" height="24" />{/if}
                             <span class="truncate">{card.name}</span>
-                        </button>
+                        </Pressable>
                     {/each}
                 </div>
             {:else}
@@ -82,35 +63,13 @@
 {:else}
     <BottomBar {layout} onopen={onopenmusic}>
         {#snippet left()}
-            <Button
-                size="lg"
-                class="max-w-full"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                disabled={sound.devices.length === 0}
-                onclick={() => (menuOpen = !menuOpen)}
-            >
-                <span class="orb size-8">
-                    <Icon name={active?.kind ?? "speaker"} size={16} />
-                </span>
-                <span class="min-w-0">
-                    <span class="name truncate">{active?.name ?? "System output"}</span>
-                    <span class="what">Output</span>
-                </span>
-                <Icon name="down" size={14} />
-            </Button>
+            <OutputTrigger bind:open={menuOpen} />
             <OutputPicker open={menuOpen} align="center" onclose={() => (menuOpen = false)} />
         {/snippet}
 
-        {#snippet center()}
-            <MuteButton variant="control" size={46} icon={18} />
-        {/snippet}
-
         {#snippet right()}
-            <span class="speaker-icon" aria-hidden="true">
-                <Icon name={sound.muted ? "muted" : "speaker"} size={14} />
-            </span>
-            <VolumeSlider {layout} />
+            <MuteButton size={36} icon={16} />
+            <VolumeSlider />
             <span class="pct">{sound.percent}%</span>
         {/snippet}
     </BottomBar>
@@ -124,7 +83,7 @@
         min-width: 0;
     }
 
-    .resume-pill {
+    :global(.pressable.resume-pill) {
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -132,7 +91,7 @@
         max-width: 190px;
         height: 36px;
         padding: 0 12px 0 6px;
-        border-radius: 12px;
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
         font: 500 var(--t-xs)/1 var(--font-sans);
         color: var(--ink);
@@ -142,127 +101,28 @@
         transition: background-color 140ms var(--ease-fold);
     }
 
-    .resume-pill img {
+    :global(.resume-pill) img {
         flex: none;
         width: 24px;
         height: 24px;
-        border-radius: 8px;
+        border-radius: calc(var(--r-row) - 6px);
         object-fit: cover;
     }
 
-    .idle-dev {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        height: 44px;
-        max-width: 100%;
-        padding: 0 12px 0 6px;
-        border-radius: 12px;
-        corner-shape: superellipse(1.3);
-        background: color-mix(in oklab, var(--ink) 5%, transparent);
-        box-shadow:
-            inset 0 1px 0 color-mix(in oklab, white 9%, transparent),
-            inset 0 0 0 1px color-mix(in oklab, white 3.5%, transparent);
-        color: var(--ink);
-        min-width: 0;
-        cursor: pointer;
-        transition:
-            background-color 140ms var(--ease-fold),
-            box-shadow 140ms var(--ease-fold);
-    }
-
-    .idle-dev:disabled {
-        cursor: default;
-        opacity: 0.78;
-    }
-
-    .idle-dev.open {
-        background: color-mix(in oklab, var(--accent) 10%, color-mix(in oklab, var(--ink) 5%, transparent));
-        box-shadow:
-            inset 0 1px 0 color-mix(in oklab, var(--accent) 26%, transparent),
-            inset 0 0 0 1px color-mix(in oklab, var(--accent) 24%, transparent);
-    }
-
-    .id-orb {
-        width: 32px;
-        height: 32px;
-        flex: none;
-        border-radius: 999px;
-        display: grid;
-        place-items: center;
-        background: color-mix(in oklab, var(--ink) 7%, transparent);
-        color: var(--ink-soft);
-    }
-
-    .idle-dev.open .id-orb {
-        background: color-mix(in oklab, var(--accent) 18%, transparent);
-        color: var(--accent);
-    }
-
-    .id-txt {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        text-align: left;
-    }
-
-    .id-name {
-        font: 500 var(--t-sm)/1.15 var(--font-display);
-        color: var(--ink);
-    }
-
-    .id-chev {
-        color: var(--ink-muted);
-        flex: none;
-        margin-left: 1px;
-        display: inline-flex;
-    }
-
     @media (hover: hover) {
-        .resume-pill:hover,
-        .idle-dev:not(:disabled):not(.open):hover {
+        :global(.pressable.resume-pill:hover) {
             background: color-mix(in oklab, var(--ink) 8%, transparent);
         }
     }
 
-    @media (prefers-color-scheme: light) {
-        .idle-dev {
-            background: color-mix(in oklab, white 60%, transparent);
-            box-shadow:
-                inset 0 1px 0 white,
-                inset 0 0 0 1px var(--row-hover);
-        }
-    }
-
     @media (prefers-reduced-motion: reduce) {
-        .idle-dev,
-        .resume-pill {
-            transition-duration: 1ms;
+        :global(.pressable.resume-pill) {
+            transition: var(--still);
         }
     }
 
-    :global(:root[data-calm="true"]) .idle-dev,
-    :global(:root[data-calm="true"]) .resume-pill {
-        transition-duration: 1ms;
-    }
-
-    .name {
-        display: block;
-        text-align: left;
-        font: 400 var(--t-sm)/1.2 var(--font-sans);
-    }
-
-    .what {
-        display: block;
-        text-align: left;
-        font: 400 var(--t-xs)/1.2 var(--font-sans);
-        color: var(--ink-muted);
-    }
-
-    .speaker-icon {
-        color: var(--ink-soft);
-        display: inline-flex;
-        align-items: center;
+    :global(:root[data-calm="true"]) :global(.pressable.resume-pill) {
+        transition: var(--still);
     }
 
     .pct {

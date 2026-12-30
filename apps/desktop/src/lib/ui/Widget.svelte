@@ -6,7 +6,6 @@
         side: "l" | "r";
         layout: "horizon" | "vertical";
         lead?: Snippet;
-        top?: Snippet;
         figure?: string;
         unit?: string;
         figureTone?: "ink" | "accent" | "soft";
@@ -18,7 +17,6 @@
         side,
         layout,
         lead,
-        top,
         figure,
         unit = "",
         figureTone = "ink",
@@ -29,12 +27,10 @@
 </script>
 
 <div class={[layout === "horizon" ? "wing" : "w", side]}>
-    <div class="w-top">
+    <div class={["w-top", !pending && "fade-in"]}>
         {#if pending}
             <Skeleton w={layout === "horizon" ? 40 : 38} h={layout === "horizon" ? 40 : 38} r={999} />
             <div class="display fig"><Skeleton w="2.2ch" h="0.7em" /><span class="base"></span></div>
-        {:else if top}
-            {@render top()}
         {:else}
             {@render lead?.()}
             {#if figure !== undefined}
@@ -50,7 +46,7 @@
     {#if pending}
         <div class="w-line"><Skeleton w="9em" /></div>
     {:else if line}
-        <div class="w-line">
+        <div class="w-line fade-in">
             {@render line()}
         </div>
     {/if}

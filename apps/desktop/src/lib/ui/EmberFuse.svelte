@@ -174,16 +174,16 @@
 
     @media (prefers-reduced-motion: reduce) {
         .handle {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .handle {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .fuse-lbl {
-        font: 500 12px var(--font-sans);
+        font: 500 var(--t-xs) var(--font-sans);
         fill: var(--ink-soft);
         font-variant-numeric: tabular-nums;
     }

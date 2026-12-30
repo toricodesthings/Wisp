@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { tick } from "svelte";
     import { predictDropSlot, type AssetQuote, type GridRect } from "../../modules/finance.ts";
     import Icon from "../Icon.svelte";
+    import { flip } from "../motion.ts";
     import Button from "../primitives/Button.svelte";
     import AssetBadge from "./AssetBadge.svelte";
 
@@ -9,12 +9,14 @@
         items: readonly AssetQuote[];
         onreorder: (fromIndex: number, toIndex: number) => void;
         onunpin: (symbol: string) => void;
+        holding?: boolean;
     };
-    let { items, onreorder, onunpin }: Props = $props();
+    let { items, onreorder, onunpin, holding = $bindable(false) }: Props = $props();
 
     let stageEl = $state<HTMLDivElement>();
     let scrollEl = $state<HTMLDivElement>();
     let gridEl = $state<HTMLDivElement>();
+    let floatEl = $state<HTMLDivElement>();
 
     let dragIndex = $state<number | null>(null);
     let targetIndex = $state<number | null>(null);
@@ -48,44 +50,13 @@
     });
 
     function measureSlotRects(): GridRect[] {
-        if (!gridEl || !scrollEl) return [];
-        const scRect = scrollEl.getBoundingClientRect();
-        const children = [...gridEl.children] as HTMLElement[];
-        return children.map((el) => {
-            const r = el.getBoundingClientRect();
-            return {
-                x: r.left - scRect.left,
-                y: r.top - scRect.top + scrollEl!.scrollTop,
-                w: r.width,
-                h: r.height,
-            };
-        });
+        const tiles = [...(gridEl?.children ?? [])] as HTMLElement[];
+        return tiles.map((el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }));
     }
 
-    async function applyTargetWithFlip(nextIdx: number) {
-        if (nextIdx === targetIndex || !gridEl) return;
-        const before = new Map<string, DOMRect>();
-        for (const el of gridEl.querySelectorAll<HTMLElement>("[data-sym]")) {
-            before.set(el.dataset.sym!, el.getBoundingClientRect());
-        }
-        targetIndex = nextIdx;
-        await tick();
-        const reduced =
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-            document.documentElement.dataset.calm === "true";
-        if (reduced) return;
-        for (const el of gridEl.querySelectorAll<HTMLElement>("[data-sym]")) {
-            const prev = before.get(el.dataset.sym!);
-            if (!prev) continue;
-            const after = el.getBoundingClientRect();
-            const dx = prev.left - after.left;
-            const dy = prev.top - after.top;
-            if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-            el.animate([{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: "translate3d(0, 0, 0)" }], {
-                duration: 220,
-                easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-fold"),
-            });
-        }
+    function setTarget(next: number) {
+        if (next === targetIndex || !gridEl) return;
+        void flip(gridEl, "data-sym", () => (targetIndex = next));
     }
 
     function updateDragPrediction(clientX: number, clientY: number) {
@@ -101,7 +72,7 @@
         const centerY = clientY - scRect.top + scrollEl.scrollTop - grabOffset.y + 22;
         const rects = measureSlotRects();
         const nextIdx = predictDropSlot({ x: centerX, y: centerY }, velocity, rects, targetIndex, 45, 0.2);
-        void applyTargetWithFlip(nextIdx);
+        setTarget(nextIdx);
     }
 
     function tickAutoScroll() {
@@ -143,7 +114,9 @@
         lastClient = { x: e.clientX, y: e.clientY };
         velocity = { vx: 0, vy: 0 };
         dragPos = { x: 0, y: 0, w: rect.width };
-        tile.setPointerCapture(e.pointerId);
+        window.addEventListener("pointermove", onTilePointerMove);
+        window.addEventListener("pointerup", onTilePointerUp);
+        window.addEventListener("pointercancel", onTilePointerCancel);
     }
 
     function onTilePointerMove(e: PointerEvent) {
@@ -164,6 +137,7 @@
             if (dist < 5) return;
             dragIndex = pendingIndex;
             targetIndex = pendingIndex;
+            holding = true;
             cancelAnimationFrame(rafId);
             rafId = requestAnimationFrame(tickAutoScroll);
         }
@@ -190,14 +164,27 @@
         if (droppedInside(stageEl, clientX, clientY)) moveTile(dragIndex, targetIndex);
     }
 
-    function finishDrag(commit: boolean, clientX?: number, clientY?: number) {
+    function stopTracking() {
         cancelAnimationFrame(rafId);
+        window.removeEventListener("pointermove", onTilePointerMove);
+        window.removeEventListener("pointerup", onTilePointerUp);
+        window.removeEventListener("pointercancel", onTilePointerCancel);
+    }
+
+    function finishDrag(commit: boolean, clientX?: number, clientY?: number) {
+        stopTracking();
         edgeScroll = null;
-        if (commit) drop(clientX, clientY);
-        dragIndex = null;
-        targetIndex = null;
         pendingIndex = null;
         pointerId = null;
+        const release = () => {
+            if (commit) drop(clientX, clientY);
+            dragIndex = null;
+            targetIndex = null;
+            holding = false;
+        };
+        const id = draggedItem?.symbol;
+        if (!id || !gridEl || !floatEl) return release();
+        void flip(gridEl, "data-sym", release, { id, rect: floatEl.getBoundingClientRect() });
     }
 
     function onTilePointerUp(e: PointerEvent) {
@@ -216,11 +203,19 @@
                 e.preventDefault();
                 e.stopPropagation();
                 finishDrag(false);
-                grabbedIndex = null;
+                setGrabbed(null);
             }
         };
         window.addEventListener("keydown", onKey, true);
-        return () => window.removeEventListener("keydown", onKey, true);
+        return () => {
+            window.removeEventListener("keydown", onKey, true);
+            stopTracking();
+        };
+    }
+
+    function setGrabbed(index: number | null) {
+        grabbedIndex = index;
+        holding = index !== null;
     }
 
     const TILE_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 };
@@ -228,7 +223,7 @@
     function onTileKeyDown(e: KeyboardEvent, index: number) {
         if (e.key === " " || e.key === "Enter") {
             e.preventDefault();
-            grabbedIndex = grabbedIndex === index ? null : index;
+            setGrabbed(grabbedIndex === index ? null : index);
             return;
         }
         const step = TILE_STEPS[e.key];
@@ -237,9 +232,12 @@
         const next = Math.max(0, Math.min(items.length - 1, index + step));
         if (next === index) return;
         const sym = items[index]?.symbol ?? "";
-        moveTile(index, next);
-        grabbedIndex = next;
-        void tick().then(() => {
+        if (!gridEl) return;
+        const move = () => {
+            moveTile(index, next);
+            grabbedIndex = next;
+        };
+        void flip(gridEl, "data-sym", move).then(() => {
             gridEl?.querySelector<HTMLElement>(`[data-sym="${sym}"]`)?.focus();
         });
     }
@@ -261,9 +259,6 @@
                         tabindex="0"
                         aria-label="{slot.item.symbol}, {slot.item.name}, position {realIndex + 1} of {items.length}"
                         onpointerdown={(e) => onTilePointerDown(e, realIndex)}
-                        onpointermove={onTilePointerMove}
-                        onpointerup={onTilePointerUp}
-                        onpointercancel={onTilePointerCancel}
                         onkeydown={(e) => onTileKeyDown(e, realIndex)}
                     >
                         <AssetBadge symbol={slot.item.symbol} market={slot.item.market} size={22} />
@@ -291,6 +286,7 @@
     {#if draggedItem}
         <div
             class="edit-slot is-dragging"
+            bind:this={floatEl}
             style:width="{dragPos.w}px"
             style:transform="translate3d({dragPos.x}px, {dragPos.y}px, 0) rotate(-1.4deg) scale(1.03)"
             aria-hidden="true"
@@ -370,7 +366,7 @@
         gap: 7px;
         height: 44px;
         padding: 0 7px 0 9px;
-        border-radius: 14px;
+        border-radius: var(--r-row);
         cursor: grab;
         touch-action: none;
     }

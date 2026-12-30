@@ -18,9 +18,11 @@
         value: T;
         label: string;
         size?: "xs" | "sm";
+        /** Shows the label of the chosen item only; the others keep their icon. */
+        compact?: boolean;
         onchange: (id: T) => void;
     };
-    let { items, value, label, size = "sm", onchange }: Props = $props();
+    let { items, value, label, size = "sm", compact = false, onchange }: Props = $props();
 
     const glide = new Glide<T>(
         () => label,
@@ -43,12 +45,13 @@
     <Mark {glide} />
     {#each items as item (item.id)}
         {const on = $derived(!!(item.running || item.hot) && value !== item.id)}
+        {const bare = $derived(compact && !!item.icon && value !== item.id)}
         <button
             type="button"
             role="radio"
             class={["item", item.swatch && "swatch-item"]}
             data-id={item.id}
-            aria-label={item.swatch ? item.label : undefined}
+            aria-label={item.swatch || bare ? item.label : undefined}
             aria-checked={value === item.id}
             tabindex={value === item.id ? 0 : -1}
             {@attach glide.track(item.id)}
@@ -62,7 +65,7 @@
                 {:else if item.icon}
                     <Icon name={item.icon} size={15} />
                 {/if}
-                <span class="lbl">{item.label}</span>
+                {#if !bare}<span class="lbl">{item.label}</span>{/if}
             {/if}
             <i
                 class={["run", item.hot && "hot"]}
@@ -91,7 +94,7 @@
     }
 
     .xs {
-        height: 28px;
+        height: 32px;
     }
 
     .item {
@@ -107,7 +110,8 @@
         cursor: pointer;
         transition:
             color 140ms var(--ease-fold),
-            background-color 140ms var(--ease-fold);
+            background-color 140ms var(--ease-fold),
+            scale 160ms var(--ease-fold);
     }
 
     .swatch-item {
@@ -177,12 +181,12 @@
     @media (prefers-reduced-motion: reduce) {
         .item,
         .run {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .item,
     :global(:root[data-calm="true"]) .run {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

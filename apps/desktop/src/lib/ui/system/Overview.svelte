@@ -30,7 +30,7 @@
                 <RamStick {pct} />
             </div>
         {:else}
-            <Dial {pct} size={144} stroke={9}>
+            <Dial {pct} eased size={144} stroke={9}>
                 <span class="v">{figure}<span class="u">{unit}</span></span>
                 <span class="k">{name}</span>
             </Dial>
@@ -58,7 +58,7 @@
             <div class="mc">
                 <span class="v"><Skeleton w="3.2ch" h="0.75em" /></span>
                 <span class="k"><Skeleton w="5em" /></span>
-                <div class="stick stick-skel"><Skeleton w={160} h={65} r={12} /></div>
+                <div class="stick stick-skel"><Skeleton w={160} h={65} r="var(--r-tile)" /></div>
             </div>
         {:else}
             <Skeleton w={144} h={144} r={999} />
@@ -108,7 +108,7 @@
         min-height: 0;
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        gap: 12px;
         align-items: stretch;
     }
 
@@ -119,7 +119,7 @@
         justify-content: center;
         gap: 0;
         padding: 8px;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         transition:
             background-color 140ms var(--ease-fold),
             box-shadow 140ms var(--ease-fold),
@@ -137,10 +137,6 @@
                 inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
                 inset 0 0 0 1px color-mix(in oklab, white 7%, transparent);
         }
-
-        .alc:has(:global(.hit:hover)) :global(.dial) {
-            scale: 1.025;
-        }
     }
 
     .alc:has(:global(.hit:active)) {
@@ -155,13 +151,13 @@
     @media (prefers-reduced-motion: reduce) {
         .alc,
         .alc :global(.dial) {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .alc,
     :global(:root[data-calm="true"]) .alc :global(.dial) {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .v {
@@ -187,7 +183,7 @@
     }
 
     .mc {
-        height: 122px;
+        height: 144px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -211,7 +207,7 @@
     .meta {
         position: relative;
         z-index: 1;
-        margin-top: -22px;
+        margin-top: 0;
         height: 22px;
         display: flex;
         align-items: center;
@@ -239,6 +235,6 @@
         display: grid;
         grid-auto-flow: column;
         grid-auto-columns: 1fr;
-        gap: 8px;
+        gap: 12px;
     }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { sensors } from "../../modules/system.svelte.ts";
     import Icon from "../Icon.svelte";
+    import { fold } from "../motion.ts";
     import Button from "../primitives/Button.svelte";
 
     const step = $derived(sensors.sheet);
@@ -39,6 +40,7 @@
         tabindex="-1"
         {onkeydown}
         {@attach trap}
+        out:fold
     >
         <div class="head">
             <span class="badge"><Icon name="thermo" size={18} /></span>
@@ -109,7 +111,7 @@
         z-index: var(--layer-menu);
         width: 452px;
         padding: 20px;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         transition:
             opacity 160ms ease-out,
@@ -123,12 +125,12 @@
 
     @media (prefers-reduced-motion: reduce) {
         .sheet {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .sheet {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .head {

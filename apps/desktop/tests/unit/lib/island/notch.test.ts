@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NOTCH, OPEN_WIDTH, openWidth } from "../../../../src/lib/island/notch.ts";
+import { GLANCE, NOTCH, OPEN_WIDTH, glanceSize, openWidth, wingsSize } from "../../../../src/lib/island/notch.ts";
 import { NEUTRAL, eyeShape, render } from "../../../../src/lib/mascot/rig.ts";
 import { lodFor, restLift } from "../../../../src/lib/mascot/wisp.ts";
 
@@ -48,4 +48,17 @@ test("openWidth widens only the horizon Notes page", () => {
 
 test("six horizon tabs with one open label fit left of the wisp at 768", () => {
     assert.ok(6 * 34 + 72 + 5 * 2 + 4 <= 306);
+});
+
+test("the pill is only as wide as its wider wing, and never narrower than Rest", () => {
+    assert.equal(wingsSize(35).width, 200);
+    assert.equal(wingsSize(80).width, 288);
+    assert.equal(wingsSize(0).width, 128);
+    assert.equal(wingsSize(46).width, wingsSize(48).width, "a pixel of change does not resize the pill");
+    assert.equal(wingsSize(48).height, NOTCH.height);
+});
+
+test("Glance keeps 20px beside long text", () => {
+    assert.equal(glanceSize(128).width, GLANCE.width);
+    assert.equal(glanceSize(199.3).width, 240);
 });

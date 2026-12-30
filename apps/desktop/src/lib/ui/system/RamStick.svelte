@@ -77,11 +77,11 @@
 
     @media (prefers-reduced-motion: reduce) {
         .lit-clip {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .lit-clip {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

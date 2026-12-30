@@ -300,7 +300,7 @@
     }
 
     .doc-host :global(.ProseMirror h1) {
-        font: 550 26px/1.2 var(--font-display);
+        font: 550 var(--t-lg)/1.2 var(--font-display);
         margin: 0 0 8px;
         color: var(--ink);
     }
@@ -342,7 +342,7 @@
     }
 
     .doc-host :global(.ProseMirror code) {
-        font: 400 12.5px/1.4 var(--font-mono);
+        font: 400 var(--t-xs)/1.4 var(--font-mono);
         padding: 1px 5px;
         border-radius: 5px;
         background: var(--item);
@@ -351,7 +351,7 @@
     .doc-host :global(.ProseMirror pre) {
         margin: 8px 0;
         padding: 12px;
-        border-radius: 12px;
+        border-radius: var(--r-row);
         background: var(--card);
         box-shadow: inset 0 0 0 1px var(--card-edge);
         overflow-x: auto;
@@ -406,6 +406,7 @@
     }
 
     .doc-host :global(.ProseMirror ul[data-type="taskList"] > li > label input[type="checkbox"]) {
+        position: relative;
         appearance: none;
         width: 17px;
         height: 17px;
@@ -417,6 +418,12 @@
         cursor: pointer;
         display: grid;
         place-items: center;
+    }
+
+    .doc-host :global(.ProseMirror ul[data-type="taskList"] > li > label input[type="checkbox"]::before) {
+        content: "";
+        position: absolute;
+        inset: -4px;
     }
 
     .doc-host :global(.ProseMirror ul[data-type="taskList"] > li > label input[type="checkbox"]:checked) {

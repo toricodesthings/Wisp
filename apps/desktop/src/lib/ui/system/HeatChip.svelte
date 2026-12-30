@@ -29,7 +29,7 @@
         border-radius: 999px;
         color: var(--h);
         background: color-mix(in oklab, var(--h) 13%, transparent);
-        font: 500 12px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-display);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }

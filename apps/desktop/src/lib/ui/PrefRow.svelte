@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "./primitives/Pressable.svelte";
     import type { Snippet } from "svelte";
 
     type Props = {
@@ -23,21 +24,20 @@
     </div>
     {@render children?.()}
     {#if ontoggle}
-        <button
-            type="button"
+        <Pressable
             class="toggle cursor-pointer"
             role="switch"
             aria-label={title}
             aria-checked={checked}
             onclick={ontoggle}
-        ></button>
+        ></Pressable>
     {/if}
 {/snippet}
 
 {#if onclick}
-    <button type="button" class="row pref-row clickable" {onclick}>
+    <Pressable class="row pref-row clickable" {onclick}>
         {@render body()}
-    </button>
+    </Pressable>
 {:else}
     <div class="row pref-row">
         {@render body()}

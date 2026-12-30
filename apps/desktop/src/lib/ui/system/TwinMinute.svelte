@@ -76,7 +76,7 @@
     }
 
     .tl {
-        font: 500 10.5px var(--font-display);
+        font: 500 var(--t-micro) var(--font-display);
         fill: var(--ink-muted);
     }
 </style>

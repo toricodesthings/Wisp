@@ -17,8 +17,8 @@
 
 {#if !net}
     <div class="detail sys-split" role="status" aria-label="Loading system">
-        <Skeleton w="100%" h="100%" r={18} />
-        <Skeleton w="100%" h="100%" r={18} />
+        <Skeleton w="100%" h="100%" r="var(--r-card)" />
+        <Skeleton w="100%" h="100%" r="var(--r-card)" />
     </div>
 {:else}
     <div class="detail sys-split">

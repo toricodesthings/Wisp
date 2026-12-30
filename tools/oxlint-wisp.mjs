@@ -230,13 +230,24 @@ const fonts = svelteRule(
     },
 );
 
+const radius = svelteRule(
+    { radius: "{{prop}}: {{value}}; corners from 8px up use a --r-* token from app.css (line {{line}})." },
+    ({ ast, report }) => {
+        declarations(ast, (prop, value, at) => {
+            if (!/^(border(-[a-z]+)*|--[a-z-]+)-radius$/.test(prop) || value.includes("var(")) return;
+            const sizes = [...value.matchAll(/([\d.]+)px/g)].map((m) => Number(m[1]));
+            if (sizes.some((px) => px >= 8 && px < 99)) report("radius", at, { prop, value });
+        });
+    },
+);
+
 const noDomTitle = svelteRule(
     { title: "A native title tooltip is slow, unstyled and missing on touch; use aria-label (line {{line}})." },
     ({ ast, report }) => {
         elements(ast, (el) => {
             const isDom = el.type === "RegularElement" && el.name !== "iframe";
             const t = attr(el, "title");
-            if (t && (isDom || el.name === "Button")) report("title", t.start);
+            if (t && (isDom || el.name === "Button" || el.name === "Pressable")) report("title", t.start);
         });
     },
 );
@@ -322,8 +333,7 @@ const switcher = svelteRule(
             let button = false;
             walk(each?.body, (n) => {
                 if (
-                    n.type === "RegularElement" &&
-                    n.name === "button" &&
+                    (n.name === "button" || n.name === "Pressable") &&
                     (attr(n, "aria-pressed") || attr(n, "aria-checked"))
                 )
                     button = true;
@@ -389,6 +399,7 @@ export default {
         layers,
         motion,
         fonts,
+        radius,
         "no-dom-title": noDomTitle,
         "icon-label": iconLabel,
         primitives,

@@ -10,7 +10,7 @@
         cols?: "playing" | "idle";
         popover?: Snippet;
         left: Snippet;
-        center: Snippet;
+        center?: Snippet;
         right: Snippet;
         onopen?: () => void;
     };
@@ -29,7 +29,7 @@
         <div class={["bar horizon", cols, wash && "tinted", onopen && "linked"]} style:--cover={wash ?? undefined}>
             {@render openHit()}
             <div class="slot-left">{@render left()}</div>
-            <div class="slot-center">{@render center()}</div>
+            <div class="slot-center">{@render center?.()}</div>
             <div class="slot-right">{@render right()}</div>
         </div>
     </div>
@@ -38,7 +38,7 @@
         {@render openHit()}
         <div class="slot-left">{@render left()}</div>
         <div class="slot-right">{@render right()}</div>
-        <div class="slot-center">{@render center()}</div>
+        {#if center}<div class="slot-center">{@render center()}</div>{/if}
     </div>
 {/if}
 
@@ -51,7 +51,7 @@
     .bar {
         position: relative;
         width: 100%;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         background: color-mix(in oklab, var(--item) 70%, transparent);
         box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
@@ -62,7 +62,7 @@
         --hb-idle-op: 7%;
         --hb-wash-op: 16%;
         height: 64px;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         overflow: hidden;
         display: grid;
         grid-template-columns: 200px minmax(0, 1fr) 200px;
@@ -136,12 +136,12 @@
 
     @media (prefers-reduced-motion: reduce) {
         .bar.linked {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .bar.linked {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .bar.vertical {

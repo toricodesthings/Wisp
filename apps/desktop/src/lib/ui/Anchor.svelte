@@ -15,7 +15,7 @@
     {#if suffix}
         <span class="sub ghost" style:font-size={suffixSize || undefined} aria-hidden="true">{suffix}</span>
     {/if}
-    <span>
+    <span class={[!pending && "fade-in"]}>
         {#if pending}<Skeleton w="1.6ch" h="0.7em" />{:else}{main}{/if}
     </span>{#if seconds}<span class="seconds">{seconds}</span>{/if}<span class="base"></span>
     {#if suffix}
@@ -25,7 +25,8 @@
 
 <style>
     .anchor {
-        font-size: var(--anchor-size, 56px);
+        font-size: var(--anchor-size, var(--t-hero));
+        word-spacing: -0.2em;
         font-weight: 450;
         text-box-trim: trim-start;
         text-box-edge: cap alphabetic;

@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+    import Pressable from "./primitives/Pressable.svelte";
     import Icon from "./Icon.svelte";
     import type { IconName } from "./icons.ts";
     import { Glide } from "./primitives/glide.svelte.ts";
@@ -66,8 +67,7 @@
 <div class={["tabs", size]} {@attach glide.attach}>
     <Mark {glide} />
     {#each items as item (item.id)}
-        <button
-            type="button"
+        <Pressable
             class={["tab", active === item.id && "on"]}
             data-page-tab={item.id}
             aria-current={active === item.id ? "page" : undefined}
@@ -82,7 +82,7 @@
             <span class={["label", shown === item.id && "open"]}>
                 <span><span class="text">{item.label}</span></span>
             </span>
-        </button>
+        </Pressable>
     {/each}
     {#if more.length}
         <span
@@ -92,14 +92,13 @@
             onpointerleave={() => later(false, CLOSE_DELAY)}
             {@attach hold}
         >
-            <button
-                type="button"
+            <Pressable
                 class={["tab", slotId === "more" && "on"]}
                 data-page-tab="more"
                 aria-haspopup="menu"
                 aria-expanded={drawer}
                 aria-current={inMore ? "page" : undefined}
-                bind:this={moreEl}
+                bind:element={moreEl}
                 {@attach glide.track("more")}
                 onclick={toggle}
                 onpointerenter={(e) => {
@@ -114,7 +113,7 @@
                 <span class={["label", shown === "more" && "open"]}>
                     <span><span class="text">{slot.label}</span></span>
                 </span>
-            </button>
+            </Pressable>
             {#if drawer}
                 <Menu
                     below
@@ -148,7 +147,7 @@
         display: inline-flex;
     }
 
-    .tab {
+    :global(.pressable.tab) {
         position: relative;
         display: inline-flex;
         align-items: center;
@@ -161,22 +160,23 @@
         cursor: pointer;
         transition:
             color 160ms var(--ease-fold),
-            background-color 160ms var(--ease-fold);
+            background-color 160ms var(--ease-fold),
+            scale 160ms var(--ease-fold);
     }
 
-    .md .tab {
+    .md :global(.tab) {
         height: 32px;
         padding: 0 8px;
     }
 
-    .tab.on,
-    .tab:hover,
-    .tab:focus-visible {
+    :global(.pressable.tab.on),
+    :global(.pressable.tab:hover),
+    :global(.pressable.tab:focus-visible) {
         color: var(--ink);
     }
 
     @media (hover: hover) {
-        .tab:not(.on):hover {
+        :global(.pressable.tab:not(.on):hover) {
             background: var(--row-hover);
         }
     }
@@ -212,12 +212,12 @@
     @media (prefers-reduced-motion: reduce) {
         .label,
         .label.open {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .label,
     :global(:root[data-calm="true"]) .label.open {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

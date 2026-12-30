@@ -42,11 +42,11 @@
 
     @media (prefers-reduced-motion: reduce) {
         .corner {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .corner {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

@@ -17,7 +17,7 @@
         position: absolute;
         top: 0;
         left: 0;
-        border-radius: var(--plate-radius, 18px);
+        border-radius: var(--plate-radius, var(--r-card));
         corner-shape: superellipse(1.3);
         background: var(--row-hover);
         opacity: 0;
@@ -40,12 +40,12 @@
     @media (prefers-reduced-motion: reduce) {
         .plate,
         .plate.glide {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .plate,
     :global(:root[data-calm="true"]) .plate.glide {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

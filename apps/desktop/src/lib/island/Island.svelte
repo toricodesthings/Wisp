@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "../ui/primitives/Pressable.svelte";
     import { setContext, tick, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
     import { accentFor } from "../accent.ts";
@@ -46,7 +47,8 @@
     import { updates } from "../modules/update.svelte.ts";
     import type { PreviewKind, SettingsSection } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
-    import { GLANCE, LIVE, NOTCH, PEEK, RADIUS, WISP_OPEN, openWidth } from "./notch.ts";
+    import { arrive, leave } from "./appear.ts";
+    import { NOTCH, RADIUS, WISP_OPEN, glanceSize, openWidth, wingsSize } from "./notch.ts";
     import Live from "./Live.svelte";
     import { live, peekRight, type PeekInput } from "./peek.ts";
     import Peek from "./Peek.svelte";
@@ -169,6 +171,9 @@
     let openContentHeight = $state(260);
     let openMeasured = $state(false);
     let closingOpen = $state(false);
+    let liveWing = $state(48);
+    let peekWing = $state(48);
+    let glanceText = $state(0);
     let held = $state({ width: NOTCH.width, height: NOTCH.height });
     let wispRef = $state<ReturnType<typeof Wisp>>();
     let islandEl = $state<HTMLDivElement>();
@@ -292,7 +297,7 @@
     }
 
     function isCalm(): boolean {
-        return settings.calm === "on" || (settings.calm === "system" && reducedMotion.current);
+        return settings.calm === "on" || reducedMotion.current;
     }
 
     function syncLiveBlur(active: boolean) {
@@ -490,11 +495,11 @@
     const target = $derived.by(() => {
         switch (islandState) {
             case "rest":
-                return liveData ? LIVE : NOTCH;
+                return liveData ? wingsSize(liveWing) : NOTCH;
             case "peek":
-                return PEEK;
+                return wingsSize(peekWing);
             case "glance":
-                return GLANCE;
+                return glanceSize(glanceText);
             case "open":
                 return {
                     width: openWidth(settings.layout, page),
@@ -876,10 +881,9 @@
         onfocusout={onIslandFocusOut}
         ontransitionend={settle}
     >
-        <button
-            type="button"
+        <Pressable
             class={["wisp-anchor", islandState === "open" && "is-open"]}
-            style:transform="translateY({wispY}px) scale({wispScale})"
+            style="transform: translateY({wispY}px) scale({wispScale})"
             aria-label={goesHome ? "Home" : islandState === "open" ? "Close Wisp" : "Open Wisp"}
             aria-expanded={islandState === "open"}
             onclick={onWispClick}
@@ -898,14 +902,16 @@
                 class="h-16"
             />
             {#if goesHome}<span class="wisp-label">Home</span>{/if}
-        </button>
+        </Pressable>
 
         {#if liveData}
-            <Live live={liveData} />
+            <Live live={liveData} onwing={(width) => (liveWing = width)} />
         {:else if islandState === "peek" && peekData}
-            <Peek now={moodNow} right={peekData} />
+            <Peek now={moodNow} fact={peekData} onwing={(width) => (peekWing = width)} />
         {:else if islandState === "glance" && activeGlance}
-            <div class="glance-line">{activeGlance.title} <span class="muted">· {activeGlance.detail}</span></div>
+            <div class="glance-line" bind:offsetWidth={glanceText} in:arrive|global out:leave|global>
+                {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
+            </div>
         {/if}
         {#if islandState === "open" || closingOpen}
             <div
@@ -987,7 +993,7 @@
             border-radius 580ms var(--ease-unfold);
     }
 
-    .wisp-anchor {
+    :global(.pressable.wisp-anchor) {
         position: absolute;
         top: 0;
         left: 50%;
@@ -997,7 +1003,7 @@
         display: grid;
         place-items: center;
         cursor: pointer;
-        border-radius: 16px;
+        border-radius: var(--r-card);
         transition: transform 420ms var(--ease-fold);
     }
 
@@ -1007,7 +1013,7 @@
         left: 50%;
         translate: -50% 0;
         padding: 0 4px;
-        font: 500 14px/1 var(--font-display);
+        font: 500 var(--t-sm)/1 var(--font-display);
         color: var(--ink);
         white-space: nowrap;
         pointer-events: none;
@@ -1015,19 +1021,19 @@
         transition: opacity 260ms ease-out 80ms;
     }
 
-    .wisp-anchor:hover .wisp-label,
-    .wisp-anchor:focus-visible .wisp-label {
+    :global(.wisp-anchor:hover) .wisp-label,
+    :global(.wisp-anchor:focus-visible) .wisp-label {
         opacity: 1;
     }
 
-    .island.open .wisp-anchor {
+    .island.open :global(.wisp-anchor) {
         transition: transform 520ms var(--ease-unfold);
     }
 
     .glance-line {
         position: absolute;
         bottom: 12px;
-        font-size: 13px;
+        font-size: var(--t-sm);
         white-space: nowrap;
         color: var(--ink);
     }
@@ -1055,20 +1061,20 @@
     @media (prefers-reduced-motion: reduce) {
         .island,
         .island.open,
-        .wisp-anchor,
+        :global(.pressable.wisp-anchor),
         .wisp-label,
-        .island.open .wisp-anchor,
+        .island.open :global(.wisp-anchor),
         .open-shell {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .island,
     :global(:root[data-calm="true"]) .island.open,
-    :global(:root[data-calm="true"]) .wisp-anchor,
+    :global(:root[data-calm="true"]) :global(.pressable.wisp-anchor),
     :global(:root[data-calm="true"]) .wisp-label,
-    :global(:root[data-calm="true"]) .island.open .wisp-anchor,
+    :global(:root[data-calm="true"]) .island.open :global(.wisp-anchor),
     :global(:root[data-calm="true"]) .open-shell {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

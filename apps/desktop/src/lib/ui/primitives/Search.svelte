@@ -27,13 +27,13 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        height: 30px;
+        height: 36px;
         padding: 0 12px;
         border-radius: 999px;
         background: var(--item);
         box-shadow: inset 0 0 0 1px var(--glass-edge);
         color: var(--ink-muted);
-        font: 400 12.5px/1 var(--font-sans);
+        font: 400 var(--t-sm)/1 var(--font-sans);
         cursor: text;
         transition:
             color 220ms var(--ease-fold),
@@ -74,12 +74,12 @@
     @media (prefers-reduced-motion: reduce) {
         .search,
         .search:focus-within {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .search,
     :global(:root[data-calm="true"]) .search:focus-within {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

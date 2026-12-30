@@ -335,7 +335,7 @@
         position: relative;
         display: block;
         width: 100%;
-        border-radius: 10px;
+        border-radius: var(--r-tile);
         touch-action: none;
     }
 
@@ -353,7 +353,7 @@
         bottom: calc(100% - 2px);
         translate: -50% 0;
         padding: 4px 8px;
-        border-radius: 8px;
+        border-radius: var(--r-tile);
         font: 400 var(--t-xs)/1.2 var(--font-sans);
         font-variant-numeric: tabular-nums;
         color: var(--ink-soft);
@@ -374,12 +374,12 @@
 
     @media (prefers-reduced-motion: reduce) {
         .tip {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .tip {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .wave-hit.mini {

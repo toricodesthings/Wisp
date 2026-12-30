@@ -94,7 +94,7 @@
     }
 
     .num-face {
-        font: 500 15px var(--font-display);
+        font: 500 var(--t-md) var(--font-display);
         fill: var(--ink-muted);
     }
 </style>

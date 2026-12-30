@@ -40,10 +40,12 @@
         <HitArea class="alcove-hit" aria-label={label} {onclick} />
         <CornerLink left={side === "r"} />
     {/if}
-    <div class="dial-slot">
-        {#if pending}<Skeleton w={68} h={68} r={999} />{:else}{@render dial?.()}{/if}
-    </div>
-    <div class="copy">{@render children()}</div>
+    {#if pending || dial}
+        <div class="dial-slot">
+            {#if pending}<Skeleton w={68} h={68} r={999} />{:else}{@render dial?.()}{/if}
+        </div>
+    {/if}
+    <div class={["copy", !pending && !dial && "full"]}>{@render children()}</div>
 </div>
 
 <style>
@@ -51,7 +53,7 @@
         position: relative;
         height: 118px;
         padding: 0 16px;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         display: flex;
         align-items: center;
@@ -131,6 +133,12 @@
         align-items: flex-end;
     }
 
+    .alcove .copy.full {
+        flex: 1;
+        gap: 12px;
+        align-items: stretch;
+    }
+
     .stale .dial-slot,
     .stale .copy {
         opacity: 0.58;
@@ -138,11 +146,11 @@
 
     @media (prefers-reduced-motion: reduce) {
         .alcove {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .alcove {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

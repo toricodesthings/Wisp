@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "../primitives/Pressable.svelte";
     import { MediaQuery } from "svelte/reactivity";
     import { cubicOut } from "svelte/easing";
     import { fade, slide } from "svelte/transition";
@@ -122,7 +123,7 @@
                         style:--story-accent={moodAccent(story.mood)}
                         in:arrive
                     >
-                        <button type="button" class="row story-btn" onclick={() => onopen(story.id)}>
+                        <Pressable class="row story-btn" onclick={() => onopen(story.id)}>
                             <div class="story-emblem">
                                 <AssetBadge symbol={story.symbol} market={story.market} size={26} />
                             </div>
@@ -142,7 +143,7 @@
                                     </span>
                                 </div>
                             </div>
-                        </button>
+                        </Pressable>
                     </article>
                 {:else}
                     {#if newsFilter !== "All"}
@@ -283,7 +284,7 @@
     .sent-split {
         flex: 1;
         min-height: 0;
-        height: 292px;
+        height: 332px;
         display: grid;
         grid-template-columns: 336px minmax(0, 1fr);
         gap: 12px;
@@ -292,7 +293,7 @@
     .news-folio {
         position: relative;
         overflow: hidden;
-        height: 292px;
+        height: 332px;
         padding: 16px;
         display: flex;
         flex-direction: column;
@@ -403,7 +404,8 @@
         );
     }
 
-    .story-btn {
+    .story-btn,
+    :global(.pressable.story-btn) {
         width: 100%;
         text-align: left;
         display: grid;
@@ -412,15 +414,17 @@
         align-items: center;
         padding: 12px 8px;
         cursor: pointer;
-        border-radius: 12px;
+        border-radius: var(--r-row);
     }
 
-    .story-btn:focus-visible {
+    .story-btn:focus-visible,
+    :global(.pressable.story-btn:focus-visible) {
         background: color-mix(in oklab, var(--ink) 10%, transparent);
     }
 
     @media (hover: hover) {
-        .story-btn:hover {
+        .story-btn:hover,
+        :global(.pressable.story-btn:hover) {
             background: color-mix(in oklab, var(--ink) 10%, transparent);
         }
     }
@@ -506,7 +510,7 @@
 
     .sent-pane {
         padding: 16px;
-        height: 292px;
+        height: 332px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;

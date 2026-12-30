@@ -7,9 +7,9 @@
     type Props = NoteCardProps & {
         active: boolean;
         dragging?: boolean;
+        dropHere?: boolean;
         query?: string;
         snippetOverride?: string;
-        index?: number;
     };
 
     let {
@@ -17,9 +17,9 @@
         active,
         menuOpen = false,
         dragging = false,
+        dropHere = false,
         query = "",
         snippetOverride = "",
-        index = 0,
         onopen,
         onmenu,
         onkeydown,
@@ -32,8 +32,8 @@
 </script>
 
 <div
-    class={["slip note-card settle", active && "on", menuOpen && "menu-open", dragging && "dragging"]}
-    style="--c:{inkVar(note.ink)};--i:{index};--settle-y:10px"
+    class={["slip note-card", active && "on", menuOpen && "menu-open", dragging && "dragging", dropHere && "drop-here"]}
+    style:--c={inkVar(note.ink)}
     role="option"
     aria-selected={active}
     tabindex={active ? 0 : -1}
@@ -57,7 +57,7 @@
         position: relative;
         flex: none;
         padding: 8px 12px;
-        border-radius: 14px;
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
         cursor: pointer;
         background: radial-gradient(
@@ -84,8 +84,19 @@
         color: var(--ink);
     }
 
-    .slip.dragging {
-        opacity: 0.4;
+    .slip.dragging,
+    .slip.dragging:hover {
+        z-index: 2;
+        background:
+            radial-gradient(110% 120% at 0% 0%, color-mix(in oklab, var(--c) 22%, transparent), transparent 66%),
+            var(--glass-fallback);
+        box-shadow:
+            inset 0 1px 0 var(--card-rim),
+            var(--shadow-float);
+    }
+
+    .slip.drop-here {
+        box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 45%, transparent);
     }
 
     .sp {
@@ -114,11 +125,11 @@
 
     @media (prefers-reduced-motion: reduce) {
         .slip {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .slip {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

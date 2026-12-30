@@ -174,7 +174,7 @@
     }
 
     .foot-tag {
-        font: 500 12px var(--font-sans);
+        font: 500 var(--t-xs) var(--font-sans);
         fill: var(--ink-soft);
         font-variant-numeric: tabular-nums;
     }

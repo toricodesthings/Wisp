@@ -19,6 +19,7 @@
         color: #123456;
         outline: none;
         z-index: 99;
+        border-radius: 14px;
         font-family: "Comic Sans MS";
         transition: all 200ms ease-in;
     }

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Pressable from "../ui/primitives/Pressable.svelte";
     import { MediaQuery } from "svelte/reactivity";
     import Shelf, { type Page } from "../island/Shelf.svelte";
     import { REACTIONS, skyMood, type Reaction } from "../mascot/mood.ts";
@@ -100,7 +101,7 @@
         {/snippet}
         {#snippet body()}
             <div class="body" role="status" aria-label="Loading weather">
-                <Skeleton w="100%" h={H} r={18} />
+                <Skeleton w="100%" h={H} r="var(--r-card)" />
                 <div class="week">
                     {#each { length: 7 } as _, i (i)}
                         <div class="d">
@@ -216,8 +217,7 @@
                     <Plate hover={weekHover} />
                     <Mark glide={weekGlide} />
                     {#each days as d, i (d.date)}
-                        <button
-                            type="button"
+                        <Pressable
                             class={["d", pick === i && "on"]}
                             aria-pressed={pick === i}
                             aria-label="{dayName(d.date, 'long')}, {wmo(d.code).label}, high {weather.temp(
@@ -254,7 +254,7 @@
                                 {/if}
                             </span>
                             {@render marks(d.phase, d.precip)}
-                        </button>
+                        </Pressable>
                     {/each}
                 </div>
             </div>
@@ -307,11 +307,12 @@
         grid-template-columns: repeat(7, 1fr);
         gap: 8px;
         --mark-inset: 0px;
-        --mark-radius: 18px;
+        --mark-radius: var(--r-card);
         --mark-corner: superellipse(1.3);
     }
 
-    .d {
+    .d,
+    :global(.pressable.d) {
         position: relative;
         z-index: 1;
         display: flex;
@@ -319,13 +320,14 @@
         align-items: center;
         gap: 8px;
         padding: 12px 0;
-        border-radius: 18px;
+        border-radius: var(--r-card);
         corner-shape: superellipse(1.3);
         cursor: pointer;
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .d:hover .dn {
+        .d:hover .dn,
+        :global(.d:hover) .dn {
             color: var(--ink);
         }
     }
@@ -336,7 +338,7 @@
         transition: color 160ms var(--ease-fold);
     }
 
-    .d.on .dn {
+    :global(.d.on) .dn {
         color: var(--ink);
     }
 
@@ -399,11 +401,11 @@
 
     @media (prefers-reduced-motion: reduce) {
         .dn {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .dn {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 </style>

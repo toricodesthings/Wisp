@@ -24,7 +24,7 @@
         <b style:color={tone}>
             {figure}{#if unit}<small>{unit}</small>{/if}
         </b>
-        <span class="line">{@render children()}</span>
+        <span class="caption">{@render children()}</span>
     </div>
 </div>
 
@@ -47,12 +47,12 @@
 
     @media (prefers-reduced-motion: reduce) {
         .stat :global(.halo) {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .stat :global(.halo) {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .text {
@@ -62,19 +62,14 @@
     }
 
     b {
-        font: 500 18px/1 var(--font-display);
+        font: 500 var(--t-lead)/1 var(--font-display);
         font-variant-numeric: tabular-nums;
     }
 
     small {
-        font-size: 12px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         font-weight: 400;
         margin-left: 2px;
-    }
-
-    .line {
-        font: 400 11px/1 var(--font-sans);
-        color: var(--ink-muted);
     }
 </style>

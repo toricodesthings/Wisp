@@ -1,8 +1,9 @@
 <script lang="ts">
+    import Pressable from "./primitives/Pressable.svelte";
     import type { Snippet } from "svelte";
-    import { cubicOut } from "svelte/easing";
     import Icon from "./Icon.svelte";
     import { fitMenu } from "./menuFit.ts";
+    import { fold } from "./motion.ts";
     import type { IconName } from "./icons.ts";
 
     export type MenuItem = {
@@ -46,15 +47,6 @@
         trigger = null,
         below = false,
     }: Props = $props();
-
-    const calm = () =>
-        matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.calm === "true";
-    // Close runs here because CSS can't animate an element Svelte is removing.
-    const fold = (_node: Element) => ({
-        duration: calm() ? 0 : 140,
-        easing: cubicOut,
-        css: (t: number) => `opacity: ${t}; scale: ${0.97 + 0.03 * t}`,
-    });
 
     function fit(el: HTMLDivElement) {
         let clip: HTMLElement = document.documentElement;
@@ -144,8 +136,7 @@
             {#if item.section}
                 <div class="menu-cap">{item.section}</div>
             {/if}
-            <button
-                type="button"
+            <Pressable
                 class={["row menu-item", active && "on", item.danger && "danger"]}
                 role="menuitemradio"
                 aria-checked={active}
@@ -172,7 +163,7 @@
                         <kbd class="menu-kbd">{item.kbd}</kbd>
                     {/if}
                     {#if item.ext}
-                        <span class="menu-ext">{item.ext}</span>
+                        <span class="menu-ext caption">{item.ext}</span>
                     {/if}
                     {#if item.trailingIcon}
                         <span class="menu-trail"><Icon name={item.trailingIcon} size={14} /></span>
@@ -181,7 +172,7 @@
                         <span class="check"><Icon name="check" size={16} /></span>
                     {/if}
                 {/if}
-            </button>
+            </Pressable>
         {/each}
     </div>
     {#if note}
@@ -199,7 +190,7 @@
         width: 236px;
         max-height: var(--menu-max, none);
         padding: 4px;
-        border-radius: 14px;
+        border-radius: var(--r-row);
         corner-shape: superellipse(1.3);
         text-align: left;
     }
@@ -252,12 +243,12 @@
 
     @media (prefers-reduced-motion: reduce) {
         .menu {
-            transition-duration: 1ms;
+            transition: var(--still);
         }
     }
 
     :global(:root[data-calm="true"]) .menu {
-        transition-duration: 1ms;
+        transition: var(--still);
     }
 
     .menu-header {
@@ -284,50 +275,48 @@
         right: 0;
     }
 
-    .menu-item {
+    :global(.pressable.menu-item) {
         width: 100%;
         padding: 8px 10px;
         gap: 10px;
-        font-size: 14px;
-        border-radius: 10px;
+        font-size: var(--t-sm);
+        border-radius: var(--r-tile);
         color: var(--ink);
         text-align: left;
         cursor: pointer;
     }
 
-    .menu-item:disabled {
+    :global(.pressable.menu-item:disabled) {
         cursor: default;
     }
 
-    .menu-item.on {
+    :global(.pressable.menu-item.on) {
         background: var(--row-hover);
     }
 
     @media (hover: hover) {
-        .menu-item:not(:disabled):hover {
+        :global(.pressable.menu-item:not(:disabled):hover) {
             background: var(--row-hover);
         }
     }
 
-    .menu-item.danger {
+    :global(.pressable.menu-item.danger) {
         color: var(--fin-down);
     }
 
     .menu-cap {
         padding: 8px 10px 4px;
-        font: 500 11.5px/1 var(--font-display);
+        font: 500 var(--t-xs)/1 var(--font-display);
         color: var(--ink-muted);
     }
 
     .menu-kbd {
-        font-size: 10.5px;
+        font-size: var(--t-micro);
         padding: 2px 6px;
     }
 
     .menu-ext {
         margin-left: auto;
-        font: 400 11.5px/1 var(--font-sans);
-        color: var(--ink-muted);
     }
 
     .menu-trail {
@@ -337,7 +326,7 @@
     }
 
     .detail {
-        font-size: 11.5px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
         margin-top: 2px;
     }
@@ -349,7 +338,7 @@
 
     .note {
         padding: 6px 10px 4px;
-        font-size: 11.5px;
+        font-size: var(--t-xs);
         color: var(--ink-muted);
     }
 </style>
