@@ -21,10 +21,9 @@ pub struct Env {
     pub suffix: &'static str,
 }
 
-// shortcut: the client IDs are blank until Mistwood 1.6.0 registers Wisp; paste them here before releasing sign-in.
 pub const PRODUCTION: Env = Env {
     issuer: "https://ep-bold-hat-behq8bra.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth",
-    client_id: "",
+    client_id: "OWlCiKRfyGvLbSjLRZpCutcvUmcEMnaU",
     redirect: "https://accounts.mistwood.link/api/return/wisp",
     account: "https://accounts.mistwood.link",
     suffix: "",
@@ -32,7 +31,7 @@ pub const PRODUCTION: Env = Env {
 
 pub const DEV: Env = Env {
     issuer: "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth",
-    client_id: "",
+    client_id: "eZsptIpDemHUMTQtEHazaoXzhUTkUiSJ",
     redirect: "http://localhost:5173/api/return/wisp",
     account: "http://localhost:5173",
     suffix: "-dev",
@@ -354,9 +353,6 @@ pub async fn account_connect(app: AppHandle, state: State<'_, MistwoodState>) ->
         return Ok(AccountStatus::Unavailable);
     }
     let env = env();
-    if env.client_id.is_empty() {
-        return Err("not set up".into());
-    }
     let cancel = Arc::new(AtomicBool::new(false));
     swap_cancel(&state, Some(cancel.clone()));
     let listener = bind_loopback().await?;

@@ -19,6 +19,5 @@ test("a failed sign-in gets one sentence, and cancelling gets none", () => {
     assert.match(signInFailure("access_denied") ?? "", /didn't allow/);
     assert.match(signInFailure("timed out") ?? "", /too long/);
     assert.match(signInFailure("ports busy") ?? "", /47831/);
-    assert.match(signInFailure("not set up") ?? "", /can't sign in/);
     assert.match(signInFailure(new Error("dns")) ?? "", /connection/);
 });

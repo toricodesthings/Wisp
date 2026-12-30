@@ -13,6 +13,5 @@ export function signInFailure(error: unknown): string | null {
     if (message.includes("access_denied")) return "You didn't allow Wisp on Mistwood.";
     if (message.includes("timed out")) return "Sign-in took too long.";
     if (message.includes("ports busy")) return "Close the app using port 47831 or 47832, then try again.";
-    if (message.includes("not set up")) return "This version of Wisp can't sign in to Mistwood yet.";
     return "Couldn't sign in. Check your connection.";
 }

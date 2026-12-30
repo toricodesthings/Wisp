@@ -15,6 +15,8 @@ fn authorize_url_returns_through_mistwood_with_resource_and_s256() {
 fn dev_and_production_never_share_an_issuer_or_credential() {
     assert_ne!(PRODUCTION.issuer, DEV.issuer);
     assert_ne!(PRODUCTION.suffix, DEV.suffix);
+    assert_ne!(PRODUCTION.client_id, DEV.client_id);
+    assert!([PRODUCTION.client_id, DEV.client_id].iter().all(|id| id.len() == 32));
 }
 
 #[test]
