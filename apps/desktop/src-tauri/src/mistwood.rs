@@ -47,7 +47,7 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
 const STORED_PICTURE_MAX: usize = 1024;
 
 fn env() -> &'static Env {
-    if option_env!("WISP_MISTWOOD_DEV").is_some() {
+    if cfg!(debug_assertions) {
         &DEV
     } else {
         &PRODUCTION
