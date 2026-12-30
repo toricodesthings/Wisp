@@ -144,7 +144,6 @@
         content: "";
         width: 24px;
         height: 2px;
-        border-radius: 1px;
         background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 8px);
         mask-image: linear-gradient(90deg, transparent, black);
     }
