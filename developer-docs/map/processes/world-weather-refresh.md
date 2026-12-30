@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Weather resolves a place or device location, fetches Open-Meteo, caches it, refreshes every 30 min
 consumes: [../objects/world/location-lookup.md, ../objects/world/weather-forecast.md]
 produces: [../objects/world/weather-forecast.md, ../objects/world/weather-sky.md]
