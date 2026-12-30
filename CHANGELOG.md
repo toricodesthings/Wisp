@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.4.5] - 2026-12-29
+
 Wisp sits evenly around its eyes, and every page has more room.
 
 ### Changed
