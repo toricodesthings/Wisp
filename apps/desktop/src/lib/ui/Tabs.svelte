@@ -5,17 +5,20 @@
     import { Glide } from "./primitives/glide.svelte.ts";
     import Mark from "./primitives/Mark.svelte";
     import Menu from "./Menu.svelte";
+    import ProfilePicture from "./ProfilePicture.svelte";
 
     type Props = {
-        items: { id: T; label: string; icon: IconName }[];
+        items: { id: T; label: string; icon: IconName; picture?: string }[];
         more?: { id: T; label: string; icon: IconName; detail?: string }[];
         active?: T;
         size: "sm" | "md";
         onselect: (id: T) => void;
         onlook?: (x: number | null, y?: number) => void;
         onwarm?: (id: T) => void;
+        /** Off where the expanding name would not fit; the name then stays for screen readers. */
+        labels?: boolean;
     };
-    let { items, more = [], active, size, onselect, onlook, onwarm }: Props = $props();
+    let { items, more = [], active, size, onselect, onlook, onwarm, labels = true }: Props = $props();
 
     const OPEN_DELAY = 150;
     const CLOSE_DELAY = 200;
@@ -71,6 +74,7 @@
             class={["tab", active === item.id && "on"]}
             data-page-tab={item.id}
             aria-current={active === item.id ? "page" : undefined}
+            aria-label={labels ? undefined : item.label}
             {@attach glide.track(item.id)}
             onclick={() => onselect(item.id)}
             onpointerenter={(e) => enter(item.id, e.currentTarget)}
@@ -78,10 +82,16 @@
             onfocus={(e) => enter(item.id, e.currentTarget)}
             onblur={leave}
         >
-            <Icon name={item.icon} size={size === "sm" ? 18 : 19} />
-            <span class={["label", shown === item.id && "open"]}>
-                <span><span class="text">{item.label}</span></span>
-            </span>
+            {#if item.picture}
+                <ProfilePicture src={item.picture} size={size === "sm" ? 20 : 22} iconSize={size === "sm" ? 18 : 19} />
+            {:else}
+                <Icon name={item.icon} size={size === "sm" ? 18 : 19} />
+            {/if}
+            {#if labels}
+                <span class={["label", shown === item.id && "open"]}>
+                    <span><span class="text">{item.label}</span></span>
+                </span>
+            {/if}
         </Pressable>
     {/each}
     {#if more.length}

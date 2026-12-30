@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keyPages, needsSecond, next, shownModules, splitNav, wispAction } from "../../../../src/lib/island/state.ts";
+import {
+    isSheet,
+    keyPages,
+    needsSecond,
+    next,
+    shownModules,
+    splitNav,
+    wispAction,
+    type Page,
+} from "../../../../src/lib/island/state.ts";
 
 test("hover and leave only move between rest and peek", () => {
     assert.equal(next("rest", "hover"), "peek");
@@ -94,4 +103,12 @@ test("the one-second clock runs only for a live seconds readout", () => {
     assert.equal(needsSecond(idle), false);
     for (const key of Object.keys(idle) as (keyof typeof idle)[])
         assert.equal(needsSecond({ ...idle, [key]: true }), true, key);
+});
+
+test("settings and profile are sheets, and the wisp leads home from them", () => {
+    assert.deepEqual(
+        ["settings", "profile", "home", "clock"].map((p) => isSheet(p as Page)),
+        [true, true, false, false],
+    );
+    assert.equal(wispAction("open", "profile"), "home");
 });

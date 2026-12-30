@@ -6,6 +6,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Sign in with your Mistwood account and see your profile in Wisp.
+
+### Added
+
+- Sign in with your Mistwood account and see your name, picture and email on a new Profile page.
+- A profile button next to Settings, showing your Mistwood picture once you sign in.
+
 ## [1.4.5] - 2026-12-29
 
 Wisp sits evenly around its eyes, and every page has more room.

@@ -7,7 +7,8 @@
     import { settings } from "../settings.svelte.ts";
     import { MODULE_TABS } from "./modules.ts";
     import { NAV_SLOTS } from "./notch.ts";
-    import { shownModules, splitNav, type Page as StatePage } from "./state.ts";
+    import { isSheet, shownModules, splitNav, type Page as StatePage, type Sheet } from "./state.ts";
+    import { account } from "../modules/account.svelte.ts";
     import { warmKey, type Warm } from "./warm.ts";
     import Tabs from "../ui/Tabs.svelte";
     import type { IconName } from "../ui/icons.ts";
@@ -69,9 +70,10 @@
             return { id, label, icon, detail };
         }),
     );
-    const SETTINGS: { id: "settings"; label: string; icon: IconName }[] = [
+    const SHEETS = $derived<{ id: Sheet; label: string; icon: IconName; picture?: string }[]>([
         { id: "settings", label: "Settings", icon: "cog" },
-    ];
+        { id: "profile", label: "Profile", icon: "user", picture: account.picture },
+    ]);
     const size = $derived(layout === "horizon" ? "md" : "sm");
 </script>
 
@@ -80,7 +82,7 @@
         "shelf",
         layout,
         page === "notes" && "notes",
-        page === "settings" && "is-settings",
+        isSheet(page) && "is-sheet",
         wide && "is-wide",
         stale && "stale",
     ]}
@@ -95,7 +97,7 @@
             <Tabs
                 items={PAGES}
                 more={MORE}
-                active={page === "settings" || page === "home" ? undefined : page}
+                active={isSheet(page) || page === "home" ? undefined : page}
                 {size}
                 onselect={onnavigate}
                 {onlook}
@@ -108,7 +110,7 @@
         {#if headerRight}
             {@render headerRight()}
         {:else}
-            <Tabs items={SETTINGS} {size} onselect={onnavigate} {onlook} {onwarm} />
+            <Tabs items={SHEETS} {size} labels={layout === "horizon"} onselect={onnavigate} {onlook} {onwarm} />
         {/if}
     </div>
 
@@ -214,7 +216,7 @@
         align-items: center;
     }
 
-    .is-settings .core,
+    .is-sheet .core,
     .is-wide .core {
         width: 100%;
     }

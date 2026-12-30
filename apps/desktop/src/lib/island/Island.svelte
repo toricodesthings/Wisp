@@ -45,6 +45,7 @@
     } from "../platform/window.ts";
     import { settings } from "../settings.svelte.ts";
     import { updates } from "../modules/update.svelte.ts";
+    import { account } from "../modules/account.svelte.ts";
     import type { PreviewKind, SettingsSection } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
     import { arrive, leave } from "./appear.ts";
@@ -55,6 +56,7 @@
     import type { Page } from "./Shelf.svelte";
     import { warmKey } from "./warm.ts";
     import {
+        isSheet,
         keyPages,
         needsSecond,
         next,
@@ -77,6 +79,7 @@
         notes: () => import("../pages/Notes.svelte"),
         settings: () => import("../pages/Settings.svelte"),
         customize: () => import("../pages/Customize.svelte"),
+        profile: () => import("../pages/Profile.svelte"),
     } as const;
     type PageKey = keyof typeof LOADERS;
     type Loaded = { [K in PageKey]: Awaited<ReturnType<(typeof LOADERS)[K]>>["default"] };
@@ -404,7 +407,7 @@
     const goesHome = $derived(wispAction(islandState, page) === "home");
     const musicOff = $derived(settings.pagesOff.includes("music"));
 
-    function leaveSettings() {
+    function leaveSheet() {
         customizing = false;
         show(keyPages(shown).includes(returnPage) ? returnPage : "home");
     }
@@ -654,10 +657,11 @@
             openLocationSearch = false;
             clearTyping();
             feel(null);
-            if (page === "settings") leaveSettings();
+            if (isSheet(page)) leaveSheet();
         }
         if (nextState === "open") {
             updates.setOpen(true);
+            account.opened();
             clearTimeout(closeUnmountTimer);
             const wasClosing = closingOpen;
             closingOpen = false;
@@ -766,9 +770,7 @@
     }
 
     function navigate(nextPage: Page) {
-        if (nextPage === "settings" && page !== "settings") {
-            returnPage = page;
-        }
+        if (isSheet(nextPage) && !isSheet(page)) returnPage = page;
         if (nextPage !== "settings") openLocationSearch = false;
         customizing = false;
         clearTyping();
@@ -788,7 +790,7 @@
     }
 
     function openLocationInSettings() {
-        if (page !== "settings") returnPage = page;
+        if (!isSheet(page)) returnPage = page;
         settingsSection = "privacy";
         customizing = false;
         openLocationSearch = true;
@@ -819,12 +821,12 @@
 
     function escape() {
         clearTyping();
-        if (page !== "settings") return dispatch("close");
+        if (!isSheet(page)) return dispatch("close");
         if (customizing) {
             customizing = false;
             return;
         }
-        leaveSettings();
+        leaveSheet();
         openLocationSearch = false;
     }
 
@@ -966,10 +968,12 @@
                         oncustomize={startCustomizing}
                         section={settingsSection}
                         onsection={(s) => (settingsSection = s)}
-                        ondone={leaveSettings}
+                        ondone={leaveSheet}
                         onpreview={playPreview}
                         initialSearch={openLocationSearch}
                     />
+                {:else if page === "profile" && pages.profile}
+                    <pages.profile ondone={leaveSheet} />
                 {/if}
             </div>
         {/if}

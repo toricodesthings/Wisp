@@ -122,6 +122,7 @@ export const ICONS = {
     export: '<path d="M12 15V4.5M8 8l4-4 4 4"/><path d="M5 13.5V18a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18v-4.5"/>',
     file: '<path d="M6.5 4.5h7l4 4v9.5a1.5 1.5 0 0 1-1.5 1.5H6.5A1.5 1.5 0 0 1 5 18V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M13.5 4.5V9h4M8.5 13h7M8.5 16h5"/>',
     trash: '<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 11.6a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7"/>',
+    user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

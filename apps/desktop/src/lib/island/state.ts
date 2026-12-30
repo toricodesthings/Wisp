@@ -25,7 +25,11 @@ export const needsSecond = (a: {
 }) => a.timerRunning || a.pomodoroRunning || a.stopwatchRunning || a.weatherLoading;
 
 export type TabId = "home" | ModuleId;
-export type Page = TabId | "settings";
+export type Sheet = "settings" | "profile";
+export type Page = TabId | Sheet;
+
+/** A sheet lies over the page it was opened from and returns there. */
+export const isSheet = (page: Page): page is Sheet => page === "settings" || page === "profile";
 
 const VERTICAL_PAGES = new Set<ModuleId>(["clock"]);
 
