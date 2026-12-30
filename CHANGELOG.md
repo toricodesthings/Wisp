@@ -14,6 +14,10 @@ Sign in with your Mistwood account and see your profile in Wisp.
 - A profile button next to Settings, showing your Mistwood picture once you sign in.
 - Wisp's eyes react on the Profile page: curious, pondering while you sign in, and delighted once you're in.
 
+### Changed
+
+- The hover preview shows the current weather icon beside the temperature, with a moon on clear nights.
+
 ## [1.4.5] - 2026-12-29
 
 Wisp sits evenly around its eyes, and every page has more room.

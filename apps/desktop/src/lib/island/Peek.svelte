@@ -2,6 +2,7 @@
     import { settings } from "../settings.svelte.ts";
     import { parts } from "../time.ts";
     import Marquee from "../ui/Marquee.svelte";
+    import WeatherGlyph from "../ui/WeatherGlyph.svelte";
     import type { PeekRight } from "./peek.ts";
     import Wings from "./Wings.svelte";
 
@@ -22,12 +23,21 @@
         {#if fact.truncate}
             <span class={["track", fact.tone]}><Marquee text={fact.text} /></span>
         {:else}
-            <span class={["display", fact.tone]}>{fact.text}</span>
+            <span class={["display", fact.tone]}>
+                {#if fact.glyph}<WeatherGlyph name={fact.glyph} size={20} />{/if}
+                {fact.text}
+            </span>
         {/if}
     {/snippet}
 </Wings>
 
 <style>
+    .display {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
     .track {
         display: block;
         max-width: 80px;

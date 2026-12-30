@@ -10,7 +10,7 @@ test("peekRight obeys priority: timer > stopwatch > playing track > weather > sh
             timer: { active: true, leftMs: (18 * 60 + 42) * 1000 },
             stopwatch: { running: true, elapsedMs: 65_000 },
             media: { playing: true, title: "Holocene" },
-            weather: { temp: 8 },
+            weather: { temp: 8, glyph: "sun" },
             now,
             locale: "en-US",
         }),
@@ -21,7 +21,7 @@ test("peekRight obeys priority: timer > stopwatch > playing track > weather > sh
         peekRight({
             stopwatch: { running: true, elapsedMs: 65_000 },
             media: { playing: true, title: "Holocene" },
-            weather: { temp: 8 },
+            weather: { temp: 8, glyph: "sun" },
             now,
             locale: "en-US",
         }),
@@ -31,7 +31,7 @@ test("peekRight obeys priority: timer > stopwatch > playing track > weather > sh
     assert.deepEqual(
         peekRight({
             media: { playing: true, title: "Holocene" },
-            weather: { temp: 8 },
+            weather: { temp: 8, glyph: "sun" },
             now,
             locale: "en-US",
         }),
@@ -41,11 +41,11 @@ test("peekRight obeys priority: timer > stopwatch > playing track > weather > sh
     assert.deepEqual(
         peekRight({
             media: { playing: false, title: "Holocene" },
-            weather: { temp: 8.4 },
+            weather: { temp: 8.4, glyph: "rain" },
             now,
             locale: "en-US",
         }),
-        { text: "8°", tone: "ink" },
+        { text: "8°", tone: "ink", glyph: "rain" },
     );
 
     assert.deepEqual(peekRight({ now, locale: "en-US" }), { text: "Thu 26", tone: "soft" });
@@ -68,7 +68,7 @@ test("live shows timer, then stopwatch, then playing music, and nothing when idl
         }),
         { icon: "music", art: "blob:cover-1", text: null, tone: "ink" },
     );
-    assert.equal(live({ media: { playing: false, title: "Holocene" }, weather: { temp: 8 }, now }), null);
+    assert.equal(live({ media: { playing: false, title: "Holocene" }, weather: { temp: 8, glyph: "sun" }, now }), null);
 });
 
 test("pomodoro sits between timer and stopwatch, using accent for focus and lunar for breaks", () => {

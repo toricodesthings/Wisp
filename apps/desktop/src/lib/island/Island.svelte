@@ -24,7 +24,7 @@
     import { onTimerDone, timer } from "../modules/timer.svelte.ts";
     import { doneIsFresh } from "../modules/timer.ts";
     import { weather } from "../modules/weather.svelte.ts";
-    import { wmo } from "../modules/weather.ts";
+    import { skyGlyph, wmo } from "../modules/weather.ts";
     import { backdropState, onBackdrop, updateBackdrop, type BackdropSnapshot } from "../platform/backdrop.ts";
     import {
         fitSize,
@@ -488,7 +488,9 @@
                 media.session && !musicOff
                     ? { playing: media.session.playing, title: media.session.title, coverUrl: media.coverUrl }
                     : null,
-            weather: weather.data ? { temp: weather.temp(weather.data.current.temperature_2m) } : null,
+            weather: weather.data
+                ? { temp: weather.temp(weather.data.current.temperature_2m), glyph: skyGlyph(weather.data, moodNow) }
+                : null,
             now: moodNow,
         };
     });

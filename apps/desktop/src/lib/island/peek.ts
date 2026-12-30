@@ -1,5 +1,6 @@
 import { isBreakPhase, type PomodoroPhase } from "../modules/pomodoro.ts";
 import { clockText, shortDate } from "../time.ts";
+import type { GlyphName } from "../ui/glyphs.ts";
 import type { IconName } from "../ui/icons.ts";
 
 export type PeekInput = {
@@ -7,7 +8,7 @@ export type PeekInput = {
     pomodoro?: { active: boolean; leftMs: number; phase: PomodoroPhase } | null;
     stopwatch?: { running: boolean; elapsedMs: number } | null;
     media?: { playing: boolean; title: string; coverUrl?: string | null } | null;
-    weather?: { temp: number } | null;
+    weather?: { temp: number; glyph: GlyphName } | null;
     now: Date;
     locale?: string;
 };
@@ -16,6 +17,7 @@ export type PeekRight = {
     text: string;
     tone: "accent" | "lunar" | "ink" | "soft";
     truncate?: boolean;
+    glyph?: GlyphName;
 };
 
 const pomoDisplay = (p: { leftMs: number; phase: PomodoroPhase }) => ({
@@ -27,7 +29,9 @@ function ambientRight(input: PeekInput): PeekRight {
     if (input.media?.playing && input.media.title) {
         return { text: input.media.title, tone: "soft", truncate: true };
     }
-    if (input.weather) return { text: `${Math.round(input.weather.temp)}°`, tone: "ink" };
+    if (input.weather) {
+        return { text: `${Math.round(input.weather.temp)}°`, tone: "ink", glyph: input.weather.glyph };
+    }
     return { text: shortDate(input.now, input.locale), tone: "soft" };
 }
 

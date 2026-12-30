@@ -1,4 +1,5 @@
 import { duration, formatter, hourCycle, parts, type ClockFormat } from "../time.ts";
+import type { GlyphName } from "../ui/glyphs.ts";
 import type { IconName } from "../ui/icons.ts";
 
 export type TempUnit = "celsius" | "fahrenheit";
@@ -240,6 +241,15 @@ export function hours(data: WeatherData, now: Date, dayOffset = 0): Hour[] {
             sunrise: Math.abs(t - rise) <= HOUR_MS / 2,
         };
     });
+}
+
+/** The current conditions as one glyph; after dark no sun shows. */
+export function skyGlyph({ current, daily }: WeatherData, now: Date): GlyphName {
+    const { glyph } = wmo(current.weather_code);
+    const d = daily.sunrise.findIndex((r) => new Date(r).toDateString() === now.toDateString());
+    const dark = d >= 0 && (now < new Date(daily.sunrise[d]) || now >= new Date(daily.sunset[d]));
+    if (!dark) return glyph;
+    return glyph === "sun" ? "moon" : glyph === "partly" ? "cloud" : glyph;
 }
 
 export type Day = { date: string; code: number; high: number; low: number; precip: number; phase: Phase | null };

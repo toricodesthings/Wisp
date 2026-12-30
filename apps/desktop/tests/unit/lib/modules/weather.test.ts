@@ -18,6 +18,7 @@ import {
     week,
     windSpeed,
     wmo,
+    skyGlyph,
     type WeatherData,
 } from "../../../../src/lib/modules/weather.ts";
 
@@ -306,4 +307,18 @@ test("sun, nextChange, summary, and placeKey handle fallback and dry-day branche
         "",
     );
     assert.ok(sun(dry.daily, now, "en-US", "12h"));
+});
+
+test("no sun after dark", () => {
+    const data = {
+        current: { weather_code: 0 },
+        daily: { sunrise: ["2026-11-26T07:00"], sunset: ["2026-11-26T17:00"] },
+    } as unknown as WeatherData;
+    const at = (time: string, code = 0) =>
+        skyGlyph({ ...data, current: { ...data.current, weather_code: code } }, new Date(`2026-11-26T${time}`));
+    assert.equal(at("12:00"), "sun");
+    assert.equal(at("06:00"), "moon");
+    assert.equal(at("21:51"), "moon");
+    assert.equal(at("21:51", 2), "cloud");
+    assert.equal(at("21:51", 61), "rain");
 });
