@@ -13,7 +13,7 @@
 - [Search field](search-field.md) - Search, the only search field: a rounded input with an icon and an optional trailing slot (verified)
 - [Segmented](segmented.md) - Segmented, the shared radio-group control for a choice between options (labels, swatches, dots) (verified)
 - [Settings card and row (Group + PrefRow)](settings-card-and-row.md) - Group (labelled settings card) and PrefRow (title, subtitle, switch or trailing slot) (verified)
-- [Settings page](settings-page.md) - The Settings page: section switcher and General, Wisp, Appearance, Privacy, About (and Dev in DEV builds) (verified)
+- [Settings page](settings-page.md) - The Settings page: section switcher and General, Pages, Wisp, Appearance, Privacy, About (and Dev in DEV builds) (verified)
 - [Settings store](settings-store.md) - The settings shape, its parse-with-defaults rules, and the reactive store that persists to localStorage (verified)
 - [Skeleton twin](skeleton-twin.md) - Skeleton, the loading block; each data component draws its own pending twin instead of text (verified)
 - [Tabs (page nav)](tabs.md) - Tabs, the island's page navigation bar with hover-to-look, a More drawer and page warming (verified)

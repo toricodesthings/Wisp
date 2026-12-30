@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: scripts/windows.mirror: rsync the repo to the Windows build dir; dev mode copies each save and runs tauri dev
 cites: [apps/desktop/scripts/windows.mjs, package.json]
-stamp: e269e11f228c
+stamp: 30ff687bd9db
 ---
 
 # Windows mirror

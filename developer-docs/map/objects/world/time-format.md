@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Locale-aware clock, date and duration strings; cached Intl.DateTimeFormat per locale and options
 cites: [apps/desktop/src/lib/time.ts, apps/desktop/tests/unit/lib/time.test.ts, apps/desktop/src/lib/modules/clock.ts, apps/desktop/src/lib/modules/weather.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/tests/unit/lib/modules/weather.test.ts]
-stamp: 56c555cd2be0
+stamp: b2a346cc3a4a
 ---
 
 # Time format
@@ -30,7 +30,7 @@ Pure string helpers in `src/lib/time.ts` for hour/minute parts, dates, zone labe
 
 - **owns:** nothing.
 - **owned-by:** none.
-- **joins:** `apps/desktop/src/lib/modules/weather.ts:1` (`duration`, `formatter`, `hourCycle`, `parts`), `apps/desktop/src/lib/modules/clock.ts:1` (`duration`, `parts`), `apps/desktop/src/lib/pages/Clock.svelte:23` (`clockDate`, `clockText`, `duration`, `parts`, `zoneLabel`). Tests in `tests/unit/lib/time.test.ts`.
+- **joins:** `apps/desktop/src/lib/modules/weather.ts:1` (`duration`, `formatter`, `hourCycle`, `parts`), `apps/desktop/src/lib/modules/clock.ts:1` (`duration`, `parts`), `apps/desktop/src/lib/pages/Clock.svelte:26` (`clockDate`, `clockText`, `duration`, `parts`, `zoneLabel`). Tests in `tests/unit/lib/time.test.ts`.
 - **looks-like-but-is-not:** [clock-tick](clock-tick.md) (the time source, not the formatter).
 
 ## If you change this

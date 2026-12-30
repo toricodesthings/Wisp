@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: release-it config: main-only, clean tree, changelog roll-over, version commit and tag, no publish
 cites: [package.json, .release-it.json, apps/desktop/scripts/sync-version.mjs, apps/desktop/release-info.ts, CHANGELOG.md, apps/desktop/package.json]
-stamp: acafaa73b3b1
+stamp: 63bb593dcb55
 ---
 
 # Release flow

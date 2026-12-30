@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: The one UI logger: createLogger(scope) with ext/warn/error, redaction, dev-only sink
 cites: [apps/desktop/src/lib/log.ts, apps/desktop/src/lib/logCore.ts, apps/desktop/src/main.ts, apps/desktop/src/lib/platform/log.ts, apps/desktop/src/lib/dev/bridge.ts, apps/desktop/tests/unit/lib/logCore.test.ts, apps/desktop/tests/e2e/dev-bundle.test.ts, .oxlintrc.json]
-stamp: 3df380d33e80
+stamp: bad216a5c0dd
 ---
 
 # Frontend log factory

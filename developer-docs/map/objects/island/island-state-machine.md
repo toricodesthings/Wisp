@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Pure island transitions (rest, peek, glance, open) and the nav helpers that feed the open shell
 cites: [apps/desktop/src/lib/island/state.ts, apps/desktop/tests/unit/lib/island/state.test.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/pages/Settings.svelte]
-stamp: 6aefaab21bbf
+stamp: a4626dfead2c
 ---
 
 # Island state machine
@@ -32,7 +32,7 @@ The reducer is a plain function so `tests/unit/lib/island/state.test.ts` can pin
 - **owns:** nothing.
 - **owned-by:** [island-shell](island-shell.md) calls `next` in `dispatch`.
 - **joins:** [island-shelf](island-shelf.md) (`splitNav`, `shownModules`), [morph-springs](morph-springs.md) (state drives target size).
-- **looks-like-but-is-not:** `notch.ts` sizes (`NOTCH`, `LIVE`, ...), a separate layer from these states.
+- **looks-like-but-is-not:** `notch.ts` sizes (`NOTCH`, `wingsSize`, ...), a separate layer from these states.
 
 ## If you change this
 

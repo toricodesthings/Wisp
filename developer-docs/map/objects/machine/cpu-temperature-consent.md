@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: The Allow sheet, Sensors store and Settings toggle gating CPU temperature and its service
 cites: [apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/ui/system/ConsentSheet.svelte, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/sensors.rs, apps/desktop/tests/unit/lib/modules/system.test.ts]
-stamp: df525f30732c
+stamp: 3064ba0c3e89
 ---
 
 # CPU temperature consent
@@ -19,9 +19,9 @@ Approval is asked once, at the moment of Allow, because installing needs Windows
 ## Shape
 
 - `Sensors` store (`apps/desktop/src/lib/modules/system.svelte.ts:23-89`): `sheet` steps `ask | waiting | declined | error` (`:21`, `:25`); `ask()` shows the sheet unless `status.service` is set, in which case it calls `on()` (`:42-45`); `on()` sets `settings.cpuTemperature = true` and calls `cpuTemperature(true)` (`:36-40`); `allow()` runs the install (`:58-75`); `remove()` runs the uninstall and refreshes status (`:77-81`).
-- `ConsentSheet.svelte`: the `ask` step text (`:48-75`), Allow → `sensors.allow()` (`:78`), `waiting` (`:80-85`), `declined` and `error` with Try again (`:86-98`). Escape closes (`:19-22`).
+- `ConsentSheet.svelte`: the `ask` step text (`:50-77`), Allow → `sensors.allow()` (`:80`), `waiting` (`:82-87`), `declined` and `error` with Try again (`:88-100`). Escape closes (`:20-23`).
 - `platform/system.ts`: `cpuTemperature` (`:48`), `sensorsStatus` (`:54-61`), `sensors(verb)` returns `null`, `"declined"` or the reason (`:62-73`).
-- Settings: toggle labelled "CPU temperature" bound to `settings.cpuTemperature` (`apps/desktop/src/lib/pages/Settings.svelte:575-576`); Remove calls `sensors.remove()` (`:56`); status refresh on attach (`:590`).
+- Settings: toggle labelled "CPU temperature" bound to `settings.cpuTemperature` (`apps/desktop/src/lib/pages/Settings.svelte:573-574`); Remove calls `sensors.remove()` (`:56`); status refresh on attach (`:588`).
 - Setting default is `true` (`apps/desktop/src/lib/settings.ts:76`). That only lets the sampler ask the pipe; no reading exists until the user Allows the elevated install, which creates the service.
 - `cpu_temperature` stores the flag the sampler reads (`apps/desktop/src-tauri/src/system.rs:305-307`). `sensors_status` (`apps/desktop/src-tauri/src/system.rs:306-326`), `sensors_allow` = install (`:343-346`), `sensors_remove` = uninstall (`:348-351`).
 

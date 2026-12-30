@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Search, the only search field: a rounded input with an icon and an optional trailing slot
 cites: [apps/desktop/src/lib/ui/primitives/Search.svelte, tools/oxlint-wisp.mjs, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/dev/DevTab.svelte, apps/desktop/src/lib/ui/notes/NoteSearchHead.svelte]
-stamp: ae70c587a72a
+stamp: 5ff7ade906c2
 ---
 
 # Search field
@@ -20,8 +20,8 @@ One field, one look, one keyboard behaviour across Settings (place search), Fina
 
 - Props: `value` (bindable), `label` (aria), `input` (bindable element, for focus), `class` (placement only), `trailing` snippet, plus any input attribute except `type`, `value`, `class`. `apps/desktop/src/lib/ui/primitives/Search.svelte:6-13`.
 - Markup: label wrapper, `Icon name="search"`, the input, then `trailing?.()`. `apps/desktop/src/lib/ui/primitives/Search.svelte:16-20`.
-- Styles are scoped: 30 px pill, `--item` background, `--glass-edge` inset ring, 12.5 px text. `apps/desktop/src/lib/ui/primitives/Search.svelte:22-40`.
-- Callers: `apps/desktop/src/lib/pages/Settings.svelte:622` (place search), `apps/desktop/src/lib/pages/Finance.svelte:478` and `:638`, `apps/desktop/src/lib/pages/Music.svelte:669` and `:802`, `apps/desktop/src/lib/ui/notes/NoteSearchHead.svelte:28`, `apps/desktop/src/lib/dev/DevTab.svelte:84`.
+- Styles are scoped: 36 px pill, `--item` background, `--glass-edge` inset ring, `--t-sm` text. `apps/desktop/src/lib/ui/primitives/Search.svelte:22-40`.
+- Callers: `apps/desktop/src/lib/pages/Settings.svelte:620` (place search), `apps/desktop/src/lib/pages/Finance.svelte:481` and `:645`, `apps/desktop/src/lib/pages/Music.svelte:666` and `:799`, `apps/desktop/src/lib/ui/notes/NoteSearchHead.svelte:28`, `apps/desktop/src/lib/dev/DevTab.svelte:85`.
 
 ## Connected to
 

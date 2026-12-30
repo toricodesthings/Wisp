@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: The sliding active indicator (Glide class + Mark span) that remembers its rest across remounts
 cites: [apps/desktop/src/lib/ui/primitives/glide.svelte.ts, apps/desktop/src/lib/ui/primitives/Mark.svelte, apps/desktop/src/lib/ui/primitives/Segmented.svelte, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/tests/integration/lib/ui/primitives/glide.test.ts]
-stamp: dff1d6b1a46e
+stamp: 1df62f3bfca2
 ---
 
 # Sliding mark (Glide + Mark)
@@ -14,7 +14,7 @@ stamp: dff1d6b1a46e
 
 ## Why this shape
 
-Pages remount their controls, so a new `Glide` starts where the last one rested and slides on from there, instead of flying in from zero. The motion uses the unfold spring, and the reduced-motion and calm flags turn it into a 1 ms jump.
+Pages remount their controls, so a new `Glide` starts where the last one rested and slides on from there, instead of flying in from zero. The motion uses the unfold spring, and the reduced-motion and calm flags turn it into a jump.
 
 ## Shape
 
@@ -29,7 +29,7 @@ Pages remount their controls, so a new `Glide` starts where the last one rested 
 ## Connected to
 
 - **owns:** the measuring and the resting memory.
-- **owned-by:** [segmented](segmented.md) and [tabs](tabs.md) create a `Glide` each; `apps/desktop/src/lib/pages/Weather.svelte:17` imports `Glide` for its own control.
+- **owned-by:** [segmented](segmented.md) and [tabs](tabs.md) create a `Glide` each; `apps/desktop/src/lib/pages/Weather.svelte:18` imports `Glide` for its own control.
 - **joins:** none across a boundary.
 - **looks-like-but-is-not:** [hover plate](hover-plate.md), which is a hover highlight that moves under the pointer, not a selection.
 

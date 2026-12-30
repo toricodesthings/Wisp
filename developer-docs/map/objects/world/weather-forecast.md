@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Open-Meteo forecast fetched from the webview, cached in localStorage, refreshed every 30 min
 cites: [apps/desktop/src/lib/modules/weather.ts, apps/desktop/src/lib/modules/weather.svelte.ts, apps/desktop/tests/unit/lib/modules/weather.test.ts, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src-tauri/src/location.rs]
-stamp: d58da00b1bc5
+stamp: a5c449a70a16
 ---
 
 # Weather forecast
@@ -31,7 +31,7 @@ The request goes to `api.open-meteo.com` from the UI, so no Rust pool is involve
 
 - **owns:** the `wisp.weather.v2` localStorage entry.
 - **owned-by:** none (leaf data).
-- **joins:** [location-lookup](location-lookup.md) (`locate()`); [weather-sky](weather-sky.md) (`Hour`, `SunEvent`, `Sky` types); [time-format](time-format.md); [clock-page](clock-page.md) (`apps/desktop/src/lib/pages/Clock.svelte:17`); `pages/Home.svelte:69,90` (summary and current hour); `apps/desktop/src/lib/pages/Weather.svelte:54` (hourly list). Settings keys `settings.weather`, `settings.place`, `settings.tempUnit` live in `apps/desktop/src/lib/settings.ts`.
+- **joins:** [location-lookup](location-lookup.md) (`locate()`); [weather-sky](weather-sky.md) (`Hour`, `SunEvent`, `Sky` types); [time-format](time-format.md); [clock-page](clock-page.md) (`apps/desktop/src/lib/pages/Clock.svelte:19`); `pages/Home.svelte:69,90` (summary and current hour); `apps/desktop/src/lib/pages/Weather.svelte:55` (hourly list). Settings keys `settings.weather`, `settings.place`, `settings.tempUnit` live in `apps/desktop/src/lib/settings.ts`.
 - **looks-like-but-is-not:** Finance's Yahoo feed (different host, Rust-side); `island/` weather glances (none in `weather.svelte.ts`).
 
 ## If you change this

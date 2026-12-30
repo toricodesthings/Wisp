@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Headlines from Yahoo stock RSS and CNBC, CoinDesk, Cointelegraph; opens the article in the browser
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/modules/financeSentiment.ts, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src/lib/pages/Finance.svelte]
-stamp: 9bd415d002b9
+stamp: 0d73becda215
 ---
 
 # Finance news

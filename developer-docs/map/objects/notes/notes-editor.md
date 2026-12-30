@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: TipTap note editor (NoteEditor.svelte), its format handle and the format toolbar state
 cites: [apps/desktop/src/lib/ui/notes/NoteEditor.svelte, apps/desktop/src/lib/ui/notes/editorTypes.ts, apps/desktop/src/lib/ui/notes/FormatBar.svelte, apps/desktop/src/lib/pages/Notes.svelte, apps/desktop/tests/e2e/notes-bundle.test.ts]
-stamp: 2b29b11b8d02
+stamp: a308ee813a31
 ---
 
 # Note editor (TipTap)
@@ -26,7 +26,7 @@ TipTap loads through dynamic imports (`apps/desktop/src/lib/ui/notes/NoteEditor.
 - `onUpdate` calls `onchange(() => ed.getJSON())` (`:223-225`); the page passes this to `notes.change` (see [notes-engine](notes-engine.md)).
 - Teardown calls `onflush` (`:254`), so the page flushes when the editor unmounts.
 - `makeHandle` (`:64-109`) implements the toolbar actions. `setLink` adds `https://` to a bare host (`:94-102`).
-- `FormatBar.svelte` builds its tool table (`:57-85`), calls `editor.setStyle` (`:175`) and runs tool actions (`:206`); undo and redo at `:293`, `:305`.
+- `FormatBar.svelte` builds its tool table (`:58-86`), calls `editor.setStyle` (`:176`) and runs tool actions (`:207`); undo and redo at `:294`, `:306`.
 - `$effect` at `apps/desktop/src/lib/ui/notes/NoteEditor.svelte:113-116` pushes `meta` into the editor with a dispatch. It is the one effect in this folder; the file comments why.
 - Keyboard typing reaches the page through `onkeydown` (`apps/desktop/src/lib/ui/notes/NoteEditor.svelte:258-262`), which calls `ontyping` for single printable keys.
 

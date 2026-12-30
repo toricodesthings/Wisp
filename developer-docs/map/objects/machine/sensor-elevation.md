@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: Runs wisp-sensors.exe install or uninstall through one runas prompt; maps the exit code
 cites: [apps/desktop/src-tauri/src/sensor_app/client.rs, apps/desktop/src-tauri/src/sensors.rs, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/src-tauri/windows/hooks.nsh, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/ui/system/ConsentSheet.svelte, apps/desktop/src-tauri/src/bin/wisp-sensors.rs, apps/desktop/src-tauri/tests/sensors.rs]
-stamp: c9e813d93ab0
+stamp: d13db3d312bf
 ---
 
 # Sensor elevation

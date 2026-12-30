@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: Spotify PKCE sign-in over a loopback redirect on port 8888, refresh token kept in Credential Manager
 cites: [apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/platform/spotify.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/tests/unit/lib/modules/spotify.test.ts]
-stamp: 31863383681b
+stamp: f2eda25dafcb
 ---
 
 # Spotify sign-in
@@ -27,7 +27,7 @@ Wisp ships no client secret: PKCE with a loopback redirect needs none. The refre
 - Credential Manager (Windows): target `com.wisp.app/spotify` `:358`; `save` `:365-380`; `load` `:382-393`; `delete` `:395-398`. Non-Windows `cred` returns an error on save `:401-414`.
 - Event: `spotify-auth` with `{displayName, avatarUrl}` only `:912-915`.
 - Commands: `spotify_status` `:745-752`, `spotify_connect` `:754-952`, `spotify_reopen_browser` `:919`, `spotify_cancel_connect` `:933-940`, `spotify_open_dashboard` `:928`, `spotify_disconnect` `:942-947`.
-- Frontend: `connect`/`cancel` `apps/desktop/src/lib/modules/spotify.svelte.ts:168-182`; wrappers `apps/desktop/src/lib/platform/spotify.ts:54-72`; copy `connectFailure` `apps/desktop/src/lib/modules/spotify.ts:105-111`; the sign-in steps and phase in `apps/desktop/src/lib/pages/Music.svelte:12`, `:133-143`.
+- Frontend: `connect`/`cancel` `apps/desktop/src/lib/modules/spotify.svelte.ts:168-182`; wrappers `apps/desktop/src/lib/platform/spotify.ts:54-72`; copy `connectFailure` `apps/desktop/src/lib/modules/spotify.ts:105-111`; the sign-in steps and phase in `apps/desktop/src/lib/pages/Music.svelte:13`, `:135-145`.
 
 ## Tokens
 

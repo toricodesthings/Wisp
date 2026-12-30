@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Device location via Windows Geolocator, cached 6 h in Rust; the only Rust weather input
 cites: [apps/desktop/src-tauri/src/location.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/modules/weather.svelte.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src-tauri/src/network.rs]
-stamp: d94f29e82b96
+stamp: 6193291db85a
 ---
 
 # Location lookup
@@ -31,7 +31,7 @@ Geolocation is slow and prompts the user, so the Rust side caches coordinates an
 
 - **owns:** the coordinate cache (in process memory, not persisted).
 - **owned-by:** none.
-- **joins:** [weather-forecast](weather-forecast.md) (`apps/desktop/src/lib/modules/weather.svelte.ts:86`). The Clock page's "Set a place" button calls `onopenlocation` (`apps/desktop/src/lib/pages/Clock.svelte:560`; [clock-page](clock-page.md)).
+- **joins:** [weather-forecast](weather-forecast.md) (`apps/desktop/src/lib/modules/weather.svelte.ts:86`). The Clock page's "Set a place" button calls `onopenlocation` (`apps/desktop/src/lib/pages/Clock.svelte:562`; [clock-page](clock-page.md)).
 - **looks-like-but-is-not:** `network.rs` Wi-Fi lookups (machine cluster, `machine/network`), which read Wi-Fi profiles and do not give coordinates.
 
 ## If you change this

@@ -6,7 +6,7 @@ consumes: [../objects/world/location-lookup.md, ../objects/world/weather-forecas
 produces: [../objects/world/weather-forecast.md, ../objects/world/weather-sky.md]
 cites: [apps/desktop/src/lib/modules/weather.svelte.ts, apps/desktop/src/lib/modules/weather.ts, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/location.rs, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Home.svelte]
 cluster: world
-stamp: 5a81fd927671
+stamp: d8cd3b4bfeb6
 ---
 
 # Weather refresh
@@ -28,7 +28,7 @@ The effect re-runs on `settings.weather` and `settings.place`, so reset and undo
 3. Saved place first, else device location: `apps/desktop/src/lib/modules/weather.svelte.ts:88-98`; `locate()` at `:94`, Rust side `apps/desktop/src-tauri/src/location.rs:44-62`.
 4. Fetch and validate `current`: `apps/desktop/src/lib/modules/weather.svelte.ts:54-64`; URL built by `forecastUrl` `apps/desktop/src/lib/modules/weather.ts:52-65`.
 5. Cache and stamp: `apps/desktop/src/lib/modules/weather.svelte.ts:68-73`.
-6. Staleness shown as "Updated N h ago" after 90 min: `apps/desktop/src/lib/modules/weather.ts:67-69`, `apps/desktop/src/lib/modules/weather.svelte.ts:149-152`, read by `apps/desktop/src/lib/pages/Weather.svelte:159` and `apps/desktop/src/lib/pages/Home.svelte:224`.
+6. Staleness shown as "Updated N h ago" after 90 min: `apps/desktop/src/lib/modules/weather.ts:67-69`, `apps/desktop/src/lib/modules/weather.svelte.ts:149-152`, read by `apps/desktop/src/lib/pages/Weather.svelte:160` and `apps/desktop/src/lib/pages/Home.svelte:225`.
 
 ## If you change this
 

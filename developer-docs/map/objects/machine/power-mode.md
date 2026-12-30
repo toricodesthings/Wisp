@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: Windows power mode (efficiency, balanced, performance) read and set through powrprof overlay schemes
 cites: [apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/system/win.rs, apps/desktop/src/lib/modules/system.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/pages/System.svelte, apps/desktop/src/lib/ui/system/PowerMode.svelte, apps/desktop/src-tauri/tests/system.rs]
-stamp: f3c319435ba4
+stamp: 91470b4fbf8a
 ---
 
 # Power mode

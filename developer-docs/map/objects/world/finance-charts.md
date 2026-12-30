@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Price charts: Kraken OHLC for crypto, Yahoo chart otherwise, timeframe and TTL cache in Rust
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src/lib/ui/finance/MarketChart.svelte, apps/desktop/tests/unit/lib/modules/finance.test.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/modules/sky.ts, apps/desktop/src/lib/modules/clock.ts]
-stamp: db0776170112
+stamp: e7cfbefafadd
 ---
 
 # Finance charts
@@ -26,7 +26,7 @@ Kraken is tried first for `-USD` symbols, so Yahoo is only the fallback (`apps/d
 - Parsers: `parse_kraken_ohlc` `:185`, `parse_chart` `:352`.
 - Rust cache: `CHART_CACHE_CAP = 64` `:38`; `insert_chart` `:985-995`; `chart_ttl` `:225-232`; in-flight merge via `chart_flight` (`Singleflight`, field at `:949`).
 - UI: `apps/desktop/src/lib/platform/finance.ts:114-120` (invoke, maps to `{candles, open}`); store `loadChart` `apps/desktop/src/lib/modules/finance.svelte.ts:301-315`; read path `:219-232`; `candles` converted with the chosen currency through `convertCandles` `apps/desktop/src/lib/modules/finance.ts:421`.
-- Page: `apps/desktop/src/lib/pages/Finance.svelte:226` calls `loadChart` for the visible symbol.
+- Page: `apps/desktop/src/lib/pages/Finance.svelte:228` calls `loadChart` for the visible symbol.
 - Types: `OhlcPoint` `apps/desktop/src/lib/modules/finance.ts:11`, Rust `Candle` `apps/desktop/src-tauri/src/finance.rs:74-80`, `ChartPayload` `:84-87`.
 
 ## Connected to

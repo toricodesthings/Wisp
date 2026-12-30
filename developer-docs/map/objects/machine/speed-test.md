@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: Cloudflare speed test: ping, download and upload phases streamed to the Network tab, with cancel
 cites: [apps/desktop/src-tauri/src/speedtest.rs, apps/desktop/src-tauri/src/http.rs, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/modules/system.ts, apps/desktop/src/lib/ui/system/SpeedTest.svelte, apps/desktop/src-tauri/tests/system.rs, apps/desktop/src-tauri/tests/speedtest.rs, apps/desktop/src/lib/settings.ts]
-stamp: 651e93ce3176
+stamp: 3d85d1a3c8d8
 ---
 
 # Speed test

@@ -5,7 +5,7 @@ description: Speed test streams ping, download and upload over a Channel; cancel
 consumes: [../objects/machine/speed-test.md]
 produces: [../objects/machine/speed-test.md]
 cites: [apps/desktop/src-tauri/src/speedtest.rs, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/ui/system/SpeedTest.svelte]
-stamp: 294ed180bc18
+stamp: ea295f86a088
 ---
 
 # Speed test run and cancel
@@ -22,7 +22,7 @@ A single Channel carries every phase, so the UI needs no polling. Stopping on an
 
 ## Steps
 
-1. Start button calls `speed.start()` (`apps/desktop/src/lib/ui/system/SpeedTest.svelte:82`), which invokes `speedTest` (`apps/desktop/src/lib/modules/system.svelte.ts:172-175`, `apps/desktop/src/lib/platform/system.ts:95-106`).
+1. Start button calls `speed.start()` (`apps/desktop/src/lib/ui/system/SpeedTest.svelte:84`), which invokes `speedTest` (`apps/desktop/src/lib/modules/system.svelte.ts:172-175`, `apps/desktop/src/lib/platform/system.ts:95-106`).
 2. `speed_test` refuses a second run (`apps/desktop/src-tauri/src/speedtest.rs:357-359`), resets `cancel` (`:361`), and runs with the shared client (`:365`).
 3. `run` fetches `/meta` and emits `server` (`apps/desktop/src-tauri/src/speedtest.rs:240-273`); ten pings give `ping` (`:275-298`).
 4. Download phase: plan sizes, stopping after 8 s (`:300-314`); upload phase likewise (`:316-327`). Each request is wrapped by `until_cancelled` (`:111-126`, step 100 ms) and retried once (`:138-150`).

@@ -3,9 +3,9 @@ type: object
 cluster: ui
 universe: live # live | leftover | ghost
 status: verified
-description: The Settings page: section switcher and General, Wisp, Appearance, Privacy, About (and Dev in DEV builds)
+description: The Settings page: section switcher and General, Pages, Wisp, Appearance, Privacy, About (and Dev in DEV builds)
 cites: [apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/settings.svelte.ts, apps/desktop/src/lib/modules/order.ts, apps/desktop/src/lib/island/modules.ts, apps/desktop/src/lib/island/state.ts, apps/desktop/src/lib/island/notch.ts]
-stamp: b2018983bb6b
+stamp: d8e14da0d0b6
 ---
 
 # Settings page
@@ -19,14 +19,16 @@ Preferences are written in place (`settings.x = ...`) and persisted by the store
 ## Shape
 
 - Props: `section`, `onsection`, `ondone`, `onpreview` (a `PreviewKind` sent to the island's mascot), `oncustomize`, `initialSearch`. `apps/desktop/src/lib/pages/Settings.svelte:42-50`.
-- `SECTIONS` `:59-66`: General, Wisp, Appearance, Privacy, About, and Dev only under `import.meta.env.DEV` `:65`.
-- Section picker: `Segmented` `:299-308`.
-- General: Start with Windows (autostart) `:314`; Island group with Hide during fullscreen and Live in the notch `:330-347`; Pages group that reorders with `move` from `modules/order.ts` (buttons `:361-376`) and toggles `pagesOff` `:251-258`, `:369-376`; reset with Undo `:385-396`.
+- `SECTIONS` `:59-67`: General, Pages, Wisp, Appearance, Privacy, About, and Dev only under `import.meta.env.DEV` `:66`.
+- Section picker: `Segmented` `:300-309`, `compact` in Vertical.
+- General: Start with Windows (autostart) `:316`; Island group with Hide during fullscreen and Live in the notch `:333-350`; reset with Undo `:353-364`.
+- Pages: rows that reorder with `move` from `modules/order.ts` (buttons `:376-391`) and toggle `pagesOff` `:251-258`, `:366-400`.
+- Changing section fades the new one in, through `{#key section}`.
 - Wisp: a Customize row `:399-405`; follow, expressions and sleep toggles call `onpreview` `:410-428`; calm `Menu` via `CALM_LABELS` `:270-274`, `:457-471`.
-- Appearance: Layout `:480-495` (`settings.layout`), Glass `:497-508`, Clock face and time format `:510-531`, Temperature `:533-542` (only when weather is on), Currency Menu `:545-564`.
+- Appearance: Layout (`settings.layout`) and Glass in one card `:481-504`, Clock face and time format `:506-527`, Temperature `:533-542` (only when weather is on), Currency Menu `:545-564`.
 - Pages nav: `splitNav(shownModules(...), NAV_SLOTS[layout])` `:237-239`; `pageNote` says "Horizon only", "On the bar", "In More" or "Off" `:241-245`.
 - Reset: `triggerReset` calls `resetSettings()` and keeps the undo function `:195-197`; `performUndo` `:203`.
-- About holds update check and install plus the `autoUpdate` toggle (`apps/desktop/src/lib/pages/Settings.svelte:718`, `745-746`).
+- About holds update check and install plus the `autoUpdate` toggle (`apps/desktop/src/lib/pages/Settings.svelte:716`, `745-746`).
 
 ## Connected to
 

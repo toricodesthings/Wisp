@@ -5,7 +5,7 @@ description: Hovering or focusing a page tab warms that page's lazy chunk so the
 consumes: [../objects/ui/tabs.md]
 produces: [../objects/ui/tabs.md, ../objects/ui/settings-page.md, ../objects/ui/customize-page.md]
 cites: [apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/warm.ts]
-stamp: 9971298a08b2
+stamp: 112867c56d0a
 ---
 
 # Tab hover preload
@@ -22,11 +22,11 @@ The island's pages are lazy chunks, and a cold chunk would flash on the first cl
 
 ## Steps
 
-1. `Tabs` `enter` sets `hovered` and calls `onwarm?.(id)` for real pages, not `more` (`apps/desktop/src/lib/ui/Tabs.svelte:53-56`). Focus goes through the same path (`:78`).
-2. `Shelf` reads the context with `getContext(warmKey)` (`apps/desktop/src/lib/island/Shelf.svelte:54`) and passes it on (`:95`, `:103`).
-3. `Island` sets the context to `preloadPage` (`apps/desktop/src/lib/island/Island.svelte:102`).
-4. `preloadPage` warms Customize whenever Settings is warmed (`apps/desktop/src/lib/island/Island.svelte:85`), returns early if the page is already loaded (`:86`), and reuses an in-flight promise from `loading` (`:87-98`).
-5. The first-open warm loads Home and two fonts on idle (`apps/desktop/src/lib/island/Island.svelte:104-114`).
+1. `Tabs` `enter` sets `hovered` and calls `onwarm?.(id)` for real pages, not `more` (`apps/desktop/src/lib/ui/Tabs.svelte:54-57`). Focus goes through the same path (`:78`).
+2. `Shelf` reads the context with `getContext(warmKey)` (`apps/desktop/src/lib/island/Shelf.svelte:54`) and passes it on (`:102`, `:110`).
+3. `Island` sets the context to `preloadPage` (`apps/desktop/src/lib/island/Island.svelte:104`).
+4. `preloadPage` warms Customize whenever Settings is warmed (`apps/desktop/src/lib/island/Island.svelte:87`), returns early if the page is already loaded (`:88`), and reuses an in-flight promise from `loading` (`:89-100`).
+5. The first-open warm loads Home and two fonts on idle (`apps/desktop/src/lib/island/Island.svelte:106-116`).
 
 ## If you change this
 

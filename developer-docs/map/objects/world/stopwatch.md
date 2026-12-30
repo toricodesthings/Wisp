@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Count-up stopwatch with laps, persisted under wisp.stopwatch and a 5 s undo on reset
 cites: [apps/desktop/src/lib/modules/stopwatch.ts, apps/desktop/src/lib/modules/stopwatch.svelte.ts, apps/desktop/tests/unit/lib/modules/stopwatch.test.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/modules/undo.ts, apps/desktop/src/lib/island/state.ts]
-stamp: dd41a3fb8d4f
+stamp: 2541efb31ee2
 ---
 
 # Stopwatch
@@ -29,8 +29,8 @@ Like the [timer](timer.md), elapsed time is derived from `startedAt` and the cur
 ## Connected to
 
 - **owns:** lap list and the reset undo.
-- **owned-by:** [clock-page](clock-page.md) (stopwatch stage; lap button calls `stopwatch.lap()` at `apps/desktop/src/lib/pages/Clock.svelte:442`).
-- **joins:** `apps/desktop/src/lib/pages/Home.svelte:65` reads `stopwatch.best()`; `apps/desktop/src/lib/pages/Clock.svelte:272` reads `best()` for the lap summary.
+- **owned-by:** [clock-page](clock-page.md) (stopwatch stage; lap button calls `stopwatch.lap()` at `apps/desktop/src/lib/pages/Clock.svelte:445`).
+- **joins:** `apps/desktop/src/lib/pages/Home.svelte:66` reads `stopwatch.best()`; `apps/desktop/src/lib/pages/Clock.svelte:275` reads `best()` for the lap summary.
 - **looks-like-but-is-not:** [timer](timer.md) (countdown with done glance); `tick.svelte.ts` (the wall clock, not the stopwatch).
 
 ## If you change this

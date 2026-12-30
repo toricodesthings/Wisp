@@ -5,7 +5,7 @@ description: Export a note from the menu to a chosen file in Markdown, text, Wor
 consumes: [../objects/notes/notes-page.md, ../objects/notes/notes-note-doc.md, ../objects/notes/notes-text-serializer.md]
 produces: [../objects/notes/notes-export.md]
 cites: [apps/desktop/src/lib/pages/Notes.svelte, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src/lib/modules/noteExport.ts, apps/desktop/src/lib/ui/notes/ExportMenu.svelte, apps/desktop/src-tauri/src/export.rs, apps/desktop/src-tauri/src/export/docx.rs, apps/desktop/src-tauri/src/export/pdf.rs, apps/desktop/tests/unit/lib/modules/noteExport.test.ts]
-stamp: 6895e3be8fbb
+stamp: 4f61272b2699
 ---
 
 # Note export

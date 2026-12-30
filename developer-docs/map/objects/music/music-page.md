@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: Music page (pages/Music.svelte): views, Spotify shelves and playlists, sign-in steps, lyrics
 cites: [apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/modules/media.svelte.ts, apps/desktop/src/lib/modules/media.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts, apps/desktop/src/lib/modules/lyrics.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/ui/MusicDock.svelte, apps/desktop/src/lib/ui/SlumberHorizon.svelte, apps/desktop/src/lib/ui/SilkWave.svelte]
-stamp: 9692c1790dd2
+stamp: d6088db97a37
 ---
 
 # Music page
@@ -14,11 +14,11 @@ The full Music view: what is playing, lyrics, Spotify shelves (recent, playlists
 
 ## Why this shape
 
-The page is a view over three stores (media, Spotify, lyrics) and one merged `Playback`. Each side effect (clock tick, waveform follow, mascot feel, Spotify sync, lyrics load) is a Svelte attachment on the `.stage` element (`apps/desktop/src/lib/pages/Music.svelte:440-444`), so it starts and stops with its inputs.
+The page is a view over three stores (media, Spotify, lyrics) and one merged `Playback`. Each side effect (clock tick, waveform follow, mascot feel, Spotify sync, lyrics load) is a Svelte attachment on the `.stage` element (`apps/desktop/src/lib/pages/Music.svelte:439-443`), so it starts and stops with its inputs.
 
 ## Shape
 
-- Inputs: `media.session` and `spotify.player` merged by `mergePlaybackSource` (`apps/desktop/src/lib/pages/Music.svelte:71-72`); `linked` is `spotify.connected` (`:73`); `rich` means a Spotify session on a linked account (`:75`). The playhead uses `currentPosition` and `trackTiming` from `apps/desktop/src/lib/modules/media.ts` (`:9`, `:89-101`).
+- Inputs: `media.session` and `spotify.player` merged by `mergePlaybackSource` (`apps/desktop/src/lib/pages/Music.svelte:73-74`); `linked` is `spotify.connected` (`:75`); `rich` means a Spotify session on a linked account (`:77`). The playhead uses `currentPosition` and `trackTiming` from `apps/desktop/src/lib/modules/media.ts` (`:9`, `:89-101`).
 - Views: `view` state `:63` (`MusicView`); `shown` derives `idle`, `connect`, `browse`, `playing` or `lyrics` `:76-88`. Filter state `filter` (`recent`, `playlists`, `queue`) `:47`, `:62`.
 - Empty state (`shown` idle, `:1059-1101`): skeleton while `spotify.syncing` (`:450-456`); otherwise the "Quiet on the desk" panel with `SlumberHorizon` (`:1063`) and, when linked, a quick-resume row of `spotify.quickResume` (`:1075-1099`).
 - Playing (`:468-577`): hero band with cover art, a marquee title (`:481`), artist and album (`:495-500`), the next queued item when `rich` (`:504`), the `SilkWave` seek bar (`:341`), and transport buttons. Shuffle and repeat appear only when `rich` (`:544`, `:556`).
@@ -40,7 +40,7 @@ The page is a view over three stores (media, Spotify, lyrics) and one merged `Pl
 ## Connected to
 
 - **owns:** none. [music-bar](music-bar.md) is a sibling on Home, not a child.
-- **owned-by:** [island-shell](../island/island-shell.md) (the island loads the page through `LOADERS.music`, `apps/desktop/src/lib/island/Island.svelte:72`).
+- **owned-by:** [island-shell](../island/island-shell.md) (the island loads the page through `LOADERS.music`, `apps/desktop/src/lib/island/Island.svelte:74`).
 - **joins:** [playback-merge](playback-merge.md) (`Playback` and the shelf helpers); [spotify-web-api](spotify-web-api.md) (every transport and browse call); [spotify-sign-in](spotify-sign-in.md) (the connect flow); [lyrics-view](lyrics-view.md) and [lyrics-lookup](lyrics-lookup.md) (`lyrics.load`); [media-store](media-store.md) (SMTC session and controls); [waveform-envelope](waveform-envelope.md) and [silk-wave](silk-wave.md) (seek bar); [visualizer-frames](visualizer-frames.md) via the waveform store; [audio-outputs](audio-outputs.md) via `MusicDock`.
 - **looks-like-but-is-not:** [music-bar](music-bar.md), which shows the same track in a strip on Home.
 

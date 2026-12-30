@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: The Settings → Dev log viewer: DEV-only, merges UI and Rust entries into one filtered list
 cites: [apps/desktop/src/lib/dev/DevTab.svelte, apps/desktop/src/lib/dev/bridge.ts, apps/desktop/src/lib/dev/logStore.svelte.ts, apps/desktop/src/lib/platform/log.ts, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/main.ts, apps/desktop/src/lib/logCore.ts, apps/desktop/tests/e2e/dev-bundle.test.ts]
-stamp: d1b03fbafe1b
+stamp: 125647d6e688
 ---
 
 # Dev log tab
@@ -19,11 +19,11 @@ A dev-only viewer must not ship. Keeping it behind a dynamic import and a DEV ch
 ## Shape
 
 - Gate, boot: `apps/desktop/src/main.ts:10-12` imports `dev/bridge.ts` only under DEV.
-- Gate, Settings: the Dev section is added only under DEV (`apps/desktop/src/lib/pages/Settings.svelte:65`), `DevTab` is imported on demand (`apps/desktop/src/lib/pages/Settings.svelte:70-71`), and rendered behind DEV (`apps/desktop/src/lib/pages/Settings.svelte:711`).
+- Gate, Settings: the Dev section is added only under DEV (`apps/desktop/src/lib/pages/Settings.svelte:66`), `DevTab` is imported on demand (`apps/desktop/src/lib/pages/Settings.svelte:71-72`), and rendered behind DEV (`apps/desktop/src/lib/pages/Settings.svelte:710`).
 - `startDevLogging` (`apps/desktop/src/lib/dev/bridge.ts:7-15`): sets the UI sink to `logStore.push`, merges Rust history from `logHistory()`, and streams `onRustLog` entries into the store and the console.
 - `logStore` (`apps/desktop/src/lib/dev/logStore.svelte.ts:3-29`): a `$state` array capped with `pushRing` at `RING_CAP` (500). `mergeHistory` merges history with ids as keys. `counts` gives totals per level. `clear()` empties the list.
-- `DevTab.svelte` uses `filterEntries` and `formatEntryJson` (`apps/desktop/src/lib/dev/DevTab.svelte:2`). Filters are level, side and a free-text query (type `LogFilter` in `logCore.ts`).
-- Clear (`apps/desktop/src/lib/dev/DevTab.svelte:56-60`) empties the store and calls `logClear()`, which clears the Rust ring.
+- `DevTab.svelte` uses `filterEntries` and `formatEntryJson` (`apps/desktop/src/lib/dev/DevTab.svelte:3`). Filters are level, side and a free-text query (type `LogFilter` in `logCore.ts`).
+- Clear (`apps/desktop/src/lib/dev/DevTab.svelte:57-61`) empties the store and calls `logClear()`, which clears the Rust ring.
 - Test: `apps/desktop/tests/e2e/dev-bundle.test.ts:22-41` builds production and fails if `DevTab`, `startDevLogging`, `logStore`, `log_history`, or `Filter scope, service, error` appears in any chunk (`:31`).
 
 ## Connected to
@@ -35,7 +35,7 @@ A dev-only viewer must not ship. Keeping it behind a dynamic import and a DEV ch
 
 ## If you change this
 
-- **Hits:** `dev/bridge.ts` and `logStore.svelte.ts` for any new sink or event; `logCore.ts` types; `apps/desktop/tests/e2e/dev-bundle.test.ts:31` forbidden list if you rename `DevTab` or `logStore` (update the list, do not delete the check); `apps/desktop/src/lib/pages/Settings.svelte:65-71` and `:711` if you move the gate.
+- **Hits:** `dev/bridge.ts` and `logStore.svelte.ts` for any new sink or event; `logCore.ts` types; `apps/desktop/tests/e2e/dev-bundle.test.ts:31` forbidden list if you rename `DevTab` or `logStore` (update the list, do not delete the check); `apps/desktop/src/lib/pages/Settings.svelte:66-72` and `:710` if you move the gate.
 - **Does not hit:** the production build itself. Nothing in the Tauri output needs to change when the tab changes.
 
 ## See

@@ -5,7 +5,7 @@ description: System page subscribes, the sampler thread streams frames each seco
 consumes: [../objects/machine/system-page.md, ../objects/machine/system-sampler.md]
 produces: [../objects/machine/system-frame.md]
 cites: [apps/desktop/src/lib/pages/System.svelte, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/system/win.rs]
-stamp: 9ae501167428
+stamp: 06be91218a9e
 ---
 
 # System page sampling

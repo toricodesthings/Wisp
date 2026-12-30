@@ -18,5 +18,5 @@ Open the card in the right column before changing a notes file. Each card's Hits
 | List view rules, ink filter, highlights, to-do preview | [notes-collection](../objects/notes/notes-collection.md) | `notesView.ts`; `tests/unit/lib/modules/notesView.test.ts`; `NoteShelf.svelte`, `NoteBoard.svelte` |
 | Grid keyboard (arrows, Alt+arrow, Enter, Delete) | [notes-collection](../objects/notes/notes-collection.md), [notes-engine](../objects/notes/notes-engine.md) | `noteCollection.ts` `handleNoteKey` |
 | Browser-preview seed or its localStorage keys | [notes-fixtures](../objects/notes/notes-fixtures.md), [notes-backend](../objects/notes/notes-backend.md) | `notesFixtures.ts`; `platform/notes.ts` (`ensurePreviewSeed`) |
-| `hold.ts` attachment | [notes-page](../objects/notes/notes-page.md) | `ui/Tabs.svelte` also uses it; it is not notes-only |
+| `hold.ts` exit | [notes-page](../objects/notes/notes-page.md) | both Notes views and every `.settle` part inside them |
 | Quit or tray quit while a note is writing | [notes-file-store](../objects/notes/notes-file-store.md) | `controls.rs` `quit`, tray quit; `notes.rs` `wait_idle` |

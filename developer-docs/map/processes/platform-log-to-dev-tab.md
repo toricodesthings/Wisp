@@ -5,7 +5,7 @@ description: A log line from Rust or the UI reaches the Settings → Dev list, r
 consumes: [../objects/platform/rust-log-layer.md, ../objects/platform/frontend-log-factory.md, ../objects/platform/secret-redaction.md, ../objects/platform/http-client-pool.md]
 produces: [../objects/platform/dev-log-tab.md]
 cites: [apps/desktop/src-tauri/src/logging.rs, apps/desktop/src-tauri/src/http.rs, apps/desktop/src/lib/log.ts, apps/desktop/src/lib/platform/log.ts, apps/desktop/src/lib/dev/bridge.ts, apps/desktop/src/lib/dev/logStore.svelte.ts, apps/desktop/src/lib/dev/DevTab.svelte]
-stamp: 7f3183506e03
+stamp: a9dddf678fb3
 ---
 
 # platform-log-to-dev-tab
@@ -29,7 +29,7 @@ Redaction happens before storage, so the ring, the event and the store only ever
 5. UI, own logs: `apps/desktop/src/lib/log.ts:102-106` (`ext`) → `record` (`:52`) redacts (`:80-81`) → `dispatch` (`:87`) returns early outside DEV (`:88`), else calls `devSink` (`:90-91`), which `apps/desktop/src/lib/dev/bridge.ts:10` set.
 6. History: `apps/desktop/src/lib/dev/bridge.ts:11` calls `logHistory()` (`apps/desktop/src/lib/platform/log.ts:5-12`), which invokes `log_history` (`apps/desktop/src-tauri/src/logging.rs:621`).
 7. `apps/desktop/src/lib/dev/logStore.svelte.ts:20-22` caps at `RING_CAP` (500) via `pushRing`.
-8. `apps/desktop/src/lib/dev/DevTab.svelte:2` filters with `filterEntries`; Clear calls `logClear()` (`:55-59`).
+8. `apps/desktop/src/lib/dev/DevTab.svelte:3` filters with `filterEntries`; Clear calls `logClear()` (`:56-60`).
 9. Production: `main.ts:10-12` imports the bridge only under DEV, and `log_history` returns empty in release (`apps/desktop/src-tauri/src/logging.rs:621-630`).
 
 ## If you change this

@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: apps/landing: the Wisp website, a Svelte 5 Vite app currently an empty shell
 cites: [apps/landing/package.json, apps/landing/vite.config.js, apps/landing/index.html, apps/landing/src/main.ts, apps/landing/src/App.svelte, package.json, turbo.json]
-stamp: 9459b7c95c67
+stamp: c005fbf11023
 ---
 
 # Landing site

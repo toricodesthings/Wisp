@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: createWisp, the stateful animator: springs, route walk, blink, idle, perk, in-place SVG patching
 cites: [apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/mascot/face.ts, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/src/lib/island/Island.svelte]
-stamp: 6727d7ebeddc
+stamp: dc9d5687d2e2
 ---
 
 # Wisp instance (createWisp)
@@ -34,7 +34,7 @@ The SVG tree is kept and only its attributes are patched in place: `patchValues`
 
 - **owns:** [rig](rig.md) (`render`, `ambient`), [emotions](emotions.md) (route, table), [eye-gaze](eye-gaze.md), [resting-face](resting-face.md) (`base`).
 - **owned-by:** [wisp-component](wisp-component.md)
-- **joins:** `island/island-svelte` calls `look`, `perk`, `blink` through `wispRef` (`apps/desktop/src/lib/island/Island.svelte:339`, `:704`, `:809`).
+- **joins:** `island/island-svelte` calls `look`, `perk`, `blink` through `wispRef` (`apps/desktop/src/lib/island/Island.svelte:344`, `:709`, `:814`).
 - **looks-like-but-is-not:** [rig](rig.md) `render`, which is stateless and returns one string.
 
 ## If you change this

@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: The one lazy reqwest pool for stateless calls, logged_send, and Singleflight dedupe
 cites: [apps/desktop/src-tauri/src/http.rs, apps/desktop/src-tauri/src/lyrics.rs, apps/desktop/src-tauri/src/finance.rs, apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src-tauri/src/speedtest.rs, apps/desktop/src-tauri/Cargo.toml]
-stamp: ef52468eb526
+stamp: e2e2eee2d91d
 ---
 
 # HTTP client pool

@@ -10,7 +10,7 @@
 - [Island window](island-window.md) - The one Tauri window "main": placement, topmost, fit-to-content, fullscreen hide (Rust) (verified)
 - [Live pill](live-pill.md) - The Rest-state pill that widens to show a live timer, stopwatch or playing track (verified)
 - [Morph springs](morph-springs.md) - The --ease-unfold and --ease-fold spring curves and the morph and held-size rules that use them (verified)
-- [Notch sizes](notch-sizes.md) - The island's pixel sizes per state (NOTCH, LIVE, PEEK, GLANCE, open widths, radii, nav slots) (verified)
+- [Notch sizes](notch-sizes.md) - The island's pixel sizes per state (NOTCH, wingsSize, glanceSize, open widths, radii, nav slots) (verified)
 - [Page warm and loading](page-warm-loading.md) - Lazy page chunks for the open island, preloaded on hover and at first idle (verified)
 - [Peek preview](peek-preview.md) - The hover preview in the Peek state: clock on the left, one right-hand fact from peekRight (verified)
 - [Tray and hotkey](tray-and-hotkey.md) - Tray icon, the Ctrl+Alt+Space hotkey, autostart and quit: every path that toggles the island (verified)

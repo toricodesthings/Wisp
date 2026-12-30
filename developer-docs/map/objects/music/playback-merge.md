@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: mergePlaybackSource: one Playback view from SMTC plus Spotify, and the playlist and shelf helpers
 cites: [apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/platform/spotify.ts, apps/desktop/src/lib/platform/media.ts, apps/desktop/tests/unit/lib/modules/spotify.test.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts]
-stamp: 43dd58087d7c
+stamp: 3b982d4591f7
 ---
 
 # Playback merge
@@ -32,12 +32,12 @@ SMTC is the real-time clock when it exists. Spotify adds what SMTC lacks (liked,
 
 - **owns:** none
 - **owned-by:** none
-- **joins:** [smtc-session](smtc-session.md) (input `MediaPayload`); [spotify-web-api](spotify-web-api.md) (input `SpotifyPlayer`); consumers [music-page](music-page.md) (`apps/desktop/src/lib/pages/Music.svelte:72`) and [music-bar](music-bar.md) (`apps/desktop/src/lib/ui/MusicBar.svelte:25`).
+- **joins:** [smtc-session](smtc-session.md) (input `MediaPayload`); [spotify-web-api](spotify-web-api.md) (input `SpotifyPlayer`); consumers [music-page](music-page.md) (`apps/desktop/src/lib/pages/Music.svelte:74`) and [music-bar](music-bar.md) (`apps/desktop/src/lib/ui/MusicBar.svelte:25`).
 - **looks-like-but-is-not:** [media-store](media-store.md). The store holds the raw SMTC session; this module produces the merged view.
 
 ## If you change this
 
-- **Hits:** the `Playback` type (consumed by `apps/desktop/src/lib/pages/Music.svelte` and `apps/desktop/src/lib/ui/MusicBar.svelte`); `apps/desktop/tests/unit/lib/modules/spotify.test.ts:60-91` (SMTC plus Spotify precedence); `apps/desktop/src/lib/pages/Music.svelte:222`, which passes `sourceApp` from `Playback` into `lyrics.load` (`apps/desktop/src/lib/modules/lyrics.svelte.ts:25`).
+- **Hits:** the `Playback` type (consumed by `apps/desktop/src/lib/pages/Music.svelte` and `apps/desktop/src/lib/ui/MusicBar.svelte`); `apps/desktop/tests/unit/lib/modules/spotify.test.ts:60-91` (SMTC plus Spotify precedence); `apps/desktop/src/lib/pages/Music.svelte:224`, which passes `sourceApp` from `Playback` into `lyrics.load` (`apps/desktop/src/lib/modules/lyrics.svelte.ts:25`).
 - **Does not hit:** the Spotify Web API calls in `spotify.svelte.ts`; the merge takes already-fetched data.
 
 ## See

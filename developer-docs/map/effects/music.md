@@ -21,7 +21,7 @@
 | Lyrics cache file or TTLs | [lyrics-lookup](../objects/music/lyrics-lookup.md) | `lyrics.rs` |
 | `sound` event or `SoundState` | [audio-outputs](../objects/music/audio-outputs.md), [visualizer-frames](../objects/music/visualizer-frames.md) | `audio.rs`; `platform/sound.ts`; `modules/sound.svelte.ts` |
 | `MASTER_VOLUME` or its readers | [audio-outputs](../objects/music/audio-outputs.md), [visualizer-frames](../objects/music/visualizer-frames.md) | `audio.rs`; `waveform.rs` |
-| `OutputPicker` or the output menu | [audio-outputs](../objects/music/audio-outputs.md), [music-page](../objects/music/music-page.md), [music-bar](../objects/music/music-bar.md) | `ui/OutputPicker.svelte`; `ui/MusicDock.svelte`; `ui/SoundBar.svelte:33,101`; `ui/MusicBar.svelte` |
+| `OutputPicker` or the output menu | [audio-outputs](../objects/music/audio-outputs.md), [music-page](../objects/music/music-page.md), [music-bar](../objects/music/music-bar.md) | `ui/OutputPicker.svelte`; `ui/MusicDock.svelte`; `ui/SoundBar.svelte:32,66`; `ui/OutputTrigger.svelte`; `ui/MusicBar.svelte` |
 | `SilkWave` props | [silk-wave](../objects/music/silk-wave.md), [music-bar](../objects/music/music-bar.md), [music-page](../objects/music/music-page.md) | `ui/MusicBar.svelte`; `pages/Music.svelte:512,626` |
 | Music page polling intervals (8 s, 20 s, 600 ms, 350 ms) | [music-page](../objects/music/music-page.md), [spotify-web-api](../objects/music/spotify-web-api.md) | `pages/Music.svelte`; `modules/spotify.svelte.ts` (60 s sync gap) |
 | `lib.rs` `.manage(...)` or `audio::init` / `waveform::init` ordering | [smtc-session](../objects/music/smtc-session.md), [audio-outputs](../objects/music/audio-outputs.md), [waveform-envelope](../objects/music/waveform-envelope.md) | `lib.rs` |

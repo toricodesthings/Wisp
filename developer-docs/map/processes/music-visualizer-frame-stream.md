@@ -5,7 +5,7 @@ description: Live spectrum frames from the WASAPI worker over a Channel to SilkW
 consumes: [../objects/music/visualizer-frames.md, ../objects/music/waveform-envelope.md, ../objects/music/audio-outputs.md]
 produces: [../objects/music/silk-wave.md]
 cites: [apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src/lib/platform/waveform.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/modules/silkWave.ts, apps/desktop/src/lib/ui/SilkWave.svelte, apps/desktop/src/lib/island/Live.svelte, apps/desktop/src-tauri/tests/waveform.rs]
-stamp: d64ff4e32536
+stamp: 3c169f480e34
 ---
 
 # Visualizer frame stream

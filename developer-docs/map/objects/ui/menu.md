@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Menu, the shared dropdown that fits its clipping ancestor and scrolls its list (fitMenu is its pure math)
 cites: [apps/desktop/src/lib/ui/Menu.svelte, apps/desktop/src/lib/ui/menuFit.ts, apps/desktop/tests/unit/lib/ui/menuFit.test.ts, apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/ui/OutputPicker.svelte, apps/desktop/src/lib/ui/system/PowerMode.svelte, apps/desktop/src/app.css]
-stamp: ca5563d88980
+stamp: a7aae1f77a81
 ---
 
 # Menu
@@ -18,18 +18,18 @@ A menu opened near an edge of a clipped island must not spill out of it. Fitting
 
 ## Shape
 
-- `MenuItem` type: `id`, `label`, `detail`, `icon`, `trailingIcon`, `kbd`, `ext`, `section`, `divider`, `danger`, `keepOpen`. `apps/desktop/src/lib/ui/Menu.svelte:8-20`.
-- Props: `items`, `current`, `onpick`, `onclose`, `align`, `readonly`, `note`, `width`, `header`, `item` snippet, `trigger`, `below`. `apps/desktop/src/lib/ui/Menu.svelte:21-34` (destructure `:35-48`).
-- Close is animated by `out:fold|global`: a 140 ms opacity and scale out, 0 ms when calm. `apps/desktop/src/lib/ui/Menu.svelte:53-57`, `:128`.
-- `fit` walks up to the first ancestor with overflow not `visible`, calls `fitMenu` and sets `data-side`, `--menu-max`, `--menu-shift`. `apps/desktop/src/lib/ui/Menu.svelte:59-81`.
+- `MenuItem` type: `id`, `label`, `detail`, `icon`, `trailingIcon`, `kbd`, `ext`, `section`, `divider`, `danger`, `keepOpen`. `apps/desktop/src/lib/ui/Menu.svelte:9-21`.
+- Props: `items`, `current`, `onpick`, `onclose`, `align`, `readonly`, `note`, `width`, `header`, `item` snippet, `trigger`, `below`. `apps/desktop/src/lib/ui/Menu.svelte:22-35` (destructure `:36-49`).
+- Close is animated by `out:fold|global`: a 140 ms fade and shrink that starts from the current look; only the fade runs when calm. `apps/desktop/src/lib/ui/motion.ts:9-19`, `:120`.
+- `fit` walks up to the first ancestor with overflow not `visible`, calls `fitMenu` and sets `data-side`, `--menu-max`, `--menu-shift`. `apps/desktop/src/lib/ui/Menu.svelte:51-73`.
 - `fitMenu` picks a side (`apps/desktop/src/lib/ui/menuFit.ts:19-20`), a `maxHeight` (`:21`) and a horizontal `shift` to stay inside the clip (`:23-33`). Tests in `tests/unit/lib/ui/menuFit.test.ts`.
-- `dismiss` listens for outside pointerdown and Escape, and handles arrow, Home and End across `[role="menuitemradio"]`. `apps/desktop/src/lib/ui/Menu.svelte:83-118`.
+- `dismiss` listens for outside pointerdown and Escape, and handles arrow, Home and End across `[role="menuitemradio"]`. `apps/desktop/src/lib/ui/Menu.svelte:75-110`.
 
 ## Connected to
 
 - **owns:** fitting, dismissal, roving focus inside the list.
 - **owned-by:** none; used directly.
-- **joins:** [tabs](tabs.md) (the `more` drawer, `apps/desktop/src/lib/ui/Tabs.svelte:119-127`); `pages/Settings.svelte` (currency `:558`, another `:461`); `apps/desktop/src/lib/ui/OutputPicker.svelte:14`; `ui/notes/*` menus; `pages/Clock.svelte` and `pages/Music.svelte`; `apps/desktop/src/lib/ui/system/PowerMode.svelte:27`.
+- **joins:** [tabs](tabs.md) (the `more` drawer, `apps/desktop/src/lib/ui/Tabs.svelte:118-126`); `pages/Settings.svelte` (currency `:556`, another `:463`); `apps/desktop/src/lib/ui/OutputPicker.svelte:14`; `ui/notes/*` menus; `pages/Clock.svelte` and `pages/Music.svelte`; `apps/desktop/src/lib/ui/system/PowerMode.svelte:27`.
 - **looks-like-but-is-not:** [segmented](segmented.md) (a visible choice, not a popup), and the `float` utility in `app.css`, which Menu uses for its surface and which is not a component.
 
 ## If you change this

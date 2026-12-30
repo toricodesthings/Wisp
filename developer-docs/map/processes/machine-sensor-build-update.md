@@ -5,7 +5,7 @@ description: A service built from older sensor sources is reinstalled once when 
 consumes: [../objects/machine/sensor-build-fingerprint.md, ../objects/machine/sensor-pipe.md]
 produces: [../objects/machine/sensor-service.md]
 cites: [apps/desktop/src/lib/pages/System.svelte, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/sensors.rs, apps/desktop/src-tauri/build.rs]
-stamp: 3fdf825c1997
+stamp: 89a7a7ef4235
 ---
 
 # Sensor build update

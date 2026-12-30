@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Rust watch loop: Yahoo REST quotes plus Coinbase, Kraken and Yahoo WebSocket ticks, sent to the UI
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src-tauri/tests/finance.rs, apps/desktop/tests/unit/lib/modules/finance.test.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/modules/finance.ts, apps/desktop/src-tauri/src/lib.rs]
-stamp: 7ee44db5bed6
+stamp: 958898cfcac0
 ---
 
 # Finance live quotes
@@ -27,7 +27,7 @@ Trades only move the price, so ticks go out as a small price map and the full qu
 - Emits: `finance:status` `:1431`, `finance:quotes` `:1449`, `finance:ticks` `:1452`; emit interval 1 s at `:1624`.
 - Status `live` = last tick within 60 s (`:1427`); `error` only after 3 failures (`:1435`).
 - UI listeners: `apps/desktop/src/lib/platform/finance.ts:173-199`; `watch` invoke `:103-108`; `mapRustQuote` `:80-97`.
-- Store lifecycle: `mount` subscribes and calls `syncWatch` at `apps/desktop/src/lib/modules/finance.svelte.ts:263`; `syncWatch` empties the list when hidden (`:296-297`); `unmount` on the last page close calls `watch([])` `:266-279`; `apps/desktop/src/lib/pages/Finance.svelte:207` (mount) and `:211` (unmount) call them.
+- Store lifecycle: `mount` subscribes and calls `syncWatch` at `apps/desktop/src/lib/modules/finance.svelte.ts:263`; `syncWatch` empties the list when hidden (`:296-297`); `unmount` on the last page close calls `watch([])` `:266-279`; `apps/desktop/src/lib/pages/Finance.svelte:209` (mount) and `:213` (unmount) call them.
 
 ## Connected to
 

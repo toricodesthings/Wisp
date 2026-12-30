@@ -5,7 +5,7 @@ description: A track change from the OS session through Rust, the media store an
 consumes: [../objects/music/smtc-session.md, ../objects/music/media-store.md, ../objects/music/playback-merge.md, ../objects/music/waveform-envelope.md]
 produces: [../objects/music/music-bar.md, ../objects/music/music-page.md, ../objects/music/visualizer-frames.md]
 cites: [apps/desktop/src-tauri/src/media.rs, apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src-tauri/src/audio.rs, apps/desktop/src/lib/platform/media.ts, apps/desktop/src/lib/modules/media.svelte.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/tests/unit/lib/modules/media.test.ts, apps/desktop/tests/unit/lib/modules/spotify.test.ts]
-stamp: 027e3da0b2ba
+stamp: ae8f39b4e18b
 ---
 
 # Music track change
@@ -25,10 +25,10 @@ The Rust side emits on every event and never debounces, so the UI always sees th
 1. WinRT fires a property, playback or timeline change; `emit_current` reads the session and emits `"media"` `apps/desktop/src-tauri/src/media.rs:150-256` (emit at `:255`). Session swaps re-wire at `apps/desktop/src-tauri/src/media.rs:258-302`.
 2. Rust forwards a `MediaHint` to the waveform worker `apps/desktop/src-tauri/src/media.rs:227-235` → `apps/desktop/src-tauri/src/waveform.rs:494-506`; a track change persists the envelope `apps/desktop/src-tauri/src/waveform.rs:501-503`.
 3. The media store's `onMedia(applyMedia)` listener (`apps/desktop/src/lib/modules/media.svelte.ts:90`, wrapper `apps/desktop/src/lib/platform/media.ts:24-28`) calls `applyMedia` `apps/desktop/src/lib/modules/media.svelte.ts:82-88`. A new `coverId` triggers `refreshCover` `apps/desktop/src/lib/modules/media.svelte.ts:53-69` and `media_cover`.
-4. The page derives `mergePlaybackSource` `apps/desktop/src/lib/pages/Music.svelte:72` and `apps/desktop/src/lib/ui/MusicBar.svelte:25`.
-5. `syncSpotify` fires 600 ms after a hash change `apps/desktop/src/lib/pages/Music.svelte:190-212`.
-6. `syncLyrics` fires after 350 ms `apps/desktop/src/lib/pages/Music.svelte:214-226`.
-7. `syncTrackWaveform` starts following the envelope `apps/desktop/src/lib/pages/Music.svelte:172-176` (`waveform.follow` in `apps/desktop/src/lib/modules/waveform.svelte.ts:52-66`).
+4. The page derives `mergePlaybackSource` `apps/desktop/src/lib/pages/Music.svelte:74` and `apps/desktop/src/lib/ui/MusicBar.svelte:25`.
+5. `syncSpotify` fires 600 ms after a hash change `apps/desktop/src/lib/pages/Music.svelte:192-214`.
+6. `syncLyrics` fires after 350 ms `apps/desktop/src/lib/pages/Music.svelte:216-228`.
+7. `syncTrackWaveform` starts following the envelope `apps/desktop/src/lib/pages/Music.svelte:174-178` (`waveform.follow` in `apps/desktop/src/lib/modules/waveform.svelte.ts:52-66`).
 
 ## If you change this
 

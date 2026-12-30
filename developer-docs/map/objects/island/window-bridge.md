@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: src/lib/platform/window.ts, the typed JS wrapper over island, controls and cursor IPC and events
 cites: [apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/island.rs, apps/desktop/src-tauri/src/controls.rs, apps/desktop/src/lib/log.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/modules/weather.svelte.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/platform/media.ts]
-stamp: 8008bae5fe7e
+stamp: 7af55747368e
 ---
 
 # Window bridge

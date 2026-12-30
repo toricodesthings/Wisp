@@ -5,7 +5,7 @@ description: A file save in WSL is copied to the Windows mirror during pnpm dev:
 consumes: [../objects/platform/windows-mirror.md]
 produces: []
 cites: [apps/desktop/scripts/windows.mjs, package.json, apps/desktop/package.json]
-stamp: 0aba6e5dce54
+stamp: ee63432679e1
 ---
 
 # platform-save-to-windows-mirror

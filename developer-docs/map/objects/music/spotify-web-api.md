@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: Spotify Web API client in Rust (token refresh, 429 breaker) and the spotify playback store
 cites: [apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/platform/spotify.ts, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/tests/unit/lib/modules/spotify.test.ts]
-stamp: e39520e47800
+stamp: 65a2f00ced19
 ---
 
 # Spotify Web API
@@ -26,7 +26,7 @@ Every API call runs in Rust, so the bearer token never reaches the UI. A single 
 - Other commands: `spotify_toggle_saved` `:1025-1037`; `spotify_browse` (recent, playlists with Liked Songs first, queue) `:1093-1134`; `spotify_playlist` (500-track cap) `:1136-1157`; `spotify_search` `:1159-1169`.
 - Types: `SpotifyCard` `:126-135`; `SpotifyPlayerSnapshot` `:274-289`; `SpotifyCmd` `:293-302`.
 - Store: `modules/spotify.svelte.ts`. `sync` throttled by `SYNC_GAP` 60 s `:11`, `:199-209`. `loadShelf` `:210-230` uses TTLs playlists 5 min `:9` and recent 2 min `:10`; the shelf is persisted to localStorage (`:8`, `writeShelf` `:32-36`). `transport` moves position optimistically `:232-244` and re-syncs 600 ms later `:240`. `query` debounce 320 ms `:292`, search cache of 20 `:289`. `openList` cache by snapshot id `:149-164`.
-- Polling from the page: `syncSpotify` in `apps/desktop/src/lib/pages/Music.svelte:190-212`, every 8 s or 20 s `:206`.
+- Polling from the page: `syncSpotify` in `apps/desktop/src/lib/pages/Music.svelte:192-214`, every 8 s or 20 s `:208`.
 
 ## Tokens
 
@@ -41,7 +41,7 @@ Bearer tokens are built inside `call` (`apps/desktop/src-tauri/src/spotify.rs:68
 
 ## If you change this
 
-- **Hits:** `SpotifyCmd` in `apps/desktop/src-tauri/src/spotify.rs:293-302` against the TS union `apps/desktop/src/lib/platform/spotify.ts:42-50`; the registrations in `apps/desktop/src-tauri/src/lib.rs:170-182`; the transport switch in `apps/desktop/src/lib/pages/Music.svelte:228-238` and `apps/desktop/src/lib/ui/MusicBar.svelte:46-50`; `apps/desktop/tests/unit/lib/modules/spotify.test.ts`.
+- **Hits:** `SpotifyCmd` in `apps/desktop/src-tauri/src/spotify.rs:293-302` against the TS union `apps/desktop/src/lib/platform/spotify.ts:42-50`; the registrations in `apps/desktop/src-tauri/src/lib.rs:170-182`; the transport switch in `apps/desktop/src/lib/pages/Music.svelte:230-240` and `apps/desktop/src/lib/ui/MusicBar.svelte:46-50`; `apps/desktop/tests/unit/lib/modules/spotify.test.ts`.
 - **Does not hit:** the lyrics lookup, which uses no Spotify data; the waveform capture.
 
 ## See

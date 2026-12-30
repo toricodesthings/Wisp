@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Market mood score from SPY and VIX plus crypto Fear & Greed, and BTC dominance from CoinPaprika
 cites: [apps/desktop/src-tauri/src/finance.rs, apps/desktop/src/lib/modules/financeSentiment.ts, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/platform/finance.ts, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/src/lib/ui/finance/SentimentView.svelte, apps/desktop/tests/unit/lib/modules/financeSentiment.test.ts]
-stamp: 92b4fe3c8201
+stamp: 619bdc968d0c
 ---
 
 # Finance sentiment
@@ -24,7 +24,7 @@ The score is computed in TypeScript from raw series, so the thresholds can chang
 - Rust `finance_btc_dominance` (command `:1786`): 5 min cache at `:1790`; CoinPaprika `COINPAPRIKA_GLOBAL` `:25`; parser `parse_paprika` `:627`.
 - Scoring: `vixRegime` `apps/desktop/src/lib/modules/financeSentiment.ts:26`, `computeEquitiesSentiment` `:47`, `combineSentiment` `:59`.
 - Store: `refreshDominance` `apps/desktop/src/lib/modules/finance.svelte.ts:317-322`; `refreshSentiment` `:324-331`; `sentimentFrom` `:98-114` (reads `fng[0]`, `fng[1]` and `fng[7]` for today, yesterday and last week).
-- Triggers: `apps/desktop/src/lib/pages/Finance.svelte:231` (sentiment), `:247` (dominance, only on the crypto view).
+- Triggers: `apps/desktop/src/lib/pages/Finance.svelte:233` (sentiment), `:249` (dominance, only on the crypto view).
 - UI bridge: `btcDominance` `apps/desktop/src/lib/platform/finance.ts:132-139`, `sentiment` `:140-147`.
 
 ## Connected to

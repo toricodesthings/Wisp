@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Note list logic: view choice, ink and search filter, ink counts, highlights, to-do preview, grid keys
 cites: [apps/desktop/src/lib/modules/notesView.ts, apps/desktop/src/lib/ui/notes/noteCollection.ts, apps/desktop/src/lib/modules/notes.svelte.ts, apps/desktop/src/lib/ui/notes/NoteShelf.svelte, apps/desktop/src/lib/ui/notes/NoteBoard.svelte, apps/desktop/src/lib/ui/notes/NoteSticky.svelte, apps/desktop/src/lib/ui/notes/NoteSlip.svelte, apps/desktop/src/lib/ui/notes/NoteCardHead.svelte, apps/desktop/tests/unit/lib/modules/notesView.test.ts]
-stamp: da09761f9662
+stamp: 5a7e2c390dda
 ---
 
 # Note collection
@@ -24,7 +24,7 @@ Filtering and view choice are plain functions, so the list rules are tested with
 - `highlightSegments` (`apps/desktop/src/lib/modules/notesView.ts:49-67`) splits text into hit and non-hit parts, case-insensitively, with no HTML.
 - `todoPreview` (`apps/desktop/src/lib/modules/notesView.ts:76-96`) collects up to `max` task items, default 5; `NoteSticky` passes 5 (`apps/desktop/src/lib/ui/notes/NoteSticky.svelte:26`).
 - `handleNoteKey` (`apps/desktop/src/lib/ui/notes/noteCollection.ts:59-74`): arrow keys move focus, wrapping in one-column mode (`:61-66`); Alt+arrow reorders through `onmove` (`:48-55`); Enter opens and Space opens in grid mode (`:68-70`); Delete calls `ondelete` (`:71-74`), which is a soft delete with undo (see [notes-engine](notes-engine.md)).
-- Callers: `apps/desktop/src/lib/ui/notes/NoteShelf.svelte` and `NoteBoard.svelte` call `handleNoteKey` at `:62` (imported at `:10`); both call `filterNotes` at `:40` (imported at `:3`); `NoteSlip.svelte:3` and `NoteCardHead.svelte:3` use `highlightSegments`; `NoteSticky.svelte:26` uses `todoPreview`.
+- Callers: `apps/desktop/src/lib/ui/notes/NoteShelf.svelte` and `NoteBoard.svelte` call `handleNoteKey` at `:63` (imported at `:10`); both call `filterNotes` at `:40` (imported at `:3`); `NoteSlip.svelte:3` and `NoteCardHead.svelte:4` use `highlightSegments`; `NoteSticky.svelte:26` uses `todoPreview`.
 - Gesture helpers come from `ui/primitives` (`gridArrowDelta` in `apps/desktop/src/lib/ui/notes/noteCollection.ts:3`).
 
 ## Connected to

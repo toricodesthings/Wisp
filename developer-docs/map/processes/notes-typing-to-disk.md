@@ -5,7 +5,7 @@ description: A keystroke in the note editor travels through the saver to an atom
 consumes: [../objects/notes/notes-editor.md, ../objects/notes/notes-note-doc.md]
 produces: [../objects/notes/notes-file-store.md, ../objects/notes/notes-index-file.md]
 cites: [apps/desktop/src/lib/ui/notes/NoteEditor.svelte, apps/desktop/src/lib/modules/notesEngine.ts, apps/desktop/src/lib/modules/saver.ts, apps/desktop/src/lib/platform/notes.ts, apps/desktop/src-tauri/src/notes.rs, apps/desktop/tests/unit/lib/modules/saver.test.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts]
-stamp: 99bb3af2db3d
+stamp: bfd38187f92c
 ---
 
 # Typing to disk

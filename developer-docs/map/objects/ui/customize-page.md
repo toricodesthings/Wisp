@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: The Customize page: a live Wisp preview with tint, face sliders and expressions, plus a reset with undo
 cites: [apps/desktop/src/lib/pages/Customize.svelte, apps/desktop/src/lib/mascot/face.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/settings.svelte.ts, apps/desktop/src/lib/ui/primitives/Slider.svelte]
-stamp: c1391388231d
+stamp: bfa0269733c4
 ---
 
 # Customize page
@@ -33,7 +33,7 @@ The preview is the same `Wisp` component the island draws, so what the user edit
 
 ## If you change this
 
-- **Hits:** `DEFAULTS.tint`, `matchAccent`, `face` in `settings.ts`; `RANGES` in `mascot/rig.ts` (`:21`) if a slider bound changes; `Slider.svelte` props (`value`, `min`, `max`, `step`, `label`, `onchange`); the mascot cards (`mascot/` cluster) because the preview uses `Wisp`.
+- **Hits:** `DEFAULTS.tint`, `matchAccent`, `face` in `settings.ts`; `RANGES` in `mascot/rig.ts` (`:21`) if a slider bound changes; `Slider.svelte` props (`value`, `min`, `max`, `step`, `label`, `width`, `onchange`); the mascot cards (`mascot/` cluster) because the preview uses `Wisp`.
 - **Does not hit:** Settings' section list; the `settings` persistence.
 
 ## See

@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: rig.ts, the pure params-to-SVG renderer of the wisp (render, ambient, STYLE, TINTS)
 cites: [apps/desktop/src/lib/mascot/rig.ts, developer-docs/design/mascot/final/rig.js, apps/desktop/tests/unit/lib/mascot/rig.test.ts, apps/desktop/tests/unit/lib/island/notch.test.ts, apps/desktop/tests/integration/lib/island/notch.test.ts, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/accent.ts, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/tests/unit/lib/accent.test.ts]
-stamp: acf0de5f8b33
+stamp: 25c4008f613e
 ---
 
 # Rig (rig.ts)

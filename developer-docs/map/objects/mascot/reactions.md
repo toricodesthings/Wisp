@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: REACTIONS, one-shot emotion cues (open, music, weather, finance, wake) with durations
 cites: [apps/desktop/src/lib/mascot/mood.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/tests/unit/lib/mascot/mood.test.ts]
-stamp: 00ebab650304
+stamp: 0ab255394dfa
 ---
 
 # Reactions (one-shot cues)
@@ -24,9 +24,9 @@ Repeats soften or vanish so a cue never feels canned (comment at `apps/desktop/s
 - `apps/desktop/src/lib/mascot/mood.ts:130-131` `weatherOpen`: happy 1.5 s on snow after 10 min.
 - `apps/desktop/src/lib/mascot/mood.ts:132-137` `financePick`: by percent change: ≥ 5 happy, ≥ 1.5 delighted, ≥ 0.15 content, ≤ −5 surprised, ≤ −0.15 concerned; suppressed under 15 s for the same symbol.
 - `apps/desktop/src/lib/mascot/mood.ts:138-139` `wake` (content 1.7 s) and `relief` (content 0.6 s).
-- `apps/desktop/src/lib/island/Island.svelte:377-382` `cue`: sets `reaction`, clears it after `ms`; no-op when expressions are off (`:378`).
-- `apps/desktop/src/lib/island/Island.svelte:617` a live reaction beats the held and shown mood.
-- Callers: `apps/desktop/src/lib/island/Island.svelte:584` wake, `:586` relief, `:607` music, `:667` open, `:773` weatherOpen; `apps/desktop/src/lib/pages/Weather.svelte:64` pick; `apps/desktop/src/lib/pages/Finance.svelte:266` financePick.
+- `apps/desktop/src/lib/island/Island.svelte:382-387` `cue`: sets `reaction`, clears it after `ms`; no-op when expressions are off (`:383`).
+- `apps/desktop/src/lib/island/Island.svelte:622` a live reaction beats the held and shown mood.
+- Callers: `apps/desktop/src/lib/island/Island.svelte:589` wake, `:591` relief, `:612` music, `:672` open, `:778` weatherOpen; `apps/desktop/src/lib/pages/Weather.svelte:65` pick; `apps/desktop/src/lib/pages/Finance.svelte:268` financePick.
 
 ## Connected to
 

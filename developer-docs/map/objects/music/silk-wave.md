@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: Silk wave renderer: pure envelope and geometry in silkWave.ts, drawn by SilkWave.svelte
 cites: [apps/desktop/src/lib/modules/silkWave.ts, apps/desktop/src/lib/ui/SilkWave.svelte, apps/desktop/tests/unit/lib/modules/silkWave.test.ts, apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/pages/Music.svelte]
-stamp: 456b1aa454df
+stamp: ea89251f2f9a
 ---
 
 # Silk wave

@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: Streams the desktop cursor to the eyes through a Channel, parked unless follow, shown and display-on
 cites: [apps/desktop/src-tauri/src/island.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src-tauri/tests/island.rs]
-stamp: 37c61ff774c5
+stamp: e49449cf2902
 ---
 
 # Cursor follow
@@ -25,7 +25,7 @@ The webview only sees the pointer when it is over the island, so the desktop cur
 - Poll rate: 33 ms while moving, 200 ms after 300 still ticks (`apps/desktop/src-tauri/src/island.rs:16-18`, `:47-53`).
 - Windows sampler reads `GetCursorPos` and cached origin/DPI from `STAGE` (`apps/desktop/src-tauri/src/island.rs:442-502`); other platforms use `cursor_position` (`apps/desktop/src-tauri/src/island.rs:495-504`).
 - UI: `followCursor` (`apps/desktop/src/lib/platform/window.ts:83-88`); `onCursor` (`apps/desktop/src/lib/platform/window.ts:90-99`) creates the channel. Its cleanup only clears `onmessage`; no unsubscribe command exists.
-- Shell: `wantsCursor` (`apps/desktop/src/lib/island/Island.svelte:621-627`) gates `follow_cursor`; `onCursor` drives `wispRef.look` (`apps/desktop/src/lib/island/Island.svelte:337-342`).
+- Shell: `wantsCursor` (`apps/desktop/src/lib/island/Island.svelte:626-632`) gates `follow_cursor`; `onCursor` drives `wispRef.look` (`apps/desktop/src/lib/island/Island.svelte:342-347`).
 - Test: `apps/desktop/src-tauri/tests/island.rs:70` (sampler slows after ten still seconds).
 
 ## Connected to

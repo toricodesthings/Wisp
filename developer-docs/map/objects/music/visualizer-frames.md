@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: Live spectrum frames: WASAPI loopback worker, FFT bands, and the watch_audio_levels Channel
 cites: [apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src-tauri/src/audio.rs, apps/desktop/src-tauri/src/media.rs, apps/desktop/src-tauri/tests/waveform.rs, apps/desktop/src/lib/platform/waveform.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/modules/silkWave.ts, apps/desktop/src/lib/ui/SilkWave.svelte, apps/desktop/src/lib/island/Live.svelte]
-stamp: 7c8626b41e90
+stamp: a4db4274e65f
 ---
 
 # Visualizer frames

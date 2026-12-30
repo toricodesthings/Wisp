@@ -5,7 +5,7 @@ universe: live # live | leftover | ghost
 status: verified
 description: The shared Button primitive: control, lit and ghost variants, chip/sm/md/lg or round sizes
 cites: [apps/desktop/src/lib/ui/primitives/Button.svelte, apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/pages/Customize.svelte, apps/desktop/src/lib/pages/Home.svelte, tools/oxlint-wisp.mjs]
-stamp: a520bc427497
+stamp: 4a55cb67273c
 ---
 
 # Button
@@ -29,7 +29,7 @@ Every filled or ghost button is drawn by one component, so feature code places a
 
 - **owns:** the variant and size styles, nothing else.
 - **owned-by:** [segmented](segmented.md) draws its own items, not this; [tabs](tabs.md) is not a button group.
-- **joins:** `pages/Settings.svelte` (Done `:291`, move up/down `:361-376`, Undo `:388`), `pages/Customize.svelte` (Back `:49`), `pages/Home.svelte`.
+- **joins:** `pages/Settings.svelte` (Done `:292`, move up/down `:376-391`, Undo `:356`), `pages/Customize.svelte` (Back `:49`), `pages/Home.svelte`.
 - **looks-like-but-is-not:** the `TextButton` (inline text action) and `HitArea` (invisible full-surface button) primitives beside it; [segmented](segmented.md) (a choice between options, a radio group) and `ui/icons.ts` (glyph, not a control).
 
 ## If you change this

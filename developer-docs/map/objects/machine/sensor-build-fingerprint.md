@@ -5,7 +5,7 @@ universe: live
 status: verified
 description: BUILD hash of sensor service sources and PawnIO pins; a mismatch reinstalls once per session
 cites: [apps/desktop/src-tauri/build.rs, apps/desktop/src-tauri/src/sensors.rs, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/pages/System.svelte, apps/desktop/scripts/fetch-pawnio.mjs, apps/desktop/src-tauri/src/sensor_app/client.rs, apps/desktop/src-tauri/src/bin/wisp-sensors.rs, apps/desktop/src-tauri/tests/sensors.rs]
-stamp: 6db6d866ad44
+stamp: 40483e6cf379
 ---
 
 # Sensor build fingerprint

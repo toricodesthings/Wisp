@@ -5,7 +5,7 @@ description: Allow runs an elevated install, then the sampler reads temperature 
 consumes: [../objects/machine/cpu-temperature-consent.md, ../objects/machine/sensor-elevation.md, ../objects/machine/sensor-service.md]
 produces: [../objects/machine/sensor-pipe.md, ../objects/machine/system-frame.md]
 cites: [apps/desktop/src/lib/ui/system/ConsentSheet.svelte, apps/desktop/src/lib/modules/system.svelte.ts, apps/desktop/src/lib/platform/system.ts, apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/sensor_app/client.rs, apps/desktop/src-tauri/src/sensors/service.rs, apps/desktop/src-tauri/src/sensors.rs]
-stamp: 7c103cedac2d
+stamp: 401fc9b5fb27
 ---
 
 # CPU temperature setup
@@ -22,7 +22,7 @@ Only the service ever holds PawnIO. Wisp never elevates a long-lived process, so
 
 ## Steps
 
-1. Allow calls `sensors.allow()` (`apps/desktop/src/lib/ui/system/ConsentSheet.svelte:78`), which sets the sheet to waiting and calls `runSensors("allow")` (`apps/desktop/src/lib/modules/system.svelte.ts:58-61`).
+1. Allow calls `sensors.allow()` (`apps/desktop/src/lib/ui/system/ConsentSheet.svelte:80`), which sets the sheet to waiting and calls `runSensors("allow")` (`apps/desktop/src/lib/modules/system.svelte.ts:58-61`).
 2. `sensors("allow")` invokes `sensors_allow` (`apps/desktop/src/lib/platform/system.ts:63-67`) → `elevated("install")` on a blocking thread (`apps/desktop/src-tauri/src/system.rs:343-346`, `:328-334`).
 3. `client::elevate` finds `wisp-sensors.exe` beside Wisp and launches it with `runas` (`apps/desktop/src-tauri/src/sensor_app/client.rs:75-100`). A cancelled prompt returns `DECLINED` (`:82-83`).
 4. Elevated `install`: installs PawnIO if absent (`apps/desktop/src-tauri/src/sensors/service.rs:187-202`), removes any old service (`:203`), copies exe and modules to Program Files (`:204-212`), creates and starts the service (`:213`, `:142-176`).
@@ -33,7 +33,7 @@ Only the service ever holds PawnIO. Wisp never elevates a long-lived process, so
 ## If you change this
 
 - **Hits:** the sheet copy (`ConsentSheet.svelte`, it describes the install); `sensor_app/client.rs` `elevate`; `sensors/service.rs` install; `sensor_app.rs` `outcome`; `system.rs` `elevated`; `platform/system.ts` `sensors`; the pipe protocol if the reply changes.
-- **Does not hit:** the Settings toggle alone (it only flips the flag, `apps/desktop/src/lib/pages/Settings.svelte:575-576`).
+- **Does not hit:** the Settings toggle alone (it only flips the flag, `apps/desktop/src/lib/pages/Settings.svelte:573-574`).
 
 ## See
 
