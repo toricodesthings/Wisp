@@ -75,7 +75,11 @@ export const account = {
     cancel() {
         generation++;
         busy = false;
-        void api.cancelConnect().catch(failed("account_cancel_connect"));
+        // Rust may already have been past its cancel check, so ask what it kept.
+        void api
+            .cancelConnect()
+            .catch(failed("account_cancel_connect"))
+            .then(() => apply("account_status", api.status()));
     },
     reopenBrowser: () => void api.reopenBrowser().catch(failed("account_reopen_browser")),
     signOut() {
