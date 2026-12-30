@@ -9,6 +9,10 @@ Owns the native window, tray, global hotkey, OS integrations, local storage and 
 - `src/controls.rs`: owns the tray, global hotkey (`HOTKEY`), and `autostart`/`quit`; hotkey and tray emit `toggle` with `{ keyboard: true }` for `onToggle`.
 - `src/power.rs`: the webview's memory tiers. In use, Rest (working set trimmed once settled) and Suspended (hidden behind fullscreen or display off, with no timer counting). Every change that shows Wisp calls `power::update` before it emits or shows anything. Every webview on the profile passes `BROWSER_ARGS`.
 
+## Twins in `../src/lib/`
+
+Change both sides together: `logging.rs` redaction lists and `logCore.ts`; `notes.rs` `plain` and `modules/noteText.ts` `toPlain`; `media.rs` `track_hash` and `modules/media.ts` `trackHash`; `waveform.rs` `BUCKETS` and `modules/silkWave.ts` `WAVE_BUCKETS`; `system.rs` power mode ids and `modules/system.ts` `POWER_MODES`.
+
 ## Memory bench
 
 `scripts/memory.mjs` (with `memory.ps1`) measures the whole process tree of a Windows release build at cold Rest, Open peak, Rest after Open, after a soak, and suspended.

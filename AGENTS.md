@@ -10,7 +10,7 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 | Rust backend (window, tray, sensors) | `apps/desktop/src-tauri/AGENTS.md` |
 | Mascot | `apps/desktop/src/lib/mascot/AGENTS.md`, `developer-docs/MASCOT.md` |
 | Website | `apps/landing/AGENTS.md` |
-| Plans, design, code map, releasing | `developer-docs/AGENTS.md` |
+| Plans, design, releasing | `developer-docs/AGENTS.md` |
 
 ## Terms
 
