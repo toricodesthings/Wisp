@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The Settings page: section switcher and General, Pages, Wisp, Appearance, Privacy, About (and Dev in DEV builds)
 cites: [apps/desktop/src/lib/pages/Settings.svelte, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/settings.svelte.ts, apps/desktop/src/lib/modules/order.ts, apps/desktop/src/lib/island/modules.ts, apps/desktop/src/lib/island/state.ts, apps/desktop/src/lib/island/notch.ts]
 stamp: d8e14da0d0b6

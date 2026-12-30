@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: pnpm release end to end: release-it bumps, rolls the changelog, syncs desktop files, commits and tags
 consumes: [../objects/platform/release-flow.md, ../objects/platform/version-changelog-gate.md]
 produces: [../objects/platform/version-changelog-gate.md]

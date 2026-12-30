@@ -2,7 +2,7 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: How the pointer, and the desktop cursor stream, turn into eye gaze and when the stream runs
 cites: [apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/mascot/rig.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/platform/window.ts, apps/desktop/src-tauri/src/island.rs, apps/desktop/tests/unit/lib/mascot/rig.test.ts, developer-docs/design/mascot/final/rig.js]
 stamp: 2b4cc2b983c2

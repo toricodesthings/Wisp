@@ -2,7 +2,7 @@
 type: object
 cluster: notes
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Rust Store over app_data_dir()/notes: one JSON file per note, atomic writes, id checks
 cites: [apps/desktop/src-tauri/src/notes.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/controls.rs, apps/desktop/src-tauri/src/export.rs, apps/desktop/src-tauri/tests/notes.rs, apps/desktop/src/lib/platform/notes.ts, apps/desktop/tests/integration/lib/modules/notesEngine.test.ts, apps/desktop/tests/unit/lib/modules/notes.test.ts]
 stamp: 8b2463702949

@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Island.svelte, the one component that owns the island's state, pages, eyes and window sync
 cites: [apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Live.svelte, apps/desktop/src/lib/island/Peek.svelte, apps/desktop/src/lib/island/notch.ts, apps/desktop/src/lib/island/state.ts, apps/desktop/src/App.svelte, apps/desktop/tests/unit/lib/island/state.test.ts, apps/desktop/tests/unit/lib/island/notch.test.ts, apps/desktop/tests/integration/lib/island/notch.test.ts, apps/desktop/src-tauri/src/island.rs]
 stamp: 19c1f0ea0e1f

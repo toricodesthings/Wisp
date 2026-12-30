@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: Music page (pages/Music.svelte): views, Spotify shelves and playlists, sign-in steps, lyrics
 cites: [apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/modules/spotify.svelte.ts, apps/desktop/src/lib/modules/spotify.ts, apps/desktop/src/lib/modules/media.svelte.ts, apps/desktop/src/lib/modules/media.ts, apps/desktop/src/lib/modules/waveform.svelte.ts, apps/desktop/src/lib/modules/lyrics.svelte.ts, apps/desktop/src/lib/modules/lyrics.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/ui/MusicDock.svelte, apps/desktop/src/lib/ui/SlumberHorizon.svelte, apps/desktop/src/lib/ui/SilkWave.svelte]
 stamp: d6088db97a37

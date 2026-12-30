@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: Windows SMTC reader in media.rs: emits the "media" event and serves media_state, cover and control
 cites: [apps/desktop/src-tauri/src/media.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src-tauri/src/spotify.rs, apps/desktop/src/lib/platform/media.ts, apps/desktop/src/lib/modules/media.ts, apps/desktop/tests/unit/lib/modules/media.test.ts, apps/desktop/src-tauri/tests/waveform.rs]
 stamp: b334280b2afc

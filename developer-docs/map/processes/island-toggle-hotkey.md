@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Ctrl+Alt+Space or a tray click emits toggle; the shell opens the island and holds keyboard focus
 consumes: [../objects/island/tray-and-hotkey.md, ../objects/island/window-bridge.md]
 produces: [../objects/island/island-shell.md, ../objects/island/island-window.md]

@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: A rig change goes from the design folder into rig.ts, the tests and the Spotify callback eyes
 consumes: [../objects/mascot/reference-rig.md, ../objects/mascot/rig.md]
 produces: [../objects/mascot/rig.md, ../objects/mascot/reference-rig.md]

@@ -2,7 +2,7 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: REACTIONS, one-shot emotion cues (open, music, weather, finance, wake) with durations
 cites: [apps/desktop/src/lib/mascot/mood.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Finance.svelte, apps/desktop/tests/unit/lib/mascot/mood.test.ts]
 stamp: 0ab255394dfa

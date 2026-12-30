@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: app.css colour tokens and the glass, float, orb, row and toggle utilities the island is drawn with
 cites: [apps/desktop/src/app.css, apps/desktop/src/lib/island/Island.svelte, apps/desktop/tests/unit/app.test.ts]
 stamp: f12c7c8d0402

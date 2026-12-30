@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Shared minute/second wall-clock signal that UI reads through now("minute"|"second")
 cites: [apps/desktop/src/lib/tick.svelte.ts, apps/desktop/tests/unit/lib/island/state.test.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/pages/Home.svelte, apps/desktop/src/lib/pages/Weather.svelte, apps/desktop/src/lib/pages/Music.svelte, apps/desktop/src/lib/ui/MusicBar.svelte, apps/desktop/src/lib/modules/finance.svelte.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/state.ts, apps/desktop/src/lib/time.ts]
 stamp: 62eb15d70327

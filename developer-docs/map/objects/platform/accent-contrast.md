@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: accentFor(tint, mode): turns a tint into an accent and ink that pass WCAG 4.5 on the glass
 cites: [apps/desktop/src/lib/accent.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/tests/unit/lib/accent.test.ts, apps/desktop/src/lib/mascot/rig.ts]
 stamp: 15fb3987da9a

@@ -2,7 +2,7 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: face.ts, the user's resting-face overrides (settings.face) drawn beneath every emotion
 cites: [apps/desktop/src/lib/mascot/face.ts, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/settings.ts, apps/desktop/src/lib/pages/Customize.svelte, apps/desktop/tests/unit/lib/settings.test.ts, apps/desktop/src/lib/island/Island.svelte]
 stamp: e3550b06e75b

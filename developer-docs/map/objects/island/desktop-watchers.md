@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Windows low-level hooks that report outside clicks (while Open) and external typing (no key data)
 cites: [apps/desktop/src-tauri/src/island.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src-tauri/tests/island.rs]
 stamp: 6b846cf9e8c8

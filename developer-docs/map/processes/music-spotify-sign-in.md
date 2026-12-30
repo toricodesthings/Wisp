@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Spotify PKCE sign-in: loopback callback, code exchange, profile, Credential Manager save, status event
 consumes: [../objects/music/spotify-sign-in.md]
 produces: [../objects/music/spotify-web-api.md, ../objects/music/music-page.md]

@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The --ease-unfold and --ease-fold spring curves and the morph and held-size rules that use them
 cites: [apps/desktop/src/app.css, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/island/Live.svelte, apps/desktop/tests/unit/app.test.ts]
 stamp: a18a83d3aa1b

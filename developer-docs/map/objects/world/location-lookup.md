@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Device location via Windows Geolocator, cached 6 h in Rust; the only Rust weather input
 cites: [apps/desktop/src-tauri/src/location.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/modules/weather.svelte.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src-tauri/src/network.rs]
 stamp: 6193291db85a

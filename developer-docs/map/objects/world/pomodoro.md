@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Focus/break cycle with presets and a phase-done event that becomes an island glance
 cites: [apps/desktop/src/lib/modules/pomodoro.ts, apps/desktop/src/lib/modules/pomodoro.svelte.ts, apps/desktop/tests/unit/lib/modules/pomodoro.test.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/modules/timer.ts, apps/desktop/src/lib/modules/undo.ts, apps/desktop/src/lib/island/peek.ts, apps/desktop/src/lib/ui/LanternChain.svelte, apps/desktop/src/lib/modules/clock.ts]
 stamp: ac35cea2d7e0

@@ -2,7 +2,7 @@
 type: object
 cluster: music
 universe: live
-status: verified
+status: stale
 description: Windows audio outputs and master volume: device list, default switch, mute, OutputPicker
 cites: [apps/desktop/src-tauri/src/audio.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src-tauri/src/waveform.rs, apps/desktop/src/lib/platform/sound.ts, apps/desktop/src/lib/modules/sound.svelte.ts, apps/desktop/src/lib/ui/OutputPicker.svelte, apps/desktop/src/lib/ui/MusicDock.svelte, apps/desktop/src/lib/ui/SoundBar.svelte, apps/desktop/src/lib/ui/MusicBar.svelte]
 stamp: 224192b233d2

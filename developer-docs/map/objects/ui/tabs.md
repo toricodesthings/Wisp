@@ -2,7 +2,7 @@
 type: object
 cluster: ui
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Tabs, the island's page navigation bar with hover-to-look, a More drawer and page warming
 cites: [apps/desktop/src/lib/ui/Tabs.svelte, apps/desktop/src/lib/ui/Menu.svelte, apps/desktop/src/lib/ui/primitives/glide.svelte.ts, apps/desktop/src/lib/ui/primitives/Mark.svelte, apps/desktop/src/lib/island/Shelf.svelte, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Settings.svelte, tools/oxlint-wisp.mjs]
 stamp: 2d1a5473875e

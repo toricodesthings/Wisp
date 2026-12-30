@@ -2,7 +2,7 @@
 type: object
 cluster: world
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Countdown timer: pure reducer in timer.ts, persisted store in timer.svelte.ts, done-glance hook
 cites: [apps/desktop/src/lib/modules/timer.ts, apps/desktop/src/lib/modules/timer.svelte.ts, apps/desktop/tests/unit/lib/modules/timer.test.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/modules/undo.ts, apps/desktop/src/lib/pages/Clock.svelte, apps/desktop/src/lib/modules/pomodoro.svelte.ts]
 stamp: 70faec88e64d

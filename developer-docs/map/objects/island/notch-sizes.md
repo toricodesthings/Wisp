@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The island's pixel sizes per state (NOTCH, wingsSize, glanceSize, open widths, radii, nav slots)
 cites: [apps/desktop/src/lib/island/notch.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/tests/unit/lib/island/notch.test.ts, apps/desktop/tests/integration/lib/island/notch.test.ts, apps/desktop/src-tauri/src/island.rs, apps/desktop/src/app.css, apps/desktop/src-tauri/src/backdrop.rs, apps/desktop/src-tauri/tauri.conf.json, apps/desktop/src/lib/ui/Tabs.svelte]
 stamp: c4ef6f79efb3

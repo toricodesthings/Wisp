@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Tray icon, the Ctrl+Alt+Space hotkey, autostart and quit: every path that toggles the island
 cites: [apps/desktop/src-tauri/src/controls.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/platform/window.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src-tauri/tests/controls.rs]
 stamp: 4a01a73fab1f

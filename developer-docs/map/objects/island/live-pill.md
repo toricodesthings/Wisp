@@ -2,7 +2,7 @@
 type: object
 cluster: island
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: The Rest-state pill that widens to show a live timer, stopwatch or playing track
 cites: [apps/desktop/src/lib/island/Live.svelte, apps/desktop/src/lib/island/Wings.svelte, apps/desktop/src/lib/island/appear.ts, apps/desktop/src/lib/island/peek.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/tests/unit/lib/island/peek.test.ts, apps/desktop/src/lib/modules/waveform.svelte.ts]
 stamp: 6a0a4dc1267d

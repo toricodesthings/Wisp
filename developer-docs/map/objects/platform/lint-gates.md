@@ -2,7 +2,7 @@
 type: object
 cluster: platform
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: pnpm lint gates: oxlint with Wisp UI rules as a jsPlugin, oxfmt check, jscpd at 0.5%
 cites: [tools/oxlint-wisp.mjs, .oxlintrc.json, .jscpd.json, apps/desktop/tests/e2e/lint-plugin.test.ts, apps/desktop/tests/fixtures/lint-bad.svelte, package.json]
 stamp: a9b9dbf9d8c2

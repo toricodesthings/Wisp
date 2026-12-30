@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Island content size flows to a fit command that resizes and places the one window, holding the peak until settled
 consumes: [../objects/island/notch-sizes.md, ../objects/island/island-shell.md, ../objects/island/morph-springs.md]
 produces: [../objects/island/island-window.md, ../objects/island/window-bridge.md]

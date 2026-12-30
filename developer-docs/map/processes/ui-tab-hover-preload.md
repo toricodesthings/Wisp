@@ -1,6 +1,6 @@
 ---
 type: process
-status: verified
+status: stale
 description: Hovering or focusing a page tab warms that page's lazy chunk so the click shows it at once
 consumes: [../objects/ui/tabs.md]
 produces: [../objects/ui/tabs.md, ../objects/ui/settings-page.md, ../objects/ui/customize-page.md]

@@ -2,7 +2,7 @@
 type: object
 cluster: mascot
 universe: live # live | leftover | ghost
-status: verified
+status: stale
 description: Wisp.svelte, the Svelte wrapper that mounts createWisp and forwards props through attachments
 cites: [apps/desktop/src/lib/mascot/Wisp.svelte, apps/desktop/src/lib/mascot/wisp.ts, apps/desktop/src/lib/island/Island.svelte, apps/desktop/src/lib/pages/Customize.svelte]
 stamp: 514669056526

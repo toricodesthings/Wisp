@@ -2,7 +2,7 @@
 type: object
 cluster: machine
 universe: live
-status: verified
+status: stale
 description: The 1 s Rust sampler thread that builds every System frame (CPU, GPU, RAM, drives, network)
 cites: [apps/desktop/src-tauri/src/system.rs, apps/desktop/src-tauri/src/system/win.rs, apps/desktop/src-tauri/src/network.rs, apps/desktop/src-tauri/src/sensor_app/client.rs, apps/desktop/src-tauri/src/lib.rs, apps/desktop/src/lib/platform/system.ts, apps/desktop/src/lib/modules/system.ts, apps/desktop/src-tauri/tests/system.rs]
 stamp: 64fab137d0fb
