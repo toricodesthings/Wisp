@@ -18,7 +18,7 @@ Owns the island window UI, pages, modules, mascot rig and primitives, with tests
 
 ## Pages and modules
 
-- Register each page in `LOADERS` inside `src/lib/island/Island.svelte` so it stays a lazy chunk; `Tabs` hover preloads pages via `src/lib/island/warm.ts` (`tests/e2e/dev-bundle.test.ts` and `tests/e2e/notes-bundle.test.ts` verify chunking).
+- Register each page in `LOADERS` inside `src/lib/island/Island.svelte` so it stays a lazy chunk; `Tabs` hover preloads pages via `src/lib/island/warm.ts` (`tests/e2e/dev-bundle.test.ts` verifies chunking).
 - Settings' Mascot row swaps in Customize (`settings.face` and eye tint).
 - `src/lib/modules/` pairs pure logic (`*.ts`, unit-tested) with its reactive store (`*.svelte.ts`).
 - Load preview fixtures (`src/lib/modules/systemFixtures.ts`, `src/lib/modules/financeFixtures.ts`, `src/lib/modules/notesFixtures.ts`) only behind `__WISP_PREVIEW__`, and import `src/lib/dev/` only behind `import.meta.env.DEV` so production builds exclude both.
