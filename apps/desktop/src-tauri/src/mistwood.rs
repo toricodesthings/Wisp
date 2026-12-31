@@ -47,11 +47,7 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
 const STORED_PICTURE_MAX: usize = 1024;
 
 fn env() -> &'static Env {
-    if cfg!(debug_assertions) {
-        &DEV
-    } else {
-        &PRODUCTION
-    }
+    if cfg!(debug_assertions) { &DEV } else { &PRODUCTION }
 }
 
 pub fn authorize_url(env: &Env, challenge: &str, state: &str) -> String {
