@@ -750,7 +750,7 @@
                             <Icon name="chevron" size={16} />
                         </PrefRow>
                     {/snippet}
-                    <img class="logo" src="/logo.svg" alt="Wisp logo" width="96" height="96" />
+                    <img class="logo" src="/wisp-logo.svg" alt="Wisp logo" width="96" height="96" />
                     {@render group("Wisp", aboutGroup)}
                 {/if}
             </div>

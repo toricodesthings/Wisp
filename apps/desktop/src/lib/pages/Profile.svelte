@@ -93,7 +93,7 @@
             {@attach greet}
         >
             <div class="pair">
-                <img src="/mistwood.svg" alt="Mistwood" width="72" height="72" />
+                <img src="/mistwood-logo.svg" alt="Mistwood" width="72" height="72" />
                 <span class={["branch", view.kind === "in" && "joined"]}>
                     <Icon name="link" size={16} />
                 </span>
