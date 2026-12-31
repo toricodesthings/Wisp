@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Updated the libraries that keep Wisp to one running copy on Linux.
+
 ## [1.5.1] - 2026-12-31
 
 Unified brand logo, favicon, and desktop icon filenames with a light-mode variant.
