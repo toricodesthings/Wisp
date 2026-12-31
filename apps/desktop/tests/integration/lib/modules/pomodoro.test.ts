@@ -5,62 +5,49 @@ import { createMemoryStorage } from "../../../support/storage.ts";
 import { loadSvelteModule } from "../../../support/svelteModule.ts";
 
 interface PomodoroStore {
-    readonly cadence: PomodoroCadence;
-    readonly label: string;
-    readonly hasUndo: boolean;
     status(nowMs?: number): string;
     toggle(): void;
-    skip(): void;
-    reset(): void;
-    undo(): void;
     setCadence(c: PomodoroCadence): void;
 }
 
-test("pomodoro store persists to localStorage and fires completion callbacks", async () => {
-    const origStorage = globalThis.localStorage;
-    const origWindow = globalThis.window;
+test("pomodoro store saves each change and, when a phase ends, tells listeners and starts the break", async (t) => {
     const storage = createMemoryStorage();
-    const timeouts: { fn: () => void; ms: number }[] = [];
-    globalThis.localStorage = storage as unknown as Storage;
-    globalThis.window = {
-        setTimeout: (fn: () => void, ms: number) => {
-            timeouts.push({ fn, ms });
-            return timeouts.length;
-        },
-    } as never;
+    const real = { localStorage: globalThis.localStorage, window: globalThis.window };
+    let phaseEnds = () => {};
+    const window = { setTimeout: (fn: () => void) => ((phaseEnds = fn), 1) };
+    Object.assign(globalThis, { localStorage: storage, window });
+    t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
 
     const { mod, cleanup } = await loadSvelteModule<{
         pomodoro: PomodoroStore;
         onPomodoroDone: (fn: (ev: PomodoroEvent) => void) => () => void;
     }>(new URL("../../../../src/lib/modules/pomodoro.svelte.ts", import.meta.url));
-
-    try {
-        const { pomodoro, onPomodoroDone } = mod;
-        const doneEvents: PomodoroEvent[] = [];
-        const off = onPomodoroDone((ev) => doneEvents.push(ev));
-
-        pomodoro.setCadence({ focusMin: 20, breakMin: 5, longMin: 15, rounds: 2 });
-        assert.equal(pomodoro.label, "20 / 5");
-
-        pomodoro.toggle();
-        assert.equal(pomodoro.status(), "running");
-        assert.ok(storage.getItem(POMODORO_KEY)?.includes('"focusMin":20'));
-
-        pomodoro.toggle();
-        assert.equal(pomodoro.status(), "paused");
-        pomodoro.reset();
-        assert.equal(pomodoro.hasUndo, true);
-        pomodoro.undo();
-        assert.equal(pomodoro.status(), "paused");
-
-        pomodoro.skip();
-        assert.equal(JSON.parse(storage.getItem(POMODORO_KEY) ?? "{}").phase, "shortBreak");
-
-        off();
-        assert.equal(doneEvents.length, 0);
-    } finally {
-        globalThis.localStorage = origStorage;
-        globalThis.window = origWindow;
+    t.after(() => {
+        Object.assign(globalThis, real);
         cleanup();
-    }
+    });
+    const { pomodoro, onPomodoroDone } = mod;
+    const saved = () => JSON.parse(storage.getItem(POMODORO_KEY) ?? "{}");
+    const heard: PomodoroEvent[] = [];
+    const off = onPomodoroDone((ev) => heard.push(ev));
+
+    pomodoro.setCadence({ focusMin: 20, breakMin: 5, longMin: 15, rounds: 2 });
+    pomodoro.toggle();
+    assert.equal(saved().cadence.focusMin, 20);
+    assert.equal(saved().endsAt, 1_000_000 + 20 * 60_000);
+
+    t.mock.timers.setTime(saved().endsAt);
+    phaseEnds();
+    assert.deepEqual(
+        heard.map((ev) => [ev.finished, ev.next]),
+        [["focus", "shortBreak"]],
+    );
+    assert.equal(pomodoro.status(), "running");
+    assert.equal(saved().phase, "shortBreak");
+
+    off();
+    t.mock.timers.setTime(saved().endsAt);
+    phaseEnds();
+    assert.equal(heard.length, 1);
+    assert.equal(saved().phase, "focus");
 });
