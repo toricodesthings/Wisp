@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="./apps/landing/public/logo.png" alt="Wisp logo" width="96" />
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="./apps/landing/public/wisp-logo-light.svg" />
+    <img src="./apps/landing/public/wisp-logo.svg" alt="Wisp logo" width="96" />
+  </picture>
 </p>
 
 <h1 align="center">Wisp</h1>

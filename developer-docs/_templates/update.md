@@ -33,6 +33,5 @@ Audits, findings and follow-ups as dated sections. Don't create new files.
 ## Ship checklist
 - [ ] Release title + user-facing bullets under `## [Unreleased]` in root `CHANGELOG.md` (security fixes worded vaguely)
 - [ ] Affected `AGENTS.md` lines edited, not appended
-- [ ] `python3 -I <tori-repo>/scripts/stale.py`; re-verify and `--stamp` the stale cards this update touched
 - [ ] `pnpm release` (only when the user asks)
 - [ ] `status: shipped YYYY-MM-DD`, then this file moved to `developer-docs/archive/X.Y.Z/`

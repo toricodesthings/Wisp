@@ -10,7 +10,6 @@ Committed docs, except `updates/` plans, `archive/`, `trails/` run logs and desi
 | Mascot character, expressions, or eye rig | `MASCOT.md` |
 | Writing or shipping a plan | `updates/AGENTS.md` |
 | Design iterations (wireframes, mascot, logo) | `design/AGENTS.md` |
-| Blast radius across the repo | `map/AGENTS.md` |
 | Blank starters | `_templates/` |
 
 ## Changelog bump rules

@@ -9,7 +9,6 @@ This folder holds Wisp's docs: product rules, release plans, design drafts, and 
 - **updates/:** Active release plans (`X.Y.Z.md`). When only `AGENTS.md` and `CLAUDE.md` sit here, no release is queued.
 - **archive/:** Shipped plans, frozen by version.
 - **design/:** Mascot and wireframe iterations staged from `drafts/` to `final/` and `archive/`. Browse wireframes in [design/wireframes/index.html](design/wireframes/index.html).
-- **map/:** Walkable map of modules and cross-file effects.
 - **_templates/:** Blank starters for new plans and map cards.
 
 ## Releases
