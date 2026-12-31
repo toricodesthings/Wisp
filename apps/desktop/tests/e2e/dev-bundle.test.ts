@@ -40,7 +40,7 @@ test("production bundle excludes all dev logging UI, store, and IPC symbols", ()
     }
 });
 
-test("a Tauri build splits the shelf pages and carries no browser-preview fixtures", () => {
+test("a Tauri build splits the shelf pages, loads the editor only with Notes, and carries no preview fixtures", () => {
     const outDir = mkdtempSync(join(tmpdir(), "wisp-tauri-bundle-"));
     try {
         const output = execFileSync("pnpm", ["exec", "vite", "build", "--bypass-lock", "--outDir", outDir], {
@@ -59,6 +59,12 @@ test("a Tauri build splits the shelf pages and carries no browser-preview fixtur
                 files.some((f) => new RegExp(`/${page}-[^/]*\\.js$`).test(f)),
                 `missing ${page} chunk`,
             );
+        const withEditor = files.filter((f) => readFileSync(f, "utf8").toLowerCase().includes("prosemirror"));
+        assert.ok(!withEditor.includes(entry), "entry chunk leaked prosemirror");
+        assert.ok(
+            withEditor.some((f) => f.endsWith(".js")),
+            "expected prosemirror in a lazy Notes chunk",
+        );
         const fixtureOnly = ["RTX 4070 SUPER", "Lantern Home", "Treasury yields ease", "Spot Bitcoin inflows"];
         for (const file of files) {
             const content = readFileSync(file, "utf8");
