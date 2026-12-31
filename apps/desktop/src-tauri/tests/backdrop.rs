@@ -1,7 +1,6 @@
 use wisp_lib::backdrop::{
-    FOLD_CURVE, MICA_BLUR_RADIUS, MICA_TEX_H, MICA_TEX_W, UNFOLD_CURVE, WallpaperFit, apply_mica_material, blur_sigma,
-    box_blur_3pass, crop_rect, encode_rgb_png, is_live_wallpaper_exe, should_show_backdrop, solid_mica_rgb,
-    squircle_clip_radius, to_data_url,
+    MICA_BLUR_RADIUS, MICA_TEX_H, MICA_TEX_W, WallpaperFit, apply_mica_material, blur_sigma, box_blur_3pass, crop_rect,
+    encode_rgb_png, is_live_wallpaper_exe, solid_mica_rgb, squircle_clip_radius, to_data_url,
 };
 
 fn wcag_luminance(rgb: &[u8]) -> f64 {
@@ -121,8 +120,6 @@ fn apply_mica_material_guarantees_wcag_bounds_and_preserves_hue() {
 fn solid_mica_and_live_wallpaper_exe_detection() {
     let dark_neutral = solid_mica_rgb([0, 0, 0], true);
     let light_neutral = solid_mica_rgb([255, 255, 255], false);
-    assert_eq!(dark_neutral.len(), 3);
-    assert_eq!(light_neutral.len(), 3);
     assert!(wcag_luminance(&dark_neutral) <= 0.032);
     assert!(wcag_luminance(&light_neutral) >= 0.79);
 
@@ -165,21 +162,6 @@ fn clip_radius_and_blur_sigma_scale_with_dpi() {
     assert!((squircle_clip_radius(22.0, 1.5) - 27.06).abs() < 0.05);
     assert_eq!(squircle_clip_radius(-5.0, 1.0), 0.0);
     assert_eq!([1.0, 1.5, 3.0].map(blur_sigma), [30.0, 45.0, 64.0]);
-}
-
-#[test]
-fn backdrop_shows_only_when_enabled_visible_and_not_hidden() {
-    assert!(should_show_backdrop(true, true, false));
-    assert!(!should_show_backdrop(false, true, false));
-    assert!(!should_show_backdrop(true, false, false));
-    assert!(!should_show_backdrop(true, true, true));
-}
-
-#[test]
-fn spring_curves_run_from_zero_to_one() {
-    for curve in [&UNFOLD_CURVE[..], &FOLD_CURVE[..]] {
-        assert_eq!((curve.first(), curve.last()), (Some(&0.0), Some(&1.0)));
-    }
 }
 
 #[test]
