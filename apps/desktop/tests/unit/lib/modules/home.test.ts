@@ -10,12 +10,16 @@ import {
     stopwatchRingGeometry,
     timerRingGeometry,
     weatherRingGeometry,
-    weatherWash,
 } from "../../../../src/lib/modules/home.ts";
 
 test("polar hits 12 o'clock at 0 deg and 3 o'clock at 90 deg", () => {
     assert.deepEqual(polar(DIAL_CX, DIAL_CY, 20, 0), [DIAL_CX, DIAL_CY - 20]);
     assert.deepEqual(polar(DIAL_CX, DIAL_CY, 20, 90), [DIAL_CX + 20, DIAL_CY]);
+});
+
+test("arcPath takes the long way round past half a turn", () => {
+    assert.equal(arcPath(DIAL_CX, DIAL_CY, 20, 0, 90), "M34,14 A20,20 0 0 1 54,34");
+    assert.equal(arcPath(DIAL_CX, DIAL_CY, 20, 0, 270), "M34,14 A20,20 0 1 1 14,34");
 });
 
 test("timerRingGeometry returns 270 deg when ready, clamps running sweep, and has 12 ticks", () => {
@@ -52,6 +56,10 @@ test("stopwatchRingGeometry marks best lap, caps at MAX_RING_LAPS, and handles 0
     assert.equal(idle.segments.length, 0);
     assert.equal(idle.liveArc, "");
     assert.equal(idle.tip, null);
+
+    const instant = stopwatchRingGeometry([0, 0], 0, 0);
+    assert.equal(instant.segments.length, 2);
+    assert.ok(!/NaN|Infinity/.test(instant.segments.map((s) => s.arc).join() + instant.liveArc));
 
     const lap1 = stopwatchRingGeometry([], 20_000, null);
     assert.equal(lap1.segments.length, 0);
@@ -90,23 +98,4 @@ test("crestGeometry flips night correctly and clamps nowAngle within [-58, +58]"
     assert.equal(postMidnight.night, true);
     assert.ok(postMidnight.nowAngle >= -58 && postMidnight.nowAngle <= 58);
     assert.ok(postMidnight.nowAngle > evening.nowAngle);
-
-    assert.equal(weatherWash("rain"), "var(--wx-rain)");
-    assert.equal(weatherWash("snow"), "var(--wx-snow)");
-    assert.equal(weatherWash("cloud"), "var(--atmos-fog)");
-    assert.equal(weatherWash("sun"), "var(--wx-sun)");
-});
-
-test("home geometry edge cases cover empty stopwatch, degenerate ranges, night crest, and weatherWash", () => {
-    assert.equal(stopwatchRingGeometry([], 0, null).tip, null);
-    assert.equal(stopwatchRingGeometry([0, 0], 0, 0).segments.length, 2);
-    assert.equal(weatherRingGeometry(20, 20, 20).pct, 0.5);
-    assert.equal(crestGeometry(2, 6, 20).night, true);
-    assert.equal(crestGeometry(22, 6, 20).night, true);
-    assert.equal(crestGeometry(12, 6, 20).night, false);
-    assert.ok(arcPath(34, 34, 28, 90, 0).includes(" 0 0 "));
-    for (const glyph of ["sun", "partly", "cloud", "rain", "snow"] as const) {
-        assert.ok(weatherWash(glyph, false).length > 0);
-        assert.ok(weatherWash(glyph, true).length > 0);
-    }
 });

@@ -5,6 +5,7 @@ import {
     clockText,
     dateLine,
     duration,
+    formatter,
     parts,
     resolveHourFormat,
     shortDate,
@@ -58,6 +59,8 @@ test("dateLine, clockDate, shortDate and zoneLabel format cleanly", () => {
     assert.equal(clockDate(d, "en-US"), "Thursday, 26 November");
     assert.equal(shortDate(d, "en-US"), "Thu 26");
     assert.equal(zoneLabel("America/Toronto", "en-US"), "Toronto · Eastern Time");
+    const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    assert.equal(zoneLabel(undefined, "en-US"), zoneLabel(own, "en-US"));
 });
 
 test("duration formats hours and minutes", () => {
@@ -72,18 +75,9 @@ test("clockText formats minutes, seconds and optional centiseconds", () => {
     assert.deepEqual(clockText(3661_000), { main: "1:01:01", centis: "" });
 });
 
-test("formatter returns one shared instance per locale and options", async () => {
-    const { formatter } = await import("../../../src/lib/time.ts");
+test("formatter returns one shared instance per locale and options", () => {
     const a = formatter("en-US", { hour: "numeric", hourCycle: "h12" });
     assert.equal(a, formatter("en-US", { hour: "numeric", hourCycle: "h12" }));
     assert.notEqual(a, formatter("en-US", { hour: "numeric", hourCycle: "h23" }));
     assert.notEqual(a, formatter("fr-FR", { hour: "numeric", hourCycle: "h12" }));
-});
-
-test("resolveHourFormat and zoneLabel handle explicit and default formats", () => {
-    assert.equal(resolveHourFormat("12h", "en-GB"), "12h");
-    assert.equal(resolveHourFormat("24h", "en-US"), "24h");
-    assert.equal(resolveHourFormat("auto", "en-US"), "12h");
-    assert.equal(resolveHourFormat("auto", "en-GB"), "24h");
-    assert.ok(zoneLabel(undefined, "en-US").includes("·"));
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
     type LogEntry,
+    type LogFilter,
     RING_CAP,
     filterEntries,
     formatEntryJson,
@@ -42,6 +43,7 @@ test("redactFields scrubs sensitive keys and Bearer tokens", () => {
         access_token: "secret-1",
         Authorization: "Bearer raw-tok",
         code: "oauth-code",
+        state: "oauth-state",
         url: "https://api.spotify.com/v1/me?access_token=tok&market=US",
         err: "failed with Bearer abc.def.ghi in header",
         status: 200,
@@ -51,6 +53,7 @@ test("redactFields scrubs sensitive keys and Bearer tokens", () => {
         access_token: "[redacted]",
         Authorization: "[redacted]",
         code: "[redacted]",
+        state: "[redacted]",
         url: "https://api.spotify.com/v1/me?access_token=[redacted]&market=US",
         err: "failed with Bearer [redacted] in header",
         status: 200,
@@ -62,6 +65,7 @@ test("isAbortError detects AbortError cleanly", () => {
     assert.equal(isAbortError(domAbort), true);
     assert.equal(isAbortError(new Error("other")), false);
     assert.equal(isAbortError(null), false);
+    assert.equal(isAbortError("AbortError"), false);
 });
 
 test("normalizeError redacts message/stack and extracts app location", () => {
@@ -143,10 +147,13 @@ test("filterEntries matches level, side, and substring query across fields and l
             location: "weather.svelte.ts:88",
         },
     ];
-    assert.equal(filterEntries(rows, { level: "error", side: "all", query: "" }).length, 1);
-    assert.equal(filterEntries(rows, { level: "all", side: "rust", query: "" }).length, 1);
-    assert.equal(filterEntries(rows, { level: "all", side: "all", query: "yahoo-spark" }).length, 1);
-    assert.equal(filterEntries(rows, { level: "all", side: "all", query: "weather.svelte.ts" }).length, 1);
+    const found = (filter: Partial<LogFilter>) =>
+        filterEntries(rows, { level: "all", side: "all", query: "", ...filter }).map((e) => e.id);
+    assert.deepEqual(found({}), ["r-1", "u-1"]);
+    assert.deepEqual(found({ level: "error" }), ["u-1"]);
+    assert.deepEqual(found({ side: "rust" }), ["r-1"]);
+    assert.deepEqual(found({ query: "yahoo-spark" }), ["r-1"]);
+    assert.deepEqual(found({ query: "weather.svelte.ts" }), ["u-1"]);
     assert.ok(formatEntryJson(rows[0]).includes('"yahoo-spark"'));
 });
 
@@ -162,9 +169,6 @@ test("redactFields returns undefined when empty or all values are undefined", ()
 });
 
 test("normalizeError handles non-Error values, empty-message Errors, and circular objects", () => {
-    assert.equal(isAbortError(null), false);
-    assert.equal(isAbortError("AbortError"), false);
-
     const emptyErr = new Error("");
     emptyErr.stack = "";
     assert.deepEqual(normalizeError(emptyErr), { message: "Error", location: undefined, stack: undefined });
@@ -177,7 +181,7 @@ test("normalizeError handles non-Error values, empty-message Errors, and circula
     assert.equal(normalizeError(circular).message, "[object Object]");
 });
 
-test("pushRing, mergeHistory, filterEntries, and formatEntryJson handle edge cases", () => {
+test("the ring and merged history respect their cap, and search reads stack traces", () => {
     const sample: LogEntry = {
         id: "e1",
         ts: 1000,
@@ -193,15 +197,6 @@ test("pushRing, mergeHistory, filterEntries, and formatEntryJson handle edge cas
     assert.equal(capped.length, 1);
     assert.equal(capped[0].id, "e2");
 
-    assert.equal(filterEntries([sample], { level: "all", side: "all", query: "" }).length, 1);
     assert.equal(filterEntries([sample], { level: "all", side: "all", query: "test.ts:10" }).length, 1);
     assert.equal(filterEntries([sample], { level: "all", side: "all", query: "no-match-xyz" }).length, 0);
-    assert.ok(formatEntryJson(sample).includes('"id": "e1"'));
-});
-
-test("filterEntries rejects mismatched level and side filters and redacts code/state keys", () => {
-    assert.deepEqual(redactFields({ code: "123", state: "xyz" }), { code: "[redacted]", state: "[redacted]" });
-    const entry: LogEntry = { id: "x", ts: 1, level: "warn", side: "ui", scope: "s", message: "m" };
-    assert.equal(filterEntries([entry], { level: "error", side: "all", query: "" }).length, 0);
-    assert.equal(filterEntries([entry], { level: "all", side: "rust", query: "" }).length, 0);
 });

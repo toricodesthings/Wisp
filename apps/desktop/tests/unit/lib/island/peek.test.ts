@@ -90,23 +90,3 @@ test("pomodoro sits between timer and stopwatch, using accent for focus and luna
         tone: "lunar",
     });
 });
-
-test("pomodoro sits between timer and stopwatch, using accent for focus and lunar for breaks", () => {
-    assert.deepEqual(
-        live({
-            pomodoro: { active: true, leftMs: 12 * 60_000, phase: "focus" },
-            stopwatch: { running: true, elapsedMs: 5000 },
-            now,
-        }),
-        { icon: "pomodoro", text: "12:00", tone: "accent" },
-    );
-    assert.deepEqual(live({ pomodoro: { active: true, leftMs: 180_000, phase: "shortBreak" }, now }), {
-        icon: "pomodoro",
-        text: "3:00",
-        tone: "lunar",
-    });
-    assert.deepEqual(peekRight({ pomodoro: { active: true, leftMs: 900_000, phase: "longBreak" }, now }), {
-        text: "15:00",
-        tone: "lunar",
-    });
-});

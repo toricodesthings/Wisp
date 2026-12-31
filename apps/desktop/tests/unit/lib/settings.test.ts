@@ -1,6 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULTS, parse } from "../../../src/lib/settings.ts";
+import { CURRENCIES, DEFAULTS, parse, type Settings } from "../../../src/lib/settings.ts";
+import { TINTS } from "../../../src/lib/mascot/rig.ts";
+
+const CHOICES = {
+    layout: ["horizon", "vertical"],
+    glass: ["mica", "solid"],
+    clockFace: ["digital", "analog"],
+    clockFormat: ["auto", "12h", "24h"],
+    calm: ["system", "on", "off"],
+    weather: ["ask", "on", "off"],
+    lyrics: ["ask", "on", "off"],
+    tempUnit: ["auto", "celsius", "fahrenheit"],
+    currency: CURRENCIES,
+    tint: Object.keys(TINTS),
+} satisfies Partial<Record<keyof Settings, readonly string[]>>;
+const SWITCHES = (Object.keys(DEFAULTS) as (keyof Settings)[]).filter((key) => typeof DEFAULTS[key] === "boolean");
+const stored = (key: keyof Settings, value: unknown) => parse(JSON.stringify({ [key]: value }))[key];
 
 test("null, bad JSON and non-objects return defaults", () => {
     assert.deepEqual(parse(null), DEFAULTS);
@@ -25,6 +41,24 @@ test("partial input merges onto defaults and drops wrong types", () => {
     assert.ok(!("extra" in out));
 });
 
+test("every choice survives a restart, and an unknown one falls back to the default", () => {
+    for (const key of Object.keys(CHOICES) as (keyof typeof CHOICES)[]) {
+        for (const choice of CHOICES[key]) assert.equal(stored(key, choice), choice, key);
+        for (const junk of ["bogus", 123, null]) assert.equal(stored(key, junk), DEFAULTS[key], key);
+    }
+});
+
+test("every switch keeps on and off, and ignores anything but a boolean", () => {
+    for (const key of SWITCHES) {
+        for (const on of [true, false]) assert.equal(stored(key, on), on, key);
+        assert.equal(stored(key, "yes"), DEFAULTS[key], key);
+    }
+});
+
+test("weather, lyrics and updates wait for an opt-in", () => {
+    assert.deepEqual([DEFAULTS.weather, DEFAULTS.lyrics, DEFAULTS.autoUpdate], ["ask", "ask", false]);
+});
+
 test("place requires a non-empty name and finite coordinates", () => {
     assert.deepEqual(parse(JSON.stringify({ place: { name: "Toronto", lat: 43.65, lon: -79.38 } })).place, {
         name: "Toronto",
@@ -36,49 +70,13 @@ test("place requires a non-empty name and finite coordinates", () => {
     assert.equal(parse(JSON.stringify({ place: { name: "Bad", lat: "43", lon: -79 } })).place, null);
 });
 
-test("eyes start icy blue and keep any known tint", () => {
-    assert.equal(DEFAULTS.tint, "frost");
-    assert.equal(DEFAULTS.matchAccent, true);
-    assert.equal(parse(JSON.stringify({ tint: "sakura" })).tint, "sakura");
+test("the timer preset is stored in whole minutes", () => {
+    assert.equal(stored("timerPreset", 10.4), 10);
 });
 
 test("an old Sleep at night choice carries over to Sleep when idle", () => {
     assert.equal(parse(JSON.stringify({ sleepAtNight: false })).sleepWhenIdle, false);
     assert.equal(parse(JSON.stringify({ sleepAtNight: false, sleepWhenIdle: true })).sleepWhenIdle, true);
-});
-
-test("clockFace defaults to digital, parses analog, and falls back on invalid values", () => {
-    assert.equal(DEFAULTS.clockFace, "digital");
-    assert.equal(parse(JSON.stringify({ clockFace: "analog" })).clockFace, "analog");
-    assert.equal(parse(JSON.stringify({ clockFace: "sundial" })).clockFace, "digital");
-});
-
-test("clockFormat defaults to auto, parses 12h and 24h, and falls back on invalid values", () => {
-    assert.equal(DEFAULTS.clockFormat, "auto");
-    assert.equal(parse(JSON.stringify({ clockFormat: "12h" })).clockFormat, "12h");
-    assert.equal(parse(JSON.stringify({ clockFormat: "24h" })).clockFormat, "24h");
-    assert.equal(parse(JSON.stringify({ clockFormat: "military" })).clockFormat, "auto");
-});
-
-test("glass defaults to mica, parses solid, and falls back on invalid values", () => {
-    assert.equal(DEFAULTS.glass, "mica");
-    assert.equal(parse(JSON.stringify({ glass: "solid" })).glass, "solid");
-    assert.equal(parse(JSON.stringify({ glass: "acrylic" })).glass, "mica");
-});
-
-test("lyrics defaults to ask and round-trips ask, on and off", () => {
-    assert.equal(DEFAULTS.lyrics, "ask");
-    for (const mode of ["ask", "on", "off"]) assert.equal(parse(JSON.stringify({ lyrics: mode })).lyrics, mode);
-    assert.equal(parse(JSON.stringify({ lyrics: "maybe" })).lyrics, "ask");
-});
-
-test("currency defaults to USD, parses supported codes, and falls back on invalid values", () => {
-    assert.equal(DEFAULTS.currency, "USD");
-    for (const code of ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "CHF"]) {
-        assert.equal(parse(JSON.stringify({ currency: code })).currency, code);
-    }
-    assert.equal(parse(JSON.stringify({ currency: "BTC" })).currency, "USD");
-    assert.equal(parse(JSON.stringify({ currency: 123 })).currency, "USD");
 });
 
 test("pageOrder drops unknown and duplicate ids and appends missing ones; pagesOff never holds clock or weather", () => {
@@ -101,65 +99,12 @@ test("lastSpeedTest needs every figure to be a non-negative number", () => {
     assert.deepEqual(parse(JSON.stringify({ lastSpeedTest: ok })).lastSpeedTest, ok);
     assert.equal(parse(JSON.stringify({ lastSpeedTest: { ...ok, up: -1 } })).lastSpeedTest, null);
     assert.equal(parse(JSON.stringify({ lastSpeedTest: { ...ok, ping: "13" } })).lastSpeedTest, null);
-    assert.equal(parse(null).lastSpeedTest, null);
-});
-
-test("cpuTemperature defaults on and keeps only a boolean", () => {
-    assert.equal(parse(null).cpuTemperature, true);
-    assert.equal(parse(JSON.stringify({ cpuTemperature: false })).cpuTemperature, false);
-    assert.equal(parse(JSON.stringify({ cpuTemperature: "no" })).cpuTemperature, true);
-});
-
-test("notesShelf defaults on and keeps only a boolean", () => {
-    assert.equal(parse(null).notesShelf, true);
-    assert.equal(parse(JSON.stringify({ notesShelf: false })).notesShelf, false);
-    assert.equal(parse(JSON.stringify({ notesShelf: "no" })).notesShelf, true);
+    const { where: _, ...unnamed } = ok;
+    assert.equal(parse(JSON.stringify({ lastSpeedTest: unnamed })).lastSpeedTest?.where, "Cloudflare");
 });
 
 test("face keeps known params clamped to their range and drops the rest", () => {
     const face = parse(JSON.stringify({ face: { open: 5, glow: 0.7, blink: 1, gazeX: 0.5, smile: "big" } })).face;
     assert.deepEqual(face, { open: 1, glow: 0.7 });
     assert.deepEqual(parse(JSON.stringify({ face: 3 })).face, {});
-});
-
-test("a face value at Neutral is dropped, so an untouched face stays empty", async () => {
-    const { withFace } = await import("../../../src/lib/mascot/face.ts");
-    assert.deepEqual(withFace({}, "open", 0.85), {});
-    assert.deepEqual(withFace({ open: 0.5 }, "open", 0.851), {});
-    assert.deepEqual(withFace({ open: 0.5 }, "glow", 1.3), { open: 0.5, glow: 1.3 });
-});
-
-test("parse accepts every valid enum option and speed fallback where", () => {
-    const s = parse(
-        JSON.stringify({
-            layout: "vertical",
-            calm: "on",
-            weather: "on",
-            tempUnit: "fahrenheit",
-            timerPreset: 10.4,
-            live: false,
-            matchAccent: true,
-            lastSpeedTest: { down: 100, up: 50, ping: 10, jitter: 2, at: 1 },
-        }),
-    );
-    assert.equal(s.layout, "vertical");
-    assert.equal(s.calm, "on");
-    assert.equal(s.weather, "on");
-    assert.equal(s.tempUnit, "fahrenheit");
-    assert.equal(s.timerPreset, 10);
-    assert.equal(s.live, false);
-    assert.equal(s.matchAccent, true);
-    assert.equal(s.lastSpeedTest?.where, "Cloudflare");
-
-    const s2 = parse(JSON.stringify({ calm: "off", weather: "off", tempUnit: "celsius", timerPreset: -5 }));
-    assert.equal(s2.calm, "off");
-    assert.equal(s2.weather, "off");
-    assert.equal(s2.tempUnit, "celsius");
-    assert.equal(s2.timerPreset, DEFAULTS.timerPreset);
-});
-
-test("autoUpdate defaults off and keeps only a boolean", () => {
-    assert.equal(parse(null).autoUpdate, false);
-    assert.equal(parse(JSON.stringify({ autoUpdate: true })).autoUpdate, true);
-    assert.equal(parse(JSON.stringify({ autoUpdate: "yes" })).autoUpdate, false);
 });

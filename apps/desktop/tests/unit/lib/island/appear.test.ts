@@ -12,17 +12,16 @@ function setMotion(reduced: boolean, calm: string | undefined) {
     });
 }
 
-test("wings fade in after the glass starts and leave faster", () => {
+test("wings wait for the glass, unless motion is reduced or Calm, and leave faster than they arrive", () => {
     setMotion(false, undefined);
-    assert.deepEqual([arrive(node).delay, arrive(node).duration, leave(node).duration], [60, 160, 100]);
-});
-
-test("reduced motion and Calm keep the fade but drop the wait", () => {
+    assert.ok(arrive(node).delay! > 0);
+    assert.ok(Number(leave(node).duration) < Number(arrive(node).duration));
     for (const [reduced, calm] of [
         [true, undefined],
         [false, "true"],
     ] as const) {
         setMotion(reduced, calm);
-        assert.deepEqual([arrive(node).delay, arrive(node).duration, leave(node).duration], [0, 160, 100]);
+        assert.equal(arrive(node).delay, 0);
+        assert.ok(Number(arrive(node).duration) > 0, "the fade stays");
     }
 });

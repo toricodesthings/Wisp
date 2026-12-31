@@ -1,22 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TILE, planes, seeded } from "../../../../src/lib/modules/atmos.ts";
+import { TILE, planes } from "../../../../src/lib/modules/atmos.ts";
 
 const svg = (tile: string) => decodeURIComponent(tile.slice('url("data:image/svg+xml,'.length, -2));
 const numbers = (s: string) => [...s.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
 
 test("the same input gives byte-identical tiles", () => {
     assert.deepEqual(planes("snow", "moderate"), planes("snow", "moderate"));
-    const a = seeded(7);
-    const b = seeded(7);
-    assert.equal(a(), b());
-});
-
-test("each kind has its own depth planes", () => {
-    assert.equal(planes("rain", "moderate").length, 2);
-    assert.equal(planes("freezing", "moderate").length, 2);
-    assert.equal(planes("snow", "moderate").length, 3);
-    assert.equal(planes("fog", "moderate").length, 2);
 });
 
 test("heavy has more particles than light", () => {

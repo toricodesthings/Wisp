@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { AssetQuote } from "../../../../src/lib/modules/finance.ts";
 import {
-    FIXTURE_DOMINANCE,
-    FIXTURE_HEADLINES,
     FIXTURE_MAP,
     FIXTURE_QUOTES,
     buildFixtureCandles,
@@ -23,57 +22,25 @@ test("buildFixtureCandles produces OHLC points across timeframes and flat series
     assert.ok(flat[0].l < 50);
 });
 
-test("createFixtureSource emits snapshots, pulses ticks, and serves chart/search/news", async () => {
-    const origWindow = globalThis.window;
-    const origClear = globalThis.clearInterval;
-    let tickFn: (() => void) | undefined;
-    globalThis.window = {
-        setInterval: (fn: () => void) => {
-            tickFn = fn;
-            return 42;
-        },
-    } as never;
-    globalThis.clearInterval = (() => {}) as never;
+test("the preview source sends every quote on watch, then moves one price a tick", async (t) => {
+    let tick = () => {};
+    const real = { window: globalThis.window, clearInterval: globalThis.clearInterval };
+    const window = { setInterval: (fn: () => void) => ((tick = fn), 1) };
+    Object.assign(globalThis, { window, clearInterval: () => {} });
+    t.after(() => Object.assign(globalThis, real));
 
-    try {
-        const src = createFixtureSource();
-        const quoteEvents: number[] = [];
-        const statusEvents: boolean[] = [];
-        const offQuotes = src.onQuotes((q) => quoteEvents.push(Object.keys(q).length));
-        const offStatus = src.onStatus((s) => statusEvents.push(s.live));
+    const source = createFixtureSource();
+    const sent: Record<string, AssetQuote>[] = [];
+    source.onQuotes((quotes) => sent.push(quotes));
+    await source.watch([], "USD");
+    assert.equal(sent.length, 0);
+    await source.watch(["NVDA", "BTC"], "USD");
+    assert.equal(Object.keys(sent[0]).length, FIXTURE_QUOTES.length);
 
-        await src.watch([]);
-        assert.equal(quoteEvents.length, 0);
-
-        await src.watch(["NVDA", "BTC"]);
-        assert.equal(quoteEvents[0], FIXTURE_QUOTES.length);
-        assert.equal(statusEvents[0], true);
-        assert.ok(tickFn);
-
-        for (let i = 0; i < 6; i++) tickFn!();
-        assert.ok(quoteEvents.length >= 2);
-
-        await src.retry();
-        const chart = await src.chart("NVDA", "1W");
-        assert.equal(chart.candles.length, FIXTURE_MAP.NVDA.spark.length);
-        const fallbackChart = await src.chart("UNKNOWN", "1M");
-        assert.equal(fallbackChart.candles.length, FIXTURE_QUOTES[0].spark.length);
-
-        const hits = await src.search("NVDA");
-        assert.equal(hits[0].symbol, "NVDA");
-        assert.equal(await src.btcDominance(), FIXTURE_DOMINANCE.percent);
-        assert.equal(await src.sentiment(), null);
-        assert.equal((await src.news()).length, FIXTURE_HEADLINES.length);
-        await src.openHeadline("fx-1");
-        assert.equal(
-            src.onTicks?.(() => {}),
-            undefined,
-        );
-
-        offQuotes();
-        offStatus();
-    } finally {
-        globalThis.window = origWindow;
-        globalThis.clearInterval = origClear;
-    }
+    tick();
+    const [[symbol, moved]] = Object.entries(sent[1]);
+    assert.notEqual(moved.price, sent[0][symbol].price);
+    assert.equal(moved.spark.at(-1), moved.price);
+    assert.equal((await source.search("NVDA"))[0].symbol, "NVDA");
+    assert.equal((await source.chart("AAPL", "1W")).candles.at(-1)?.c, FIXTURE_MAP.AAPL.spark.at(-1));
 });

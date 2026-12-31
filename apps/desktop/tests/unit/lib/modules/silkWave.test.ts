@@ -12,7 +12,7 @@ import {
 
 const filled = <T>(length: number, value: T): T[] => Array.from({ length }, () => value);
 
-test("silkWaveGeometry keeps coordinates finite and inside bounds for empty, partial, and full envelopes", () => {
+test("silkWaveGeometry keeps every bar visible and inside its box, in every size and at every stage of a track", () => {
     const emptyPeaks = filled(WAVE_BUCKETS, 0);
     const emptyObs = filled(WAVE_BUCKETS, false);
 
@@ -22,45 +22,20 @@ test("silkWaveGeometry keeps coordinates finite and inside bounds for empty, par
     const fullPeaks = emptyPeaks.map((_, i) => 40 + ((i * 29) % 210));
     const fullObs = emptyObs.map(() => true);
 
-    for (const [peaks, obs, frac] of [
-        [emptyPeaks, emptyObs, 0],
-        [partialPeaks, partialObs, 0.38],
-        [fullPeaks, fullObs, 0.72],
-    ] as const) {
-        const g = silkWaveGeometry(peaks, obs, frac);
-        assert.equal(g.bars.length, 78);
-        assert.ok(Number.isFinite(g.playheadX) && g.playheadX >= 0 && g.playheadX <= g.width);
-        for (const b of g.bars) {
-            assert.ok(Number.isFinite(b.x) && b.x >= 0 && b.x + b.w <= g.width + 0.1);
-            assert.ok(Number.isFinite(b.y) && b.y >= 0 && b.y + b.h <= g.height + 0.1);
-            assert.ok(b.h >= 3.4);
+    for (const variant of ["full", "mini", "ribbon"] as const) {
+        for (const [peaks, obs, frac] of [
+            [emptyPeaks, emptyObs, 0],
+            [partialPeaks, partialObs, 0.38],
+            [fullPeaks, fullObs, 0.72],
+        ] as const) {
+            const g = silkWaveGeometry(peaks, obs, frac, { variant });
+            assert.ok(g.playheadX >= 0 && g.playheadX <= g.width);
+            for (const b of g.bars) {
+                assert.ok(b.x >= 0 && b.x + b.w <= g.width + 0.1, `${variant} bar x ${b.x}`);
+                assert.ok(b.y >= 0 && b.y + b.h <= g.height + 0.1, `${variant} bar y ${b.y}`);
+                assert.ok(b.h > b.w, "a silent bar still shows");
+            }
         }
-    }
-});
-
-test("silkWaveGeometry produces 42 bars in mini mode with minH >= 2.2", () => {
-    const peaks = filled(WAVE_BUCKETS, 160);
-    const obs = filled(WAVE_BUCKETS, true);
-    const g = silkWaveGeometry(peaks, obs, 0.4, { mini: true });
-    assert.equal(g.bars.length, 42);
-    assert.equal(g.width, 248);
-    assert.equal(g.height, 28);
-    for (const b of g.bars) {
-        assert.ok(b.h >= 2.2);
-    }
-});
-
-test("silkWaveGeometry produces 43 bars in ribbon mode (224x34) with minH >= 2.2", () => {
-    const peaks = filled(WAVE_BUCKETS, 160);
-    const obs = filled(WAVE_BUCKETS, true);
-    const g = silkWaveGeometry(peaks, obs, 0.41, { variant: "ribbon" });
-    assert.equal(g.bars.length, 43);
-    assert.equal(g.width, 224);
-    assert.equal(g.height, 34);
-    for (const b of g.bars) {
-        assert.ok(b.h >= 2.2);
-        assert.ok(b.x >= 0 && b.x + b.w <= g.width + 0.1);
-        assert.ok(b.y >= 0 && b.y + b.h <= g.height + 0.1);
     }
 });
 

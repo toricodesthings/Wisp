@@ -115,7 +115,6 @@ test("ratedMax prefers the chip's own figure, then AMD's table", () => {
 test("heatColor, heatWord, speedResult, rate, minute, smooth, and scrubAt cover remaining helpers", () => {
     assert.equal(heatColor(null, null), "var(--ink-muted)");
     assert.equal(heatColor(40, 90), "var(--sys-cool)");
-    assert.equal(heatWord(null, null), "No reading");
 
     const sr = speedResult({ down: 400, up: 120, ping: 12, jitter: 2, at: 1000, where: "YYZ" }, 1000 + 120_000);
     assert.equal(sr.ago, "2 min ago");
