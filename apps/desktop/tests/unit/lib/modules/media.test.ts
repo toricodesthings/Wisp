@@ -44,5 +44,6 @@ test("trackHash matches the backend FNV-1a 53-bit hash on trimmed ASCII-lowercas
     const c = trackHash("Paper Lanterns", "Aoi Mori", 251_000);
     assert.equal(a, b);
     assert.notEqual(a, c);
-    assert.ok(Number.isSafeInteger(a) && a > 0 && a <= 0x001f_ffff_ffff_ffff);
+    assert.equal(a, 4_334_973_913_366_800, "pinned to the same value in src-tauri/tests/media.rs");
+    assert.equal(trackHash("Café ÉTÉ", " 紅蓮華", 0), 2_778_682_566_813_302);
 });

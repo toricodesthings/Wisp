@@ -33,5 +33,6 @@ fn track_hash_is_deterministic_case_insensitive_and_json_safe() {
     let c = track_hash("Paper Lanterns", "Aoi Mori", 251_000);
     assert_eq!(a, b);
     assert_ne!(a, c);
-    assert!(a <= 0x001f_ffff_ffff_ffff);
+    assert_eq!(a, 4_334_973_913_366_800, "pinned to the same value in media.test.ts");
+    assert_eq!(track_hash("Café ÉTÉ", " 紅蓮華", 0), 2_778_682_566_813_302);
 }
