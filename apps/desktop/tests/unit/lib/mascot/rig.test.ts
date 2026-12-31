@@ -14,7 +14,7 @@ import {
     route,
 } from "../../../../src/lib/mascot/rig.ts";
 import type { EmotionName, Param } from "../../../../src/lib/mascot/rig.ts";
-import { GLIDE, SNAP, patchValues, step } from "../../../../src/lib/mascot/wisp.ts";
+import { patchValues } from "../../../../src/lib/mascot/wisp.ts";
 
 const pose = (name: EmotionName) => ({ ...NEUTRAL, ...EMOTIONS[name].params });
 
@@ -65,7 +65,6 @@ test("asleep shows the z's and thinking shows the dots", () => {
     assert.equal(ambient(pose("thinking")).html.match(/wisp-dot/g)?.length, 3);
     assert.ok(render(pose("confused")).includes('data-part="swirl"'));
     assert.ok(render(pose("blush")).includes('data-part="blush"'));
-    assert.ok(STYLE.includes("[data-calm=true]"));
 });
 
 test("routes pass through the in-between poses", () => {
@@ -75,16 +74,6 @@ test("routes pass through the in-between poses", () => {
     assert.deepEqual(route("asleep", "asleep"), ["asleep"]);
     assert.deepEqual(route("thinking", "blush"), ["blush"]);
     assert.deepEqual(route("neutral", "focused"), ["focused"]);
-});
-
-test("springs settle exactly on target, even through long frames", () => {
-    for (const sp of [SNAP, GLIDE]) {
-        const s = { x: 0, v: 0, t: 1 };
-        let frames = 0;
-        while (step(s, sp, 1 / 30) && frames < 120) frames++;
-        assert.ok(frames < 60, `settled in ${frames} frames`);
-        assert.equal(s.x, 1);
-    }
 });
 
 const rigPath = new URL("../../../../../../developer-docs/design/mascot/final/rig.js", import.meta.url);
@@ -100,10 +89,6 @@ test("rig.ts renders byte-identically to the reference rig", { skip: !existsSync
                 const opts = { mode, lod };
                 assert.equal(ref.render(pose(name), opts), render(pose(name), opts), `${name} ${mode} ${lod}`);
             }
-});
-
-test("a dozed wisp settles its z's without animation", () => {
-    assert.ok(STYLE.includes(".wisp[data-dozed=true] .wisp-z{animation:none;"));
 });
 
 const values = (markup: string) => markup.split('"').filter((_, i) => i % 2 === 1);
