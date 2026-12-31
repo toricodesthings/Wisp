@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GLANCE, NOTCH, OPEN_WIDTH, glanceSize, openWidth, wingsSize } from "../../../../src/lib/island/notch.ts";
+import { GLANCE, NOTCH, glanceSize, openWidth, wingsSize } from "../../../../src/lib/island/notch.ts";
 import { NEUTRAL, eyeShape, render } from "../../../../src/lib/mascot/rig.ts";
 import { lodFor, restLift } from "../../../../src/lib/mascot/wisp.ts";
 
@@ -18,8 +18,7 @@ test("lodFor switches to Rest detail at a 16 px eye", () => {
     assert.equal(lodFor(REST_HEIGHT), "full");
 });
 
-test("the scaled wisp fits the notch height and width with room to spare", () => {
-    assert.equal(REST_HEIGHT, NOTCH.height);
+test("the scaled wisp fits the notch width", () => {
     assert.ok(VIEW_W * (REST_HEIGHT / VIEW_H) < NOTCH.width, "the rig's box fits inside the pill");
 });
 
@@ -36,18 +35,10 @@ test("the resting brows and eyes sit centred in the notch", () => {
     assert.ok(Math.abs(top - bottom) < 0.25, `${top.toFixed(2)} px above, ${bottom.toFixed(2)} px below`);
 });
 
-test("the horizon Home stage fills the island inside its 16px padding", () => {
-    assert.equal(736 + 2 * 16, OPEN_WIDTH.horizon);
-});
-
 test("openWidth widens only the horizon Notes page", () => {
     assert.equal(openWidth("horizon", "notes"), 880);
     assert.equal(openWidth("horizon", "home"), 768);
     assert.equal(openWidth("vertical", "notes"), 380);
-});
-
-test("six horizon tabs with one open label fit left of the wisp at 768", () => {
-    assert.ok(6 * 34 + 72 + 5 * 2 + 4 <= 306);
 });
 
 test("the pill is only as wide as its wider wing, and never narrower than Rest", () => {

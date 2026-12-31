@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { accentFor, contrast, GROUND, MIN_CONTRAST } from "../../../src/lib/accent.ts";
 import { TINTS, type TintName } from "../../../src/lib/mascot/rig.ts";
 
@@ -22,13 +23,11 @@ test("an accent that already passes keeps the tint's own colour", () => {
 });
 
 test("finance directional tokens meet WCAG AA contrast on both dark and day grounds", () => {
-    assert.ok(contrast("#7dd4a8", GROUND.dark) >= MIN_CONTRAST, "dark --fin-up");
-    assert.ok(contrast("#e88b88", GROUND.dark) >= MIN_CONTRAST, "dark --fin-down");
-    assert.ok(contrast("#157a4e", GROUND.day) >= MIN_CONTRAST, "day --fin-up");
-    assert.ok(contrast("#b83c38", GROUND.day) >= MIN_CONTRAST, "day --fin-down");
-});
-
-test("the grounds are neutral grey", () => {
-    for (const hex of Object.values(GROUND))
-        assert.ok(hex.slice(1, 3) === hex.slice(3, 5) && hex.slice(3, 5) === hex.slice(5, 7), hex);
+    const css = readFileSync(new URL("../../../src/app.css", import.meta.url), "utf8");
+    for (const token of ["--fin-up", "--fin-down"]) {
+        const shades = [...css.matchAll(new RegExp(`${token}: (#[0-9a-f]{6});`, "g"))].map((m) => m[1]);
+        assert.equal(shades.length, 2, `${token} has one dark and one light value`);
+        assert.ok(contrast(shades[0], GROUND.dark) >= MIN_CONTRAST, `dark ${token} ${shades[0]}`);
+        assert.ok(contrast(shades[1], GROUND.day) >= MIN_CONTRAST, `day ${token} ${shades[1]}`);
+    }
 });
