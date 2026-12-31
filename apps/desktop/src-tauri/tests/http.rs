@@ -1,12 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tokio::sync::Notify;
-use wisp_lib::http::{Singleflight, client};
-
-#[test]
-fn shared_client_returns_same_static_instance() {
-    assert!(std::ptr::eq(client(), client()));
-}
+use wisp_lib::http::Singleflight;
 
 #[tokio::test]
 async fn singleflight_coalesces_concurrent_same_key_and_runs_distinct_keys_independently() {

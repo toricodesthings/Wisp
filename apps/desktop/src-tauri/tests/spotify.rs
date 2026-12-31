@@ -29,9 +29,12 @@ fn rate_limit_reads_retry_after_and_reason() {
 
 #[test]
 fn playlist_card_falls_back_to_owner_when_items_are_absent() {
-    let with = serde_json::json!({"uri":"spotify:playlist:1","name":"P","items":{"total":34}});
-    assert_eq!(playlist_card(&with).unwrap().subline, "Playlist · 34 tracks");
-    assert_eq!(playlist_card(&with).unwrap().tracks, 34);
+    let with = serde_json::json!({"uri":"spotify:playlist:1","name":"P","snapshot_id":"snap1","items":{"total":34}});
+    let card = playlist_card(&with).unwrap();
+    assert_eq!(
+        (card.subline.as_str(), card.tracks, card.snapshot_id.as_str()),
+        ("Playlist · 34 tracks", 34, "snap1")
+    );
     let without = serde_json::json!({"uri":"spotify:playlist:2","name":"Q","owner":{"display_name":"Ann"}});
     assert_eq!(playlist_card(&without).unwrap().subline, "Playlist · Ann");
 }
@@ -81,12 +84,6 @@ fn field_filtered_playlist_page_still_reads_into_cards() {
     let cards = page_tracks(&page);
     assert_eq!((cards[0].name.as_str(), cards[0].image_url.as_str()), ("A", "u"));
     assert!(PLAYLIST_ITEMS_FIELDS.contains("item(") && !PLAYLIST_ITEMS_FIELDS.contains("available_markets"));
-}
-
-#[test]
-fn playlist_card_keeps_snapshot_id() {
-    let v = serde_json::json!({"uri":"spotify:playlist:p","name":"P","snapshot_id":"snap1"});
-    assert_eq!(playlist_card(&v).unwrap().snapshot_id, "snap1");
 }
 
 #[test]
