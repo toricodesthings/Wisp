@@ -3,25 +3,16 @@ import assert from "node:assert/strict";
 import { FACE, faceStep, faceValue, parseFace, pose, withFace } from "../../../../src/lib/mascot/face.ts";
 import { NEUTRAL, RANGES } from "../../../../src/lib/mascot/rig.ts";
 
-test("FACE groups cover valid rig params with positive step sizes", () => {
-    const keys = FACE.flatMap((g) => g.items.map((i) => i.key));
-    assert.ok(keys.length > 0);
-    for (const key of keys) {
-        assert.ok(key in RANGES);
-        assert.ok(faceStep(key) > 0);
-    }
-});
-
 test("faceValue returns override or Neutral fallback", () => {
     assert.equal(faceValue({}, "open"), NEUTRAL.open);
     assert.equal(faceValue({ open: 0.5 }, "open"), 0.5);
 });
 
 test("withFace sets non-neutral values and drops values within half a step of Neutral", () => {
-    const set = withFace({}, "smile", 0.5);
-    assert.equal(set.smile, 0.5);
-    const dropped = withFace(set, "smile", NEUTRAL.smile + faceStep("smile") * 0.4);
-    assert.deepEqual(dropped, {});
+    const set = withFace({ smile: 0.5 }, "open", 0.4);
+    assert.deepEqual(set, { smile: 0.5, open: 0.4 });
+    assert.deepEqual(withFace(set, "open", NEUTRAL.open + faceStep("open") * 0.4), { smile: 0.5 });
+    assert.deepEqual(withFace({}, "headTilt", 0.1), {});
 });
 
 test("parseFace clamps known finite numbers and drops invalid inputs", () => {

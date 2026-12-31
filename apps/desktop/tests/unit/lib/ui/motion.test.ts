@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { flip, fold } from "../../../../src/lib/ui/motion.ts";
-import { hold } from "../../../../src/lib/ui/notes/hold.ts";
 
 function setLook(look: Record<string, string>, reduced = false) {
     Object.assign(globalThis, {
@@ -21,17 +20,6 @@ test("a menu closed early folds from its current look, not from full", () => {
 test("reduced motion fades a menu without scaling it", () => {
     setLook({ opacity: "1", scale: "none" }, true);
     assert.equal(fold({} as Element).css!(0, 1), "opacity: 0; scale: 1");
-});
-
-test("a leaving Notes view pins each part where it was", () => {
-    const part = { style: {} as Record<string, string> };
-    const node = { dataset: {} as Record<string, string>, style: { cssText: "" }, querySelectorAll: () => [part] };
-    const look = { opacity: "0.82", translate: "25px", scale: "1" };
-    setLook(look);
-    assert.equal(hold(node as unknown as HTMLElement).duration, 260);
-    assert.deepEqual([part.style, node.dataset.leaving], [look, "true"]);
-    setLook(look, true);
-    assert.equal(hold(node as unknown as HTMLElement).duration, 140);
 });
 
 test("flip slides from the on-screen place, replaces a running slide, and rests when still", async () => {

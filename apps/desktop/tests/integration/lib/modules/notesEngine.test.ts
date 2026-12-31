@@ -194,7 +194,7 @@ test("failed save keeps text in memory and retries; stale search answers are dro
     await engine.unmount();
 });
 
-test("unreadable note stays closed on open, falls back to draft on first load, and aborts duplicate", async () => {
+test("unreadable note stays closed on open and aborts duplicate", async () => {
     const db = makeDouble();
     const metaA = {
         id: "id-a",

@@ -86,18 +86,23 @@ test("alignShelf aligns horizon wings, skips non-horizon or missing anchors, and
         const stop = alignShelf(root as never);
         assert.equal(wing1.style.top, "20px");
         assert.equal(line1.style.marginTop, "6px");
-        assert.ok(wing2.style.top.endsWith("px"));
+        assert.equal(wing2.style.top, "30px");
 
-        const compact = makeEl({ top: 0, bottom: 100 });
+        const untouched = makeEl({ top: 20, bottom: 80 });
+        const compact = makeEl(
+            { top: 10, bottom: 110 },
+            { "[data-anchor]": anchor, ".under": under, ".wing": [untouched] },
+        );
         compact.dataset.layout = "vertical";
         alignShelf(compact as never)();
-        const empty = makeEl({ top: 0, bottom: 100 });
-        alignShelf(empty as never)();
+        assert.equal(untouched.style.top, "");
+        alignShelf(makeEl({ top: 0, bottom: 100 }) as never)();
 
-        measuredAscent = -1;
-        alignShelf(root as never)();
-        measuredAscent = 0;
-        alignShelf(root as never)();
+        for (const unmeasurable of [-1, 0]) {
+            measuredAscent = unmeasurable;
+            alignShelf(root as never)();
+            assert.equal(wing2.style.top, "32px", "falls back to 0.72 of the font size");
+        }
 
         stop();
         assert.equal(roDisconnected, true);

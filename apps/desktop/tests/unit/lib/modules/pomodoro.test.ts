@@ -117,8 +117,12 @@ test("parsePomodoro handles malformed storage and clamps out-of-range fields", (
             pausedLeft: 999_999_999,
         }),
     );
+    assert.equal(parsed.phase, "shortBreak");
     assert.equal(parsed.round, 2);
     assert.equal(parsed.pausedLeft, 10 * 60_000);
+
+    const broken = { cadence: "bad", phase: "bogus", round: "x", endsAt: "no", pausedLeft: -1 };
+    assert.deepEqual(JSON.stringify(parsePomodoro(JSON.stringify(broken))), JSON.stringify(initialPomodoro()));
 });
 
 test("chainGeometry places all segments within track bounds and switches lantern tone on break", () => {
@@ -148,6 +152,12 @@ test("chainGeometry places all segments within track bounds and switches lantern
     const brkGeom = chainGeometry(onBreak, 12 * 60_000);
     assert.equal(brkGeom.lanternLunar, true);
     assert.equal(brkGeom.segments[3].state, "active");
+
+    const long = chainGeometry(reducePomodoro({ ...s, round: 4 }, { type: "skip", now: 10 * 60_000 }), 12 * 60_000);
+    assert.deepEqual(
+        long.segments.map((seg) => seg.state),
+        [...Array(7).fill("done"), "active"],
+    );
 });
 
 test("pomodoroEndsAt, pomodoroProgress, and cadence action cover remaining branches", () => {
@@ -174,27 +184,4 @@ test("pomodoroEndsAt, pomodoroProgress, and cadence action cover remaining branc
 
     const atEnd = reducePomodoro(running, { type: "pause", now: running.endsAt! });
     assert.equal(atEnd.phase, "shortBreak");
-});
-
-test("parsePomodoro handles null, bad JSON, invalid phase/round/pausedLeft, and valid paused state", () => {
-    assert.equal(parsePomodoro(null).phase, "focus");
-    assert.equal(parsePomodoro("{bad").phase, "focus");
-    const fallback = parsePomodoro(
-        JSON.stringify({ cadence: "bad", phase: "bogus", round: "x", endsAt: "no", pausedLeft: -1 }),
-    );
-    assert.equal(fallback.phase, "focus");
-    assert.equal(fallback.round, 1);
-    assert.equal(fallback.endsAt, undefined);
-    assert.equal(fallback.pausedLeft, undefined);
-
-    const paused = parsePomodoro(
-        JSON.stringify({
-            cadence: { focusMin: 20, breakMin: 5, longMin: 15, rounds: 3 },
-            phase: "longBreak",
-            round: 2,
-            pausedLeft: 99_999_999,
-        }),
-    );
-    assert.equal(paused.phase, "longBreak");
-    assert.equal(paused.pausedLeft, 15 * 60_000);
 });

@@ -45,6 +45,13 @@ test("isBlank is true for an empty Title and false for text or an empty checklis
     );
 });
 
+test("a note with no content is blank and has no title or snippet", () => {
+    for (const doc of [null, { type: "doc" }] as const) {
+        assert.equal(isBlank(doc), true);
+        assert.deepEqual([titleOf(doc), snippetOf(doc)], ["", ""]);
+    }
+});
+
 test("titleOf and snippetOf extract first block and body preview within limits", () => {
     const doc: ProseDoc = {
         type: "doc",
@@ -103,20 +110,6 @@ test("fileName strips reserved characters, collapses spaces and falls back to Un
     assert.equal(fileName("a".repeat(100)).length, 80);
 });
 
-test("parseIndex handles malformed JSON and filters unknown recent ids", () => {
-    assert.deepEqual(parseIndex("not json"), { v: 1, inks: {}, notes: [], recent: [] });
-    const parsed = parseIndex(
-        JSON.stringify({
-            v: 1,
-            inks: { blue: "Work", fake: "Ignored" },
-            notes: [{ id: "n1", ink: "blue", pinned: true, created: 1, updated: 2, title: "T", snippet: "S" }],
-            recent: ["n1", "ghost", "n1"],
-        }),
-    );
-    assert.deepEqual(parsed.inks, { blue: "Work" });
-    assert.deepEqual(parsed.recent, ["n1"]);
-});
-
 test("inkVar, snippetOf text nodes, and relativeTime across all time buckets", () => {
     assert.equal(inkVar("blue"), "var(--note-blue)");
     assert.equal(inkVar(null), "var(--ink-muted)");
@@ -126,52 +119,46 @@ test("inkVar, snippetOf text nodes, and relativeTime across all time buckets", (
         content: [
             { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Title" }] },
             { type: "text", text: "Loose text" },
+            {
+                type: "paragraph",
+                content: [{ type: "text", text: "over" }, { type: "hardBreak" }, { type: "text", text: "lines" }],
+            },
             { type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "Quoted" }] }] },
         ],
     };
-    assert.equal(snippetOf(doc), "Loose text Quoted");
+    assert.equal(snippetOf(doc), "Loose text over lines Quoted");
 
     const now = new Date(2026, 5, 15, 14, 0, 0).getTime();
     assert.equal(relativeTime(0, now), "");
     assert.equal(relativeTime(now - 20_000, now), "Just now");
     assert.equal(relativeTime(now - 5 * 60_000, now), "5 min ago");
-    assert.ok(relativeTime(now - 3 * 3_600_000, now).length > 0);
+    assert.match(relativeTime(now - 3 * 3_600_000, now), /^11[:.]00/);
     assert.equal(relativeTime(now - 24 * 3_600_000, now), "Yesterday");
-    assert.ok(relativeTime(now - 3 * 86_400_000, now).length > 0);
-    assert.ok(relativeTime(now - 20 * 86_400_000, now).length > 0);
+    assert.doesNotMatch(relativeTime(now - 3 * 86_400_000, now), /\d/, "a weekday inside the week");
+    assert.match(relativeTime(now - 20 * 86_400_000, now), /26/, "a date after that");
 });
 
-test("parseIndex handles malformed JSON, non-object roots, invalid entries, and missing fields", () => {
-    assert.deepEqual(parseIndex(null).notes, []);
-    assert.deepEqual(parseIndex("{bad").notes, []);
-    assert.deepEqual(parseIndex("42").notes, []);
+test("parseIndex survives bad JSON, repairs broken entries, and drops unknown inks and recent ids", () => {
+    for (const raw of [null, "{bad", "42"])
+        assert.deepEqual(parseIndex(raw), { v: 1, inks: {}, notes: [], recent: [] });
+    const good = { id: "n1", ink: "blue", pinned: true, created: 1, updated: 2, title: "T", snippet: "S" };
     const idx = parseIndex(
         JSON.stringify({
-            inks: { blue: "  Work  ", green: "   ", yellow: 123 },
+            inks: { blue: "  Work  ", green: "   ", yellow: 123, fake: "Ignored" },
             notes: [
                 null,
                 "bad",
                 { id: "" },
                 { id: "a", ink: "invalid", pinned: 1, created: "x", updated: Number.NaN, title: 5, snippet: null },
+                good,
             ],
             recent: ["a", "ghost", "a", 123],
         }),
     );
     assert.deepEqual(idx.inks, { blue: "Work" });
-    assert.equal(idx.notes.length, 1);
-    assert.equal(idx.notes[0].ink, null);
-    assert.equal(idx.notes[0].created, 0);
-    assert.equal(idx.notes[0].updated, 0);
-    assert.equal(idx.notes[0].title, "");
-    assert.equal(idx.notes[0].snippet, "");
+    assert.deepEqual(idx.notes, [
+        { id: "a", ink: null, pinned: true, created: 0, updated: 0, title: "", snippet: "" },
+        good,
+    ]);
     assert.deepEqual(idx.recent, ["a"]);
-
-    assert.equal(titleOf(null), "");
-    assert.equal(snippetOf(null), "");
-    assert.equal(isBlank(null), true);
-    assert.deepEqual(
-        reorder(idx.notes, "missing", 0).map((n) => n.id),
-        ["a"],
-    );
-    assert.equal(fileName("///"), "Untitled");
 });

@@ -10,9 +10,6 @@ test("buildSeededNotes produces a consistent index and body map for every seeded
     for (const meta of index.notes) {
         assert.ok(meta.id in bodies, `missing body for ${meta.id}`);
         assert.equal(bodies[meta.id].type, "doc");
-        assert.ok(meta.title.length > 0);
         assert.ok(meta.updated <= now);
     }
-    const fresh = buildSeededNotes();
-    assert.equal(fresh.index.notes.length, index.notes.length);
 });

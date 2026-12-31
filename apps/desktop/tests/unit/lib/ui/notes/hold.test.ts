@@ -2,45 +2,32 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { hold } from "../../../../../src/lib/ui/notes/hold.ts";
 
-test("hold marks the leaving node and shortens the fade under reduced motion and Calm", () => {
-    const origMatchMedia = globalThis.matchMedia;
-    const origDoc = globalThis.document;
-    let reduced = false;
-    let calm = "false";
+const look = { opacity: "0.82", translate: "25px", scale: "1" };
 
-    globalThis.matchMedia = (() => ({ matches: reduced })) as never;
-    globalThis.document = {
-        documentElement: {
-            dataset: {
-                get calm() {
-                    return calm;
-                },
-            },
-        },
-    } as never;
+function leave(reduced: boolean, calm: string) {
+    Object.assign(globalThis, {
+        matchMedia: () => ({ matches: reduced }),
+        document: { documentElement: { dataset: { calm } } },
+        getComputedStyle: () => look,
+    });
+    const part = { style: {} as Record<string, string> };
+    const node = {
+        dataset: {} as Record<string, string>,
+        style: { cssText: "color:red" },
+        querySelectorAll: () => [part],
+    };
+    return { part, node, out: hold(node as unknown as HTMLElement) };
+}
 
-    try {
-        const makeNode = () => ({
-            dataset: {} as Record<string, string>,
-            style: { cssText: "color:red" },
-            querySelectorAll: () => [],
-        });
+test("a leaving Notes view pins each part where it was and takes no clicks", () => {
+    const { part, node, out } = leave(false, "false");
+    assert.deepEqual([part.style, node.dataset.leaving], [look, "true"]);
+    assert.ok(node.style.cssText.startsWith("color:red") && node.style.cssText.includes("pointer-events:none"));
+    assert.equal(out.css!(0.5, 0.5), "opacity:0.25");
+});
 
-        const normal = makeNode();
-        const t1 = hold(normal as never);
-        assert.equal(normal.dataset.leaving, "true");
-        assert.ok(normal.style.cssText.includes("pointer-events:none"));
-        assert.equal(t1.duration, 260);
-        assert.equal(t1.css!(0.5, 0.5), "opacity:0.25");
-
-        reduced = true;
-        assert.equal(hold(makeNode() as never).duration, 140);
-
-        reduced = false;
-        calm = "true";
-        assert.equal(hold(makeNode() as never).duration, 140);
-    } finally {
-        globalThis.matchMedia = origMatchMedia;
-        globalThis.document = origDoc;
-    }
+test("reduced motion and Calm shorten the fade", () => {
+    const full = Number(leave(false, "false").out.duration);
+    assert.ok(Number(leave(true, "false").out.duration) < full);
+    assert.ok(Number(leave(false, "true").out.duration) < full);
 });

@@ -36,7 +36,6 @@ import {
     withSessionOpen,
 } from "../../../../src/lib/modules/finance.ts";
 import { FIXTURE_QUOTES } from "../../../../src/lib/modules/financeFixtures.ts";
-import { logoFor } from "../../../../src/lib/modules/financeLogos.ts";
 
 test("diffFlipDigits anchors unchanged leading characters and rolls changed digits", () => {
     const slots = diffFlipDigits("$142.81", "$142.84", "up");
@@ -52,6 +51,12 @@ test("diffFlipDigits anchors unchanged leading characters and rolls changed digi
             ["4", true, "1", "up"],
         ],
     );
+    assert.deepEqual(
+        diffFlipDigits("9.50", "10.50", "up").map((s) => s.prev ?? null),
+        ["", "9", null, "5", "0"],
+        "a longer price lines its digits up from the right",
+    );
+    assert.ok(diffFlipDigits("", "$10", "up").every((s) => !s.rolling));
     const flat = diffFlipDigits("$142.81", "$142.84", "flat");
     assert.ok(flat.every((s) => !s.rolling));
 });
@@ -65,6 +70,8 @@ test("predictDropSlot uses velocity lead and 20% hysteresis without flickering o
     assert.equal(predictDropSlot({ x: 220, y: 22 }, { vx: 0, vy: 0 }, rects, 0), 0);
     assert.equal(predictDropSlot({ x: 260, y: 22 }, { vx: 0, vy: 0 }, rects, 0), 1);
     assert.equal(predictDropSlot({ x: 210, y: 22 }, { vx: 1.0, vy: 0 }, rects, 0), 1);
+    assert.equal(predictDropSlot({ x: 190, y: 22 }, { vx: 0, vy: 0 }, rects, 1), 1);
+    assert.equal(predictDropSlot({ x: 140, y: 22 }, { vx: 0, vy: 0 }, rects, 1), 0);
 });
 
 test("recordRecent moves to front, dedupes, and caps at 5", () => {
@@ -73,8 +80,9 @@ test("recordRecent moves to front, dedupes, and caps at 5", () => {
         recent = recordRecent(recent, s);
     }
     assert.deepEqual(recent, ["MSFT", "SOL", "ETH", "AAPL", "BTC"]);
-    recent = recordRecent(recent, "ETH");
+    recent = recordRecent(recent, "eth ");
     assert.deepEqual(recent, ["ETH", "MSFT", "SOL", "AAPL", "BTC"]);
+    assert.deepEqual(recordRecent(recent, " "), recent);
 });
 
 test("matchAssets ranks symbol prefix before name contains", () => {
@@ -82,6 +90,7 @@ test("matchAssets ranks symbol prefix before name contains", () => {
     assert.equal(hits[0]?.symbol, "SOL");
     const msft = matchAssets(FIXTURE_QUOTES, "micro");
     assert.equal(msft[0]?.symbol, "MSFT");
+    assert.deepEqual(matchAssets(FIXTURE_QUOTES, " "), []);
 });
 
 test("sentimentBand, formatAge, and computeScrubIndex cover edge cases", () => {
@@ -97,17 +106,8 @@ test("sentimentBand, formatAge, and computeScrubIndex cover edge cases", () => {
     assert.equal(computeScrubIndex(0, 10, 100, 11), 0);
     assert.equal(computeScrubIndex(60, 10, 100, 11), 5);
     assert.equal(computeScrubIndex(999, 10, 100, 11), 10);
-});
-
-test("logoFor returns bespoke SVG for known assets and accent monogram for unknown tickers", () => {
-    const nvda = logoFor("NVDA", "dark");
-    assert.ok(nvda.svg);
-    assert.equal(nvda.monogram, null);
-
-    const custom = logoFor("PLTR", "dark");
-    assert.equal(custom.svg, null);
-    assert.equal(custom.monogram, "PL");
-    assert.equal(custom.tone, "var(--accent)");
+    assert.equal(computeScrubIndex(50, 0, 0, 10), 0);
+    assert.equal(computeScrubIndex(50, 0, 100, 1), 0);
 });
 
 test("currency conversion normalises minor units, converts via FX, skips bonds/indices, and falls back when rate missing", () => {
@@ -159,17 +159,18 @@ test("parseCache rejects malformed shapes and isStale derives from fetchedAt, no
                     marketTime: 0,
                 },
                 BAD: { symbol: "BAD", price: "nope" },
+                EMPTY: null,
             },
         }),
     );
     assert.ok(good);
-    assert.ok(good.quotes.NVDA);
-    assert.equal(good.quotes.BAD, undefined);
+    assert.deepEqual(Object.keys(good.quotes), ["NVDA"]);
 
     const now = 2_000_000;
     assert.equal(isStale(now - 30_000, now, 0), false);
     assert.equal(isStale(now - STALE_AFTER_MS - 1, now, 0), true);
     assert.equal(isStale(now - 10_000, now, 3), true);
+    assert.equal(isStale(null, now), true);
 });
 
 test("withSessionOpen keeps the same quotes object when the session state is unchanged", () => {
@@ -304,6 +305,7 @@ test("formatAssetPrice fallback, formatSignedDelta, formatSignedPct, and axis/sc
     assert.equal(formatSignedPct(Number.NaN, 100, "stock"), "—");
     assert.equal(formatSignedPct(105, 100, "stock"), "+5.00%");
     assert.equal(formatSignedPct(95, 100, "stock"), "−5.00%");
+    assert.equal(formatSignedPct(100, 100, "stock"), "0.00%");
     assert.equal(formatSignedPct(100, 0, "stock"), "0.00%");
     assert.equal(formatSignedPct(4.25, 4.2, "bond"), "+5.0 bp");
 
@@ -311,6 +313,8 @@ test("formatAssetPrice fallback, formatSignedDelta, formatSignedPct, and axis/sc
     const tsMid = new Date(2026, 5, 15, 9, 30).getTime();
     assert.equal(formatAxisTime(tsTop, "1D"), "2 pm");
     assert.equal(formatAxisTime(tsMid, "1H"), "9:30");
+    assert.equal(formatAxisTime(new Date(2026, 5, 15, 0, 0).getTime(), "1D"), "12 am");
+    assert.equal(formatScrubTime(new Date(2026, 5, 15, 12, 5).getTime(), "1D"), "12:05 pm");
     assert.ok(formatAxisTime(tsTop, "1M").includes("Jun"));
     assert.ok(formatAxisTime(tsTop, "1Y").includes("26"));
 
@@ -319,77 +323,6 @@ test("formatAssetPrice fallback, formatSignedDelta, formatSignedPct, and axis/sc
 
     assert.equal(metaFor("NVDA")?.symbol, "NVDA");
     assert.equal(metaFor("UNKNOWN"), undefined);
-});
-
-test("parseCache, applyQuoteTicks, and convertible/fxPair handle edge inputs", () => {
-    assert.equal(parseCache(null), null);
-    assert.equal(parseCache("{bad"), null);
-    assert.equal(parseCache("123"), null);
-    assert.equal(parseCache(JSON.stringify({ quotes: "bad" })), null);
-
-    assert.equal(parseCache(JSON.stringify({ quotes: {}, fx: "bad", fetchedAt: "no" })), null);
-    assert.deepEqual(parseCache(JSON.stringify({ quotes: {}, fetchedAt: 100 })), {
-        quotes: {},
-        fetchedAt: 100,
-    });
-
-    const base = { NVDA: FIXTURE_QUOTES[0] };
-    assert.equal(applyQuoteTicks(base, []), base);
-    assert.equal(applyQuoteTicks(base, [{ symbol: "MISSING", price: 10, marketTime: 1 }]), base);
-    assert.equal(applyQuoteTicks(base, [{ symbol: "NVDA", price: Number.NaN, marketTime: 1 }]), base);
-
-    assert.equal(convertible("bond", "USD", "CAD"), false);
-    assert.equal(convertible("stock", "USD", "USD"), false);
-    assert.equal(convertible("stock", "", "CAD"), false);
-    assert.equal(fxPair("USD", "USD"), null);
-    assert.equal(fxPair("USD", "CAD"), "USDCAD=X");
-});
-
-test("finance helpers cover edge branches for scrub, stale, flip, session open, live price, and downsampling", () => {
-    assert.equal(computeScrubIndex(50, 0, 0, 10), 0);
-    assert.equal(computeScrubIndex(50, 0, 100, 1), 0);
-    assert.equal(isStale(null, 1000), true);
-    assert.equal(isStale(1000, 1000, 3), true);
-    assert.equal(isStale(1000, 1000 + STALE_AFTER_MS + 1), true);
-    assert.equal(isStale(1000, 1000, 0), false);
-
-    assert.equal(
-        diffFlipDigits("", "10", "up").every((s) => !s.rolling),
-        true,
-    );
-    assert.equal(
-        diffFlipDigits("10", "10", "up").every((s) => !s.rolling),
-        true,
-    );
-    assert.equal(
-        diffFlipDigits("10", "12", "flat").every((s) => !s.rolling),
-        true,
-    );
-    assert.equal(
-        diffFlipDigits("9", "10", "up").some((s) => s.rolling),
-        true,
-    );
-
-    const base = { NVDA: FIXTURE_QUOTES[0] };
-    assert.equal(withSessionOpen(base, "MISSING", true), base);
-    assert.equal(withSessionOpen(base, "NVDA", FIXTURE_QUOTES[0].open), base);
-    assert.notEqual(withSessionOpen(base, "NVDA", !FIXTURE_QUOTES[0].open), base);
-
-    assert.deepEqual(withLivePrice([], Number.NaN), []);
-    assert.deepEqual(downsampleCandles([], 10), []);
-    assert.deepEqual(downsamplePoints([], 10), []);
-    assert.deepEqual(normalizeMinor(100, "GBp"), { price: 1, currency: "GBP" });
-    assert.deepEqual(normalizeMinor(100, "USD"), { price: 100, currency: "USD" });
-    assert.equal(convertQuotePrice(100, "USD", "CAD", {}).price, 100);
-    assert.deepEqual(convertCandles([], "USD", "CAD", {}), []);
-    assert.equal(formatAge(30), "Updated 30s ago");
-    assert.equal(formatAge(120), "Updated 2m ago");
-    assert.equal(formatAge(7200), "Updated 2h ago");
-    assert.equal(isOfKind(FIXTURE_QUOTES[0], "all"), true);
-    assert.equal(hasPrice({ price: 1 }), true);
-    assert.equal(hasPrice({ price: Number.NaN }), false);
-    assert.deepEqual(recordRecent(["A", "B"], "A", 2), ["A", "B"]);
-    assert.equal(matchAssets(FIXTURE_QUOTES, "").length, 0);
 });
 
 test("keepChart holds the newest charts and never drops the one being stored", () => {

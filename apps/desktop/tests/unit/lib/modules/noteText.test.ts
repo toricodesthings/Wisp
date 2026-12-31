@@ -155,13 +155,17 @@ test("toMarkdown and toPlain handle empty list items, nested paragraphs, hardBre
                     },
                 ],
             },
+            {
+                type: "blockquote",
+                content: [{ type: "paragraph" }, { type: "paragraph", content: [{ type: "text", text: "q" }] }],
+            },
             { type: "customBlock", content: [{ type: "text", text: "raw" }] },
         ],
     };
     const md = toMarkdown(doc);
     assert.ok(md.includes("a  \nb"));
     assert.ok(md.includes("- \n- first\n  second"));
-    assert.ok(md.endsWith("raw"));
+    assert.ok(md.endsWith(">\n>\n> q\n\nraw"), md);
 
     const plain = toPlain(doc);
     assert.ok(plain.includes("a\nb"));
@@ -169,7 +173,7 @@ test("toMarkdown and toPlain handle empty list items, nested paragraphs, hardBre
     assert.ok(plain.endsWith("raw"));
 });
 
-test("toMarkdown handles backtick code padding, empty link href, and leading md escape", () => {
+test("toMarkdown pads code that holds backticks and keeps the text of dead links and unknown marks", () => {
     const doc: ProseDoc = {
         type: "doc",
         content: [
@@ -178,16 +182,12 @@ test("toMarkdown handles backtick code padding, empty link href, and leading md 
                 content: [
                     { type: "text", text: "`code`", marks: [{ type: "code" }] },
                     { type: "text", text: "nolink", marks: [{ type: "link", attrs: {} }] },
+                    { type: "text", text: " later", marks: [{ type: "a-mark-from-a-newer-wisp" }] },
                 ],
             },
-            { type: "paragraph", content: [{ type: "text", text: "# not a heading" }] },
-            { type: "blockquote", content: [{ type: "paragraph", content: [] }] },
         ],
     };
-    const md = toMarkdown(doc);
-    assert.ok(md.includes("`` `code` ``nolink"));
-    assert.ok(md.includes("\\# not a heading"));
-    assert.ok(md.includes(">"));
+    assert.equal(toMarkdown(doc), "`` `code` ``nolink later");
     assert.equal(toMarkdown(null), "");
     assert.equal(toPlain(null), "");
 });
