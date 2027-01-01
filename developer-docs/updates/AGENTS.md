@@ -1,6 +1,6 @@
 # developer-docs/updates — plans in flight
 
-Hold one implementation-ready plan (`X.Y.Z.md`) per upcoming release. Write plans here automatically without being asked.
+Hold one implementation-ready plan (`X.Y.Z.md`) per upcoming release. Save every plan you write here, including plan-mode output.
 
 ## Inputs
 

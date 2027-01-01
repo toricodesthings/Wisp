@@ -200,7 +200,7 @@ This is `gazeFor(dx, dy)` in the rig.
 
 ## Level of detail
 
-At an eye height of 16 px or less (Rest size), use `lod: 'rest'`. `lodFor()` picks it, and `tests/notch.test.ts` checks that the eyes still fit `NOTCH`.
+At an eye height of 16 px or less (Rest size), use `lod: 'rest'`. `lodFor()` picks it, and `apps/desktop/tests/unit/lib/island/notch.test.ts` checks that the eyes still fit `NOTCH`.
 
 - **Kept:** the lash with its belly and wing, the iris jewel, the main catchlight and the lower catchlight dot.
 - **Dropped:** the tufts, the lower cradle, the lid shade, the pearls and the blush strokes.

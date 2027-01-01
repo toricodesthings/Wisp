@@ -1,6 +1,6 @@
 # Developer docs
 
-This folder holds Wisp's docs: product rules, release plans, design drafts, and the codebase map. It is committed, except release plans, shipped plans, run logs and design screenshots, which stay on your machine.
+This folder holds Wisp's docs: product rules, release plans and design drafts. It is committed, except release plans, shipped plans, run logs and design screenshots, which stay on your machine.
 
 ## What lives here
 
@@ -9,7 +9,7 @@ This folder holds Wisp's docs: product rules, release plans, design drafts, and 
 - **updates/:** Active release plans (`X.Y.Z.md`). When only `AGENTS.md` and `CLAUDE.md` sit here, no release is queued.
 - **archive/:** Shipped plans, frozen by version.
 - **design/:** Mascot and wireframe iterations staged from `drafts/` to `final/` and `archive/`. Browse wireframes in [design/wireframes/index.html](design/wireframes/index.html).
-- **_templates/:** Blank starters for new plans and map cards.
+- **_templates/:** Blank starters for new plans.
 
 ## Releases
 

@@ -35,4 +35,4 @@ Owns the island window UI, pages, modules, mascot rig and primitives, with tests
 
 ## Svelte
 
-- Avoid `$effect`; use `$derived`, event handlers, `{#key}`, attachments, or actions. Only use `$effect` for external subscriptions or imperative third-party APIs.
+- Avoid `$effect`; use `$derived`, event handlers, `{#key}`, or attachments. Only use `$effect` for external subscriptions or imperative third-party APIs.

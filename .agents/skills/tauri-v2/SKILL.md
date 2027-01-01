@@ -8,24 +8,6 @@ version: 1.0.1
 
 > Build cross-platform desktop and mobile apps with web frontends and Rust backends.
 
-## Before You Start
-
-**This skill prevents 8+ common errors and saves ~60% tokens.**
-
-| Metric | Without Skill | With Skill |
-|--------|--------------|------------|
-| Setup Time | ~2 hours | ~30 min |
-| Common Errors | 8+ | 0 |
-| Token Usage | High (exploration) | Low (direct patterns) |
-
-### Known Issues This Skill Prevents
-
-1. Permission denied errors from missing capabilities
-2. IPC failures from unregistered commands in `generate_handler!`
-3. State management panics from type mismatches
-4. Mobile build failures from missing Rust targets
-5. White screen issues from misconfigured dev URLs
-
 ## Quick Start
 
 ### Step 1: Create a Tauri Command
@@ -91,8 +73,6 @@ console.log(greeting); // "Hello, World!"
 - Return `Result<T, E>` from commands for proper error handling
 - Use `Mutex<T>` for shared state accessed from multiple commands
 - Add capabilities before using any plugin features
-- Use `lib.rs` for shared code (required for mobile builds)
-- Use `#[cfg_attr(mobile, tauri::mobile_entry_point)]` on `pub fn run()` in `lib.rs` for mobile compatibility
 
 ### Never Do
 
@@ -130,11 +110,9 @@ async fn good(name: String) -> String {
 | Plugin feature silently fails | Plugin installed but permission not in capability | Add plugin permission string to `capabilities/default.json` |
 | Updater fails in production | Unsigned artifacts or HTTP endpoint | Generate keys with `cargo tauri signer generate`, use HTTPS endpoint only |
 | Sidecar not found | `externalBin` not in `tauri.conf.json` or missing executable | Add path to `bundle.externalBin`, ensure binary is bundled |
-| Feature works on desktop, breaks on mobile | Desktop-only API used | Check if API has mobile support — some plugins are desktop-only |
 | State panic on access | Type mismatch in `State<T>` | Use exact type from `.manage()` |
 | White screen on launch | Frontend not building | Check `beforeDevCommand` in config |
 | IPC timeout | Blocking async command | Remove blocking code or use spawn |
-| Mobile build fails | Missing Rust targets | Run `rustup target add <target>` |
 
 ## Deep-Dive References
 
@@ -161,12 +139,7 @@ async fn good(name: String) -> String {
         "beforeBuildCommand": "npm run build"
     },
     "app": {
-        "windows": [{
-            "label": "main",
-            "title": "My App",
-            "width": 800,
-            "height": 600
-        }],
+        "windows": [],
         "security": {
             "csp": "default-src 'self'; img-src 'self' data:",
             "capabilities": ["default"]
@@ -181,6 +154,7 @@ async fn good(name: String) -> String {
 ```
 
 **Key settings:**
+- `app.windows`: stays empty here, because `src-tauri/src/island.rs` creates and places the window
 - `build.devUrl`: Must match your frontend dev server port
 - `app.security.capabilities`: Array of capability file identifiers
 
@@ -439,38 +413,6 @@ Located in `references/`:
 2. Check Rust command actually returns a value
 3. Ensure argument names match (camelCase in JS, snake_case in Rust by default)
 
-### Mobile Build Failures
-
-**Symptoms:** Android/iOS build fails with missing target
-
-**Solution:**
-```bash
-# Android targets
-rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-
-# iOS targets (macOS only)
-rustup target add aarch64-apple-ios x86_64-apple-ios aarch64-apple-ios-sim
-```
-
-### Desktop vs Mobile Behavioral Differences
-
-Not all Tauri APIs and plugins support mobile (iOS/Android). Before using any plugin or API in a mobile build:
-
-1. **Check the plugin page** at `v2.tauri.app/plugin/<name>/` for platform support matrix
-2. **Common desktop-only items**: System tray (`TrayIconBuilder`), window labels/multi-window, some shell plugin features
-3. **Mobile-safe patterns**: IPC commands/events/channels work on all platforms; `tauri::AppHandle` is mobile-safe
-4. **Conditional compilation**: Use `#[cfg(desktop)]` / `#[cfg(mobile)]` for platform-specific Rust logic
-
-```rust
-#[tauri::command]
-fn platform_info() -> String {
-    #[cfg(desktop)]
-    return "desktop".to_string();
-    #[cfg(mobile)]
-    return "mobile".to_string();
-}
-```
-
 ## Setup Checklist
 
 Before using this skill, verify:
@@ -478,5 +420,3 @@ Before using this skill, verify:
 - [ ] `npx tauri info` shows correct Tauri v2 versions
 - [ ] `src-tauri/capabilities/default.json` exists with at least `core:default`
 - [ ] All commands registered in `generate_handler![]`
-- [ ] `lib.rs` contains shared code (for mobile support)
-- [ ] Required Rust targets installed for target platforms

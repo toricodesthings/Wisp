@@ -1,6 +1,6 @@
 # src-tauri — the Rust side of the island
 
-Owns the native window, tray, global hotkey, OS integrations, local storage and network/WebSocket fetches, with one test file per module in `tests/`. Never owns UI layout or styling (`apps/desktop/src/` does).
+Owns the native window, tray, global hotkey, OS integrations, local storage and network/WebSocket fetches, with each module's tests in `tests/<module>.rs` (`update.rs` has none). Never owns UI layout or styling (`apps/desktop/src/` does).
 
 ## Window and controls
 
