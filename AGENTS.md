@@ -30,7 +30,8 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 ## Gotchas
 
 - **WSL only:** `C:\dev\Wisp` (`/mnt/c/dev/Wisp`, override `WISP_WINDOWS_DIR`) is a build mirror used by `windows.mjs`; never edit it.
-- **Windows from WSL:** reach Windows only through the `:windows` scripts; they hand it its variables without exporting them into your shell, where Linux Cargo would trip on them. `pnpm start:windows` opens a debug test copy beside installed Wisp (logs in `C:\dev\wisp-test\wisp.log`), `pnpm eval:windows` runs JavaScript from stdin in its page and prints what it returns, `pnpm stop:windows` closes it, `pnpm cargo:windows <args>` runs Windows Cargo.
+- **Windows from WSL:** reach Windows only through the `:windows` scripts, which hand it variables that would break Linux Cargo in your shell. `pnpm cargo:windows <args>` runs Windows Cargo.
+- **Windows test copy:** `pnpm start:windows` opens a debug Wisp beside the installed one (logs in `C:\dev\wisp-test\wisp.log`), `pnpm eval:windows` runs JavaScript from stdin in its page and prints what it returns, and `pnpm stop:windows` closes it.
 - **PawnIO:** `apps/desktop/scripts/fetch-pawnio.mjs` fetches pinned binaries into `src-tauri/resources/pawnio/` with SHA-256 checks; bump pins and `THIRD_PARTY_NOTICES.md` together.
 - **Version sync:** `apps/desktop/scripts/sync-version.mjs` syncs the root version into desktop files; `apps/desktop/release-info.ts` reads `__WISP_VERSION__` and requires a matching `CHANGELOG.md` heading.
 
