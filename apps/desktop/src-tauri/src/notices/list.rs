@@ -1,5 +1,5 @@
 //! Windows' own notification list, read on demand and never stored.
-use super::{Access, Notice, hue, newer};
+use super::{Access, BLOCK, Notice, hue, look_ahead};
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
@@ -85,24 +85,49 @@ struct Reader {
     removed: Vec<u32>,
 }
 
-impl Reader {
-    fn one(&mut self, listener: &UserNotificationListener, id: u32) -> Option<Notice> {
-        listener.GetNotification(id).and_then(|item| self.notice(&item)).ok()
-    }
+/// The notifications with ids in the block from `from`. One lookup is a 30 ms wait, so they wait together.
+fn block(listener: &UserNotificationListener, from: u32) -> Vec<UserNotification> {
+    const LOOKERS: u32 = 16;
+    std::thread::scope(|scope| {
+        let looks: Vec<_> = (0..LOOKERS)
+            .map(|k| {
+                scope.spawn(move || {
+                    let ids = (from.saturating_add(k)..from.saturating_add(BLOCK)).step_by(LOOKERS as usize);
+                    let found = ids.filter_map(|id| listener.GetNotification(id).ok());
+                    found.filter(|item| item.Id().is_ok()).collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        looks
+            .into_iter()
+            .flat_map(|look| look.join().unwrap_or_default())
+            .collect()
+    })
+}
 
-    fn add_new(&mut self) -> bool {
+impl Reader {
+    /// Tells as soon as a block holds something, then keeps looking.
+    fn add_new(&mut self, tell: &impl Fn(Vec<Notice>)) {
         let Ok(listener) = UserNotificationListener::Current() else {
-            return false;
+            return;
         };
         // Before the first full read there is nothing to count from.
         if self.top == 0 {
-            return false;
+            return;
         }
-        let found = newer(self.top, |id| self.one(&listener, id));
-        let any = !found.is_empty();
-        self.top = found.first().map_or(self.top, |n| n.id);
-        self.list.splice(0..0, found);
-        any
+        look_ahead(self.top, |from| {
+            let items = block(&listener, from);
+            let mut found: Vec<Notice> = items.iter().filter_map(|item| self.notice(item).ok()).collect();
+            found.sort_by_key(|n| std::cmp::Reverse(n.id));
+            let Some(newest) = found.first().map(|n| n.id) else {
+                return false;
+            };
+            self.top = newest;
+            self.list.retain(|old| found.iter().all(|new| new.id != old.id));
+            self.list.splice(0..0, found);
+            tell(self.list.clone());
+            true
+        });
     }
 
     fn replace(&mut self, items: &[UserNotification]) {
@@ -126,9 +151,7 @@ pub fn serve(tx: Sender<Poke>, pokes: Receiver<Poke>, tell: impl Fn(Vec<Notice>)
         let now = Instant::now();
         if settle.is_some_and(|at| at <= now) {
             settle = None;
-            if reader.add_new() {
-                tell(reader.list.clone());
-            }
+            reader.add_new(&tell);
             continue;
         }
         let full_at = (stale && !reading).then(|| read_at.map_or(now, |at| at + FULL_EVERY));
@@ -158,10 +181,12 @@ pub fn serve(tx: Sender<Poke>, pokes: Receiver<Poke>, tell: impl Fn(Vec<Notice>)
             Some(Poke::Full(found)) => {
                 (reading, read_at) = (false, Some(Instant::now()));
                 if let Ok(items) = found {
+                    let high = reader.top;
                     reader.replace(&items);
-                    // What arrived while the read ran is not in it.
-                    reader.add_new();
                     tell(reader.list.clone());
+                    // What arrived while the read ran is not in it.
+                    reader.add_new(&tell);
+                    reader.top = reader.top.max(high);
                 }
             }
             // Stop: this thread holds a sender of its own, so the watcher says so by name.

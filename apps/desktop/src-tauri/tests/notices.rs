@@ -1,4 +1,4 @@
-use wisp_lib::notices::{Access, Notice, Showing, hue, matching, newer, take_over};
+use wisp_lib::notices::{Access, BLOCK, Notice, Showing, hue, look_ahead, matching, take_over};
 
 fn notice(id: u32) -> Notice {
     Notice {
@@ -8,11 +8,19 @@ fn notice(id: u32) -> Notice {
 }
 
 #[test]
-fn newer_reads_past_short_gaps_newest_first() {
-    let there = [11, 13, 18, 30];
-    let found = newer(10, |id| there.contains(&id).then(|| notice(id)));
-    assert_eq!(found.iter().map(|n| n.id).collect::<Vec<_>>(), [18, 13, 11]);
-    assert!(newer(30, |id| there.contains(&id).then(|| notice(id))).is_empty());
+fn look_ahead_crosses_long_gaps_and_stops_after_enough_empty_ids() {
+    let there = [19, 85, 300, 900];
+    let mut seen: Vec<u32> = Vec::new();
+    look_ahead(18, |from| {
+        let here: Vec<u32> = there
+            .iter()
+            .copied()
+            .filter(|id| (from..from + BLOCK).contains(id))
+            .collect();
+        seen.extend(&here);
+        !here.is_empty()
+    });
+    assert_eq!(seen, [19, 85, 300]);
 }
 
 #[test]

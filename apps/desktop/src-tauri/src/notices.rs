@@ -54,22 +54,18 @@ pub fn take_over(s: Showing) -> bool {
     s.enabled && s.access == Access::Allowed && !s.hidden
 }
 
-/// Notifications with ids past `after`, newest first. Ids skip a few numbers, so it looks past short gaps.
-// shortcut: a longer gap waits for the next full read; widen if new banners show late.
-pub fn newer(after: u32, mut get: impl FnMut(u32) -> Option<Notice>) -> Vec<Notice> {
-    let (mut found, mut id, mut misses) = (Vec::new(), after, 0);
-    while misses < 5 {
-        id += 1;
-        match get(id) {
-            Some(notice) => {
-                found.push(notice);
-                misses = 0;
-            }
-            None => misses += 1,
-        }
+/// How many ids one look covers.
+pub const BLOCK: u32 = 64;
+
+/// Walks the ids past `after` a block at a time; `look` says whether the block from that id held any. Ids have long
+/// gaps (60 and more seen), so only 256 empty ones in a row end the walk.
+// shortcut: a longer gap waits for the next full read; widen if new banners stay Windows' own.
+pub fn look_ahead(after: u32, mut look: impl FnMut(u32) -> bool) {
+    let (mut from, mut empty) = (after.saturating_add(1), 0);
+    while empty < 4 * BLOCK {
+        empty = if look(from) { 0 } else { empty + BLOCK };
+        from = from.saturating_add(BLOCK);
     }
-    found.reverse();
-    found
 }
 
 /// The notification a toast shows, `list` newest first. A title alone is not enough: an older message from the same
