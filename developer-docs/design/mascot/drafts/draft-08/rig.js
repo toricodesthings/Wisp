@@ -329,17 +329,22 @@
     // The head (eyes and brows groups) can trail the pupils on its own spring: headX/headY, defaulting to the gaze.
     const hx = p.headX ?? gx, hy = p.headY ?? gy;
     const mvH = (fx, fy) => `data-head="${fx} ${fy}" transform="translate(${f(hx * fx)} ${f(hy * fy)})"`;
-    // Cel-shaded: flat tones with hard edges. The lash stays the darkest ink, as in anime.
-    const lashInk = mix(c.irisTop, c.pupil, dark ? 0.3 : 0.55), pupilInk = mix(c.irisTop, c.pupil, 0.72);
+    // On dark glass the lash takes a mid tint tone that reads against the glass; on daylight it is the darkest ink.
+    const lashInk = dark ? mix(c.irisTop, c.line, 0.42) : mix(c.irisTop, c.pupil, 0.55), pupilInk = mix(c.irisTop, c.pupil, 0.72);
     const irisInk = mix(c.irisTop, c.irisMid, 0.4), shadeInk = mix(c.irisTop, c.lidShade, 0.3);
     const blushInk = mix('#ff8f9e', c.glow, 0.3), blushCore = mix('#ff6f88', c.glow, dark ? 0.12 : 0.05);
     const blush = clamp(p.blush, 0, 1);
     // A flush warms the eye's own light too, not just the cheeks.
     const glowInk = blush > 0.01 ? mix(c.glow, blushInk, 0.45 * blush) : c.glow;
 
-    // Blush is the one airbrushed layer, as in anime; everything inside the eye is flat.
-    let defs = blush > 0.01 ? `<filter id="${id}-soft" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="1.4"/></filter>`
-      + `<filter id="${id}-flush" x="-.6" y="-1" width="2.2" height="3"><feGaussianBlur stdDeviation="2.4"/></filter>` : '';
+    // Soft cel: hard shapes whose edges feather over a short ramp, with a gentle fall-off inside the iris.
+    // Blush is the one blurred layer, as in anime.
+    const litInk = mix(c.irisMid, c.irisBottom, 0.3);
+    let defs = `<linearGradient id="${id}-iris" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${mix(c.irisTop, c.irisMid, 0.26)}"/><stop offset=".6" stop-color="${irisInk}"/></linearGradient>`
+      + `<linearGradient id="${id}-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${litInk}" stop-opacity="0"/><stop offset=".2" stop-color="${litInk}"/><stop offset="1" stop-color="${mix(litInk, c.irisBottom, 0.35)}"/></linearGradient>`
+      + `<linearGradient id="${id}-lit2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.irisBottom}" stop-opacity="0"/><stop offset=".3" stop-color="${c.irisBottom}"/></linearGradient>`
+      + (blush > 0.01 ? `<filter id="${id}-soft" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="1.4"/></filter>`
+      + `<filter id="${id}-flush" x="-.6" y="-1" width="2.2" height="3"><feGaussianBlur stdDeviation="2.4"/></filter>` : '');
 
     let eyes = '', brows = '';
     for (const side of [-1, 1]) {
@@ -377,9 +382,9 @@
       if (show('iris')) {
         // Three hard bands: a flat mid iris, a lit crescent arching behind the pupil, and a brighter inner crescent.
         const lit = f(1 - 0.8 * p.swirl);
-        inner += `<g data-part="iris"><rect x="${e.cx - RX - 1}" y="${-RY - 1}" width="${2 * RX + 2}" height="${2 * RY + 2}" fill="${irisInk}"/>`
-          + `<path d="M${f(e.cx - RX + 1)} 5.8Q${e.cx} -8.2 ${f(e.cx + RX - 1)} 5.8Q${e.cx} ${RY + 6} ${f(e.cx - RX + 1)} 5.8Z" fill="${mix(c.irisMid, c.irisBottom, 0.3)}" opacity="${lit}" ${mvE(1.2, 1)}/>`
-          + `<path d="M${f(e.cx - RX + 4)} 8.8Q${e.cx} 1.4 ${f(e.cx + RX - 4)} 8.8Q${e.cx} ${RY + 5} ${f(e.cx - RX + 4)} 8.8Z" fill="${c.irisBottom}" opacity="${lit}" ${mvE(1.5, 1)}/></g>`;
+        inner += `<g data-part="iris"><rect x="${e.cx - RX - 1}" y="${-RY - 1}" width="${2 * RX + 2}" height="${2 * RY + 2}" fill="url(#${id}-iris)"/>`
+          + `<path d="M${f(e.cx - RX + 1)} 5.8Q${e.cx} -8.2 ${f(e.cx + RX - 1)} 5.8Q${e.cx} ${RY + 6} ${f(e.cx - RX + 1)} 5.8Z" fill="url(#${id}-lit)" opacity="${lit}" ${mvE(1.2, 1)}/>`
+          + `<path d="M${f(e.cx - RX + 4)} 8.8Q${e.cx} 1.4 ${f(e.cx + RX - 4)} 8.8Q${e.cx} ${RY + 5} ${f(e.cx - RX + 4)} 8.8Z" fill="url(#${id}-lit2)" opacity="${lit}" ${mvE(1.5, 1)}/></g>`;
       }
       // The pupil carries the gaze. Upward gaze is capped at 0.62 by the caller, which keeps its top under the lash belly.
       // At Rest it is a touch larger, so its offset from the catchlight still reads at 12 px.
@@ -392,16 +397,18 @@
       }
       // The lash casts a crisp shadow band that follows the lid.
       if (show('lidShade') && !rest) {
-        inner += `<path data-part="lid-shade" d="${smooth(lash.edge, false)}" transform="translate(0 1.2)" fill="none" stroke="${shadeInk}" stroke-width="3" stroke-linecap="round" opacity=".85"/>`;
+        const edge = smooth(lash.edge, false);
+        inner += `<g data-part="lid-shade" transform="translate(0 1.2)" fill="none" stroke="${shadeInk}" stroke-linecap="round">`
+          + `<path d="${edge}" stroke-width="4.2" opacity=".3"/><path d="${edge}" stroke-width="2.4" opacity=".7"/></g>`;
       }
       // Limbal edge: a thin darker line just inside the opening, so the eye reads as drawn, not as a glossy bead.
-      if (show('iris')) inner += `<path data-part="limbal" d="${e.aperture}" fill="none" stroke="${shadeInk}" stroke-width="${rest ? 1.6 : 1.2}"/>`;
+      if (show('iris')) inner += `<path data-part="limbal" d="${e.aperture}" fill="none" stroke="${shadeInk}" stroke-width="${rest ? 1.6 : 1.2}" opacity=".7"/>`;
       if (inner) eye += `<g clip-path="url(#${id}-ap-${name})">${inner}</g>`;
 
       if (show('lash')) {
         eye += `<g data-part="lash"><path d="${lash.d}${rest ? '' : lash.tufts}" fill="${lashInk}" stroke="${lashInk}" stroke-width=".4" stroke-linejoin="round"/>`
           + (rest ? '' : `<path d="${cradlePath(e)}" fill="${dark ? c.line : lashInk}" opacity="${f((dark ? 0.35 : 0.3) * ss(0.3, 0.8, e.open))}"/>`)
-          + (dark ? `<path d="${lash.rim}" fill="none" stroke="${c.line}" stroke-width="${f(lerp(rest ? 1.1 : 0.8, rest ? 0.8 : 0.5, ss(0, 0.5, e.open)))}" stroke-linecap="round" opacity="${f(lerp(0.95, 0.28, ss(0, 0.5, e.open)))}"/>` : '')
+          + (dark ? `<path d="${lash.rim}" fill="none" stroke="${c.line}" stroke-width="${f(lerp(rest ? 1.1 : 0.8, rest ? 0.8 : 0.5, ss(0, 0.5, e.open)))}" stroke-linecap="round" opacity="${f(lerp(0.95, 0.2, ss(0, 0.5, e.open)))}"/>` : '')
           + '</g>';
       }
 
