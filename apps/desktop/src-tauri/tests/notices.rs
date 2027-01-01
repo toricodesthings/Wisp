@@ -1,4 +1,4 @@
-use wisp_lib::notices::{Access, Notice, Showing, hue, newer, take_over};
+use wisp_lib::notices::{Access, Notice, Showing, hue, matching, newer, take_over};
 
 fn notice(id: u32) -> Notice {
     Notice {
@@ -36,4 +36,17 @@ fn hue_averages_only_saturated_opaque_pixels() {
     let pixels = [200, 0, 0, 255, 100, 0, 0, 255, 128, 128, 128, 255, 0, 0, 255, 0];
     assert_eq!(hue(&pixels).as_deref(), Some("#000096"));
     assert_eq!(hue(&[128, 128, 128, 255]), None);
+}
+
+#[test]
+fn matching_never_falls_back_to_the_title_alone() {
+    let said = |id, body: &str| Notice {
+        title: "Sam".into(),
+        body: body.into(),
+        ..notice(id)
+    };
+    let list = [said(3, "ok then"), said(2, "ok")];
+    assert_eq!(matching(&list, "Sam", "ok").map(|n| n.id), Some(2));
+    assert_eq!(matching(&list, "Sam", "ok th").map(|n| n.id), Some(3));
+    assert!(matching(&list, "Sam", "not listed yet").is_none());
 }

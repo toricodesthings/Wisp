@@ -37,6 +37,7 @@ pub enum Act {
     Reply { id: u32, text: String },
     Hold { id: u32 },
     Close { id: u32 },
+    Release { id: u32, text: String },
     Open { id: u32 },
     Remove { ids: Vec<u32> },
 }
@@ -230,10 +231,7 @@ struct State {
 
 impl State {
     fn matching(&self, view: &banner::View) -> Option<&Notice> {
-        let titled = || self.list.iter().filter(|n| n.title == view.title);
-        titled()
-            .find(|n| n.body.starts_with(&view.body))
-            .or_else(|| titled().next())
+        super::matching(&self.list, &view.title, &view.body)
     }
 
     fn describe(&self, hwnd: HWND, seen: &mut Vec<u32>) -> Option<Banner> {
@@ -291,6 +289,12 @@ impl State {
             return;
         };
         let hwnd = HWND(up.hwnd as *mut _);
+        // Wisp hid after taking this one, for fullscreen or the display.
+        if up.told.is_some() && (crate::island::hidden() || crate::power::suspended()) {
+            self.up = Some(up);
+            self.give_back();
+            return;
+        }
         if let Some(told) = self.describe(hwnd, &mut up.seen) {
             if up.told.is_none() {
                 self.banner = Some(up.hwnd);
@@ -369,11 +373,8 @@ impl State {
     /// The view for a notification, while its banner is still up.
     fn view(&self, id: u32) -> Option<banner::View> {
         let up = self.up.as_ref()?;
-        let want = self.list.iter().find(|n| n.id == id)?;
-        self.uia.views(HWND(up.hwnd as *mut _)).into_iter().find(|v| {
-            self.matching(v)
-                .is_some_and(|n| n.title == want.title && n.app_id == want.app_id)
-        })
+        let views = self.uia.views(HWND(up.hwnd as *mut _));
+        views.into_iter().find(|v| self.matching(v).is_some_and(|n| n.id == id))
     }
 
     fn on_view(&self, id: u32, f: impl FnOnce(&banner::View) -> windows::core::Result<()>) -> Result<(), String> {
@@ -391,6 +392,19 @@ impl State {
             self.left = Some(up.hwnd);
             let _ = self.app.emit("banner", None::<Banner>);
         }
+    }
+
+    /// Wisp stops showing a live banner: Windows shows it again, holding what was typed.
+    fn release(&mut self, id: u32, text: &str) -> Result<(), String> {
+        let wrote = if text.is_empty() {
+            Ok(())
+        } else {
+            self.on_view(id, |v| v.write(text))
+        };
+        if self.view(id).is_some() {
+            self.give_back();
+        }
+        wrote
     }
 
     fn open(&mut self, id: u32) -> Result<(), String> {
@@ -420,6 +434,7 @@ impl State {
             Act::Hold { id } => self.on_view(id, |v| v.write(" ")),
             Act::Close { id } => self.on_view(id, banner::View::dismiss),
             Act::Open { id } => self.open(id),
+            Act::Release { id, text } => self.release(id, &text),
             Act::Remove { ids } => self.remove(&ids),
             Act::Reply { id, text } => {
                 let sent = self.on_view(id, |v| v.reply(&text));

@@ -72,6 +72,15 @@ pub fn newer(after: u32, mut get: impl FnMut(u32) -> Option<Notice>) -> Vec<Noti
     found
 }
 
+/// The notification a toast shows, `list` newest first. A title alone is not enough: an older message from the same
+/// sender would lend its text and take the click or reply.
+pub fn matching<'a>(list: &'a [Notice], title: &str, body: &str) -> Option<&'a Notice> {
+    let titled = || list.iter().filter(|n| n.title == title);
+    titled()
+        .find(|n| n.body == body)
+        .or_else(|| titled().find(|n| n.body.starts_with(body)))
+}
+
 /// The average of an icon's saturated, opaque BGRA pixels, as `#rrggbb`.
 pub fn hue(bgra: &[u8]) -> Option<String> {
     let mut sum = [0u64; 3];
@@ -166,4 +175,5 @@ banner_command!(notices_reply(id: u32, text: String) => Reply);
 banner_command!(notices_hold(id: u32) => Hold);
 banner_command!(notices_close(id: u32) => Close);
 banner_command!(notices_open(id: u32) => Open);
+banner_command!(notices_release(id: u32, text: String) => Release);
 banner_command!(notices_remove(ids: Vec<u32>) => Remove);

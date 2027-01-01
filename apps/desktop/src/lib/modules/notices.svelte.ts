@@ -1,7 +1,7 @@
 import * as platform from "../platform/notices.ts";
-import { settings } from "../settings.svelte.ts";
 import {
     isFresh,
+    letGo,
     onBanner,
     onRelease,
     type Access,
@@ -11,7 +11,6 @@ import {
     type Shown,
 } from "./notices.ts";
 
-const UNDO_MS = 5000;
 const ARRIVAL_MS = 5000;
 
 class Notices {
@@ -26,9 +25,12 @@ class Notices {
     seenAt = $state(Date.now());
     items = $derived(this.list.filter((n) => !this.pending.includes(n.id)));
     fresh = $derived(isFresh(this.items, this.seenAt));
+    /** The reply being typed. */
+    draft = $state("");
+    /** The notification whose banner is held open by text Wisp put in its reply box. */
+    #held: number | null = null;
     #busy = { pointer: false, focus: false, reply: false };
     #lastId = 0;
-    #undoTimer = 0;
     #arrivalTimer = 0;
 
     watch() {
@@ -47,14 +49,20 @@ class Notices {
     /** While Wisp is open the page never changes: a new one shows as a chip under the bell. */
     setOpen(open: boolean) {
         this.#open = open;
-        if (open) this.dismiss();
-        else this.arrival = null;
+        if (!open) {
+            this.arrival = null;
+            return;
+        }
+        this.#handBack();
+        this.dismiss();
     }
 
     receive(banner: Banner | null) {
         if (!this.#open) {
             this.shown = onBanner(this.shown, banner, this.#busy);
         } else if (banner && banner.notice.id !== this.#lastId) {
+            // A call or alarm needs its buttons, which the chip does not have.
+            if (banner.hold) void platform.releaseNotice(banner.notice.id, "");
             this.arrival = banner;
             clearTimeout(this.#arrivalTimer);
             this.#arrivalTimer = window.setTimeout(() => (this.arrival = null), ARRIVAL_MS);
@@ -62,7 +70,27 @@ class Notices {
         if (banner) this.#lastId = banner.notice.id;
     }
 
+    #handBack() {
+        const shown = this.shown;
+        if (!shown || shown.ended) return;
+        const { id } = shown.banner.notice;
+        const how = letGo(shown.banner, this.draft, this.#held === id);
+        if (how === "release") void platform.releaseNotice(id, this.draft);
+        else if (how === "close") void platform.closeNotice(id);
+    }
+
+    hold(id: number) {
+        this.#held = id;
+        void platform.holdNotice(id);
+    }
+
+    replied() {
+        this.#held = null;
+        this.draft = "";
+    }
+
     dismiss() {
+        this.replied();
         this.#busy = { ...this.#busy, focus: false, reply: false };
         this.shown = null;
         this.arrival = null;
@@ -74,8 +102,10 @@ class Notices {
     }
 
     close(id: number) {
-        this.dismiss();
         void platform.closeNotice(id);
+        const next = this.shown?.next;
+        this.dismiss();
+        if (next) this.shown = { banner: next, ended: false, next: null };
     }
 
     press(id: number, button: number) {
@@ -84,36 +114,10 @@ class Notices {
     }
 
     async open(id: number) {
+        const live = this.shown?.banner.notice.id === id && !this.shown.ended;
         this.dismiss();
-        // Windows drops a notification once it has been opened.
-        if (await platform.openNotice(id)) await platform.removeNotices([id]);
-    }
-
-    async refresh() {
-        this.access = await platform.noticeAccess();
-        if (settings.notifications === "on") await platform.resendNotices();
-    }
-
-    async turnOn() {
-        this.access = await platform.requestNoticeAccess();
-        if (this.access === "allowed") settings.notifications = "on";
-    }
-
-    clear(ids: number[]) {
-        this.pending = [...this.pending, ...ids];
-        clearTimeout(this.#undoTimer);
-        this.#undoTimer = window.setTimeout(() => void this.#commit(), UNDO_MS);
-    }
-
-    undo() {
-        clearTimeout(this.#undoTimer);
-        this.pending = [];
-    }
-
-    async #commit() {
-        const ids = this.pending;
-        await platform.removeNotices(ids);
-        this.pending = this.pending.filter((id) => !ids.includes(id));
+        // Windows drops one opened through its banner. Without the banner only the app starts, so it stays listed.
+        if ((await platform.openNotice(id)) && live) await platform.removeNotices([id]);
     }
 
     seen() {

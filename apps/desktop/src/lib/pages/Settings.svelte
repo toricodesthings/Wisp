@@ -10,6 +10,7 @@
     import type { TempUnit } from "../modules/weather.ts";
     import { spotify } from "../modules/spotify.svelte.ts";
     import { sensors } from "../modules/system.svelte.ts";
+    import { turnOn } from "../modules/noticesActions.ts";
     import { notices } from "../modules/notices.svelte.ts";
     import type { UpdatePhase } from "../modules/update.ts";
     import { updates } from "../modules/update.svelte.ts";
@@ -355,10 +356,7 @@
                                 ? "Turned off for Wisp in Windows"
                                 : "Windows notifications arrive at the top",
                             settings.notifications === "on",
-                            () =>
-                                settings.notifications === "on"
-                                    ? (settings.notifications = "off")
-                                    : void notices.turnOn(),
+                            () => (settings.notifications === "on" ? (settings.notifications = "off") : void turnOn()),
                         )}
 
                         {@render toggleRow(

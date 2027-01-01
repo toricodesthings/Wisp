@@ -47,20 +47,12 @@ export function onRelease(shown: Shown | null, busy: Busy): Shown | null {
     return shown.ended ? null : shown;
 }
 
-export function byApp(list: readonly Notice[]): { app: string; items: Notice[] }[] {
-    const groups = new Map<string, Notice[]>();
-    for (const n of list) groups.set(n.app, [...(groups.get(n.app) ?? []), n]);
-    return [...groups].map(([app, items]) => ({ app, items }));
+/** What a live banner needs once Wisp stops showing it: back to Windows, closed, or nothing as it runs out by itself. */
+export function letGo(banner: Banner, draft: string, held: boolean): "release" | "close" | null {
+    if (draft.trim() || (banner.hold && !held)) return "release";
+    return held ? "close" : null;
 }
 
 export function isFresh(list: readonly Notice[], seenAt: number): boolean {
     return list.some((n) => n.atMs > seenAt);
-}
-
-export function ago(atMs: number, now: number): string {
-    const minutes = Math.floor((now - atMs) / 60_000);
-    if (minutes < 1) return "now";
-    if (minutes < 60) return `${minutes} min`;
-    const hours = Math.floor(minutes / 60);
-    return hours < 24 ? `${hours} hr` : `${Math.floor(hours / 24)} d`;
 }

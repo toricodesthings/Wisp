@@ -2,8 +2,10 @@
     import { tick } from "svelte";
     import Shelf from "../island/Shelf.svelte";
     import type { PageProps } from "../island/pageProps.ts";
+    import { clear, refresh, turnOn, undo } from "../modules/noticesActions.ts";
     import { notices } from "../modules/notices.svelte.ts";
-    import { ago, byApp, type Notice } from "../modules/notices.ts";
+    import type { Notice } from "../modules/notices.ts";
+    import { ago, byApp } from "../modules/noticesCentre.ts";
     import { openNoticeSettings } from "../platform/notices.ts";
     import { settings } from "../settings.svelte.ts";
     import { now } from "../tick.svelte.ts";
@@ -35,13 +37,13 @@
             title: "Show notifications here?",
             detail: "They arrive at the top instead of the bottom right.",
             action: "Show them",
-            run: () => void notices.turnOn(),
+            run: () => void turnOn(),
         };
     });
 
     /** Opening the centre looks at everything; leaving it marks what came meanwhile. */
     const look = () => {
-        void notices.refresh();
+        void refresh();
         notices.seen();
         return () => notices.seen();
     };
@@ -55,13 +57,13 @@
         centre?.querySelector<HTMLButtonElement>(selector)?.focus();
     }
 
-    function clear(event: MouseEvent, items: readonly Notice[]) {
-        notices.clear(items.map((n) => n.id));
+    function clearRows(event: MouseEvent, items: readonly Notice[]) {
+        clear(items.map((n) => n.id));
         void refocus(event, ".foot button");
     }
 
-    function undo(event: MouseEvent) {
-        notices.undo();
+    function undoRows(event: MouseEvent) {
+        undo();
         void refocus(event, ".notice button");
     }
 
@@ -98,7 +100,7 @@
                                         size="chip"
                                         variant="ghost"
                                         aria-label="Clear {app}"
-                                        onclick={(e) => clear(e, items)}
+                                        onclick={(e) => clearRows(e, items)}
                                     >
                                         Clear
                                     </Button>
@@ -129,7 +131,7 @@
                                             variant="ghost"
                                             class="clear"
                                             aria-label="Clear {n.title}"
-                                            onclick={(e) => clear(e, [n])}
+                                            onclick={(e) => clearRows(e, [n])}
                                         >
                                             <Icon name="close" size={18} />
                                         </Button>
@@ -142,9 +144,9 @@
                 <div class="foot" role="status">
                     {#if cleared}
                         <span>{cleared === 1 ? "Notification cleared" : `${cleared} notifications cleared`}</span>
-                        <Button size="chip" onclick={undo}>Undo</Button>
+                        <Button size="chip" onclick={undoRows}>Undo</Button>
                     {:else if notices.items.length > 1}
-                        <Button size="chip" onclick={(e) => clear(e, notices.items)}>Clear all</Button>
+                        <Button size="chip" onclick={(e) => clearRows(e, notices.items)}>Clear all</Button>
                     {/if}
                 </div>
             {/if}

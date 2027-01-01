@@ -81,6 +81,8 @@ struct Reader {
     /// Newest first.
     list: Vec<Notice>,
     top: u32,
+    /// Removed since the last full read came back: one already running still holds them.
+    removed: Vec<u32>,
 }
 
 impl Reader {
@@ -105,6 +107,8 @@ impl Reader {
 
     fn replace(&mut self, items: &[UserNotification]) {
         self.list = items.iter().filter_map(|item| self.notice(item).ok()).collect();
+        let removed = std::mem::take(&mut self.removed);
+        self.list.retain(|n| !removed.contains(&n.id));
         self.list.sort_by_key(|n| std::cmp::Reverse((n.at_ms, n.id)));
         // Counted from what this read holds, so the next look refetches what arrived while it ran.
         self.top = self.list.iter().map(|n| n.id).max().unwrap_or(self.top);
@@ -148,6 +152,7 @@ pub fn serve(tx: Sender<Poke>, pokes: Receiver<Poke>, tell: impl Fn(Vec<Notice>)
             }
             Some(Poke::Removed(ids)) => {
                 reader.list.retain(|n| !ids.contains(&n.id));
+                reader.removed.extend(ids);
                 stale = true;
             }
             Some(Poke::Full(found)) => {

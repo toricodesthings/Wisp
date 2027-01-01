@@ -1,7 +1,7 @@
 <script lang="ts">
     import { notices } from "../modules/notices.svelte.ts";
     import type { Shown } from "../modules/notices.ts";
-    import { holdNotice, replyNotice } from "../platform/notices.ts";
+    import { replyNotice } from "../platform/notices.ts";
     import { holdFocus } from "../platform/window.ts";
     import { settings } from "../settings.svelte.ts";
     import AppIcon from "../ui/AppIcon.svelte";
@@ -18,7 +18,6 @@
     const banner = $derived(shown.banner);
     const notice = $derived(banner.notice);
     const body = $derived(settings.noticeText ? notice.body : "");
-    let draft = $state("");
     let sent = $state(false);
     let failed = $state(false);
     /** A focused button that vanishes would drop the keyboard and the card with it. */
@@ -30,30 +29,29 @@
         clearTimeout(abandoned);
         notices.busy("reply", true);
         holdFocus(true);
-        void holdNotice(notice.id);
+        notices.hold(notice.id);
     }
 
     function onReplyBlur(event: FocusEvent & { currentTarget: HTMLFormElement }) {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
         holdFocus(false);
         // A half-typed reply keeps the card; an empty box hands the banner back its usual time.
-        if (draft.trim() || sent) return;
+        if (notices.draft.trim() || sent) return;
         const { id } = notice;
-        notices.busy("reply", false);
         // Holding the banner open was our doing, so closing it after its time is too.
         abandoned = window.setTimeout(() => notices.close(id), banner.seconds * 1000);
     }
 
     async function reply(event: SubmitEvent) {
         event.preventDefault();
-        const text = draft.trim();
+        const text = notices.draft.trim();
         if (!text) return;
         failed = !(await replyNotice(notice.id, text));
         if (failed) return;
         sent = true;
+        notices.replied();
         holdFocus(false);
         sentTimer = window.setTimeout(() => {
-            draft = "";
             sent = false;
             notices.busy("reply", false);
         }, SENT_MS);
@@ -142,24 +140,24 @@
             {/each}
         </div>
     {/if}
-    {#if banner.reply !== null && (!shown.ended || draft || sent)}
+    {#if banner.reply !== null && (!shown.ended || notices.draft || sent)}
         <form class="reply settle" style:--i="2" onsubmit={reply} onfocusin={onReplyFocus} onfocusout={onReplyBlur}>
             {#if sent}
                 <span class="sent" role="status">Sent to {notice.title}</span>
             {:else}
                 <TextField
                     class="reply-input"
-                    bind:value={draft}
+                    bind:value={notices.draft}
                     placeholder={banner.reply || "Reply"}
                     aria-label={banner.reply || "Reply"}
                     autocomplete="off"
                 />
                 <Button
                     size={28}
-                    variant={draft.trim() ? "lit" : "control"}
+                    variant={notices.draft.trim() ? "lit" : "control"}
                     type="submit"
                     aria-label="Send"
-                    disabled={!draft.trim()}
+                    disabled={!notices.draft.trim()}
                 >
                     <Icon name="send" size={18} />
                 </Button>

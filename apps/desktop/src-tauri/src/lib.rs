@@ -233,6 +233,7 @@ pub fn run() {
             notices::notices_hold,
             notices::notices_close,
             notices::notices_open,
+            notices::notices_release,
             notices::notices_remove,
         ])
         .setup(move |app| {

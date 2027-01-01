@@ -1,14 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-    ago,
-    byApp,
-    isFresh,
-    onBanner,
-    onRelease,
-    type Banner,
-    type Notice,
-} from "../../../../src/lib/modules/notices.ts";
+import { isFresh, letGo, onBanner, onRelease, type Banner, type Notice } from "../../../../src/lib/modules/notices.ts";
 
 const notice = (id: number, app = "Chat", atMs = id): Notice => ({
     id,
@@ -30,6 +22,7 @@ const banner = (id: number, more = 0): Banner => ({
 });
 const idle = { pointer: false, focus: false, reply: false };
 const typing = { ...idle, reply: true };
+import { ago, byApp } from "../../../../src/lib/modules/noticesCentre.ts";
 
 test("the centre groups by app, newest app first", () => {
     const groups = byApp([notice(3, "Mail"), notice(2), notice(1, "Mail")]);
@@ -71,4 +64,13 @@ test("ages read short", () => {
         [0, 4, 71, 60 * 50].map((minutes) => ago(now - minutes * 60_000, now)),
         ["now", "4 min", "1 hr", "2 d"],
     );
+});
+
+test("a banner Wisp stops showing is not left hidden and held", () => {
+    const plain = { hold: false } as Banner;
+    const call = { hold: true } as Banner;
+    assert.equal(letGo(plain, "", false), null);
+    assert.equal(letGo(plain, "", true), "close");
+    assert.equal(letGo(plain, "half a reply", true), "release");
+    assert.equal(letGo(call, "", false), "release");
 });
