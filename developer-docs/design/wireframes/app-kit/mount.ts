@@ -19,6 +19,7 @@ async function find(selector: string): Promise<HTMLElement | null> {
 
 function siblings(options: string[]) {
     addEventListener("keydown", (e) => {
+        if (e.defaultPrevented) return;
         if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable]")) return;
         const here = options.findIndex((o) => location.pathname.includes(`/${o}/`));
         const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
