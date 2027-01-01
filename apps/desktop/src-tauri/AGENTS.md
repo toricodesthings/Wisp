@@ -15,7 +15,7 @@ Change both sides: `logging.rs` redaction lists and `logCore.ts`; `notes.rs` `pl
 
 ## Memory bench
 
-`pnpm windows bench <name> --out <name>.json` builds a release copy, or reuses `<name>`, and measures its process tree. Alternate compared builds. Display-off is simulated; the monitor stays on. Test behaviour with `pnpm windows start`, not a release build.
+`pnpm bench:windows <name> --out <name>.json` builds a release copy, or reuses `<name>`, and measures its process tree. Alternate compared builds. Display-off is simulated; the monitor stays on. Test behaviour with `pnpm start:windows`, not a release build.
 
 ## Module boundaries
 

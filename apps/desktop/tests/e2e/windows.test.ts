@@ -56,7 +56,7 @@ else require("node:fs").appendFileSync(${JSON.stringify(log)}, JSON.stringify({
     return { calls: run(...args), run, testDir, target };
 }
 
-test("windows cargo keeps the Windows target folder and test identity inside its own process", { skip }, (t) => {
+test("cargo:windows keeps the Windows target folder and test identity inside its own process", { skip }, (t) => {
     const { calls, testDir, target } = windows(t, "cargo", "clippy", "--all-targets", "--", "-D", "warnings");
     assert.equal(calls.length, 1);
     const [{ name, args, cwd, env }] = calls;
@@ -70,7 +70,7 @@ test("windows cargo keeps the Windows target folder and test identity inside its
     assert.equal(env.WSLENV, "KEEP:CARGO_TARGET_DIR:TAURI_CONFIG");
 });
 
-test("windows start builds without the release profile, then swaps the running copy", { skip }, (t) => {
+test("start:windows builds without the release profile, then swaps the running copy", { skip }, (t) => {
     const { calls, testDir } = windows(t, "start");
     assert.deepEqual(
         calls.map((call) => call.name),
@@ -87,7 +87,7 @@ test("windows start builds without the release profile, then swaps the running c
     assert.ok(existsSync(join(testDir, "cdp.mjs")));
 });
 
-test("windows bench builds a name once, so two builds can alternate", { skip }, (t) => {
+test("bench:windows builds a name once, so two builds can alternate", { skip }, (t) => {
     const { calls, run, testDir } = windows(t, "bench", "before", "--cycles", "2");
     assert.ok(calls.some((call) => call.name === "cargo.exe" && call.args.includes("--release")));
     assert.equal(readFileSync(join(testDir, "before.exe"), "utf8"), "release");

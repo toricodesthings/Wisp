@@ -18,7 +18,7 @@ const { values, positionals } = parseArgs({
     },
 });
 const [exe] = positionals;
-if (!exe || process.platform !== "win32") throw new Error("Run it from WSL: pnpm windows bench <name>");
+if (!exe || process.platform !== "win32") throw new Error("Run it from WSL: pnpm bench:windows <name>");
 
 const profile = join(process.env.APPDATA, "com.wisp.membench");
 mkdirSync(profile, { recursive: true });

@@ -85,7 +85,7 @@ function start() {
 }
 
 function bench(name, ...args) {
-    if (!name) throw new Error("Name this build: pnpm windows bench <name>");
+    if (!name) throw new Error("Name this build: pnpm bench:windows <name>");
     const exe = join(testDir, `${name}.exe`);
     if (!existsSync(exe)) copyFileSync(build("release", "--release"), exe);
     stop();
