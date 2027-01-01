@@ -5276,7 +5276,7 @@ dependencies = [
  "wasapi",
  "webview2-com",
  "windows",
- "windows-core 0.62.2",
+ "windows-core 0.101.0",
  "windows-numerics",
  "zip 9.10.1",
 ]
