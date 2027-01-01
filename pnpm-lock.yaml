@@ -213,8 +213,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource-variable/sora':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
@@ -300,8 +300,8 @@ packages:
   '@fontsource-variable/outfit@6.0.0':
     resolution: {integrity: sha512-hwzsy4fgMO65Rmb3brRQT2LE3EhrgPX7iK+gHWy/hoqcOCPSWXjHmKgtbR0Of690AaCdJ8p0WN6NxHqRHr1T9A==}
 
-  '@fontsource-variable/sora@6.0.0':
-    resolution: {integrity: sha512-08eiY1S9OmeDFLQzVQoXTZPUG1flmip/ROv8GdSluPOxgdjqaJkmRgCmsdVL0QBcylw9wPEPQ8+NLZNoHcBG2w==}
+  '@fontsource-variable/sora@6.0.1':
+    resolution: {integrity: sha512-2lR01TEB80A3p6GrdMnoKtjLsKVXVmaZgHQOK6ARSz0o7HJ+IWPdOIwbgRO+X+LP1508+PIUVCoa4oqBqkYOpw==}
 
   '@inquirer/ansi@2.1.2':
     resolution: {integrity: sha512-gs91nc/KlpNAEWKdSrxZ+Sqwv/IxWMXvGkORdr0gmAz1eDre1o9Y7RCusRMS78TvUyNGiy+nPjQpIsMk2FDZfg==}
@@ -2260,7 +2260,7 @@ snapshots:
 
   '@fontsource-variable/outfit@6.0.0': {}
 
-  '@fontsource-variable/sora@6.0.0': {}
+  '@fontsource-variable/sora@6.0.1': {}
 
   '@inquirer/ansi@2.1.2': {}
 
