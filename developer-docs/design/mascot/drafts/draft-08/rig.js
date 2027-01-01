@@ -206,8 +206,8 @@
       const tip = [q[0] + (dir[0] / dl) * len * weight, q[1] + (dir[1] / dl) * len * weight];
       tufts += `M${pt([a[0] - n[0] * 0.4, a[1] - n[1] * 0.4])}Q${pt([lerp(a[0], tip[0], 0.55) + n[0] * 0.6, lerp(a[1], tip[1], 0.55) + n[1] * 0.6])} ${pt(tip)}Q${pt([lerp(b[0], tip[0], 0.5) + n[0] * 0.3, lerp(b[1], tip[1], 0.5) + n[1] * 0.3])} ${pt([b[0] - n[0] * 0.4, b[1] - n[1] * 0.4])}Z`;
     }
-    // The lit rim tapers at both ends and is widest over the outer third, where the lash is.
-    const rimW = r.upper.map((_, k, a) => { const t = k / (a.length - 1); return Math.pow(Math.sin(Math.PI * t), 0.7) * (0.55 + 0.45 * t); });
+    // The liner: a long fade in from the inner corner, full over the outer third, a short taper into the wing.
+    const rimW = r.upper.map((_, k, a) => { const t = k / (a.length - 1); return Math.pow(Math.sin(Math.PI * t), 0.6) * (0.08 + 0.92 * ss(0.02, 0.62, t)); });
     return { d: r.d, tufts, rim: (w) => ribbon(r.upper, rimW.map((v) => v * w), rimW.map(() => 0)).d, edge: r.lower.slice(0, idx.length) };
   }
 
