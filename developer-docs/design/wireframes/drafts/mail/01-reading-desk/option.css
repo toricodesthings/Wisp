@@ -107,6 +107,11 @@
   padding-top: 8px;
 }
 
+.offer {
+  flex: none;
+  margin-bottom: 8px;
+}
+
 .bar {
   display: flex;
   flex: none;

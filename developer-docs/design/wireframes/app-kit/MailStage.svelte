@@ -88,6 +88,13 @@
 
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && t.matches("input, textarea, [contenteditable]");
 
+    /** In a field, Esc only leaves the field (and an emptied search or reply with it). */
+    function leaveField(field: HTMLElement) {
+        field.blur();
+        if (desk.replying) desk.replying = false;
+        else if (desk.find) desk.search("");
+    }
+
     function back() {
         if (at !== MAIL) at = MAIL;
         else if (!desk.back()) open = false;
@@ -95,7 +102,10 @@
 
     function keys(e: KeyboardEvent) {
         if (e.defaultPrevented || !open) return;
-        if (e.key === "Escape") return back();
+        if (e.key === "Escape") {
+            const field = at === MAIL && !desk.writing && typing(e.target);
+            return field ? leaveField(e.target as HTMLElement) : back();
+        }
         if (at !== MAIL || gate) return;
         onkeys?.(e, desk);
         if (e.defaultPrevented) return;

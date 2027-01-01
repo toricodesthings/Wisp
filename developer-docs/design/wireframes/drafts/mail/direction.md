@@ -19,7 +19,8 @@
 - **Clearing** has one Undo for 8 seconds, also Ctrl Z.
 - **Keys** are Gmail's: E archive, Delete trash, U read, S star, R reply, C write, / search, arrows or J K to move. Esc backs out one layer.
 - **Source states:** not connected, waiting, loading, empty, offline, stale, signed out. Offline keeps mail readable and words typed; the actions wait.
-- **Codes** lift out for 10 minutes and copy without the space.
+- **Codes** lift out for 10 minutes, or until copied, and copy without the space.
+- **Drafts** never overwrite each other; one being written waits behind a reply that grows into the composer.
 - **Automated senders** (no-reply) get no reply box.
 
 Preview with `?state=`, `?mail=<1-13>`, `?view=write|reply`, `?find=`, `?text=large` and `?bare`.

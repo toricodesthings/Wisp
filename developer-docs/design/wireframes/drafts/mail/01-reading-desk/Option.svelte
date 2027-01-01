@@ -35,7 +35,9 @@
     {#snippet page(desk)}
         <div class="desk">
             <div class="col">
-                <Search value={desk.find} oninput={(e) => desk.search(e.currentTarget.value)} label="Search mail" placeholder="Search all mail">
+                <Search value={desk.find} oninput={(e) => desk.search(e.currentTarget.value)} onkeydown={(e) => {
+                    if (e.key === "ArrowDown" || e.key === "Enter") e.currentTarget.blur();
+                }} label="Search mail" placeholder="Search all mail">
                     {#snippet trailing()}{#if !desk.find}<kbd>/</kbd>{/if}{/snippet}
                 </Search>
                 <div class="tabs">
@@ -74,6 +76,7 @@
                 </div>
             </div>
             <section class="reader" aria-label="Open mail">
+                {#if desk.offer}<div class="offer"><MailCode {desk} mail={desk.offer} /></div>{/if}
                 {#if desk.writing}
                     <MailWriter {desk} />
                 {:else if desk.source === "loading"}

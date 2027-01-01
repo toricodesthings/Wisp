@@ -20,7 +20,10 @@
     class="mail-reply"
     onsubmit={(e) => {
         e.preventDefault();
+        if (!text) return;
         desk.reply(mail);
+        // Sent: the keys go back to the mail.
+        e.currentTarget.querySelector("input")?.blur();
     }}
     {@attach focus}
 >

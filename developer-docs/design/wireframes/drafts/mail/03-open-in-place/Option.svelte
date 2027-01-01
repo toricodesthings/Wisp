@@ -63,7 +63,13 @@
     {#snippet page(desk)}
         <div class="inbox">
             <div class="top">
-                <Search value={desk.find} oninput={(e) => desk.search(e.currentTarget.value)} label="Search mail" placeholder="Search">
+                <Search value={desk.find} oninput={(e) => desk.search(e.currentTarget.value)}
+                    onkeydown={(e) => {
+                        if (e.key !== "ArrowDown" && e.key !== "Enter") return;
+                        e.preventDefault();
+                        void land(0);
+                    }}
+                    label="Search mail" placeholder="Search">
                     {#snippet trailing()}{#if !desk.find}<kbd>/</kbd>{/if}{/snippet}
                 </Search>
                 {#if desk.find.trim()}
@@ -79,7 +85,7 @@
             {#if desk.writing}
                 <div class="sheet settle"><MailWriter {desk} /></div>
             {:else}
-                {#if desk.code && desk.openId === null && !desk.find.trim() && desk.source !== "loading"}<MailCode {desk} mail={desk.code} />{/if}
+                {#if desk.offer && desk.openId === null}<MailCode {desk} mail={desk.offer} />{/if}
                 <div class="list scroll-thin" bind:this={box}>
                     {#if desk.source === "loading"}
                         {#each [52, 64, 40, 58, 48, 60, 44] as w (w)}<div class="ghost"><Skeleton w={120} h={12} /><Skeleton w="{w}%" h={12} /></div>{/each}
@@ -99,14 +105,16 @@
                                         {/if}
                                     </Pressable>
                                     <div class="acts">
-                                        <MailActions {desk} mail={m} size={32} tabbable={open} />
+                                        <MailActions {desk} mail={m} size={32} tabbable={open} oncleared={() => land(i)} />
                                         {#if open}<Button size={32} variant="ghost" aria-label="Open in Gmail" onclick={desk.browser}><Icon name="external" size={18} /></Button>{/if}
                                     </div>
                                 </header>
                                 {#if open}
                                     <div class="body fade-in">
-                                        <MailCode {desk} mail={m} />
-                                        <MailBody mail={m} />
+                                        <div class="read scroll-thin">
+                                            <MailCode {desk} mail={m} />
+                                            <MailBody mail={m} />
+                                        </div>
                                         <MailReply {desk} mail={m} />
                                     </div>
                                 {/if}

@@ -20,12 +20,14 @@
     {/if}
     {#if line && desk.done}
         <!-- One line holds one thing: what just happened comes first. -->
+    {:else if desk.checking}
+        <span>Checking for mail</span>
     {:else if desk.offline}
         <span>Offline for 10 min</span>
-        <Button size="chip" onclick={desk.finish}>Try again</Button>
+        <Button size="chip" onclick={desk.check}>Try again</Button>
     {:else if desk.source === "stale"}
         <span>Last checked 42 min ago</span>
-        <Button size="chip" onclick={desk.finish}>Check now</Button>
+        <Button size="chip" onclick={desk.check}>Check now</Button>
     {/if}
 </div>
 

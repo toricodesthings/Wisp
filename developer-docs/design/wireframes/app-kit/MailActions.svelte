@@ -5,8 +5,8 @@
     import { GLYPH, type Mail } from "./mail.ts";
     import type { MailDesk } from "./mail.svelte.ts";
 
-    type Props = { desk: MailDesk; mail: Mail; size?: number; keys?: boolean; tabbable?: boolean };
-    let { desk, mail, size = 36, keys = false, tabbable = true }: Props = $props();
+    type Props = { desk: MailDesk; mail: Mail; size?: number; keys?: boolean; tabbable?: boolean; oncleared?: () => void };
+    let { desk, mail, size = 36, keys = false, tabbable = true, oncleared }: Props = $props();
 
     const acts = $derived([
         { label: "Archive", icon: GLYPH.archive, key: "E", run: desk.archive },
@@ -26,7 +26,10 @@
         aria-keyshortcuts={a.key === "Del" ? "Delete" : a.key}
         aria-pressed={a.on === undefined ? undefined : a.on}
         tabindex={tabbable ? undefined : -1}
-        onclick={() => a.run(mail)}
+        onclick={() => {
+            a.run(mail);
+            if (a.key === "E" || a.key === "Del") oncleared?.();
+        }}
     >
         <Icon name={a.icon} size={18} />
         {#if keys}{a.label}<kbd>{a.key}</kbd>{/if}

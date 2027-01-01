@@ -1,7 +1,8 @@
 // One inbox for every Mail option: the same actions, keys, undo and source states, so only the design differs.
 import { INBOX, ME, answers, arriving, first, last, matches, others, sender, title, type Mail, type Source, type Tab } from "./mail.ts";
 
-type Draft = { to: string; subject: string; text: string };
+/** `re` is the mail a reply grew out of. */
+type Draft = { to: string; subject: string; text: string; re?: number };
 const BLANK: Draft = { to: "", subject: "", text: "" };
 const UNDO_MS = 8000;
 
@@ -22,6 +23,13 @@ export class MailDesk {
     fault = $state("");
     done = $state<{ text: string; undo?: () => void } | null>(null);
     copied = $state<number | null>(null);
+    checking = $state(false);
+    /** A copied code has done its job. */
+    #used = $state<number | null>(null);
+    /** Drafts waiting behind the one being written. */
+    #aside: Draft[] = [];
+    /** The open mail was picked, not merely first in a tab. */
+    #chosen = false;
     /** Options with a reading area always have a mail open. */
     #reads: boolean;
     /** Marked by hand, so moving on leaves it alone. */
@@ -46,8 +54,10 @@ export class MailDesk {
     at = $derived(this.list.findIndex((m) => m.id === this.openId));
     after = $derived(this.list[this.at + 1] ?? null);
     offline = $derived(this.source === "offline");
-    code = $derived(this.source === "empty" ? null : (this.mails.find((m) => m.code && Date.now() - last(m).atMs < 600_000) ?? null));
-    hasDraft = $derived(Object.values(this.draft).some((v) => v.trim()));
+    /** The code to offer above everything else, until it is copied or its own mail is open. */
+    offer = $derived.by(() => (this.code && this.code.id !== this.openId && this.source !== "loading" && !this.find.trim() ? this.code : null));
+    code = $derived(this.source === "empty" ? null : (this.mails.find((m) => m.code && m.id !== this.#used && Date.now() - last(m).atMs < 600_000) ?? null));
+    hasDraft = $derived([this.draft.to, this.draft.subject, this.draft.text].some((v) => v.trim()));
 
     #change(id: number, part: Partial<Mail>) {
         this.mails = this.mails.map((m) => (m.id === id ? { ...m, ...part } : m));
@@ -59,9 +69,14 @@ export class MailDesk {
         this.#timer = window.setTimeout(() => (this.done = null), UNDO_MS);
     }
 
-    show = (id: number | null) => {
+    #leave(id: number | null) {
         const before = this.open;
         if (before && before.id !== id && !this.#kept.has(before.id)) this.#change(before.id, { unread: false });
+    }
+
+    show = (id: number | null) => {
+        this.#leave(id);
+        this.#chosen = true;
         this.openId = id;
         this.replying = false;
         this.everyone = false;
@@ -74,29 +89,41 @@ export class MailDesk {
     };
 
     pick = (tab: Tab) => {
+        if (this.#chosen) this.#leave(null);
+        this.#chosen = false;
         this.tab = tab;
-        this.show(this.#reads ? (this.list[0]?.id ?? null) : null);
+        this.openId = this.#reads ? (this.list[0]?.id ?? null) : null;
+        this.replying = false;
+        this.everyone = false;
+        this.writing = false;
     };
 
     /** In a reading option the first match comes to the top; passing over a mail this way doesn't read it. */
     search = (text: string) => {
         this.find = text;
-        if (this.#reads && this.at < 0) this.openId = this.list[0]?.id ?? null;
+        this.writing = false;
+        if (!this.#reads || this.at >= 0) return;
+        this.#chosen = false;
+        this.openId = this.list[0]?.id ?? null;
     };
 
     #drop(m: Mail, text: string) {
         if (this.offline) return;
-        const { mails, openId } = this;
+        const { openId } = this;
+        const below = this.mails[this.mails.indexOf(m) + 1];
         const rest = this.list.filter((x) => x.id !== m.id);
         const here = this.list.findIndex((x) => x.id === m.id);
-        this.mails = mails.filter((x) => x.id !== m.id);
+        this.mails = this.mails.filter((x) => x.id !== m.id);
         if (openId === m.id) {
             this.openId = this.#reads ? ((rest[here] ?? rest[here - 1])?.id ?? null) : null;
             this.replying = false;
         }
+        const landed = this.openId;
+        // Only this mail goes back; whatever arrived or changed since stays.
         this.#say(text, () => {
-            this.mails = mails;
-            this.openId = openId;
+            const at = below ? this.mails.findIndex((x) => x.id === below.id) : this.mails.length;
+            this.mails = this.mails.toSpliced(at, 0, m);
+            if (this.openId === landed) this.openId = openId;
         });
     }
 
@@ -117,23 +144,41 @@ export class MailDesk {
     reply = (m: Mail) => {
         const text = this.replies[m.id]?.trim();
         if (!text || this.offline) return;
-        const { mails } = this;
         const to = this.everyone ? "everyone" : first(sender(m));
-        this.#change(m.id, { unread: false, messages: [...m.messages, { from: ME, atMs: Date.now(), text: [text] }] });
+        const sent = { from: ME, atMs: Date.now(), text: [text] };
+        this.#change(m.id, { unread: false, messages: [...m.messages, sent] });
         this.replies[m.id] = "";
         this.replying = false;
         this.#say(`Reply sent to ${to}`, () => {
-            this.mails = mails;
-            this.replies[m.id] = text;
+            const now = this.mails.find((x) => x.id === m.id);
+            if (now) this.#change(m.id, { messages: now.messages.filter((x) => x !== sent) });
+            this.replies[m.id] ||= text;
         });
     };
 
     /** A reply that outgrows one line carries its words into the composer. */
     grow = (m: Mail) => {
         const to = (this.everyone ? others(m) : [sender(m)]).map((p) => p.address).join(", ");
-        this.draft = { to, subject: `Re: ${title(m)}`, text: this.replies[m.id] ?? "" };
+        const text = this.replies[m.id] ?? "";
+        if (this.draft.re === m.id) this.draft.text = [this.draft.text, text].filter(Boolean).join("\n");
+        else this.#begin({ to, subject: `Re: ${title(m)}`, text, re: m.id });
+        this.replies[m.id] = "";
+        this.replying = false;
         this.writing = true;
     };
+
+    /** No draft is ever written over: the one in hand waits its turn. */
+    #begin(draft: Draft) {
+        if (this.hasDraft) this.#aside.push({ ...this.draft });
+        this.draft = draft;
+        this.writing = true;
+    }
+
+    #finish() {
+        this.draft = this.#aside.pop() ?? { ...BLANK };
+        this.writing = false;
+        this.fault = "";
+    }
 
     write = () => {
         this.writing = true;
@@ -151,25 +196,15 @@ export class MailDesk {
         this.fault = to.length === 0 ? "Add who it goes to" : wrong ? `“${wrong}” isn't a full address` : "";
         if (this.fault) return;
         const draft = { ...this.draft };
-        this.draft = { ...BLANK };
-        this.writing = false;
-        this.#say(`Sent to ${to.join(", ")}`, () => {
-            this.draft = draft;
-            this.writing = true;
-        });
+        this.#finish();
+        this.#say(`Sent to ${to.join(", ")}`, () => this.#begin(draft));
     };
 
     discard = () => {
         const draft = { ...this.draft };
         const had = this.hasDraft;
-        this.draft = { ...BLANK };
-        this.writing = false;
-        this.fault = "";
-        if (had)
-            this.#say("Draft discarded", () => {
-                this.draft = draft;
-                this.writing = true;
-            });
+        this.#finish();
+        if (had) this.#say("Draft discarded", () => this.#begin(draft));
     };
 
     copy = async (m: Mail) => {
@@ -177,7 +212,10 @@ export class MailDesk {
         try {
             await navigator.clipboard.writeText(m.code.value.replace(/\s/g, ""));
             this.copied = m.id;
-            window.setTimeout(() => (this.copied = null), 2000);
+            window.setTimeout(() => {
+                this.copied = null;
+                this.#used = m.id;
+            }, 2000);
         } catch {
             this.#say("Couldn't copy the code");
         }
@@ -199,6 +237,15 @@ export class MailDesk {
         window.setTimeout(() => (this.source = "live"), 900);
     };
 
+    /** Looks again without taking away the mail already on screen. */
+    check = () => {
+        this.checking = true;
+        window.setTimeout(() => {
+            this.checking = false;
+            this.source = "live";
+        }, 900);
+    };
+
     /** One layer at a time; false when nothing was left to close. */
     back = (): boolean => {
         if (this.writing) this.writing = false;
@@ -212,7 +259,7 @@ export class MailDesk {
     /** Gmail's letters, plus the arrows. `m` is the open mail, or the focused row. */
     key = (e: KeyboardEvent, m: Mail | null): boolean => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") return this.done?.undo ? (this.undo(), true) : false;
-        if (e.ctrlKey || e.metaKey || e.altKey || this.writing) return false;
+        if (e.ctrlKey || e.metaKey || e.altKey || this.writing || this.source === "loading") return false;
         const on = (run: (m: Mail) => unknown) => () => m && run(m);
         const run = {
             e: on(this.archive),

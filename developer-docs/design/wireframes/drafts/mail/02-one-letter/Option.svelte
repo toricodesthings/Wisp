@@ -54,6 +54,7 @@
                             value={desk.find}
                             oninput={(e) => desk.search(e.currentTarget.value)}
                             onkeydown={(e) => {
+                                if (e.key === "ArrowDown" || e.key === "Enter") e.currentTarget.blur();
                                 if (e.key !== "Escape") return;
                                 e.preventDefault();
                                 close(desk);
@@ -69,6 +70,8 @@
                     <Icon name={GLYPH.write} size={16} />
                 </Button>
             </div>
+
+            {#if desk.offer && !desk.writing}<div class="offer"><MailCode {desk} mail={desk.offer} /></div>{/if}
 
             <div class={["stack", under > 0 && "more", under > 1 && "most"]}>
                 {#key desk.writing ? "write" : (m?.id ?? desk.source)}

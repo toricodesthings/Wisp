@@ -32,6 +32,7 @@
 .list {
   position: relative;
   padding-bottom: 16px;
+  container-type: size;
   mask-image: linear-gradient(to top, transparent, black 16px);
   flex: 1;
   min-height: 0;
@@ -41,12 +42,17 @@
 .mail {
 }
 
+/* A long mail scrolls between its actions and its reply, so both stay in reach. */
 .mail.open {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100cqh - 8px);
   margin: 4px 0;
   background: var(--item);
 }
 
 .mail header {
+  flex: none;
   position: relative;
   display: flex;
   align-items: center;
@@ -123,6 +129,7 @@
 }
 
 .head {
+  text-align: start;
   padding: 8px 0;
   font: 550 var(--t-md) / 1.3 var(--font-display);
   color: var(--ink);
@@ -157,17 +164,22 @@
 }
 
 .body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
   padding: 0 32px 16px;
 }
 
-.body > .mail-body,
-.body > .mail-reply,
-.body > .mail-code {
-  width: 100%;
+.read {
+  min-height: 0;
+  padding-bottom: 16px;
+  mask-image: linear-gradient(to top, transparent, black 16px);
+  margin: 0 -10px;
+}
+
+.read .mail-code {
+  margin-bottom: 16px;
 }
 
 .sheet {
