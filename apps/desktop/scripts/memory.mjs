@@ -5,6 +5,7 @@ import { createInterface } from "node:readline";
 import { setInterval, setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { evaluate, page } from "./cdp.mjs";
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -17,7 +18,7 @@ const { values, positionals } = parseArgs({
     },
 });
 const [exe] = positionals;
-if (!exe || process.platform !== "win32") throw new Error("Run on Windows: node memory.mjs <bench build of wisp.exe>");
+if (!exe || process.platform !== "win32") throw new Error("Run it from WSL: pnpm bench:windows <name>");
 
 const profile = join(process.env.APPDATA, "com.wisp.membench");
 mkdirSync(profile, { recursive: true });
@@ -45,39 +46,7 @@ const app = spawn(exe, [], {
     stdio: "ignore",
 });
 
-async function page() {
-    let tries = 0;
-    for await (const _ of setInterval(100)) {
-        if (++tries > 100) break;
-        const targets = await fetch(`http://127.0.0.1:${values.port}/json`)
-            .then((r) => r.json())
-            .catch(() => []);
-        const found = targets.find((t) => t.type === "page" && t.url.includes("tauri.localhost"));
-        if (found) return found.webSocketDebuggerUrl;
-    }
-    throw new Error("Wisp's page never appeared");
-}
-
-async function run(fn, ...args) {
-    const socket = new WebSocket(await page());
-    await new Promise((resolve, reject) => {
-        socket.onopen = resolve;
-        socket.onerror = reject;
-    });
-    const reply = new Promise((resolve) => (socket.onmessage = (e) => resolve(JSON.parse(e.data))));
-    const expression = `(${fn})(...${JSON.stringify(args)})`;
-    socket.send(
-        JSON.stringify({
-            id: 1,
-            method: "Runtime.evaluate",
-            params: { expression, awaitPromise: true, returnByValue: true },
-        }),
-    );
-    const { result } = await reply;
-    socket.close();
-    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
-    return result.result.value;
-}
+const run = (fn, ...args) => evaluate(values.port, `(${fn})(...${JSON.stringify(args)})`);
 
 const sample = () => ask(`sample ${app.pid}`);
 const report = {};
@@ -146,7 +115,7 @@ async function openClose(pages, dwell) {
 }
 
 try {
-    await page();
+    await page(values.port);
     await sleep(1500);
     await run(seed, SETTINGS);
     await sleep(1500);
@@ -176,11 +145,11 @@ try {
     await sleep(values.cooldown * 1000);
     await measure("3b rest after soak");
 
-    await ask(`display ${app.pid} 0`);
+    await ask(`pretend-display ${app.pid} 0`);
     await sleep(10_000);
     await measure("4 deep idle");
     const from = performance.now();
-    await ask(`display ${app.pid} 1`);
+    await ask(`pretend-display ${app.pid} 1`);
     await run(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     latency.wake.push(performance.now() - from);
     latency.open.push(await run(timeTo, ".open-shell > *", "pointerdown"));

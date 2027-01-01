@@ -14,7 +14,7 @@
         "release": false
     },
     "hooks": {
-        "after:bump": "pnpm --filter @wisp/desktop sync-version"
+        "after:bump": "pnpm --filter @wisp/desktop sync:version"
     },
     "plugins": {
         "@release-it/keep-a-changelog": {

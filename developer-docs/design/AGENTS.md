@@ -26,7 +26,7 @@ The user picks the winner; nothing moves to `final/` without that.
 ## Mascot
 
 - **New draft:** copy `mascot/final/` to `mascot/drafts/draft-NN/` and add `mascot/final/rig.js` as `baseline.js`.
-- **Approved:** move `mascot/final/` → `mascot/archive/final-NN/` and draft → `mascot/final/`. Update `../MASCOT.md`, match `../../apps/desktop/src/lib/mascot/rig.ts` byte for byte, and run `node developer-docs/design/mascot/final/export.mjs all`.
+- **Approved:** move `mascot/final/` → `mascot/archive/final-NN/` and draft → `mascot/final/`. Update `../MASCOT.md`, port the change to `../../apps/desktop/src/lib/mascot/rig.ts` so both render the same SVG, and run `node developer-docs/design/mascot/final/export.mjs all`.
 - **Invisible fixes:** apply directly to `mascot/final/rig.js` and `../../apps/desktop/src/lib/mascot/rig.ts`.
 
 ## Wireframes

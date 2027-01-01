@@ -1,4 +1,4 @@
-# Windows side of memory.mjs: reads "sample <pid>" and "display <pid> <0|1>" lines, answers one JSON line each.
+# Windows side of memory.mjs: reads "sample <pid>" and "pretend-display <pid> <0|1>" lines, answers one JSON line each.
 $ErrorActionPreference = "Stop"
 Add-Type -TypeDefinition @"
 using System;
@@ -82,7 +82,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
                 })
         }
         "args" { (Get-Tree $id | Where-Object { (Get-Kind $_ $id) -eq "browser" }).CommandLine }
-        "display" { [WispMem]::Display($id, $arg -eq "1") }
+        "pretend-display" { [WispMem]::Display($id, $arg -eq "1") }
     }
     [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 4 -InputObject $answer))
 }

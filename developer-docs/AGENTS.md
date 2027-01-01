@@ -27,7 +27,7 @@ Use the `[Unreleased]` section in root `CHANGELOG.md` to determine the next bump
 1. Put a one-line release summary under `## [Unreleased]` in root `CHANGELOG.md`.
 2. Ensure the working tree is clean on `main`.
 3. Run `pnpm release` (or `minor` / `patch` / `major`); try `--dry-run` first. It bumps root `package.json`, stamps the changelog, syncs desktop versions, commits, tags, and pushes.
-4. The `v*` tag runs `.github/workflows/release.yml`: Windows NSIS and Linux AppImage, published once both are attached. It needs the `TAURI_SIGNING_PRIVATE_KEY` repo secret (local copy `~/.tauri/wisp.key`, no password; losing it strands installed copies).
+4. The `v*` tag runs `.github/workflows/release.yml`: Windows NSIS and Linux AppImage, published once both are attached. It needs the `TAURI_SIGNING_PRIVATE_KEY` repo secret; losing that key strands installed copies.
 5. Ship the active plan per `updates/AGENTS.md`.
 
 ## Checks

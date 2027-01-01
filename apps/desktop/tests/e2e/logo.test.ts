@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (app: string, file: string) =>
-    readFileSync(new URL(`../../../../${app}/public/${file}`, import.meta.url), "utf8");
+    readFileSync(new URL(`../../../${app}/public/${file}`, import.meta.url), "utf8");
 
 function assertShapesNamed(svg: string) {
     assert.doesNotMatch(svg, /<!--(?:(?!-->)[\s\S])*<!--/, "a comment opens inside another");

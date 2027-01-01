@@ -1,6 +1,6 @@
 # src-tauri — the Rust side of the island
 
-Owns the native window, tray, global hotkey, OS integrations, local storage and network/WebSocket fetches, with one test file per module in `tests/`. Never owns UI layout or styling (`apps/desktop/src/` does).
+Owns the native window, tray, global hotkey, OS integrations, local storage and network/WebSocket fetches, with each module's tests in `tests/<module>.rs` (`update.rs` has none). Never owns UI layout or styling (`apps/desktop/src/` does).
 
 ## Window and controls
 
@@ -15,9 +15,7 @@ Change both sides: `logging.rs` redaction lists and `logCore.ts`; `notes.rs` `pl
 
 ## Memory bench
 
-`scripts/memory.mjs` measures a Windows release build's process tree across Rest, Open, soak and suspended.
-
-Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, (runs beside installed Wisp), then `node memory.mjs <wisp.exe> --out result.json` with Windows Node from a Windows folder. Alternate compared builds.
+`pnpm bench:windows <name> --out <name>.json` builds a release copy, or reuses `<name>`, and measures its process tree. Alternate compared builds. Display-off is simulated; the monitor stays on. Test behaviour with `pnpm start:windows`, not a release build.
 
 ## Module boundaries
 
