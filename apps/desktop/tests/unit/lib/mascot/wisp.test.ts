@@ -14,6 +14,7 @@ class StubEl {
     moved: Record<string, string> = {};
     tagName = "g";
     id = "";
+    side = "left";
     private html = "";
     get firstElementChild() {
         return this.children[0];
@@ -33,9 +34,11 @@ class StubEl {
             layer.dataset.amb = name;
             this.children.push(layer);
         }
-        this.gazers = ["g", "linearGradient"].map((tagName) =>
-            Object.assign(new StubEl(), { tagName, dataset: { gaze: "1 1" } }),
-        );
+        this.gazers = [
+            Object.assign(new StubEl(), { dataset: { gaze: "1 1" } }),
+            Object.assign(new StubEl(), { dataset: { gaze: "1 1" }, side: "right" }),
+            Object.assign(new StubEl(), { dataset: { head: "1 1" } }),
+        ];
     }
     setAttribute(name: string, value: string) {
         this.moved[name] = value;
@@ -48,6 +51,9 @@ class StubEl {
     }
     querySelectorAll() {
         return this.gazers;
+    }
+    closest() {
+        return this.side === "right" ? this : null;
     }
 }
 
@@ -123,9 +129,9 @@ function stage(t: TestContext, options: WispOptions = {}, random = 0.5) {
             return looks.size;
         },
         gaze() {
-            const [eyes, light] = svg.gazers;
-            assert.equal(light.moved.gradientTransform, eyes.moved.transform, "the light moves with the eyes");
-            return (eyes.moved.transform?.match(/-?[\d.]+/g) ?? ["0", "0"]).map(Number);
+            const [left, right] = svg.gazers;
+            assert.equal(left.moved.transform, right.moved.transform, "both eyes settle on one fixation");
+            return (left.moved.transform?.match(/-?[\d.]+/g) ?? ["0", "0"]).map(Number);
         },
         reduceMotion() {
             reduced = true;
@@ -240,6 +246,24 @@ test("the eyes follow the pointer, relax once it rests, and let go when it leave
     move(400);
     s.run(500);
     assert.deepEqual(s.gaze(), [0, 0]);
+});
+
+test("the gaze holds through small moves, then jumps with the leading eye first", (t) => {
+    const s = stage(t, { paused: true });
+    const move = (clientX: number) => s.listeners.get("pointermove")?.({ clientX, clientY: 45 });
+    const eyeX = (i: number) => Number(s.host.children[0].gazers[i].moved.transform?.match(/-?[\d.]+/)?.[0] ?? 0);
+    s.run(500);
+    move(200);
+    s.run(500);
+    const held = s.gaze()[0];
+    move(204);
+    s.run(500);
+    assert.equal(s.gaze()[0], held, "a small move is not a new fixation");
+    move(400);
+    s.run(FRAME);
+    assert.ok(eyeX(1) > eyeX(0), "the right eye leads a glance to the right");
+    s.run(500);
+    assert.ok(s.gaze()[0] > held);
 });
 
 test("a thinking wisp keeps looking around until motion is reduced", (t) => {

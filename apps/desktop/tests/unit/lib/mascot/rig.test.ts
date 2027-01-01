@@ -3,7 +3,12 @@ import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 import {
+    ACTING,
+    BLINK,
     EMOTIONS,
+    PARTS,
+    SACCADE,
+    SPRINGS,
     NEUTRAL,
     RANGES,
     STYLE,
@@ -79,7 +84,14 @@ test("routes pass through the in-between poses", () => {
 const rigPath = new URL("../../../../../../developer-docs/design/mascot/final/rig.js", import.meta.url);
 
 test("rig.ts renders byte-identically to the reference rig", { skip: !existsSync(rigPath) }, () => {
-    const sandbox = { module: { exports: {} as { STYLE: string; render: typeof render } } };
+    const sandbox = {
+        module: {
+            exports: {} as Record<"ACTING" | "BLINK" | "PARTS" | "SACCADE" | "SPRINGS", unknown> & {
+                STYLE: string;
+                render: typeof render;
+            },
+        },
+    };
     vm.runInNewContext(readFileSync(rigPath, "utf8"), sandbox);
     const ref = sandbox.module.exports;
     assert.equal(ref.STYLE, STYLE);
@@ -89,6 +101,29 @@ test("rig.ts renders byte-identically to the reference rig", { skip: !existsSync
                 const opts = { mode, lod };
                 assert.equal(ref.render(pose(name), opts), render(pose(name), opts), `${name} ${mode} ${lod}`);
             }
+    const acted = {
+        ...pose("curious"),
+        blinks: [0.2, 0.6],
+        gazes: [
+            [0.3, -0.1],
+            [0.5, 0],
+        ],
+        headX: 0.1,
+        headY: 0.2,
+    } as const;
+    assert.equal(ref.render(acted as never), render(acted as never), "per-eye blinks, gazes and a trailing head");
+    assert.deepEqual(
+        { ACTING, BLINK, PARTS, SACCADE, SPRINGS },
+        JSON.parse(
+            JSON.stringify({
+                ACTING: ref.ACTING,
+                BLINK: ref.BLINK,
+                PARTS: ref.PARTS,
+                SACCADE: ref.SACCADE,
+                SPRINGS: ref.SPRINGS,
+            }),
+        ),
+    );
 });
 
 const values = (markup: string) => markup.split('"').filter((_, i) => i % 2 === 1);
