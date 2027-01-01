@@ -186,8 +186,8 @@
     // The belly hoods the iris; past Neutral's 0.85 it thins away, so a wide-open eye reads as surprise.
     const hood = ss(0.15, 0.7, e.open) * (1 - 0.7 * ss(0.86, 1, e.open));
     // A fine line that swells toward the outer corner: drawn, not glued on. The lid shadow under it does the hooding.
-    const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.22 + 1.05 * Math.pow(t, 1.5) * Math.sqrt(1 - t) / 0.345); });
-    const lo = idx.map((i) => 1.2 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.5));
+    const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.3 + 1.45 * Math.pow(t, 1.4) * Math.sqrt(1 - t) / 0.345); });
+    const lo = idx.map((i) => 1.7 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.5));
     const end = line[line.length - 1];
     const hEnd = hi[hi.length - 1];
     for (const s of [0.6, 1.2, 1.8, 2.4]) {
@@ -198,7 +198,7 @@
     const r = ribbon(line, hi, lo);
     let tufts = '';
     // Three fine strands flicking outward, each a hairline that tapers to a point.
-    for (const [at, len] of [[0.6, 1.3], [0.78, 1.9], [0.92, 2.5]]) {
+    for (const [at, len] of [[0.6, 1.4], [0.78, 2], [0.92, 2.6]]) {
       const j = idx.reduce((best, i, k) => (Math.abs(us[i] - at) < Math.abs(us[idx[best]] - at) ? k : best), 0);
       const q = r.upper[j], n = r.nrm[j], a = r.upper[j - 1], b = r.upper[j + 1];
       const tg = [r.upper[j + 1][0] - r.upper[j - 1][0], r.upper[j + 1][1] - r.upper[j - 1][1]];
