@@ -26,3 +26,6 @@ export const glanceSize = (text: number) => ({
 
 export const openWidth = (layout: Layout, page: Page): number =>
     layout === "horizon" && page === "notes" ? OPEN_WIDTH.notes : OPEN_WIDTH[layout];
+
+/** A notification's Glance; its height is measured like Open's. */
+export const NOTICE = { width: 460 };

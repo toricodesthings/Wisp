@@ -27,9 +27,9 @@ test("toggle opens from any non-open state and closes from open", () => {
     assert.equal(next("open", "toggle"), "rest");
 });
 
-test("glance starts only from rest and glanceEnd returns only from glance", () => {
+test("glance starts from rest or peek and glanceEnd returns only from glance", () => {
     assert.equal(next("rest", "glance"), "glance");
-    assert.equal(next("peek", "glance"), "peek");
+    assert.equal(next("peek", "glance"), "glance");
     assert.equal(next("open", "glance"), "open");
     assert.equal(next("glance", "glanceEnd"), "rest");
     assert.equal(next("open", "glanceEnd"), "open");

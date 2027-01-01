@@ -8,6 +8,8 @@ export const DESKTOP_TYPING_HOLD_MS = 2500;
 export type MoodInput = {
     expressions: boolean;
     glance: boolean;
+    /** A notification in the Glance; `held` ones wait for an answer. */
+    notice?: "new" | "held" | null;
     night: boolean;
     idleS: number;
     sleepWhenIdle: boolean;
@@ -59,6 +61,7 @@ function busy(input: MoodInput): EmotionName {
 
 export function mood(input: MoodInput): EmotionName {
     if (!input.expressions) return "neutral";
+    if (input.notice) return input.notice === "held" ? "surprised" : "curious";
     if (input.glance) return "happy";
     if (input.timerRunning || input.pomodoroPhase === "focus") return "focused";
     if (input.pomodoroPhase === "break") return "content";

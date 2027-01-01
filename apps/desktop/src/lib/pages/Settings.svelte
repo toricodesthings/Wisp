@@ -10,6 +10,7 @@
     import type { TempUnit } from "../modules/weather.ts";
     import { spotify } from "../modules/spotify.svelte.ts";
     import { sensors } from "../modules/system.svelte.ts";
+    import { notices } from "../modules/notices.svelte.ts";
     import type { UpdatePhase } from "../modules/update.ts";
     import { updates } from "../modules/update.svelte.ts";
     import { weather } from "../modules/weather.svelte.ts";
@@ -346,6 +347,25 @@
                                 : "Timer, stopwatch, music",
                             settings.live,
                             () => (settings.live = !settings.live),
+                        )}
+
+                        {@render toggleRow(
+                            "Notifications",
+                            notices.access === "denied"
+                                ? "Turned off for Wisp in Windows"
+                                : "Windows notifications arrive at the top",
+                            settings.notifications === "on",
+                            () =>
+                                settings.notifications === "on"
+                                    ? (settings.notifications = "off")
+                                    : void notices.turnOn(),
+                        )}
+
+                        {@render toggleRow(
+                            "Show message text",
+                            layout === "horizon" ? "Off shows only who it is from" : "Off shows only the sender",
+                            settings.noticeText,
+                            () => (settings.noticeText = !settings.noticeText),
                         )}
                     {/snippet}
                     {@render group("Island", islandGroup)}

@@ -49,8 +49,10 @@
     import type { PreviewKind, SettingsSection } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
     import { arrive, leave } from "./appear.ts";
-    import { NOTCH, RADIUS, WISP_OPEN, glanceSize, openWidth, wingsSize } from "./notch.ts";
+    import { NOTCH, NOTICE, RADIUS, WISP_OPEN, glanceSize, openWidth, wingsSize } from "./notch.ts";
     import Live from "./Live.svelte";
+    import { notices } from "../modules/notices.svelte.ts";
+    import type { GlanceNote } from "../modules/notices.ts";
     import { live, peekRight, type PeekInput } from "./peek.ts";
     import Peek from "./Peek.svelte";
     import type { Page } from "./Shelf.svelte";
@@ -80,6 +82,9 @@
         settings: () => import("../pages/Settings.svelte"),
         customize: () => import("../pages/Customize.svelte"),
         profile: () => import("../pages/Profile.svelte"),
+        notifications: () => import("../pages/Notifications.svelte"),
+        notice: () => import("./NoticeGlance.svelte"),
+        arrival: () => import("./NoticeArrival.svelte"),
     } as const;
     type PageKey = keyof typeof LOADERS;
     type Loaded = { [K in PageKey]: Awaited<ReturnType<(typeof LOADERS)[K]>>["default"] };
@@ -177,6 +182,7 @@
     let liveWing = $state(48);
     let peekWing = $state(48);
     let glanceText = $state(0);
+    let noticeHeight = $state(150);
     let held = $state({ width: NOTCH.width, height: NOTCH.height });
     let wispRef = $state<ReturnType<typeof Wisp>>();
     let islandEl = $state<HTMLDivElement>();
@@ -186,9 +192,11 @@
     let closeUnmountTimer = 0;
     let closedOutsideAt = 0;
     let glanceTimer = 0;
-    type GlanceNote = { title: string; detail: string };
-    let activeGlance = $state<GlanceNote | null>(null);
-    let queuedGlance = $state<{ note: GlanceNote; at: number } | null>(null);
+    type OwnNote = Extract<GlanceNote, { kind: "own" }>;
+    let activeGlance = $state<OwnNote | null>(null);
+    let queuedGlance = $state<{ note: OwnNote; at: number } | null>(null);
+    const notice = $derived(islandState === "glance" ? notices.shown : null);
+    const spoken = $derived((notices.shown?.banner ?? notices.arrival)?.notice);
 
     let idleS = $state(0);
     let previewEmotion = $state<EmotionName | null>(null);
@@ -340,6 +348,15 @@
         }),
     );
 
+    $effect(() => {
+        if (settings.notifications !== "on") return;
+        return untrack(() => {
+            void preloadPage("notice");
+            void preloadPage("arrival");
+            return notices.watch();
+        });
+    });
+
     $effect(() => onDisplayPower((on) => (displayOn = on)));
 
     $effect(() =>
@@ -412,7 +429,7 @@
         show(keyPages(shown).includes(returnPage) ? returnPage : "home");
     }
 
-    function playGlance(note: GlanceNote) {
+    function playGlance(note: OwnNote) {
         activeGlance = note;
         dispatch("glance");
         clearTimeout(glanceTimer);
@@ -422,7 +439,7 @@
         }, GLANCE_HOLD_MS);
     }
 
-    function queueOrPlayGlance(note: GlanceNote) {
+    function queueOrPlayGlance(note: OwnNote) {
         if (islandState === "rest" && !fullscreenHidden) {
             playGlance(note);
         } else {
@@ -430,15 +447,40 @@
         }
     }
 
-    function pomodoroGlance(ev: PomodoroEvent): GlanceNote {
+    /** A notification takes the Glance from Wisp's own note, which waits its turn again. */
+    function syncNotice() {
+        const up = notices.shown !== null;
+        untrack(() => {
+            if (!up) {
+                if (islandState === "glance" && !activeGlance) dispatch("glanceEnd");
+                return;
+            }
+            if (islandState === "open") return;
+            if (activeGlance) {
+                clearTimeout(glanceTimer);
+                queuedGlance = { note: activeGlance, at: Date.now() };
+                activeGlance = null;
+            }
+            dispatch("glance");
+        });
+    }
+
+    /** The eyes glance down at what just arrived. */
+    function noticeArrived() {
+        wispRef?.look(window.innerWidth / 2, 160);
+        const timer = window.setTimeout(() => wispRef?.look(null), 1400);
+        return () => clearTimeout(timer);
+    }
+
+    function pomodoroGlance(ev: PomodoroEvent): OwnNote {
         if (ev.finished === "focus") {
             const label = ev.next === "longBreak" ? `${ev.nextMinutes} min long break` : `${ev.nextMinutes} min break`;
-            return { title: "Focus done", detail: label };
+            return { kind: "own", title: "Focus done", detail: label };
         }
         if (ev.finished === "shortBreak") {
-            return { title: "Break done", detail: "Focus ready" };
+            return { kind: "own", title: "Break done", detail: "Focus ready" };
         }
-        return { title: "Cycle done", detail: `${ev.rounds} rounds` };
+        return { kind: "own", title: "Cycle done", detail: `${ev.rounds} rounds` };
     }
 
     function playQueuedGlance() {
@@ -453,7 +495,7 @@
 
     $effect(() => {
         const stopTimer = onTimerDone((minutes) =>
-            queueOrPlayGlance({ title: "Timer done", detail: `${minutes} min` }),
+            queueOrPlayGlance({ kind: "own", title: "Timer done", detail: `${minutes} min` }),
         );
         const stopPomodoro = onPomodoroDone((ev) => queueOrPlayGlance(pomodoroGlance(ev)));
         return () => {
@@ -504,7 +546,7 @@
             case "peek":
                 return wingsSize(peekWing);
             case "glance":
-                return glanceSize(glanceText);
+                return notice ? { width: NOTICE.width, height: noticeHeight } : glanceSize(glanceText);
             case "open":
                 return {
                     width: openWidth(settings.layout, page),
@@ -531,13 +573,11 @@
         }
     });
 
-    const wispScale = $derived(islandState === "open" ? 1 : islandState === "glance" ? 0.72 : NOTCH.height / WISP_OPEN);
+    // Beside a notification the eyes keep their rest size, on the line with the app and time.
+    const ownGlance = $derived(islandState === "glance" && !notice);
+    const wispScale = $derived(islandState === "open" ? 1 : ownGlance ? 0.72 : NOTCH.height / WISP_OPEN);
     const wispY = $derived(
-        islandState === "open"
-            ? 4
-            : islandState === "glance"
-              ? 2 - restLift(WISP_OPEN * 0.72) * 0.25
-              : -restLift(NOTCH.height),
+        islandState === "open" ? 4 : ownGlance ? 2 - restLift(WISP_OPEN * 0.72) * 0.25 : -restLift(NOTCH.height),
     );
 
     const night = $derived(isNight(moodNow));
@@ -567,6 +607,7 @@
         mood({
             expressions: settings.expressions,
             glance: islandState === "glance",
+            notice: notice ? (notice.banner.hold ? "held" : "new") : null,
             night,
             idleS: islandState === "open" ? 0 : idleS,
             sleepWhenIdle: settings.sleepWhenIdle,
@@ -646,6 +687,7 @@
         const nextState = next(islandState, event);
         if (nextState === prev) return;
         islandState = nextState;
+        notices.setOpen(nextState === "open");
         if (prev === "open" && nextState !== "open") {
             updates.setOpen(false);
             closedAt = Date.now();
@@ -713,6 +755,7 @@
 
     function onEnterRest() {
         wispRef?.perk();
+        notices.busy("pointer", true);
         if (islandState !== "rest") return;
         clearTimeout(hoverTimer);
         hoverTimer = window.setTimeout(() => dispatch("hover"), HOVER_DELAY_MS);
@@ -741,6 +784,7 @@
 
     function onLeaveIsland() {
         clearTimeout(hoverTimer);
+        notices.busy("pointer", false);
         if (islandState === "peek") dispatch("leave");
     }
 
@@ -861,6 +905,7 @@
     {@attach syncWatchTyping}
     {@attach syncWatchOutside}
     {@attach syncUse}
+    {@attach syncNotice}
     {@attach pollIdle}
     {@attach settleMood}
     {@attach cueMusicStart}
@@ -878,6 +923,9 @@
         style:height="{target.height}px"
         style:border-bottom-left-radius="{radius}px"
         style:border-bottom-right-radius="{radius}px"
+        style:--glass-glow={
+            notice?.banner.notice.hue ? `color-mix(in oklab, ${notice.banner.notice.hue} 34%, transparent)` : undefined
+        }
         onpointerenter={onEnterRest}
         onpointerleave={onLeaveIsland}
         onpointerdown={onGlassPointerDown}
@@ -912,6 +960,14 @@
             <Live live={liveData} onwing={(width) => (liveWing = width)} />
         {:else if islandState === "peek" && peekData}
             <Peek now={moodNow} fact={peekData} onwing={(width) => (peekWing = width)} />
+        {:else if notice}
+            <div class="notice-shell" bind:offsetHeight={noticeHeight} in:arrive|global>
+                {#key notice.banner.notice.id}
+                    <div {@attach noticeArrived}>
+                        {#if pages.notice}<pages.notice shown={notice} />{/if}
+                    </div>
+                {/key}
+            </div>
         {:else if islandState === "glance" && activeGlance}
             <div class="glance-line" bind:offsetWidth={glanceText} in:arrive|global out:leave|global>
                 {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
@@ -974,10 +1030,24 @@
                         onpreview={playPreview}
                         initialSearch={openLocationSearch}
                     />
+                {:else if page === "notifications" && pages.notifications}
+                    <pages.notifications
+                        onnavigate={(to) => (to === "notifications" ? leaveSheet() : navigate(to))}
+                        onlook={look}
+                        onclose={() => dispatch("close")}
+                    />
                 {:else if page === "profile" && pages.profile}
                     <pages.profile ondone={leaveSheet} onfeel={feel} oncue={cue} />
                 {/if}
             </div>
+        {/if}
+        {#if islandState === "open" && page !== "notifications" && notices.arrival && pages.arrival}
+            <pages.arrival banner={notices.arrival} onopen={() => navigate("notifications")} />
+        {/if}
+    </div>
+    <div class="sr-only" role="status">
+        {#if spoken}
+            {spoken.app}: {spoken.title}. {settings.noticeText && notices.shown ? spoken.body : ""}
         {/if}
     </div>
 </main>
@@ -1034,6 +1104,14 @@
 
     .island.open :global(.wisp-anchor) {
         transition: transform 520ms var(--ease-unfold);
+    }
+
+    .notice-shell {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        translate: -50% 0;
+        width: 460px;
     }
 
     .glance-line {
