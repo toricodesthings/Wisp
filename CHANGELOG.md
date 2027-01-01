@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Updated a library Wisp uses on Linux.
+
 ## [1.5.2] - 2026-12-31
 
 Newer Linux libraries, with no change to how Wisp looks or works.

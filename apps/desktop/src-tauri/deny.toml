@@ -16,7 +16,6 @@ ignore = [
     { id = "RUSTSEC-2026-0546", reason = "docx-rs has no release on zip 9; Wisp only writes .docx files and never reads a zip through it" },
     { id = "RUSTSEC-2026-0547", reason = "docx-rs has no release on zip 9; Wisp only writes .docx files and never reads a zip through it" },
     { id = "RUSTSEC-2026-0548", reason = "docx-rs has no release on zip 9; Wisp only writes .docx files and never reads a zip through it" },
-    { id = "RUSTSEC-2026-0724", reason = "tauri-plugin-single-instance has no release on zbus 6; Linux only, and at worst a second launch does not reach the running Wisp" },
 ]
 
 [licenses]
