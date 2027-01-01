@@ -1,0 +1,198 @@
+.inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 436px;
+}
+
+.top {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+}
+
+.top .write {
+  justify-self: end;
+}
+
+.top .search {
+  container-type: inline-size;
+}
+
+/* Larger text needs the room more than the keycap does. */
+@container (max-width: 120px) {
+  .top .search kbd {
+    display: none;
+  }
+}
+
+.list {
+  position: relative;
+  padding-bottom: 16px;
+  container-type: size;
+  mask-image: linear-gradient(to top, transparent, black 16px);
+  flex: 1;
+  min-height: 0;
+  margin: 0 -10px;
+}
+
+.mail {
+}
+
+/* A long mail scrolls between its actions and its reply, so both stay in reach. */
+.mail.open {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100cqh - 8px);
+  margin: 4px 0;
+  background: var(--item);
+}
+
+.mail header {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.line {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 8px 152px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+/* The list clips at its edge, so a row's ring sits inside it. */
+.list .line:focus-visible {
+  outline-offset: -2px;
+}
+
+.mail.open .line {
+  grid-template-columns: 8px minmax(0, 1fr);
+  min-height: 48px;
+}
+
+.mail:not(.open) header:hover .line {
+  background: var(--row-hover);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+}
+
+.unread .dot {
+  background: var(--accent);
+}
+
+.who,
+.what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unread .who,
+.unread .subject {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bit {
+  margin-left: 8px;
+  color: var(--ink-muted);
+}
+
+.none {
+  color: var(--ink-muted);
+}
+
+.when {
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+}
+
+.head {
+  text-align: start;
+  padding: 8px 0;
+  font: 550 var(--t-md) / 1.3 var(--font-display);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.acts {
+  display: flex;
+  flex: none;
+  padding-right: 8px;
+}
+
+/* Actions take the time's place under the pointer, so the row never grows. */
+.mail:not(.open) .acts {
+  position: absolute;
+  right: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mail:not(.open) header:hover .acts {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mail:not(.open) header:hover .when {
+  visibility: hidden;
+}
+
+.mail:not(.open) header:hover .line {
+  padding-right: 148px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 32px 16px;
+}
+
+.read {
+  min-height: 0;
+  padding-bottom: 16px;
+  mask-image: linear-gradient(to top, transparent, black 16px);
+  margin: 0 -10px;
+}
+
+.read .mail-code {
+  margin-bottom: 16px;
+}
+
+.sheet {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  background: var(--item);
+}
+
+.ghost {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  height: 40px;
+  padding: 0 32px;
+}

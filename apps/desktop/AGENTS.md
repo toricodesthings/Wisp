@@ -21,14 +21,14 @@ Owns the island window UI, pages, modules, mascot rig and primitives, with tests
 - Register each page in `LOADERS` inside `src/lib/island/Island.svelte` so it stays a lazy chunk; `Tabs` hover preloads pages via `src/lib/island/warm.ts` (`tests/e2e/dev-bundle.test.ts` verifies chunking).
 - Settings' Mascot row swaps in Customize (`settings.face` and eye tint).
 - `src/lib/modules/` pairs pure logic (`*.ts`, unit-tested) with its reactive store (`*.svelte.ts`).
-- Load preview fixtures (`src/lib/modules/systemFixtures.ts`, `src/lib/modules/financeFixtures.ts`, `src/lib/modules/notesFixtures.ts`) only behind `__WISP_PREVIEW__`, and import `src/lib/dev/` only behind `import.meta.env.DEV` so production builds exclude both.
+- Load preview fixtures (`src/lib/modules/systemFixtures.ts`, `src/lib/modules/financeFixtures.ts`, `src/lib/modules/notesFixtures.ts`, `src/lib/modules/noticesFixtures.ts`) only behind `__WISP_PREVIEW__`, and import `src/lib/dev/` only behind `import.meta.env.DEV` so production builds exclude both.
 - Log through `src/lib/log.ts` (`ext`, `warn`, `error`); Oxlint blocks `console.*` elsewhere.
 - Notes runs TipTap in `src/lib/ui/notes/` with pure serializer `src/lib/modules/noteText.ts` and write-through `src/lib/modules/saver.ts`.
 
 ## UI primitives and components
 
 - Primitives in `src/lib/ui/primitives/`: `Button`, `Segmented`, `Slider`, `Skeleton`, `Mark`, `Plate`, `Glide`, `HoverPlate`, `HitArea`, `TextButton`, `Pressable` and `TextField` (unstyled; style them with `:global(.pressable.<name>)` / `:global(.text-field.<name>)`), `Search`, `VolumeSlider`, `arrows.ts`, and `reorder.ts`.
-- Shared components in `src/lib/ui/`: `Tabs` (page shelf with `Menu` overflow, not `Segmented`), `Menu`, `OutputPicker` (the only audio output menu) with its `OutputTrigger` button, `WeatherOffer` (the only weather prompt), `Group`, `PrefRow`, `ProfilePicture`, `ScrollThumb`, and `MuteButton`.
+- Shared components in `src/lib/ui/`: `Tabs` (page shelf with `Menu` overflow, not `Segmented`), `Menu`, `OutputPicker` (the only audio output menu) with its `OutputTrigger` button, `WeatherOffer` (the only weather prompt), `Group`, `PrefRow`, `ProfilePicture`, `AppIcon` (a notification's app), `ScrollThumb`, and `MuteButton`.
 - Use `row` or `HoverPlate` for hover plates, `float` for floating surfaces, and `Skeleton` (via `pending` on `Widget`, `Anchor`, and `HomeAlcove`) for loading states.
 - Keep one control size and icon treatment per layout across all pages.
 - Put component styling in scoped `<style>`; use Tailwind classes only for layout (`min-w-0`, `truncate`, flex, gap, margin).

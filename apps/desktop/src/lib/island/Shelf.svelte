@@ -10,6 +10,7 @@
     import { isSheet, shownModules, splitNav, type Page as StatePage, type Sheet } from "./state.ts";
     import { account } from "../modules/account.svelte.ts";
     import { warmKey, type Warm } from "./warm.ts";
+    import { notices } from "../modules/notices.svelte.ts";
     import Tabs from "../ui/Tabs.svelte";
     import type { IconName } from "../ui/icons.ts";
 
@@ -70,7 +71,8 @@
             return { id, label, icon, detail };
         }),
     );
-    const SHEETS = $derived<{ id: Sheet; label: string; icon: IconName; picture?: string }[]>([
+    const SHEETS = $derived<{ id: Sheet; label: string; icon: IconName; picture?: string; dot?: boolean }[]>([
+        { id: "notifications", label: "Notifications", icon: "bell", dot: notices.fresh && page !== "notifications" },
         { id: "settings", label: "Settings", icon: "cog" },
         { id: "profile", label: "Profile", icon: "user", picture: account.picture },
     ]);
@@ -110,7 +112,15 @@
         {#if headerRight}
             {@render headerRight()}
         {:else}
-            <Tabs items={SHEETS} {size} labels={layout === "horizon"} onselect={onnavigate} {onlook} {onwarm} />
+            <Tabs
+                items={SHEETS}
+                active={page === "notifications" ? page : undefined}
+                {size}
+                labels={layout === "horizon"}
+                onselect={onnavigate}
+                {onlook}
+                {onwarm}
+            />
         {/if}
     </div>
 

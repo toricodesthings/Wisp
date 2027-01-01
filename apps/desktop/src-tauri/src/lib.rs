@@ -15,6 +15,7 @@ pub mod media;
 pub mod mistwood;
 pub mod network;
 pub mod notes;
+pub mod notices;
 pub mod oauth;
 pub mod power;
 pub mod sensor_app;
@@ -223,6 +224,17 @@ pub fn run() {
             update::update_check,
             update::update_download,
             update::update_apply,
+            notices::notices_access,
+            notices::notices_request,
+            notices::notices_settings,
+            notices::notices_watch,
+            notices::notices_press,
+            notices::notices_reply,
+            notices::notices_hold,
+            notices::notices_close,
+            notices::notices_open,
+            notices::notices_release,
+            notices::notices_remove,
         ])
         .setup(move |app| {
             logging::attach_app(app.handle().clone());

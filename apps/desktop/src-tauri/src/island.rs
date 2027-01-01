@@ -138,6 +138,11 @@ static FOLLOW: AtomicBool = AtomicBool::new(true);
 static CURSOR_WAKE: (Mutex<()>, Condvar) = (Mutex::new(()), Condvar::new());
 static TOPMOST_WAKE: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
 
+/// Whether Wisp is out of the way of a fullscreen app.
+pub fn hidden() -> bool {
+    HIDDEN.load(Ordering::Relaxed)
+}
+
 fn cursor_wanted() -> bool {
     FOLLOW.load(Ordering::Relaxed) && !HIDDEN.load(Ordering::Relaxed) && DISPLAY_ON.load(Ordering::Relaxed)
 }

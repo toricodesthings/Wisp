@@ -2,7 +2,7 @@
 
 The guide to Wisp's mascot: who it is, how it behaves, and how its eyes are rigged and animated. It turns [MANIFESTO.md](../MANIFESTO.md) into shapes, numbers, and motion. If anything here conflicts with the manifesto, the manifesto wins.
 
-- **Current design:** Final 02 (draft 07: livelier, warmer). It keeps final 01's Neutral pose, adds Delighted, Surprised, Curious and Concerned, and makes the eyes read better at Rest: longer pupil travel, a double catchlight, a deeper blush, a softer glow behind closed eyes.
+- **Current design:** Final 03 (draft 08: drawn, not rendered; acted, not interpolated). It keeps final 02's emotions, brows, catchlights, blush and tints. The eyes become soft cel bands under a fine lash and eyeliner with a touch of almond, and each emotion is acted on its own springs, with saccades and a leading eye.
 - **Reference rig:** `design/mascot/final/` (`rig.js`, `preview.html`, `rig.md`). Open `preview.html` to see every emotion, transition and layer.
 - **In the app:** `apps/desktop/src/lib/mascot/`.
   - `rig.ts` draws the eyes and must render byte-identically to the reference `rig.js`.
@@ -13,15 +13,15 @@ The guide to Wisp's mascot: who it is, how it behaves, and how its eyes are rigg
 
 ## Character
 
-**Anime, not robot.** Soft cel-shaded eyes, lit from below like a lantern. Seven drafts taught these rules:
+**Anime, not robot.** Soft cel-shaded eyes, lit from below like a lantern. Eight drafts taught these rules:
 
-- **Softness comes from proportion and warm hue, not blur.** Airbrushed pupils and wet highlights look uncanny.
+- **Softness comes from proportion and warm hue, not blur.** Airbrushed pupils and wet highlights look uncanny. Draw bands with short feathered edges; only the blush is blurred.
 - **The pupils do the looking.** Without a pupil the gaze is lost, and a black pupil looks like a camera lens. The pupil is a mid-dark jewel in the eye's own colour.
-- **Awake, not drowsy.** The lid stays high. The gentle hood over the iris comes from the lash, not from a lowered lid.
-- **Restrained anime.** A framing lash with a small wing, a round main catchlight with one smaller one below it, and slender brows. No sparkle clusters and no heavy lash fans.
+- **Awake, not drowsy.** The lid stays high. The gentle hood over the iris comes from the lash's shadow band, not from a lowered lid.
+- **Restrained anime.** A fine dark lash with a small wing and three hairline strands, eyeliner along its top, a round main catchlight with one smaller one below it, and slender brows. No sparkle clusters and no heavy lash fans: a thick lash reads as glued on.
 - **The catchlight is the life.** A flat or hooded lid without sparkle reads as unimpressed, so every awake pose keeps `spark` ≥ 1 except Confused's swirl.
 - **It notices movement, not you.** It follows a moving pointer, then relaxes once the pointer is still. No locked stare, no stern brows: no preset lowers both inner brow ends.
-- **Every change must read at Rest.** Judge it in the 30 px pill on dark and daylight glass, not only at studio size.
+- **Every change must read at Rest.** Judge it in the 44 px Rest box (eyes about 17 px, full detail) on dark and daylight glass, not only at studio size.
 - **No mouth.** The eyes and brows carry all the expression.
 - **Expression, not judgement.** Every emotion reacts to the world, never to how well the user is doing.
 
@@ -105,7 +105,7 @@ Each preset only overrides Neutral. The exact values live in the reference `rig.
 | Emotion | Reads as | Moves |
 | --- | --- | --- |
 | Neutral | Awake, notices you, then relaxes | — |
-| Happy | `^ ^` | `open` 0, `smile` 1 bends the closed lid into an arc, brows up and arched, `glow` 0.9 (a hint of depth, not a halo), `track` 0.5 |
+| Happy | `^ ^` | `open` 0, `smile` 1 bends the closed lid into an arc, `lowerLift` 0.7 (so Content's squint carries into the `^`), brows up and arched, `glow` 0.9 (a hint of depth, not a halo), `track` 0.5 |
 | Delighted | Open, sparkling, smiling eyes | `open` 0.86, `lowerLift` 0.42, `smile` 0.5, `pupil` 1.2, `spark` 1.3, `glow` 1.12, brows up and arched, head 3° |
 | Blush | Bashful | Half-smile (`open` 0.66, `smile` 0.75, `lowerLift` 0.3), `blush` 1, a shy glance down and away, `track` 0.15, head −4° |
 | Surprised | "Oh!" | `open` 1 (the lash belly thins), `lidArch` 1.1, `pupil` 0.94 (not small: wonder, not alarm), `spark` 1.25, `glow` 1.15, brows high and arched (`browLift` 1.45, `browArch` 1.6), `track` 0 |
@@ -148,15 +148,16 @@ Asleep can last all night, so these loops follow the Tori SVG wrapper rule.
 ## Motion
 
 - **Springs:** Tori house springs, as stiffness and damping for a unit mass: `ω = 2π/response`, `k = ω²`, `c = 2·ratio·ω`.
-  - `SNAP` (0.2 s, 0.88) for the gaze, `GLIDE` (0.32 s, 0.93) for expressions.
+  - `SPRINGS` (response s, ratio): `snap` (0.2, 0.88) and `glide` (0.32, 0.93) as before, plus `pop` (0.15, 0.7), `lift` (0.26, 0.55), `ease` (0.6, 0.95), `melt` (0.9, 1), `dart` (0.09, 0.72) for the pupils and `follow` (0.42, 0.92) for the head. `pop` and `lift` overshoot a touch on purpose (past Tori's 0.15 bounce cap), so Surprised and Delighted land alive.
   - They integrate with semi-implicit Euler: dt capped at 1/30 s, split into fixed substeps of at most 1/120 s.
-  - The integrator is stable only while `4 − 2c·h − k·h² > 0`, which for `SNAP` means steps under about 29 ms. Without substeps, one slow frame makes the gaze diverge.
+  - The integrator is stable only while `4 − 2c·h − k·h² > 0`, which for `dart`, the stiffest, means steps under about 14 ms (29 ms for `snap`). Without substeps, one slow frame makes the gaze diverge.
   - A spring settles once its distance to the target and its velocity are both below 1e-3.
-- **Expression stagger:** every parameter springs on `GLIDE`.
-  - Brows, head and gaze start at 0 ms.
-  - The lids (with `smile`) start at 40 ms.
-  - The eye itself (pupil, spark, glow, swirl, blush, sleep, think) starts at 80 ms.
-- **Blink:** 70 ms close (ease-in), 40 ms hold, 120 ms open (ease-out cubic).
+- **Acting (`ACTING`, `PARTS`):** an emotion change moves four part groups, each on its own spring and start time: `brows` (with head tilt), `gaze` (with `track`), `lids` (with `smile`) and `eye` (pupil, spark, glow, swirl, blush, sleep, think).
+  - Default: all on `glide`, brows and gaze at 0 ms, lids at 40 ms, eye at 80 ms.
+  - Surprised and Delighted hold a short wind-up pose first (67 / 60 ms, lids lower, brows down), then pop open with the brows lifting 33–40 ms later.
+  - Concerned eases: brows lead, gaze drops at 150 ms, lids and eye at 200 ms, and one slow blink at 260 ms.
+  - Curious, Happy, Thinking, Focused, Drowsy and Asleep have their own orders; Drowsy and Asleep melt. The values live in `ACTING`.
+- **Blink (`BLINK`):** 60 ms close (ease-in), 35 ms hold, 155 ms open (ease-out cubic). The lower lid rises `0.18·blink` and the brows dip 1.1 with it, and the trailing eye blinks 8 ms behind the leading one.
   - One every 2.6–6 s, doubled 15% of the time.
   - Focused blinks 1.6× less often, and Drowsy blinks take twice as long.
   - An emotion change blinks 30% of the time, and leaving Focused always does (not on the way through Waking).
@@ -166,7 +167,7 @@ Asleep can last all night, so these loops follow the Tori SVG wrapper rule.
 - **Calm** (Settings: system, on or off; "system" follows reduced motion):
   - The pointer isn't tracked.
   - Blinks come every 7–10.4 s, never doubled, and emotion changes don't add any.
-  - Parameter changes snap instead of springing.
+  - Parameter changes snap instead of springing: no wind-ups, no stagger, no saccade springs.
 
 ## Gaze
 
@@ -182,13 +183,14 @@ This is `gazeFor(dx, dy)` in the rig.
 
 - **Saturation is elliptical, not per axis,** so a diagonal pointer never pushes the gaze further than a straight one.
 - **Upward is scaled to 0.62,** which keeps the pupil under the lash belly. The island sits at the top of the screen, so most gaze is down and sideways, where the eye has room.
-- **The target** is `lerp((gazeX, gazeY), pointer gaze, track·held)`, and the gaze springs on `SNAP` toward it.
+- **The target** is `lerp((gazeX, gazeY), pointer gaze, track·held)`.
+- **Saccades (`SACCADE`):** while following the pointer, the gaze holds its fixation until the target moves 0.15, then the pupils jump on `dart` while the head (the eye and brow groups) trails on `follow`. The eye on the side of the jump leads by 16 ms. A jump over 0.6 brings a partial blink (depth 0.7). Emotion changes and the relax after stillness jump at once.
 - **Attention (`ATTENTION`):** `held` is 1 while the pointer moves. After it has been still for 2.4 s, `held` drops to 0.35 and the gaze relaxes toward the emotion's own; the next move is noticed again.
   - It retargets on pointer move and scroll, and whenever an emotion lands.
   - `track` decides how much an emotion lets the pointer lead.
 - **Outside the island:** the shell feeds the desktop cursor to `look(x, y)` in window CSS px. It polls at 30 Hz and sends only when the cursor moves, so the eyes keep following outside the island.
 - **Rest:** when the pointer leaves, when following is off, or under calm, the gaze returns to the emotion's own gaze (0, 0 at Neutral).
-- **Parallax:** the pupil moves `(3.8·gx, 3.4·gy)`, the eyes `(1.3·gx, 0.9·gy)` and the brows `(1.6·gx, 1.1·gy)`. The pupil travels the furthest, so it still reads at 12 px, the eye a little less, and the brows a touch more than the eye, so it reads as a slight head turn.
+- **Parallax:** per eye, the pupil and iris fibres move `(3.8·gx, 3.4·gy)`, the lit crescents `(1.2·gx, gy)` and `(1.5·gx, gy)`, and the catchlights ×0.5. On the head spring, the eyes group moves `(1.3·hx, 0.9·hy)` and the brows `(1.6·hx, 1.1·hy)`, so it reads as a slight head turn that trails the eyes.
 
 ## Colour
 
@@ -203,17 +205,18 @@ This is `gazeFor(dx, dy)` in the rig.
 At an eye height of 16 px or less (Rest size), use `lod: 'rest'`. `lodFor()` picks it, and `apps/desktop/tests/unit/lib/island/notch.test.ts` checks that the eyes still fit `NOTCH`.
 
 - **Kept:** the lash with its belly and wing, the iris jewel, the main catchlight and the lower catchlight dot.
-- **Dropped:** the tufts, the lower cradle, the lid shade, the pearls and the blush strokes.
-- **Enlarged:** pupil ×1.1 (so its offset from the catchlight reads), catchlights ×1.1 (dot r 1.35), blush ×1.15 opacity with a 5.6 × 2.4 core, lash ×1.25, brows ×1.5, swirl stroke 1.5, z's ×1.35 with stroke 1.5, dots ×1.25.
+- **Dropped:** the strands, the lower lash line, the lid shade, the iris fibres, the pearls and the blush strokes.
+- **Enlarged:** pupil ×1.1 (so its offset from the catchlight reads), catchlights ×1.1 (dot r 1.35), blush ×1.15 opacity with a 5.6 × 2.4 core, lash ×1.25, eyeliner 1.5, limbal edge 1.6, brows ×1.5, swirl stroke 1.5, z's ×1.35 with stroke 1.5, dots ×1.25.
+- The app's Rest box is 44 px and draws full detail; the rest LOD is for smaller thumbnails.
 
 ## Building it into the island
 
 These follow from Law 3 (light on the machine) and the Tori motion rules:
 
-- **Gaze is compositor-only.** A pointer move changes only `translate` on the groups tagged `data-gaze="fx fy"`: the pupil, the iris jewel and its glow, the catchlights, and the eye and brow groups. The jewel's gradient carries `data-gaze="0 -1"` on `gradientTransform`, so it stays pinned to the eye. A pointer move never rebuilds a path.
+- **Gaze is compositor-only.** A pointer move changes only `translate` on the groups tagged `data-gaze="fx fy"` (per eye: the pupil, fibres, lit crescents and catchlights) and `data-head="fx fy"` (the eyes and brows groups). A pointer move never rebuilds a path.
 - **Shapes rebuild only when lid or brow parameters change,** during blinks and expression changes. The SVG is cached between those.
 - **No rAF loop at rest.** Springs run only while something is moving.
-- **One gradient and filter set per tint and mode,** shared by both eyes.
+- **One gradient set per tint and mode,** shared by both eyes. Blur filters exist only while the blush shows.
 - **Every layer stays a separate `data-part` group,** so a skin or user customisation can restyle one layer without touching the others.
 
 ## Rig reference
@@ -231,28 +234,28 @@ These follow from Law 3 (light on the machine) and the Tori motion rules:
 
 ### Geometry
 
-- **Outline:** a squircle bean. The top half-height is `RY·(1−|u|^2.1)^(1/2.1)` and the bottom is `RY·(1−|u|^2.05)^(1/2.05)`.
+- **Outline:** a soft almond. The top half-height is `RY·(1−|u|^1.85)^(1/1.85)` and the bottom is `RY·(1−|u|^1.75)^(1/1.75)`, and the whole eye shears up `0.9·u` so the outer corner lifts.
 - **Upper lid,** with `o = open·(1−blink)`:
   - `lid(u) = yC + arch·u² − lidTilt·0.17·RY·u`, clamped to the outline.
   - `yC = lerp(lerp(0.35·RY, −0.25·RY, smile), −RY−1.5, o)`.
   - `arch = lerp(lerp(−0.18·RY, 0.62·RY, smile), 0.72·RY·lidArch, o)`.
   - `smile` only shapes the closed lid. At 0 it is the closed `‿`, at 1 the happy `^`, and below 0 (it extrapolates) a deeper sleeping `‿`.
-- **Lower lid:** `yL = lerp(RY+3, 0.2·RY, lowerLift)`. It meets the upper lid as the eye closes, with weight `smoothstep(0, 0.4, o)`.
+- **Lower lid:** `yL = lerp(RY+3, 0.2·RY, clamp(lowerLift + 0.18·blink))`. It meets the upper lid as the eye closes, with weight `smoothstep(0, 0.4, o)`.
 - **Aperture:** the upper and lower lids joined with a Catmull-Rom spline. It clips the iris, the pupil and the lid shade.
-- **Ribbon strokes:** the lash, brows and lower cradle are filled shapes, not vector strokes. Each one is offset along upward unit normals by its own width above and below the line, so it reads as one brush mark.
+- **Ribbon strokes:** the lash, eyeliner, brows and lower lash line are filled shapes, not vector strokes. Each one is offset along upward unit normals by its own width above and below the line, so it reads as one brush mark.
 - **Head:** the face group (eyes and brows) rotates `headTilt`° about (0, −4).
 
 ### Layers, back to front
 
 | Layer | Shape | Gaze factor |
 | --- | --- | --- |
-| `glow` | Ellipse at y = lerp(0.5, 4, g), RX·lerp(1.15, 1.5, g) × RY·lerp(0.75, 1.3, g), with g = smoothstep(0, 0.6, o), so it tightens and settles behind a closed eye. Gaussian blur σ 5. Opacity `glowOpacity·glow·(0.1+0.9·max(o, 0.16·smile))`, so a smile keeps a hint of depth, not a halo. Fill warms toward the blush ink by `0.45·blush` | with the eye |
+| `glow` | A low pool of lantern light on the glass under the eye, not a halo: a radial gradient centred lerp(0.5, 4, g) + 6 below the eye, reaching ×0.72 wide and ×0.5 tall of the old halo, with g = smoothstep(0, 0.6, o), so it tightens behind a closed eye. Opacity `0.8·glowOpacity·glow·(0.1+0.9·max(o, 0.16·smile))`. Fill warms toward the blush ink by `0.45·blush` | with the eye |
 | `blush` | Only when `blush` > 0, centred (cx + side·2.2, RY + 1.6). A wide wash 8.6 × 3.8 (up 0.4, opacity 0.6, blur σ 2.4) in mix(`#ff8f9e`, `glow`, 0.3), and a deeper core 5 × 2.1 (Rest 5.6 × 2.4, blur σ 1.4) in mix(`#ff6f88`, `glow`, 0.12 dark / 0.05 day). Three strokes `l1.2 −2.1` spaced 2.2 in a lighter mix at opacity 0.85 (full LOD only). Group opacity `blush·0.8` dark, `·0.68` day, ×1.15 at Rest | with the eye |
-| `iris` | A dome gradient over the whole eye: `irisTop` at 20%, mix(`irisTop`, `irisMid`, 0.62) at 55%. Over it, a luminous jewel `M(−RX+1, sy+4) Q(0, sy−10) (RX−1, sy+4) Q(0, RY+6) close`, with `sy = 1.8`, that arches up behind the pupil (`︵`); the dome stays dark down the sides. Plus a soft glow at y = 9.5 | jewel ×1.2 |
-| `pupil` | Ellipse 3.9 × 4.8 (× `pupil`, ×1.1 at Rest) at y = −0.8. Fill is mix(`irisTop`, `pupil`, 0.72), lightening 30% toward `irisMid` at the bottom. Never black. Fades by `1 − smoothstep(0.05, 0.5, swirl)` | **×3.8, ×3.4** |
+| `iris` | Soft cel bands, clipped to the aperture. A mid iris falling from mix(`irisTop`, `irisMid`, 0.26) to 0.4; a lit crescent in mix(`irisMid`, `irisBottom`, 0.3) arching up behind the pupil (`︵`), fading in over its top 20%; a smaller inner crescent in `irisBottom` (top 30%). Nine radial fibres fan down from the pupil in `irisBottom`, stroke 0.35 at 0.22 (full LOD only). A limbal edge traces the opening in the shade ink at 0.7 (1.2, Rest 1.6) | crescents ×1.2 and ×1.5, fibres ×3.8 |
+| `pupil` | Ellipse 3.9 × 4.8 (× `pupil`, ×1.1 at Rest) at y = −0.8, flat mix(`irisTop`, `pupil`, 0.72). Never black. Fades by `1 − smoothstep(0.05, 0.5, swirl)` | **×3.8, ×3.4** |
 | `swirl` | Only when `swirl` > 0. Archimedean spiral, 2.6 turns to r 8.6, centred (cx, 0.6), mirrored per side, stroke `irisBottom` 1.1 (rest 1.5). Opacity `smoothstep(0.15, 0.7, swirl)`, rotated `side·300°·swirl`, so it spins in and holds still. The jewel dims to `1 − 0.8·swirl` | fixed |
-| `lidShade` | The lash's lower edge, moved down 1.3, stroke 3.6, opacity 0.5, blur σ 1.4. The only blur inside the eye | with the lash |
-| `lash` | A ribbon along the upper lid (\|u\| ≤ 0.97). Above the lid: `0.4 + 1.9·t^1.3·√(1−t)/0.345`, where t = (u+1)/2, so it is thin at the nose and thickest past the middle. Below the lid (the belly): `2.7·sin(πt)^1.5`, scaled by `smoothstep(0.15, 0.7, o)·(1 − 0.7·smoothstep(0.86, 1, o))`, so it vanishes on a blink and thins on a wide-open eye (surprise). The wing continues 2.6 past the corner along `y −= 0.2s + 0.14s²` and tapers to a point. Two tufts at u = 0.72 and 0.9 sweep along the line (tangent + 0.5·normal). Ink is mix(`irisTop`, `pupil`, 0.45) on dark glass, 0.55 on daylight. Dark glass adds a `line` rim at `lerp(0.95, 0.6, smoothstep(0, 0.5, o))` opacity, so a closed eye still reads at Rest size. A faint tapered cradle under the outer-lower corner (u 0.4–0.96) | with the eye |
+| `lidShade` | A drawn band along the lash's lower edge, moved down 1.2, with a two-step feather (stroke 3 at 0.6 over 5.4 at 0.28) in mix(`irisTop`, `lidShade`, 0.3). It does the hooding. No blur. Full LOD only | with the lash |
+| `lash` | A fine ribbon along the upper lid. Above the lid: `0.55 + 1.45·t^1.4·√(1−t)/0.345` (×1.25 at Rest), where t = (u+1)/2, so it is a hairline at the nose and about 2 over the outer third. Below the lid, the eyeliner band: `2.3·sin(πt)^1.1`, scaled by the hood, so it vanishes on a blink and thins on a wide-open eye. The wing continues 2.4 past the corner along `y −= 0.3s + 0.14s²` and tapers to a point. Three hairline strands flick outward near u = 0.6, 0.78 and 0.92 (1.4, 2 and 2.6 long). Ink is mix(`irisTop`, `pupil`, 0.4) on dark glass, 0.6 on daylight, always the darkest ink. Dark glass adds a lit `line` rim along its top, the eyeliner: it fades in from the inner corner, is full over the outer third, tapers into the wing, 1.2 wide (Rest 1.5), opacity 0.95 closed → 0.85 open. A lower lash line under the outer two-thirds (u −0.2–0.96, 0.6 deep, full LOD only) | with the eye |
 | `catchlights` | `#fffdf9`, crisp, sized by `spark` (×1.1 at Rest). A round main bean 3.4 × 2.7 rotated −20° at (cx−3.4, −4.4), touching the lash edge. A lower dot r 1.2 (Rest 1.35) at (cx+3.6, 4.6), opacity 0.85, kept at Rest: the double catchlight keeps a 12 px eye looking wet. Pearls r 0.5 and 0.38 in the jewel (full LOD only). Clipped to aperture ∪ lash. Opacity `smoothstep(0.2, 0.7, spark)·smoothstep(0.35, 0.7, o)`, so a small one never reads as a second pupil | ×0.5 |
 | `brow` | A ribbon 14 wide (x from −6 to +8 local), centred on an arc of height 1.4·`browArch`. Thickness `0.2 + 1.6·sin(π·u^0.8)^0.9`, so about 1.8 at most with tapered ends. Base y = `−RY − 5.8 − 3.5·browLift + 0.7·blink − side·2.4·browSkew`. Skew also shapes each brow: arch `browArch·(1 + 0.4·side·browSkew)`, and the lowered one knits its inner end by `0.35·skew`, a "hmm" and never a frown, because the other brow stays up | group ×1.6 |
 | `ambient` | The z's and thought dots, outside the face group. See [Ambient z's and dots](#ambient-zs-and-dots) | fixed |

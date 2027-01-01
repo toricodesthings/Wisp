@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wisp Mascot Final 02</title>
+<title>Wisp Mascot Draft 08</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Sora:wght@300;400;500&display=swap" rel="stylesheet">
@@ -80,7 +80,7 @@
     position: absolute;
     top: 14px; left: 50%;
     translate: -50% 0;
-    width: 168px; height: 40px;
+    width: 168px; height: 44px;
     border-radius: 999px;
     display: grid; place-items: center;
     backdrop-filter: blur(20px) saturate(1.5);
@@ -93,7 +93,7 @@
     background: color-mix(in oklab, #fbf6ef 66%, transparent);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 10px 30px -12px rgba(60, 40, 10, 0.28);
   }
-  .island .rig { height: 30px; width: 58px; }
+  .island .rig { height: 44px; width: 85px; translate: 0 -1.6px; }
   .scene figcaption { position: absolute; left: 18px; bottom: 14px; font-size: 12px; color: rgba(255, 255, 255, 0.78); }
   .scene.dawn figcaption { color: rgba(58, 40, 32, 0.7); }
 
@@ -107,8 +107,8 @@
   }
   .emo > .rig { width: 100%; }
   .emo .pills { display: flex; gap: 10px; }
-  .emo .island { position: static; translate: none; width: 120px; height: 34px; }
-  .emo .island .rig { height: 26px; width: 50px; }
+  .emo .island { position: static; translate: none; width: 120px; height: 40px; }
+  .emo .island .rig { height: 40px; width: 77px; }
   .emo .name { font: 500 15px var(--font-display); }
   .emo .note { font-size: 12px; color: var(--ink-faint); }
   .emo:active { scale: 0.98; }
@@ -217,20 +217,20 @@
 <body>
 <main>
   <header>
-    <span class="eyebrow">Mascot rig · final 02 (draft 07)</span>
-    <h1>Livelier, warmer</h1>
-    <p>Four new emotions (Delighted, Surprised, Curious, Concerned), pupils that travel far enough to read at Rest size, a softer glow behind Happy, a deeper Blush, brows that ponder while Thinking, and a Focused that no longer looks like Neutral. The eyes notice the pointer move, then relax their gaze when it sits still, so they never stare.</p>
+    <span class="eyebrow">Mascot rig · draft 08</span>
+    <h1>Drawn, not rendered; acted, not interpolated</h1>
+    <p>Cel-shaded eyes: flat tone bands, a crisp lash shadow and a thin limbal edge instead of airbrushed gradients. The halo becomes a low pool of lantern light on the glass, and the light rim only outlines closed eyes. The gaze now holds, then jumps and settles, with the head trailing and the leading eye a frame ahead. Each emotion has its own timing: Surprised winds up and pops, Concerned lets the brows lead slowly. Blinks pull the lower lid and brows along and come with big glances.</p>
   </header>
 
   <section>
-    <span class="eyebrow">Rest · actual size · follows the studio</span>
+    <span class="eyebrow">Rest · as the app draws it (44 px box, full detail) · follows the studio</span>
     <div class="scenes">
       <figure class="scene dusk" style="margin:0">
-        <div class="island dark"><div class="rig" data-mode="dark" data-lod="rest"></div></div>
+        <div class="island dark"><div class="rig" data-mode="dark" data-lod="full"></div></div>
         <figcaption>Dark glass over a dusk wallpaper</figcaption>
       </figure>
       <figure class="scene dawn" style="margin:0">
-        <div class="island day"><div class="rig" data-mode="day" data-lod="rest"></div></div>
+        <div class="island day"><div class="rig" data-mode="day" data-lod="full"></div></div>
         <figcaption>Daylight glass over a dawn wallpaper</figcaption>
       </figure>
     </div>
@@ -275,28 +275,28 @@
   </section>
 
   <section>
-    <span class="eyebrow">Transitions · each stop is a pose the springs pass through</span>
+    <span class="eyebrow">Transitions · each stop is a pose the springs pass through (frames are straight blends; play one to see it acted)</span>
     <div class="strips" id="strips"></div>
   </section>
 
   <section>
-    <span class="eyebrow">Final 01 vs final 02 · follows the studio emotion</span>
+    <span class="eyebrow">Final 02 vs draft 08 · follows the studio emotion</span>
     <div class="compare">
       <figure class="card versus">
         <div class="rig" data-mode="setting" data-lod="full" data-rig="final"></div>
         <div class="pills">
-          <div class="island dark"><div class="rig" data-mode="dark" data-lod="rest" data-rig="final"></div></div>
-          <div class="island day"><div class="rig" data-mode="day" data-lod="rest" data-rig="final"></div></div>
+          <div class="island dark"><div class="rig" data-mode="dark" data-lod="full" data-rig="final"></div></div>
+          <div class="island day"><div class="rig" data-mode="day" data-lod="full" data-rig="final"></div></div>
         </div>
-        <figcaption id="before-cap">Final 01</figcaption>
+        <figcaption id="before-cap">Final 02</figcaption>
       </figure>
       <figure class="card versus">
         <div class="rig" data-mode="setting" data-lod="full" data-rig="draft"></div>
         <div class="pills">
-          <div class="island dark"><div class="rig" data-mode="dark" data-lod="rest" data-rig="draft"></div></div>
-          <div class="island day"><div class="rig" data-mode="day" data-lod="rest" data-rig="draft"></div></div>
+          <div class="island dark"><div class="rig" data-mode="dark" data-lod="full" data-rig="draft"></div></div>
+          <div class="island day"><div class="rig" data-mode="day" data-lod="full" data-rig="draft"></div></div>
         </div>
-        <figcaption>Draft 07</figcaption>
+        <figcaption>Draft 08</figcaption>
       </figure>
     </div>
   </section>
@@ -319,16 +319,9 @@
   style.textContent = R.STYLE;
   document.head.append(style);
 
-  // Tori house springs (SNAP, GLIDE) as stiffness/damping for a unit mass.
+  // The rig's springs as stiffness/damping for a unit mass.
   const spring = (response, ratio) => { const w = (2 * Math.PI) / response; return { k: w * w, c: 2 * ratio * w }; };
-  const SNAP = spring(0.2, 0.88), GLIDE = spring(0.32, 0.93);
-
-  // Brows (and head and gaze) lead, lids follow, then the eye itself: one spring, staggered starts.
-  const GROUPS = [
-    { keys: ['browLift', 'browTilt', 'browArch', 'browSkew', 'headTilt', 'gazeX', 'gazeY', 'track'], delay: 0 },
-    { keys: ['open', 'lidTilt', 'lidArch', 'lowerLift', 'smile'], delay: 40 },
-    { keys: ['pupil', 'spark', 'glow', 'swirl', 'blush', 'sleep', 'think'], delay: 80 },
-  ];
+  const SP = Object.fromEntries(Object.entries(R.SPRINGS).map(([k, [r, z]]) => [k, spring(r, z)]));
   const LABELS = {
     open: 'Open', lidTilt: 'Lid tilt', lidArch: 'Lid arch', lowerLift: 'Lower lid', smile: 'Smile',
     pupil: 'Pupil', spark: 'Catchlights', glow: 'Glow', swirl: 'Swirl',
@@ -365,7 +358,7 @@
   const label = (k) => R.EMOTIONS[k].label;
 
   const state = {};
-  for (const k of Object.keys(R.RANGES)) state[k] = { x: R.NEUTRAL[k], v: 0, t: R.NEUTRAL[k] };
+  for (const k of Object.keys(R.RANGES)) state[k] = { x: R.NEUTRAL[k], v: 0, t: R.NEUTRAL[k], sp: SP.glide };
   const settings = { mode: 'dark', tint: 'lantern', follow: true, via: true };
   let blinkStart = -1, current = 'neutral', goal = 'neutral', path = 'Neutral', timers = [];
 
@@ -375,7 +368,9 @@
   function mount(el, opts) {
     el.classList.add('wisp');
     el.innerHTML = '<div class="wisp-svg"></div><div class="wisp-ambient"></div>';
-    const inst = { el, opts, svg: el.firstChild, amb: el.lastChild, ambKey: '', gaze: { x: [0, 0], v: [0, 0], t: [0, 0] } };
+    // Each live view holds a fixation: both eyes (dart) and the head (follow) spring toward it, the leading eye a frame early.
+    const g = () => ({ x: [0, 0], v: [0, 0], t: [0, 0] });
+    const inst = { el, opts, svg: el.firstChild, amb: el.lastChild, ambKey: '', fix: [0, 0], eyes: [g(), g()], head: g(), pending: null };
     (opts.still ? still : live).push(inst);
     return inst;
   }
@@ -408,8 +403,8 @@
     const params = { ...R.NEUTRAL, ...R.EMOTIONS[key].params };
     mount(big, { mode: 'setting', lod: 'full', still: true, params });
     if (!minor) {
-      mount(dark, { mode: 'dark', lod: 'rest', still: true, params });
-      mount(day, { mode: 'day', lod: 'rest', still: true, params });
+      mount(dark, { mode: 'dark', lod: 'full', still: true, params });
+      mount(day, { mode: 'day', lod: 'full', still: true, params });
     }
     b.onclick = () => setEmotion(goal === key && key !== 'neutral' ? 'neutral' : key);
     host.append(b);
@@ -528,7 +523,7 @@
   }
   function syncToggles() {
     for (const b of document.querySelectorAll('[data-emotion]')) b.setAttribute('aria-pressed', String(b.dataset.emotion === goal));
-    document.getElementById('before-cap').textContent = RF.EMOTIONS[goal] ? 'Final 01' : 'Final 01 · no such emotion, shows Neutral';
+    document.getElementById('before-cap').textContent = 'Final 02';
   }
 
   const slidersEl = document.getElementById('sliders');
@@ -552,17 +547,26 @@
 
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
 
-  function setTarget(k, value) {
+  function setTarget(k, value, sp) {
     state[k].t = value;
+    if (sp) state[k].sp = sp;
     if (reduce.matches) { state[k].x = value; state[k].v = 0; }
     inputs[k].input.value = value;
     inputs[k].out.textContent = value.toFixed(2);
     kick();
   }
 
-  function target(params) {
-    const g = { ...R.NEUTRAL, ...params };
-    for (const group of GROUPS) later(() => { for (const k of group.keys) setTarget(k, g[k]); retargetGaze(); }, group.delay);
+  // Acts an emotion: an optional wind-up pose first, then each part group on its own spring and start time.
+  function target(params, name) {
+    const g = { ...R.NEUTRAL, ...params }, act = R.ACTING[name] || R.ACTING.default, d = R.ACTING.default;
+    const wind = !reduce.matches && act.wind;
+    if (wind) for (const [k, v] of Object.entries(wind.pose)) setTarget(k, v, SP.pop);
+    const at0 = wind ? wind.ms : 0;
+    for (const part of Object.keys(R.PARTS)) {
+      const [sp, delay] = act[part] || d[part];
+      later(() => { for (const k of R.PARTS[part]) setTarget(k, g[k], SP[sp]); retargetGaze(); }, at0 + delay);
+    }
+    if (act.blink && !reduce.matches) later(() => canBlink() && blink(1, act.blink.slow ? 1.8 : 1), at0 + act.blink.at);
   }
 
   // Walks the route one stop at a time; a new pick cancels whatever is still queued and starts from the pose reached so far.
@@ -577,7 +581,7 @@
     for (const stop of stops) {
       later(() => {
         current = stop;
-        target(R.EMOTIONS[stop].params);
+        target(R.EMOTIONS[stop].params, stop);
         if (stop === 'waking') { later(blink, 160); later(blink, 420); }
       }, at);
       at += R.EMOTIONS[stop].hold || 0;
@@ -588,7 +592,7 @@
     timers.forEach(clearTimeout);
     timers = [];
     const g = full(name);
-    for (const k of Object.keys(state)) { state[k].x = state[k].t = g[k]; state[k].v = 0; setTarget(k, g[k]); }
+    for (const k of Object.keys(state)) { state[k].x = state[k].t = g[k]; state[k].v = 0; setTarget(k, g[k], SP.glide); }
     current = goal = name;
     path = label(name);
     syncToggles();
@@ -604,7 +608,7 @@
     pointer = [e.clientX, e.clientY];
     relaxed = false;
     clearTimeout(settleTimer);
-    settleTimer = setTimeout(() => { relaxed = true; retargetGaze(); }, R.ATTENTION.settle);
+    settleTimer = setTimeout(() => { relaxed = true; retargetGaze(true); }, R.ATTENTION.settle);
     retargetGaze();
   });
   addEventListener('scroll', retargetGaze, { passive: true });
@@ -618,17 +622,18 @@
     for (const k of ['open', 'pupil', 'spark']) {
       const [, max] = R.RANGES[k];
       bumped[k] = Math.min(max, state[k].t + R.PERK[k]);
-      setTarget(k, bumped[k]);
+      setTarget(k, bumped[k], SP.glide);
     }
     perkTimer = setTimeout(() => {
       perkTimer = 0;
       const g = full(current);
       // Only undo what the perk set; a new emotion picked meanwhile keeps its own targets.
-      for (const k of Object.keys(bumped)) if (state[k].t === bumped[k]) setTarget(k, g[k]);
+      for (const k of Object.keys(bumped)) if (state[k].t === bumped[k]) setTarget(k, g[k], SP.glide);
     }, R.PERK.ms);
   });
 
-  function retargetGaze() {
+  // Fixation and saccade: the gaze holds until the target has moved SACCADE.hold, then jumps. force: always jump (an emotion landing, relaxing).
+  function retargetGaze(force) {
     const follow = settings.follow && pointer && !reduce.matches;
     for (const inst of live) {
       const fixed = inst.opts.fixed;
@@ -640,31 +645,49 @@
         const r = inst.el.getBoundingClientRect();
         look = R.gazeFor(pointer[0] - (r.left + r.width / 2), pointer[1] - (r.top + r.height * 0.61));
       }
-      inst.gaze.t = [base[0] + (look[0] - base[0]) * track, base[1] + (look[1] - base[1]) * track];
-      if (reduce.matches) inst.gaze.x = inst.gaze.t.slice();
+      const want = [base[0] + (look[0] - base[0]) * track, base[1] + (look[1] - base[1]) * track];
+      const jump = Math.hypot(want[0] - inst.fix[0], want[1] - inst.fix[1]);
+      if (jump < 1e-3 || (!force && follow && jump < R.SACCADE.hold)) continue;
+      const lead = want[0] >= inst.fix[0] ? 1 : 0;
+      inst.fix = want;
+      inst.head.t = want.slice();
+      inst.eyes[lead].t = want.slice();
+      inst.pending = { eye: 1 - lead, at: performance.now() + R.SACCADE.lead };
+      if (reduce.matches) for (const s of [inst.head, ...inst.eyes]) { s.t = want.slice(); s.x = want.slice(); s.v = [0, 0]; }
+      if (inst === live[stageIndex] && jump > R.SACCADE.blinkJump && canBlink()) blink(R.SACCADE.blinkDepth);
     }
     kick();
   }
 
   const easeIn = (t) => t * t, easeOut = (t) => 1 - Math.pow(1 - t, 3);
-  function blinkValue(now) {
-    if (blinkStart < 0) return 0;
-    const t = now - blinkStart;
-    if (t < 70) return easeIn(t / 70);
-    if (t < 110) return 1;
-    if (t < 230) return 1 - easeOut((t - 110) / 120);
-    blinkStart = -1;
-    return 0;
+  let blinkDepth = 1, blinkSlow = 1;
+  function blinkAt(t) {
+    const B = R.BLINK, c = B.close * blinkSlow, h = B.hold * blinkSlow, o = B.open * blinkSlow;
+    if (t < 0) return 0;
+    if (t < c) return blinkDepth * easeIn(t / c);
+    if (t < c + h) return blinkDepth;
+    if (t < c + h + o) return blinkDepth * (1 - easeOut((t - c - h) / o));
+    return -1;
   }
-  function blink() { blinkStart = performance.now(); kick(); }
-  document.getElementById('blink').onclick = blink;
+  // [left, right]: the eye on the side of the last glance leads by BLINK.lead ms.
+  let blinkLead = 1;
+  function blinkValues(now) {
+    if (blinkStart < 0) return [0, 0];
+    const a = blinkAt(now - blinkStart), b = blinkAt(now - blinkStart - R.BLINK.lead);
+    if (b < 0) { blinkStart = -1; return [0, 0]; }
+    const lead = Math.max(a, 0), trail = b;
+    return blinkLead ? [trail, lead] : [lead, trail];
+  }
+  const canBlink = () => state.open.t > 0.25 && state.sleep.t < 0.1 && blinkStart < 0;
+  function blink(depth = 1, slow = 1) { blinkDepth = depth; blinkSlow = slow; blinkStart = performance.now(); kick(); }
+  document.getElementById('blink').onclick = () => blink();
   (function scheduleBlink() {
     const wait = (reduce.matches ? 7000 : 2600) + Math.random() * 3400;
     setTimeout(() => {
       // Closed or sleeping eyes don't blink.
-      if (!document.hidden && state.open.t > 0.25 && state.sleep.t < 0.1) {
+      if (!document.hidden && canBlink()) {
         blink();
-        if (!reduce.matches && Math.random() < 0.15) setTimeout(blink, 260);
+        if (!reduce.matches && Math.random() < 0.15) setTimeout(() => blink(), 280);
       }
       scheduleBlink();
     }, wait);
@@ -677,7 +700,7 @@
       const poses = R.EMOTIONS[current].idle;
       if (poses && current === goal && !reduce.matches && !document.hidden) {
         idleAt = (idleAt + 1) % poses.length;
-        for (const [k, v] of Object.entries(poses[idleAt])) setTarget(k, v);
+        for (const [k, v] of Object.entries(poses[idleAt])) setTarget(k, v, SP.glide);
         retargetGaze();
       }
       idle();
@@ -698,19 +721,29 @@
     return Math.abs(s.t - s.x) > 1e-3 || Math.abs(s.v) > 1e-3;
   }
 
+  function step2(g, sp, dt) {
+    let m = false;
+    for (const i of [0, 1]) {
+      const s = { x: g.x[i], v: g.v[i], t: g.t[i] };
+      m = step(s, sp, dt) || m;
+      g.x[i] = s.x; g.v[i] = s.v;
+    }
+    return m;
+  }
+
   function tick(now) {
     const dt = Math.min((now - last) / 1000, 1 / 30);
     last = now;
     let moving = false;
-    for (const k of Object.keys(state)) moving = step(state[k], GLIDE, dt) || moving;
+    for (const k of Object.keys(state)) moving = step(state[k], state[k].sp, dt) || moving;
     for (const inst of live) {
-      for (const i of [0, 1]) {
-        const s = { x: inst.gaze.x[i], v: inst.gaze.v[i], t: inst.gaze.t[i] };
-        moving = step(s, SNAP, dt) || moving;
-        inst.gaze.x[i] = s.x; inst.gaze.v[i] = s.v;
-      }
+      if (inst.pending && now >= inst.pending.at) { inst.eyes[inst.pending.eye].t = inst.fix.slice(); blinkLead = 1 - inst.pending.eye; inst.pending = null; }
+      moving = step2(inst.head, SP.follow, dt) || moving;
+      moving = step2(inst.eyes[0], SP.dart, dt) || moving;
+      moving = step2(inst.eyes[1], SP.dart, dt) || moving;
+      moving = moving || !!inst.pending;
     }
-    const b = blinkValue(now);
+    const b = blinkValues(now);
     moving = moving || blinkStart >= 0 || timers.length > 0 && current !== goal;
     draw(b);
     statusEl.textContent = `${path} · ${moving ? 'animating' : 'idle, no script frames'}`;
@@ -719,17 +752,20 @@
   }
 
   function draw(b) {
-    const base = { blink: b };
+    const base = { blink: Math.max(b[0], b[1]), blinks: b };
     for (const k of Object.keys(state)) base[k] = state[k].x;
     for (const inst of live) {
       const rig = inst.opts.rig || R;
-      const p = Object.assign({}, inst.opts.fixed ? { ...rig.NEUTRAL, ...rig.EMOTIONS[goal]?.params, blink: b } : base, { gazeX: inst.gaze.x[0], gazeY: inst.gaze.x[1] });
+      const [l, r] = inst.eyes;
+      const gaze = { gazeX: (l.x[0] + r.x[0]) / 2, gazeY: (l.x[1] + r.x[1]) / 2, headX: inst.head.x[0], headY: inst.head.x[1], gazes: [l.x.slice(), r.x.slice()] };
+      const p = Object.assign({}, inst.opts.fixed ? { ...rig.NEUTRAL, ...rig.EMOTIONS[goal]?.params, blink: base.blink } : base, gaze);
       paint(inst, p);
     }
   }
 
+  const stageIndex = live.findIndex((inst) => inst.el.closest('#stage'));
   paintStill();
-  draw(0);
+  draw([0, 0]);
 </script>
 </body>
 </html>

@@ -6,6 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.6.0] - 2027-01-01
+
+Your Windows notifications now arrive at the top, in Wisp, with a bell that keeps them.
+
+### Added
+
+- Windows notifications arrive at the top in Wisp instead of the bottom right, buttons and replies included.
+- A bell next to Settings keeps your notifications, grouped by app, with undo when you clear them.
+
+### Changed
+
+- Wisp's eyes are redrawn with finer lashes and eyeliner, and act each emotion with more life.
+
 ## [1.5.3] - 2026-12-31
 
 A library update for Wisp on Linux.

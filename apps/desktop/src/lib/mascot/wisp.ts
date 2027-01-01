@@ -1,6 +1,21 @@
-import { ATTENTION, EMOTIONS, PERK, RANGES, STYLE, ambient, gazeFor, render, route } from "./rig.ts";
+import {
+    ACTING,
+    ATTENTION,
+    BLINK,
+    EMOTIONS,
+    PARTS,
+    PERK,
+    RANGES,
+    SACCADE,
+    SPRINGS,
+    STYLE,
+    ambient,
+    gazeFor,
+    render,
+    route,
+} from "./rig.ts";
 import { pose, type Face } from "./face.ts";
-import type { EmotionName, Lod, Mode, Param, Params, TintName } from "./rig.ts";
+import type { Acting, EmotionName, Lod, Mode, Param, Params, Part, Pose, SpringName, TintName } from "./rig.ts";
 
 export type Spring = { k: number; c: number };
 export type SpringState = { x: number; v: number; t: number };
@@ -37,15 +52,18 @@ const spring = (response: number, ratio: number): Spring => {
     const w = (2 * Math.PI) / response;
     return { k: w * w, c: 2 * ratio * w };
 };
-export const SNAP = spring(0.2, 0.88),
-    GLIDE = spring(0.32, 0.93);
+const SP = Object.fromEntries(
+    Object.entries(SPRINGS).map(([name, [response, ratio]]) => [name, spring(response, ratio)]),
+) as Record<SpringName, Spring>;
+export const SNAP = SP.snap,
+    GLIDE = SP.glide;
 
-const GROUPS: { keys: Param[]; delay: number }[] = [
-    { keys: ["browLift", "browTilt", "browArch", "browSkew", "headTilt", "gazeX", "gazeY", "track"], delay: 0 },
-    { keys: ["open", "lidTilt", "lidArch", "lowerLift", "smile"], delay: 40 },
-    { keys: ["pupil", "spark", "glow", "swirl", "blush", "sleep", "think"], delay: 80 },
-];
 const KEYS = Object.keys(RANGES) as Param[];
+type Look = [SpringState, SpringState];
+const still = (): Look => [
+    { x: 0, v: 0, t: 0 },
+    { x: 0, v: 0, t: 0 },
+];
 
 export function step(s: SpringState, sp: Spring, dt: number): boolean {
     const n = Math.ceil(dt * 120),
@@ -82,10 +100,13 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     const state = Object.fromEntries(
         KEYS.map((k) => [k, { x: pose(opts.base)[k], v: 0, t: pose(opts.base)[k] }]),
     ) as Record<Param, SpringState>;
-    const gaze: SpringState[] = [
-        { x: 0, v: 0, t: 0 },
-        { x: 0, v: 0, t: 0 },
-    ];
+    const springOf = Object.fromEntries(KEYS.map((k) => [k, GLIDE])) as Record<Param, Spring>;
+    // A fixation both eyes (dart) and the head (follow) spring toward; the eye on the side of a jump leads.
+    let fix: [number, number] = [0, 0],
+        pending: { eye: number; at: number } | null = null,
+        blinkLead = 1;
+    const eyes: [Look, Look] = [still(), still()],
+        head = still();
     const timers = new Set<number>();
     let current: EmotionName = "neutral",
         goal: EmotionName = "neutral",
@@ -98,6 +119,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     let pointer: [number, number] | null = null,
         blinkStart = -1,
         blinkSlow = 1,
+        blinkDepth = 1,
         raf = 0,
         last = 0,
         dirty = true,
@@ -107,7 +129,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         rectAt = 0,
         drawn: string[] = [],
         attrs: Attr[] = [],
-        gazers: { node: SVGElement; attr: string; fx: number; fy: number }[] = [];
+        gazers: { node: SVGElement; look: Look; fx: number; fy: number }[] = [];
 
     if (!document.getElementById("wisp-style")) {
         const s = document.createElement("style");
@@ -151,21 +173,40 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         }
     };
 
-    function target(params: Partial<Params>) {
-        const goal = pose(opts.base, params);
-        for (const g of GROUPS) {
-            later(() => {
-                for (const k of g.keys) {
-                    state[k].t = goal[k];
-                    if (isCalm()) {
-                        state[k].x = goal[k];
-                        state[k].v = 0;
-                        dirty = true;
-                    }
-                }
-                retarget();
-            }, g.delay);
+    const aim = (k: Param, v: number, sp: Spring) => {
+        state[k].t = v;
+        springOf[k] = sp;
+        if (isCalm()) {
+            state[k].x = v;
+            state[k].v = 0;
+            dirty = true;
         }
+    };
+
+    // Acts an emotion: an optional wind-up pose first, then each part on its own spring and start time.
+    function target(params: Partial<Params>, name?: EmotionName) {
+        const goal = pose(opts.base, params),
+            act: Acting = (name && ACTING[name]) || ACTING.default;
+        const at = windUp(act);
+        for (const part of Object.keys(PARTS) as Part[]) {
+            const [sp, delay] = act[part] ?? ACTING.default[part];
+            later(
+                () => {
+                    for (const k of PARTS[part]) aim(k, goal[k], SP[sp]);
+                    retarget(true);
+                },
+                isCalm() ? 0 : at + delay,
+            );
+        }
+        const cue = act.blink;
+        if (cue && !isCalm()) later(() => canBlink() && blink(1, cue.slow ? 1.8 : 1), at + cue.at);
+        kick();
+    }
+    // The wind-up pose is held first (skipped in Calm); returns when the acting proper starts.
+    function windUp(act: Acting) {
+        if (!act.wind || isCalm()) return 0;
+        for (const [k, v] of Object.entries(act.wind.pose) as [Param, number][]) aim(k, v, SP.pop);
+        return act.wind.ms;
     }
 
     function setEmotion(name: EmotionName, via = true) {
@@ -179,10 +220,10 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         for (const stop of stops) {
             later(() => {
                 current = stop;
-                target(EMOTIONS[stop].params);
+                target(EMOTIONS[stop].params, stop);
                 if (stop === "waking") {
-                    later(blink, 160);
-                    later(blink, 420);
+                    later(() => blink(), 160);
+                    later(() => blink(), 420);
                 }
                 syncIdle();
                 syncBlink();
@@ -193,39 +234,75 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             later(() => canBlink() && blink(), at + 120);
     }
 
-    function retarget() {
-        let look: [number, number] = [state.gazeX.t, state.gazeY.t];
-        if (opts.follow && pointer && !isCalm()) {
-            const r = bounds();
-            const [lx, ly] = gazeFor(pointer[0] - (r.left + r.width / 2), pointer[1] - (r.top + r.height * 0.61));
-            const tr = state.track.t * (relaxed ? ATTENTION.held : 1);
-            look = [look[0] + (lx - look[0]) * tr, look[1] + (ly - look[1]) * tr];
+    // Fixation and saccade: while following the pointer the gaze holds until the target has moved SACCADE.hold, then jumps.
+    function retarget(force = false) {
+        const following = opts.follow && pointer !== null && !isCalm();
+        const look = wanted(following);
+        const jump = Math.hypot(look[0] - fix[0], look[1] - fix[1]);
+        if (jump < 1e-3 || (!force && following && jump < SACCADE.hold)) return kick();
+        saccade(look, jump);
+        kick();
+    }
+    // The head and the eye on the side of the jump aim now, the other eye SACCADE.lead ms later; Calm snaps all three.
+    function saccade(look: [number, number], jump: number) {
+        const lead = look[0] >= fix[0] ? 1 : 0;
+        fix = look;
+        if (isCalm()) {
+            for (const l of [head, ...eyes]) aimLook(l, true);
+            pending = null;
+            dirty = true;
+            return;
         }
-        gaze.forEach((g, i) => {
-            g.t = look[i];
-            if (isCalm()) {
-                g.x = g.t;
-                g.v = 0;
-                dirty = true;
+        aimLook(head);
+        aimLook(eyes[lead]);
+        pending = { eye: 1 - lead, at: performance.now() + SACCADE.lead };
+        if (jump > SACCADE.blinkJump && blinks() && canBlink() && blinkStart < 0) blink(SACCADE.blinkDepth);
+    }
+    function wanted(following: boolean): [number, number] {
+        const own: [number, number] = [state.gazeX.t, state.gazeY.t];
+        if (!following || !pointer) return own;
+        const r = bounds();
+        const [lx, ly] = gazeFor(pointer[0] - (r.left + r.width / 2), pointer[1] - (r.top + r.height * 0.61));
+        const tr = state.track.t * (relaxed ? ATTENTION.held : 1);
+        return [own[0] + (lx - own[0]) * tr, own[1] + (ly - own[1]) * tr];
+    }
+    function aimLook(l: Look, snap = false) {
+        l.forEach((s, i) => {
+            s.t = fix[i];
+            if (snap) {
+                s.x = s.t;
+                s.v = 0;
             }
         });
-        kick();
     }
 
     const canBlink = () => !document.hidden && state.open.t > 0.25 && state.sleep.t < 0.1;
-    function blink() {
+    function blink(depth = 1, slow = current === "drowsy" ? 2 : 1) {
         blinkStart = performance.now();
-        blinkSlow = current === "drowsy" ? 2 : 1;
+        blinkDepth = depth;
+        blinkSlow = slow;
         kick();
     }
-    function blinkValue(now: number) {
-        if (blinkStart < 0) return 0;
-        const t = (now - blinkStart) / blinkSlow;
-        if (t < 70) return easeIn(t / 70);
-        if (t < 110) return 1;
-        if (t < 230) return 1 - easeOut((t - 110) / 120);
-        blinkStart = -1;
-        return 0;
+    function blinkAt(t: number) {
+        const c = BLINK.close * blinkSlow,
+            h = BLINK.hold * blinkSlow,
+            o = BLINK.open * blinkSlow;
+        if (t < 0) return 0;
+        if (t < c) return blinkDepth * easeIn(t / c);
+        if (t < c + h) return blinkDepth;
+        if (t < c + h + o) return blinkDepth * (1 - easeOut((t - c - h) / o));
+        return -1;
+    }
+    // [left, right]: the eye on the side of the last glance leads by BLINK.lead ms.
+    function blinkValues(now: number): [number, number] {
+        if (blinkStart < 0) return [0, 0];
+        const lead = Math.max(blinkAt(now - blinkStart), 0),
+            trail = blinkAt(now - blinkStart - BLINK.lead);
+        if (trail < 0) {
+            blinkStart = -1;
+            return [0, 0];
+        }
+        return blinkLead ? [trail, lead] : [lead, trail];
     }
     const blinks = () => !opts.paused && pose(opts.base, EMOTIONS[goal].params).open > SHUT;
     function scheduleBlink() {
@@ -234,7 +311,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
                 blinkTimer = 0;
                 if (canBlink()) {
                     blink();
-                    if (!isCalm() && Math.random() < 0.15) later(blink, 260);
+                    if (!isCalm() && Math.random() < 0.15) later(() => blink(), 260);
                 }
                 syncBlink();
             },
@@ -290,9 +367,21 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         }, PERK.ms);
     }
 
-    function params(b: number): Params {
-        const p = { blink: b, gazeX: gaze[0].x, gazeY: gaze[1].x } as Params;
-        for (const k of KEYS) if (k !== "gazeX" && k !== "gazeY") p[k] = state[k].x;
+    function params(b: [number, number]): Pose {
+        const [l, r] = eyes;
+        const p = {
+            blink: Math.max(...b),
+            blinks: b,
+            gazes: [
+                [l[0].x, l[1].x],
+                [r[0].x, r[1].x],
+            ],
+            headX: head[0].x,
+            headY: head[1].x,
+        } as Pose;
+        for (const k of KEYS) p[k] = state[k].x;
+        p.gazeX = (l[0].x + r[0].x) / 2;
+        p.gazeY = (l[1].x + r[1].x) / 2;
         return p;
     }
 
@@ -302,15 +391,16 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         if (!patchValues(attrs, drawn, next)) {
             svgHost.innerHTML = markup;
             attrs = Array.from(svgHost.querySelectorAll("*")).flatMap((node) => Array.from(node.attributes));
-            gazers = Array.from(svgHost.querySelectorAll<SVGElement>("[data-gaze]"), (node) => {
-                const [fx, fy] = node.dataset.gaze!.split(" ").map(Number);
-                return { node, attr: node.tagName === "linearGradient" ? "gradientTransform" : "transform", fx, fy };
+            gazers = Array.from(svgHost.querySelectorAll<SVGElement>("[data-gaze],[data-head]"), (node) => {
+                const [fx, fy] = (node.dataset.head ?? node.dataset.gaze!).split(" ").map(Number);
+                const look = node.dataset.head ? head : eyes[node.closest('[data-part="eye-right"]') ? 1 : 0];
+                return { node, look, fx, fy };
             });
         }
         drawn = next;
     }
 
-    function draw(b: number) {
+    function draw(b: [number, number]) {
         const p = params(b);
         patchSvg(render(p, { mode: opts.mode, tint: opts.tint, lod: opts.lod, id, ambient: "none" }));
         const a = ambient(p, opts);
@@ -323,9 +413,11 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
     }
 
     function applyGaze() {
-        const [gx, gy] = [gaze[0].x, gaze[1].x];
-        for (const { node, attr, fx, fy } of gazers)
-            node.setAttribute(attr, `translate(${Math.round(gx * fx * 100) / 100} ${Math.round(gy * fy * 100) / 100})`);
+        for (const { node, look, fx, fy } of gazers)
+            node.setAttribute(
+                "transform",
+                `translate(${Math.round(look[0].x * fx * 100) / 100} ${Math.round(look[1].x * fy * 100) / 100})`,
+            );
     }
 
     function stepShapes(dt: number) {
@@ -333,33 +425,44 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
             moving = false;
         for (const k of KEYS) {
             const x = state[k].x;
-            moving = step(state[k], GLIDE, dt) || moving;
+            moving = step(state[k], springOf[k], dt) || moving;
             changed ||= state[k].x !== x;
         }
         return { changed, moving };
     }
 
-    function stepGaze(dt: number) {
+    // The trailing eye is aimed after this frame's step, so it always starts at least a frame behind the leader.
+    function stepGaze(now: number, dt: number) {
         let changed = false,
             moving = false;
-        for (const g of gaze) {
-            const x = g.x;
-            moving = step(g, SNAP, dt) || moving;
-            changed ||= g.x !== x;
+        for (const [l, sp] of [
+            [head, SP.follow],
+            [eyes[0], SP.dart],
+            [eyes[1], SP.dart],
+        ] as const)
+            for (const g of l) {
+                const x = g.x;
+                moving = step(g, sp, dt) || moving;
+                changed ||= g.x !== x;
+            }
+        if (pending && now >= pending.at) {
+            aimLook(eyes[pending.eye]);
+            blinkLead = 1 - pending.eye;
+            pending = null;
         }
-        return { changed, moving };
+        return { changed, moving: moving || pending !== null || eyes.some((l) => l.some((g) => g.x !== g.t)) };
     }
 
     function tick(now: number) {
         const dt = Math.min((now - last) / 1000, 1 / 30);
         last = now;
         const shapes = stepShapes(dt);
-        const eyes = stepGaze(dt);
+        const looks = stepGaze(now, dt);
         const shape = dirty || shapes.changed;
-        const moving = shapes.moving || eyes.moving;
-        const gazeMoved = eyes.changed;
+        const moving = shapes.moving || looks.moving;
+        const gazeMoved = looks.changed;
         const blinking = blinkStart >= 0,
-            b = blinkValue(now);
+            b = blinkValues(now);
         if (shape || blinking) draw(b);
         else if (gazeMoved) applyGaze();
         dirty = false;
@@ -375,7 +478,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
         if (pointer)
             settleTimer = window.setTimeout(() => {
                 relaxed = true;
-                retarget();
+                retarget(true);
             }, ATTENTION.settle);
         retarget();
     }
@@ -392,7 +495,7 @@ export function createWisp(el: HTMLElement, options: WispOptions = {}) {
 
     return {
         setEmotion,
-        blink,
+        blink: () => blink(),
         perk,
         look,
         set(next: WispOptions) {

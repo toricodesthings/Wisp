@@ -11,6 +11,7 @@ export type GlassMode = "mica" | "solid";
 export type Calm = "system" | "on" | "off";
 export type WeatherMode = "ask" | "on" | "off";
 export type LyricsMode = "ask" | "on" | "off";
+export type NotificationsMode = "ask" | "on" | "off";
 export type TempUnitSetting = "auto" | "celsius" | "fahrenheit";
 export const CURRENCIES = ["USD", "CAD", "EUR", "GBP", "JPY", "AUD", "CHF"] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
@@ -32,6 +33,9 @@ export type Settings = {
     calm: Calm;
     weather: WeatherMode;
     lyrics: LyricsMode;
+    notifications: NotificationsMode;
+    /** Off shows who sent it, not what it says. */
+    noticeText: boolean;
     place: Place | null;
     timerPreset: number;
     live: boolean;
@@ -62,6 +66,8 @@ export const DEFAULTS: Settings = {
     calm: "system",
     weather: "ask",
     lyrics: "ask",
+    notifications: "ask",
+    noticeText: true,
     place: null,
     timerPreset: 25,
     live: true,
@@ -137,6 +143,8 @@ function parseModuleSettings(r: Record<string, unknown>) {
     return {
         weather: oneOf(r.weather, ["ask", "on", "off"], DEFAULTS.weather),
         lyrics: oneOf(r.lyrics, ["ask", "on", "off"], DEFAULTS.lyrics),
+        notifications: oneOf(r.notifications, ["ask", "on", "off"], DEFAULTS.notifications),
+        noticeText: flag(r.noticeText, DEFAULTS.noticeText),
         place: parsePlace(r.place),
         timerPreset: Math.round(positive(r.timerPreset) ?? DEFAULTS.timerPreset),
         pageOrder: parsePageOrder(r.pageOrder),

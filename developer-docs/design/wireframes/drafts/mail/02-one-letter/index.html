@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wireframe — Mail 02-one-letter</title>
+<link rel="stylesheet" href="/developer-docs/design/wireframes/app-kit/kit.css" />
+<link rel="stylesheet" href="./option.css" />
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+  import { mount } from "/developer-docs/design/wireframes/app-kit/mount";
+  import Option from "./Option.svelte";
+  mount({
+    name: "02 One letter", app: Option,
+    options: ["01-reading-desk", "02-one-letter", "03-open-in-place"],
+    caption: "This option bets that mail clears faster when only one is on screen. Cost: scanning for one particular mail takes longer.",
+  });
+</script>
+</body>
+</html>

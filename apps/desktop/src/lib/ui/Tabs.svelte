@@ -8,7 +8,7 @@
     import ProfilePicture from "./ProfilePicture.svelte";
 
     type Props = {
-        items: { id: T; label: string; icon: IconName; picture?: string }[];
+        items: { id: T; label: string; icon: IconName; picture?: string; dot?: boolean }[];
         more?: { id: T; label: string; icon: IconName; detail?: string }[];
         active?: T;
         size: "sm" | "md";
@@ -74,7 +74,7 @@
             class={["tab", active === item.id && "on"]}
             data-page-tab={item.id}
             aria-current={active === item.id ? "page" : undefined}
-            aria-label={labels ? undefined : item.label}
+            aria-label={item.dot ? `${item.label}, new` : labels ? undefined : item.label}
             {@attach glide.track(item.id)}
             onclick={() => onselect(item.id)}
             onpointerenter={(e) => enter(item.id, e.currentTarget)}
@@ -83,9 +83,12 @@
             onblur={leave}
         >
             {#if item.picture}
-                <ProfilePicture src={item.picture} size={size === "sm" ? 20 : 22} iconSize={size === "sm" ? 18 : 19} />
+                <ProfilePicture src={item.picture} size={size === "sm" ? 20 : 22} iconSize={18} />
             {:else}
-                <Icon name={item.icon} size={size === "sm" ? 18 : 19} />
+                <Icon name={item.icon} size={18} />
+            {/if}
+            {#if item.dot}
+                <span class="dot"></span>
             {/if}
             {#if labels}
                 <span class={["label", shown === item.id && "open"]}>
@@ -119,7 +122,7 @@
                 onfocus={(e) => enter("more", e.currentTarget)}
                 onblur={leave}
             >
-                <Icon name={slot.icon} size={size === "sm" ? 18 : 19} />
+                <Icon name={slot.icon} size={18} />
                 <span class={["label", shown === "more" && "open"]}>
                     <span><span class="text">{slot.label}</span></span>
                 </span>
@@ -172,6 +175,16 @@
             color 160ms var(--ease-fold),
             background-color 160ms var(--ease-fold),
             scale 160ms var(--ease-fold);
+    }
+
+    .dot {
+        position: absolute;
+        top: 6px;
+        left: 20px;
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--accent);
     }
 
     .md :global(.tab) {

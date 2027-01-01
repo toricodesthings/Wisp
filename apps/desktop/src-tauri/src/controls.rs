@@ -51,6 +51,7 @@ pub fn quit(app: AppHandle) {
     if let Some(notes) = app.try_state::<crate::notes::NotesState>() {
         notes.wait_idle(std::time::Duration::from_secs(1));
     }
+    crate::notices::stop();
     app.exit(0);
 }
 

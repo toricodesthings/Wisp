@@ -1,6 +1,6 @@
 [package]
 name = "wisp"
-version = "1.5.3"
+version = "1.6.0"
 description = "Wisp"
 license = "AGPL-3.0-only"
 authors = ["you"]
@@ -57,6 +57,7 @@ wasapi = "0.29"
 windows-core = "0.62"
 windows-numerics = "0.3"
 windows = { version = "0.62", features = [
+    "ApplicationModel",
     "Devices_Geolocation",
     "Foundation",
     "Foundation_Collections",
@@ -67,6 +68,8 @@ windows = { version = "0.62", features = [
     "System",
     "UI_Composition",
     "UI_Composition_Desktop",
+    "UI_Notifications",
+    "UI_Notifications_Management",
     "UI_ViewManagement",
     "Wdk_Graphics_Direct3D",
     "Win32_Devices_FunctionDiscovery",
@@ -90,6 +93,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Ole",
     "Win32_System_IO",
     "Win32_System_Ioctl",
     "Win32_System_LibraryLoader",
@@ -106,6 +110,7 @@ windows = { version = "0.62", features = [
     "Win32_System_WinRT",
     "Win32_System_WinRT_Composition",
     "Win32_System_WinRT_Graphics_Direct2D",
+    "Win32_UI_Accessibility",
     "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
