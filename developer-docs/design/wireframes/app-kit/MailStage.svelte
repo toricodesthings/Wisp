@@ -92,7 +92,7 @@
     function leaveField(field: HTMLElement) {
         field.blur();
         if (desk.replying) desk.replying = false;
-        else if (desk.find) desk.search("");
+        else if (field.matches("[type=search]")) desk.search("");
     }
 
     function back() {

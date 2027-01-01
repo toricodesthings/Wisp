@@ -71,7 +71,7 @@
                 </Button>
             </div>
 
-            {#if desk.offer && !desk.writing}<div class="offer"><MailCode {desk} mail={desk.offer} /></div>{/if}
+            {#if desk.offer && !desk.writing && !desk.replying}<div class="offer"><MailCode {desk} mail={desk.offer} /></div>{/if}
 
             <div class={["stack", under > 0 && "more", under > 1 && "most"]}>
                 {#key desk.writing ? "write" : (m?.id ?? desk.source)}
