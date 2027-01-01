@@ -8,8 +8,8 @@
 <style>
     .update-bar {
         position: absolute;
-        bottom: 36px;
-        width: calc(100% - 48px);
+        bottom: 52px;
+        width: calc(100% - 64px);
         height: 4px;
         border: 0;
         border-radius: 999px;

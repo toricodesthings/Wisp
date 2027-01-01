@@ -49,7 +49,7 @@
     import type { PreviewKind, SettingsSection } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
     import { arrive, leave } from "./appear.ts";
-    import { NOTCH, NOTICE, RADIUS, WISP_OPEN, glanceSize, openWidth, wingsSize } from "./notch.ts";
+    import { NOTCH, NOTICE, RADIUS, UPDATING, WISP_OPEN, glanceSize, openWidth, wingsSize } from "./notch.ts";
     import Live from "./Live.svelte";
     import { notices } from "../modules/notices.svelte.ts";
     import type { GlanceNote } from "../modules/notices.ts";
@@ -578,7 +578,8 @@
             case "peek":
                 return wingsSize(peekWing);
             case "glance":
-                return notice ? { width: NOTICE.width, height: noticeHeight } : glanceSize(glanceText);
+                if (notice) return { width: NOTICE.width, height: noticeHeight };
+                return updating ? UPDATING : glanceSize(glanceText);
             case "open":
                 return {
                     width: openWidth(settings.layout, page),
@@ -1014,7 +1015,7 @@
             {#if pages.updating}
                 <pages.updating progress={updates.progress} />
             {/if}
-            <div class="glance-line" role="status" bind:offsetWidth={glanceText} in:arrive|global>Wisp is updating…</div>
+            <div class="glance-line updating-line" role="status" in:arrive|global>Wisp is updating…</div>
         {:else if islandState === "glance" && activeGlance}
             <div class="glance-line" bind:offsetWidth={glanceText} in:arrive|global out:leave|global>
                 {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
@@ -1167,6 +1168,10 @@
         font-size: var(--t-sm);
         white-space: nowrap;
         color: var(--ink);
+    }
+
+    .glance-line.updating-line {
+        bottom: 20px;
     }
 
     .glance-line .muted {
