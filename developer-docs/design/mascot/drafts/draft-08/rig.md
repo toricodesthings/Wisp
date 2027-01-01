@@ -4,7 +4,7 @@ Open `preview.html` (works from `file://`). `baseline.js` is final 02. The "Fina
 
 ## Direction
 
-A polish pass from an animator's and anime artist's review of final 02. It felt "cheap": plastic eyes and a robot imitating emotions. The shapes, proportions, brows, catchlights, blush and tints stay. What changes is how the eyes are lit and how they move.
+A polish pass from an animator's and anime artist's review of final 02. It felt "cheap": plastic eyes and a robot imitating emotions. The brows, catchlights, blush and tints stay. What changes is how the eyes are lit and drawn, a touch of almond in the shape, and how they move.
 
 ## Look
 
@@ -12,9 +12,13 @@ A polish pass from an animator's and anime artist's review of final 02. It felt 
 | --- | --- |
 | Glow | The halo (reaching 2.1× the eye's half-width) becomes a low pool of lantern light on the glass under each eye: reach ×0.72 wide, ×0.5 tall, centre 6 lower, opacity ×0.8. It still tightens behind a closed eye |
 | Soft cel shading | Clear bands in place of the airbrushed dome, jewel, pupil and iris-glow gradients. Each band's edge feathers over a short ramp, so the shapes read as drawn without rough colour edges: a mid iris falling gently from `mix(irisTop, irisMid, .26)` to `.4`, a lit crescent `mix(irisMid, irisBottom, .3)` that fades in over its top 20%, a smaller inner crescent in `irisBottom` (top 30%), and a flat pupil |
-| Lash shadow | The blurred lid shade becomes a drawn band with a two-step feather (strokes 2.4 at .7 and 4.2 at .3), 1.2 below the lash edge, in `mix(irisTop, lidShade, .3)` |
+| Shape | A soft almond: the outline exponents drop from 2.1/2.05 (top/bottom) to 1.85/1.75, so the dome and cheek narrow into the corners, and the outer corner lifts 0.9 (a shear, so lids and lash follow) |
+| Lash | A fine line in place of the thick glued-on cap: 0.22 at the inner corner swelling to about 1.3 over the outer third (was 0.4 to 2.3), with a hood belly of 1.2 (was 2.7). The lid shadow under it does the hooding now. Two fat tufts become three hairline strands flicking outward (1.3, 1.9, 2.5 long) |
+| Lower lash line | The outer cradle runs further in (from u −0.2, was 0.4) and thinner (0.6, was 0.85), so the eye is framed top and bottom like the references |
+| Iris fibres | Nine fine radial strokes fan down from the pupil into the lit half, in `irisBottom` at .22, moving with the pupil. Full LOD only |
+| Lash shadow | The blurred lid shade becomes a drawn band with a two-step feather (strokes 3 at .6 and 5.4 at .28), 1.2 below the lash edge, in `mix(irisTop, lidShade, .3)` |
 | Limbal edge | A thin darker line just inside the opening (1.2, or 1.6 at Rest) in the same shade ink at .7, so the eye reads as drawn, not as a glossy bead |
-| Lash and rim on dark glass | The lash takes a mid tint tone, `mix(irisTop, line, .42)`, so it reads against dark glass (a near-black lash vanished). The `line` rim thins (0.8 → 0.5) and fades (0.95 → 0.2) as the eye opens: it still outlines closed eyes at Rest, but no longer bevels an open one. Daylight keeps the dark lash |
+| Lash and rim on dark glass | The lash stays the darkest ink in both modes (`mix(irisTop, pupil, .4)` dark, `.6` day); a mid-tone lash read as a lighter cap pasted on. On dark glass a fine lit rim in `line` runs along its top, tapered at both ends and widest over the outer third: 1 → 0.42 as the eye opens (1.3 → 0.7 at Rest), opacity 0.95 → 0.6 |
 | Blur | Only the blush keeps a blur, the anime convention. No filter remains inside the eye |
 
 ## Motion

@@ -154,9 +154,10 @@
   }
 
   const us = Array.from({ length: N }, (_, i) => -Math.cos(Math.PI * i / (N - 1)));
-  // Squircle-bean outline: rounder dome, fuller cheeks.
-  const hTop = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 2.1), 1 / 2.1));
-  const hBot = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 2.05), 1 / 2.05));
+  // A soft almond: a round dome and cheek that narrow into the corners, the outer corner lifted a touch.
+  const hTop = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 1.85), 1 / 1.85));
+  const hBot = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 1.75), 1 / 1.75));
+  const ALMOND = 0.9;
 
   // side: -1 left eye, +1 right eye. Local u runs -1 (inner, nose side) to +1 (outer).
   function eyeShape(p, side) {
@@ -171,9 +172,9 @@
     us.forEach((u, i) => {
       const lid = clamp(yC + arch * u * u - p.lidTilt * 0.17 * RY * u, -hTop[i], hBot[i]);
       const b = lerp(lid, Math.min(yL + 0.4 * RY * u * u, hBot[i]), meet);
-      const x = cx + side * u * RX;
-      top.push([x, Math.min(lid, b)]);
-      bot.push([x, b]);
+      const x = cx + side * u * RX, lift = -ALMOND * u;
+      top.push([x, Math.min(lid, b) + lift]);
+      bot.push([x, b + lift]);
     });
     return { cx, open, top, bot, aperture: smooth(top.concat(bot.slice(1, -1).reverse()), true) };
   }
@@ -184,34 +185,48 @@
     const line = idx.map((i) => e.top[i]);
     // The belly hoods the iris; past Neutral's 0.85 it thins away, so a wide-open eye reads as surprise.
     const hood = ss(0.15, 0.7, e.open) * (1 - 0.7 * ss(0.86, 1, e.open));
-    const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.4 + 1.9 * Math.pow(t, 1.3) * Math.sqrt(1 - t) / 0.345); });
-    const lo = idx.map((i) => 2.7 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.5));
+    // A fine line that swells toward the outer corner: drawn, not glued on. The lid shadow under it does the hooding.
+    const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.22 + 1.05 * Math.pow(t, 1.5) * Math.sqrt(1 - t) / 0.345); });
+    const lo = idx.map((i) => 1.2 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.5));
     const end = line[line.length - 1];
     const hEnd = hi[hi.length - 1];
-    for (const s of [0.65, 1.3, 1.95, 2.6]) {
-      line.push([end[0] + side * s, end[1] - 0.2 * s - 0.14 * s * s]);
-      hi.push(hEnd * Math.pow(1 - s / 2.6, 0.8) + 0.08 * weight);
+    for (const s of [0.6, 1.2, 1.8, 2.4]) {
+      line.push([end[0] + side * s, end[1] - 0.3 * s - 0.14 * s * s]);
+      hi.push(hEnd * Math.pow(1 - s / 2.4, 0.9) + 0.04 * weight);
       lo.push(0);
     }
     const r = ribbon(line, hi, lo);
     let tufts = '';
-    for (const [at, len] of [[0.72, 1.6], [0.9, 2.1]]) {
+    // Three fine strands flicking outward, each a hairline that tapers to a point.
+    for (const [at, len] of [[0.6, 1.3], [0.78, 1.9], [0.92, 2.5]]) {
       const j = idx.reduce((best, i, k) => (Math.abs(us[i] - at) < Math.abs(us[idx[best]] - at) ? k : best), 0);
-      const q = r.upper[j], n = r.nrm[j], a = r.upper[j - 2], b = r.upper[j + 1];
+      const q = r.upper[j], n = r.nrm[j], a = r.upper[j - 1], b = r.upper[j + 1];
       const tg = [r.upper[j + 1][0] - r.upper[j - 1][0], r.upper[j + 1][1] - r.upper[j - 1][1]];
       const tl = Math.hypot(tg[0], tg[1]), dir = [tg[0] / tl + n[0] * 0.5, tg[1] / tl + n[1] * 0.5], dl = Math.hypot(dir[0], dir[1]);
       const tip = [q[0] + (dir[0] / dl) * len * weight, q[1] + (dir[1] / dl) * len * weight];
-      tufts += `M${pt([a[0] - n[0] * 0.7, a[1] - n[1] * 0.7])}Q${pt([lerp(a[0], tip[0], 0.5) + n[0] * 0.5, lerp(a[1], tip[1], 0.5) + n[1] * 0.5])} ${pt(tip)}L${pt([b[0] - n[0] * 0.7, b[1] - n[1] * 0.7])}Z`;
+      tufts += `M${pt([a[0] - n[0] * 0.4, a[1] - n[1] * 0.4])}Q${pt([lerp(a[0], tip[0], 0.55) + n[0] * 0.6, lerp(a[1], tip[1], 0.55) + n[1] * 0.6])} ${pt(tip)}Q${pt([lerp(b[0], tip[0], 0.5) + n[0] * 0.3, lerp(b[1], tip[1], 0.5) + n[1] * 0.3])} ${pt([b[0] - n[0] * 0.4, b[1] - n[1] * 0.4])}Z`;
     }
-    return { d: r.d, tufts, rim: smooth(r.upper, false), edge: r.lower.slice(0, idx.length) };
+    // The lit rim tapers at both ends and is widest over the outer third, where the lash is.
+    const rimW = r.upper.map((_, k, a) => { const t = k / (a.length - 1); return Math.pow(Math.sin(Math.PI * t), 0.7) * (0.55 + 0.45 * t); });
+    return { d: r.d, tufts, rim: (w) => ribbon(r.upper, rimW.map((v) => v * w), rimW.map(() => 0)).d, edge: r.lower.slice(0, idx.length) };
   }
 
   // The soft outer-lower cradle: a tapered hairline under the outer corner, instead of radial ticks.
   function cradlePath(e) {
-    const bi = us.map((_, i) => i).filter((i) => us[i] >= 0.4 && us[i] <= 0.96);
-    const line = bi.map((i) => [e.bot[i][0], e.bot[i][1] + 0.7]);
-    const lo = bi.map((i) => 0.85 * Math.sin(Math.PI * Math.pow((us[i] - 0.4) / 0.56, 0.7)));
+    const bi = us.map((_, i) => i).filter((i) => us[i] >= -0.2 && us[i] <= 0.96);
+    const line = bi.map((i) => [e.bot[i][0], e.bot[i][1] + 0.8]);
+    const lo = bi.map((i) => 0.6 * Math.pow(Math.sin(Math.PI * Math.pow((us[i] + 0.2) / 1.16, 1.6)), 1.2));
     return ribbon(line, lo.map(() => 0), lo).d;
+  }
+
+  // Fine radial fibres fanning down from the pupil into the lit half of the iris: texture, not gloss.
+  function fibres(cx) {
+    let d = '';
+    for (let k = 0; k < 9; k++) {
+      const a = Math.PI * (0.16 + 0.68 * k / 8), r0 = 4.6 + (k % 2) * 0.6, r1 = 8.6 + (k % 3) * 0.9;
+      d += `M${f(cx + r0 * Math.cos(a))} ${f(-0.8 + r0 * Math.sin(a))}L${f(cx + r1 * Math.cos(a))} ${f(-0.8 + r1 * Math.sin(a))}`;
+    }
+    return d;
   }
 
   function browPath(p, side, weight) {
@@ -329,8 +344,8 @@
     // The head (eyes and brows groups) can trail the pupils on its own spring: headX/headY, defaulting to the gaze.
     const hx = p.headX ?? gx, hy = p.headY ?? gy;
     const mvH = (fx, fy) => `data-head="${fx} ${fy}" transform="translate(${f(hx * fx)} ${f(hy * fy)})"`;
-    // On dark glass the lash takes a mid tint tone that reads against the glass; on daylight it is the darkest ink.
-    const lashInk = dark ? mix(c.irisTop, c.line, 0.42) : mix(c.irisTop, c.pupil, 0.55), pupilInk = mix(c.irisTop, c.pupil, 0.72);
+    // The lash is always the darkest ink, as in anime. On dark glass a fine lit rim along its top reads it against the glass.
+    const lashInk = mix(c.irisTop, c.pupil, dark ? 0.4 : 0.6), pupilInk = mix(c.irisTop, c.pupil, 0.72);
     const irisInk = mix(c.irisTop, c.irisMid, 0.4), shadeInk = mix(c.irisTop, c.lidShade, 0.3);
     const blushInk = mix('#ff8f9e', c.glow, 0.3), blushCore = mix('#ff6f88', c.glow, dark ? 0.12 : 0.05);
     const blush = clamp(p.blush, 0, 1);
@@ -384,7 +399,9 @@
         const lit = f(1 - 0.8 * p.swirl);
         inner += `<g data-part="iris"><rect x="${e.cx - RX - 1}" y="${-RY - 1}" width="${2 * RX + 2}" height="${2 * RY + 2}" fill="url(#${id}-iris)"/>`
           + `<path d="M${f(e.cx - RX + 1)} 5.8Q${e.cx} -8.2 ${f(e.cx + RX - 1)} 5.8Q${e.cx} ${RY + 6} ${f(e.cx - RX + 1)} 5.8Z" fill="url(#${id}-lit)" opacity="${lit}" ${mvE(1.2, 1)}/>`
-          + `<path d="M${f(e.cx - RX + 4)} 8.8Q${e.cx} 1.4 ${f(e.cx + RX - 4)} 8.8Q${e.cx} ${RY + 5} ${f(e.cx - RX + 4)} 8.8Z" fill="url(#${id}-lit2)" opacity="${lit}" ${mvE(1.5, 1)}/></g>`;
+          + `<path d="M${f(e.cx - RX + 4)} 8.8Q${e.cx} 1.4 ${f(e.cx + RX - 4)} 8.8Q${e.cx} ${RY + 5} ${f(e.cx - RX + 4)} 8.8Z" fill="url(#${id}-lit2)" opacity="${lit}" ${mvE(1.5, 1)}/>`
+          + (rest ? '' : `<path d="${fibres(e.cx)}" fill="none" stroke="${c.irisBottom}" stroke-width=".35" stroke-linecap="round" opacity="${f(0.22 * calm)}" ${mvE(3.8, 3.4)}/>`)
+          + '</g>';
       }
       // The pupil carries the gaze. Upward gaze is capped at 0.62 by the caller, which keeps its top under the lash belly.
       // At Rest it is a touch larger, so its offset from the catchlight still reads at 12 px.
@@ -399,7 +416,7 @@
       if (show('lidShade') && !rest) {
         const edge = smooth(lash.edge, false);
         inner += `<g data-part="lid-shade" transform="translate(0 1.2)" fill="none" stroke="${shadeInk}" stroke-linecap="round">`
-          + `<path d="${edge}" stroke-width="4.2" opacity=".3"/><path d="${edge}" stroke-width="2.4" opacity=".7"/></g>`;
+          + `<path d="${edge}" stroke-width="5.4" opacity=".28"/><path d="${edge}" stroke-width="3" opacity=".6"/></g>`;
       }
       // Limbal edge: a thin darker line just inside the opening, so the eye reads as drawn, not as a glossy bead.
       if (show('iris')) inner += `<path data-part="limbal" d="${e.aperture}" fill="none" stroke="${shadeInk}" stroke-width="${rest ? 1.6 : 1.2}" opacity=".7"/>`;
@@ -408,7 +425,7 @@
       if (show('lash')) {
         eye += `<g data-part="lash"><path d="${lash.d}${rest ? '' : lash.tufts}" fill="${lashInk}" stroke="${lashInk}" stroke-width=".4" stroke-linejoin="round"/>`
           + (rest ? '' : `<path d="${cradlePath(e)}" fill="${dark ? c.line : lashInk}" opacity="${f((dark ? 0.35 : 0.3) * ss(0.3, 0.8, e.open))}"/>`)
-          + (dark ? `<path d="${lash.rim}" fill="none" stroke="${c.line}" stroke-width="${f(lerp(rest ? 1.1 : 0.8, rest ? 0.8 : 0.5, ss(0, 0.5, e.open)))}" stroke-linecap="round" opacity="${f(lerp(0.95, 0.2, ss(0, 0.5, e.open)))}"/>` : '')
+          + (dark ? `<path d="${lash.rim(lerp(rest ? 1.3 : 1, rest ? 0.7 : 0.42, ss(0, 0.5, e.open)))}" fill="${c.line}" opacity="${f(lerp(0.95, 0.6, ss(0, 0.5, e.open)))}"/>` : '')
           + '</g>';
       }
 
