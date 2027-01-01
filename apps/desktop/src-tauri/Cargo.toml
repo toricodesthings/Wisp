@@ -55,7 +55,7 @@ strip = true
 webview2-com = "0.39.1"
 wasapi = "0.29"
 windows-core = "0.62"
-windows-numerics = "0.3"
+windows-numerics = "0.101"
 windows = { version = "0.62", features = [
     "ApplicationModel",
     "Devices_Geolocation",
