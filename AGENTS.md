@@ -30,14 +30,14 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 ## Gotchas
 
 - **WSL only:** `C:\dev\Wisp` (`/mnt/c/dev/Wisp`, override `WISP_WINDOWS_DIR`) is a build mirror used by `windows.mjs`; never edit it.
-- **WSL Windows interop:** run native Windows `cargo.exe`/`powershell.exe` from `/mnt/c` with `</dev/null` (a WSL ext4 CWD hangs `cargo.exe`), pass `--manifest-path "$(wslpath -w apps/desktop/src-tauri/Cargo.toml)"`, and set `WSLENV=CARGO_TARGET_DIR CARGO_TARGET_DIR='C:\dev\wisp-target'` so Cargo builds straight onto NTFS without mirroring.
+- **Windows from WSL:** use `pnpm windows <command>`; it hands Windows its variables without exporting them into your shell, where Linux Cargo would trip on them. `start` opens a debug test copy beside installed Wisp (logs in `C:\dev\wisp-test\wisp.log`), `eval` runs JavaScript from stdin in its page and prints what it returns, `stop` closes it, `cargo <args>` runs Windows Cargo.
 - **PawnIO:** `apps/desktop/scripts/fetch-pawnio.mjs` fetches pinned binaries into `src-tauri/resources/pawnio/` with SHA-256 checks; bump pins and `THIRD_PARTY_NOTICES.md` together.
 - **Version sync:** `apps/desktop/scripts/sync-version.mjs` syncs the root version into desktop files; `apps/desktop/release-info.ts` reads `__WISP_VERSION__` and requires a matching `CHANGELOG.md` heading.
 
 ## Commands and gates
 
 - Dev: `pnpm dev:windows` (Windows mirror + HMR), `pnpm sync:windows` (one-shot mirror), `pnpm dev:desktop`, `pnpm dev:preview` (`127.0.0.1:1420`).
-- Gates: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter @wisp/desktop test:coverage` (CI, 95% floor), `pnpm lint:rust` (after Rust changes), and `tori-repo`'s `scan.mjs --fail-on major` (after agent-file or structure changes). Format with `pnpm format`.
+- Gates: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter @wisp/desktop test:coverage` (CI, 95% floor), `pnpm lint:rust` and, from WSL, `pnpm lint:rust:windows` (after Rust changes; Linux skips `cfg(windows)` code), and `tori-repo`'s `scan.mjs --fail-on major` (after agent-file or structure changes). Format with `pnpm format`.
 - Version lives in root `package.json`; release only when asked with `pnpm release`.
 
 ## Working rules

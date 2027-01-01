@@ -15,9 +15,7 @@ Change both sides: `logging.rs` redaction lists and `logCore.ts`; `notes.rs` `pl
 
 ## Memory bench
 
-`scripts/memory.mjs` measures a Windows release build's process tree across Rest, Open, soak and suspended.
-
-Build with `TAURI_CONFIG='{"identifier":"com.wisp.membench"}'` and `--release --features tauri/custom-protocol --bin wisp`, (runs beside installed Wisp), then `node memory.mjs <wisp.exe> --out result.json` with Windows Node from a Windows folder. Alternate compared builds.
+`pnpm windows bench <name> --out <name>.json` builds a release copy, or reuses `<name>`, and measures its process tree. Alternate compared builds. Display-off is simulated; the monitor stays on. Test behaviour with `pnpm windows start`, not a release build.
 
 ## Module boundaries
 
