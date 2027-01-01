@@ -1,5 +1,6 @@
 use std::sync::Mutex;
 use std::time::Duration;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
@@ -39,7 +40,11 @@ pub async fn update_check(app: AppHandle) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
-pub async fn update_download(app: AppHandle, downloaded: State<'_, Downloaded>) -> Result<(), String> {
+pub async fn update_download(
+    app: AppHandle,
+    downloaded: State<'_, Downloaded>,
+    progress: Channel<f64>,
+) -> Result<(), String> {
     if cfg!(debug_assertions) {
         return Err("development builds don't update".into());
     }
@@ -48,7 +53,20 @@ pub async fn update_download(app: AppHandle, downloaded: State<'_, Downloaded>) 
     };
     // The plugin drops the builder's timeout from the download, so a stalled one would never end.
     update.timeout = Some(Duration::from_secs(600));
-    let bytes = update.download(|_, _| {}, || {}).await.map_err(failed)?;
+    let (mut received, mut percent) = (0u64, 0u64);
+    let on_chunk = |chunk: usize, total: Option<u64>| {
+        received += chunk as u64;
+        let Some(total) = total.filter(|&total| total > 0) else {
+            return;
+        };
+        let now = received * 100 / total;
+        if now > percent {
+            percent = now;
+            // Only the bar misses out if the window has gone.
+            let _ = progress.send(now.min(100) as f64 / 100.0);
+        }
+    };
+    let bytes = update.download(on_chunk, || {}).await.map_err(failed)?;
     *downloaded.0.lock().map_err(|e| e.to_string())? = Some((update, bytes));
     Ok(())
 }

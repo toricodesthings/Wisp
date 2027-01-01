@@ -12,6 +12,9 @@ import {
 } from "./notices.ts";
 
 const ARRIVAL_MS = 5000;
+/** Wisp's own card. Windows never numbers a notification below zero, so nothing is sent back to it. */
+const OWN_ID = -1;
+const OWN_SECONDS = 7;
 
 class Notices {
     access = $state<Access>("ask");
@@ -68,6 +71,24 @@ class Notices {
         if (banner) this.#lastId = banner.notice.id;
     }
 
+    /** Says something of Wisp's own in the notification card. */
+    announce(title: string, body: string) {
+        const notice = {
+            id: OWN_ID,
+            appId: "wisp",
+            app: "Wisp",
+            icon: "/wisp-logo.svg",
+            hue: null,
+            title,
+            body,
+            atMs: Date.now(),
+        };
+        this.receive({ notice, buttons: [], reply: null, more: 0, hold: false, seconds: OWN_SECONDS });
+        window.setTimeout(() => {
+            if (this.shown?.banner.notice.id === OWN_ID) this.receive(null);
+        }, OWN_SECONDS * 1000);
+    }
+
     #stepAside() {
         this.#busy.pointer = this.#busy.focus = false;
         const shown = this.shown;
@@ -112,7 +133,7 @@ class Notices {
     }
 
     close(id: number) {
-        void platform.closeNotice(id);
+        if (id !== OWN_ID) void platform.closeNotice(id);
         this.#done();
     }
 
@@ -122,7 +143,7 @@ class Notices {
     }
 
     open(id: number) {
-        void platform.openNotice(id);
+        if (id !== OWN_ID) void platform.openNotice(id);
         this.#done();
     }
 

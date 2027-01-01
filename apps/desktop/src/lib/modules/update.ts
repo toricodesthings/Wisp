@@ -1,14 +1,28 @@
-export type UpdatePhase = "idle" | "checking" | "current" | "available" | "installing" | "ready" | "failed";
+export type UpdatePhase =
+    | "idle"
+    | "checking"
+    | "current"
+    | "available"
+    | "installing"
+    | "restarting"
+    | "ready"
+    | "failed";
 export type UpdateState = { phase: UpdatePhase; version: string | null };
 
 export type UpdateIo = {
     check(): Promise<string | null>;
     download(): Promise<void>;
+    /** Holds the restart long enough to say it is coming. */
+    settle(): Promise<void>;
     apply(): Promise<void>;
     auto(): boolean;
     /** An install restarts Wisp, so an automatic one waits while the island is in use. */
     busy(): boolean;
 };
+
+/** Whether this run is the first on a new version. `returning` covers releases that recorded none. */
+export const justUpdated = (last: string | null, current: string, returning: boolean): boolean =>
+    last === null ? returning : last !== current;
 
 export function updater(state: UpdateState, io: UpdateIo) {
     let checking = false;
@@ -19,7 +33,12 @@ export function updater(state: UpdateState, io: UpdateIo) {
         state.phase = "installing";
         try {
             if (!downloaded) await io.download();
-            if (unattended && io.busy()) state.phase = "ready";
+            const waits = () => unattended && io.busy();
+            if (!waits()) {
+                state.phase = "restarting";
+                await io.settle();
+            }
+            if (waits()) state.phase = "ready";
             else await io.apply();
         } catch {
             state.phase = "failed";
@@ -44,7 +63,7 @@ export function updater(state: UpdateState, io: UpdateIo) {
     }
 
     async function check() {
-        if (checking || state.phase === "installing" || state.phase === "ready") return;
+        if (checking || ["installing", "restarting", "ready"].includes(state.phase)) return;
         checking = true;
         await look();
         checking = false;

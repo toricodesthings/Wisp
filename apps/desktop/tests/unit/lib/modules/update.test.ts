@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { updater, type UpdateIo, type UpdateState } from "../../../../src/lib/modules/update.ts";
+import { justUpdated, updater, type UpdateIo, type UpdateState } from "../../../../src/lib/modules/update.ts";
 
 function setup(io: Partial<UpdateIo> = {}) {
     const state: UpdateState = { phase: "idle", version: null };
@@ -8,6 +8,7 @@ function setup(io: Partial<UpdateIo> = {}) {
     const actions = updater(state, {
         check: async () => "1.4.0",
         download: async () => {},
+        settle: async () => {},
         apply: async () => {
             installs++;
         },
@@ -24,7 +25,7 @@ test("a found update waits for the user by default", async () => {
     assert.deepEqual(state, { phase: "available", version: "1.4.0" });
     assert.equal(installs(), 0);
     await actions.install();
-    assert.equal(state.phase, "installing");
+    assert.equal(state.phase, "restarting");
     assert.equal(installs(), 1);
 });
 
@@ -112,4 +113,25 @@ test("checking again keeps a found update, even offline", async () => {
     assert.equal(state.phase, "available");
     await again;
     assert.equal(state.phase, "available");
+});
+
+test("an automatic restart waits if the island opens while it is being announced", async () => {
+    let open = false;
+    const { state, actions, installs } = setup({
+        auto: () => true,
+        busy: () => open,
+        settle: async () => {
+            open = true;
+        },
+    });
+    await actions.check();
+    assert.equal(state.phase, "ready");
+    assert.equal(installs(), 0);
+});
+
+test("only a first run on a new version counts as just updated", () => {
+    assert.equal(justUpdated("v1.6.0", "v1.7.0", true), true);
+    assert.equal(justUpdated("v1.7.0", "v1.7.0", true), false);
+    assert.equal(justUpdated(null, "v1.7.0", true), true);
+    assert.equal(justUpdated(null, "v1.7.0", false), false);
 });
