@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Wisp now shows when it is updating, and tells you once it has.
+
 ### Added
 
 - Updating now shows a progress bar before Wisp restarts, then says which version you are on.
