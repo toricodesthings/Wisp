@@ -18,7 +18,7 @@ A polish pass from an animator's and anime artist's review of final 02. It felt 
 | Iris fibres | Nine fine radial strokes fan down from the pupil into the lit half, in `irisBottom` at .22, moving with the pupil. Full LOD only |
 | Lash shadow | The blurred lid shade becomes a drawn band with a two-step feather (strokes 3 at .6 and 5.4 at .28), 1.2 below the lash edge, in `mix(irisTop, lidShade, .3)` |
 | Limbal edge | A thin darker line just inside the opening (1.2, or 1.6 at Rest) in the same shade ink at .7, so the eye reads as drawn, not as a glossy bead |
-| Lash and rim on dark glass | The lash stays the darkest ink in both modes (`mix(irisTop, pupil, .4)` dark, `.6` day); a mid-tone lash read as a lighter cap pasted on. On dark glass a fine lit rim in `line` runs along its top, tapered at both ends and widest over the outer third: 1 → 0.42 as the eye opens (1.3 → 0.7 at Rest), opacity 0.95 → 0.6 |
+| Lash and rim on dark glass | The lash stays the darkest ink in both modes (`mix(irisTop, pupil, .4)` dark, `.6` day); a mid-tone lash read as a lighter cap pasted on. On dark glass a fine lit rim in `line` runs along its top, tapered at both ends and widest over the outer third: a band 1.2 wide (1.5 at Rest), opacity 0.95 closed → 0.85 open |
 | Blur | Only the blush keeps a blur, the anime convention. No filter remains inside the eye |
 
 ## Motion

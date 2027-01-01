@@ -425,7 +425,7 @@
       if (show('lash')) {
         eye += `<g data-part="lash"><path d="${lash.d}${rest ? '' : lash.tufts}" fill="${lashInk}" stroke="${lashInk}" stroke-width=".4" stroke-linejoin="round"/>`
           + (rest ? '' : `<path d="${cradlePath(e)}" fill="${dark ? c.line : lashInk}" opacity="${f((dark ? 0.35 : 0.3) * ss(0.3, 0.8, e.open))}"/>`)
-          + (dark ? `<path d="${lash.rim(lerp(rest ? 1.3 : 1, rest ? 0.7 : 0.42, ss(0, 0.5, e.open)))}" fill="${c.line}" opacity="${f(lerp(0.95, 0.6, ss(0, 0.5, e.open)))}"/>` : '')
+          + (dark ? `<path d="${lash.rim(rest ? 1.5 : 1.2)}" fill="${c.line}" opacity="${f(lerp(0.95, 0.85, ss(0, 0.5, e.open)))}"/>` : '')
           + '</g>';
       }
 
