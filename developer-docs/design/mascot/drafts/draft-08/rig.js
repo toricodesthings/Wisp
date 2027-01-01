@@ -186,8 +186,8 @@
     // The belly hoods the iris; past Neutral's 0.85 it thins away, so a wide-open eye reads as surprise.
     const hood = ss(0.15, 0.7, e.open) * (1 - 0.7 * ss(0.86, 1, e.open));
     // A fine line that swells toward the outer corner: drawn, not glued on. The lid shadow under it does the hooding.
-    const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.3 + 1.45 * Math.pow(t, 1.4) * Math.sqrt(1 - t) / 0.345); });
-    const lo = idx.map((i) => 1.7 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.5));
+    const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.55 + 1.45 * Math.pow(t, 1.4) * Math.sqrt(1 - t) / 0.345); });
+    const lo = idx.map((i) => 2.3 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.1));
     const end = line[line.length - 1];
     const hEnd = hi[hi.length - 1];
     for (const s of [0.6, 1.2, 1.8, 2.4]) {
