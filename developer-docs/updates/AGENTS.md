@@ -2,6 +2,8 @@
 
 Hold one implementation-ready plan (`X.Y.Z.md`) per upcoming release. Save every plan you write here, including plan-mode output.
 
+In a worktree, plans here are links to the main checkout's. Edit the file a link points to, because `sed -i` and `mv` replace links with copies. After creating a plan, run `pnpm link:plans`, which moves it to the main checkout. Ship from there, after the merge.
+
 ## Inputs
 
 - Load: `../_templates/update.md`, `../../MANIFESTO.md`, `../../AGENTS.md`, and each touched area `AGENTS.md` listed in root `AGENTS.md`.
@@ -19,7 +21,6 @@ Hold one implementation-ready plan (`X.Y.Z.md`) per upcoming release. Save every
 1. Starts once the user approves the plan; a request to plan and build is that approval. Set `status: in progress`.
 2. The agent that opens the plan builds every step itself, in order, start to finish, and never hands the build to a subagent, ticking each box as it lands and committing each concern on its own (root `AGENTS.md` **Commits**).
    - Each step leaves the gates passing.
-   - Rename in one commit. Use expand–contract (add new → migrate callers → drop old) only when a deployed database, another repo or stored data still reads the old shape, and delete the old shape in the same plan step.
    - A step it cannot finish holds back only the steps that depend on it. Record the reason under `## Notes`, build the rest, and report it.
    - Every other open choice is made without asking and recorded as `Assumed: …` under `## Notes`; refinements come after the build.
 3. **Build review.** The builder never reviews its own work: a second agent in a fresh context window always does.

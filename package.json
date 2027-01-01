@@ -23,6 +23,7 @@
         "lint": "oxlint --deny-warnings && oxfmt --check && jscpd --silent",
         "lint:rust": "cargo fmt --check --manifest-path apps/desktop/src-tauri/Cargo.toml && cargo clippy --all-targets --manifest-path apps/desktop/src-tauri/Cargo.toml -- -D warnings",
         "lint:rust:windows": "node apps/desktop/scripts/windows.mjs cargo clippy --all-targets -- -D warnings",
+        "link:plans": "node tools/link-plans.mjs",
         "format": "oxfmt && cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml",
         "release": "release-it"
     },

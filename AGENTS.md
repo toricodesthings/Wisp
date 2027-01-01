@@ -23,7 +23,7 @@ Windows desktop island companion (Tauri v2, Rust, Svelte 5) for desktop enthusia
 
 ## Principles
 
-- **Cadence sibling:** match Cadence's visual and layout language (`../Cadence/apps/frontend` for reference); never import from it.
+- **Cadence sibling:** match Cadence's visual and layout language (`../Cadence/apps/frontend` beside the main checkout, for reference); never import from it.
 - **Build once:** one primitive per shared look or behaviour; add a prop rather than copy, restyle, or import headless bases outside `primitives/`.
 - **Repo lint first:** add deterministic Svelte markup, `<style>`, and script rules to `tools/oxlint-wisp.mjs` with a failing case in `apps/desktop/tests/fixtures/lint-bad.svelte`.
 
