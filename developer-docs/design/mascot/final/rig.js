@@ -1,4 +1,4 @@
-// Wisp mascot rig, final 02 (draft 07). Classic script so preview.html works from file://; also loadable from Node.
+// Wisp mascot rig, final 03 (draft 08). Classic script so preview.html works from file://; also loadable from Node.
 (function (root) {
   'use strict';
 
@@ -24,7 +24,7 @@
   // Each emotion only overrides Neutral. Transitional ones are stops on the way between two others.
   const EMOTIONS = {
     neutral: { label: 'Neutral', params: {} },
-    happy: { label: 'Happy', params: { open: 0, smile: 1, lidTilt: 0, browLift: 0.85, browArch: 1.35, glow: 0.9, track: 0.5 } },
+    happy: { label: 'Happy', params: { open: 0, smile: 1, lidTilt: 0, lowerLift: 0.7, browLift: 0.85, browArch: 1.35, glow: 0.9, track: 0.5 } },
     delighted: { label: 'Delighted', params: { open: 0.86, smile: 0.5, lowerLift: 0.42, pupil: 1.2, spark: 1.3, glow: 1.12, browLift: 0.85, browArch: 1.3, headTilt: 3 } },
     blush: { label: 'Blush', params: { open: 0.66, smile: 0.75, lowerLift: 0.3, pupil: 1.08, spark: 1.15, blush: 1, browLift: 0.6, browTilt: 0.5, gazeX: -0.32, gazeY: 0.42, track: 0.15, headTilt: -4 } },
     surprised: { label: 'Surprised', params: { open: 1, lidArch: 1.1, lidTilt: 0.1, pupil: 0.94, spark: 1.25, glow: 1.15, browLift: 1.45, browArch: 1.6, track: 0 } },
@@ -154,9 +154,10 @@
   }
 
   const us = Array.from({ length: N }, (_, i) => -Math.cos(Math.PI * i / (N - 1)));
-  // Squircle-bean outline: rounder dome, fuller cheeks.
-  const hTop = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 2.1), 1 / 2.1));
-  const hBot = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 2.05), 1 / 2.05));
+  // A soft almond: a round dome and cheek that narrow into the corners, the outer corner lifted a touch.
+  const hTop = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 1.85), 1 / 1.85));
+  const hBot = us.map((u) => RY * Math.pow(1 - Math.pow(Math.abs(u), 1.75), 1 / 1.75));
+  const ALMOND = 0.9;
 
   // side: -1 left eye, +1 right eye. Local u runs -1 (inner, nose side) to +1 (outer).
   function eyeShape(p, side) {
@@ -165,15 +166,15 @@
     // smile bends the closed lid: + into ^ so the lash itself becomes the happy arc, − into a deeper sleeping ‿.
     const yC = lerp(lerp(0.35 * RY, -0.25 * RY, p.smile), -RY - 1.5, open);
     const arch = lerp(lerp(-0.18 * RY, 0.62 * RY, p.smile), 0.72 * RY * p.lidArch, open);
-    const yL = lerp(RY + 3, 0.2 * RY, p.lowerLift);
+    const yL = lerp(RY + 3, 0.2 * RY, clamp(p.lowerLift + 0.18 * p.blink, 0, 1));
     const meet = ss(0, 0.4, open);
     const top = [], bot = [];
     us.forEach((u, i) => {
       const lid = clamp(yC + arch * u * u - p.lidTilt * 0.17 * RY * u, -hTop[i], hBot[i]);
       const b = lerp(lid, Math.min(yL + 0.4 * RY * u * u, hBot[i]), meet);
-      const x = cx + side * u * RX;
-      top.push([x, Math.min(lid, b)]);
-      bot.push([x, b]);
+      const x = cx + side * u * RX, lift = -ALMOND * u;
+      top.push([x, Math.min(lid, b) + lift]);
+      bot.push([x, b + lift]);
     });
     return { cx, open, top, bot, aperture: smooth(top.concat(bot.slice(1, -1).reverse()), true) };
   }
@@ -184,39 +185,53 @@
     const line = idx.map((i) => e.top[i]);
     // The belly hoods the iris; past Neutral's 0.85 it thins away, so a wide-open eye reads as surprise.
     const hood = ss(0.15, 0.7, e.open) * (1 - 0.7 * ss(0.86, 1, e.open));
-    const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.4 + 1.9 * Math.pow(t, 1.3) * Math.sqrt(1 - t) / 0.345); });
-    const lo = idx.map((i) => 2.7 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.5));
+    // A fine line that swells toward the outer corner: drawn, not glued on. The lid shadow under it does the hooding.
+    const hi = idx.map((i) => { const t = (us[i] + 1) / 2; return weight * (0.55 + 1.45 * Math.pow(t, 1.4) * Math.sqrt(1 - t) / 0.345); });
+    const lo = idx.map((i) => 2.3 * hood * Math.pow(Math.sin(Math.PI * (us[i] + 1) / 2), 1.1));
     const end = line[line.length - 1];
     const hEnd = hi[hi.length - 1];
-    for (const s of [0.65, 1.3, 1.95, 2.6]) {
-      line.push([end[0] + side * s, end[1] - 0.2 * s - 0.14 * s * s]);
-      hi.push(hEnd * Math.pow(1 - s / 2.6, 0.8) + 0.08 * weight);
+    for (const s of [0.6, 1.2, 1.8, 2.4]) {
+      line.push([end[0] + side * s, end[1] - 0.3 * s - 0.14 * s * s]);
+      hi.push(hEnd * Math.pow(1 - s / 2.4, 0.9) + 0.04 * weight);
       lo.push(0);
     }
     const r = ribbon(line, hi, lo);
     let tufts = '';
-    for (const [at, len] of [[0.72, 1.6], [0.9, 2.1]]) {
+    // Three fine strands flicking outward, each a hairline that tapers to a point.
+    for (const [at, len] of [[0.6, 1.4], [0.78, 2], [0.92, 2.6]]) {
       const j = idx.reduce((best, i, k) => (Math.abs(us[i] - at) < Math.abs(us[idx[best]] - at) ? k : best), 0);
-      const q = r.upper[j], n = r.nrm[j], a = r.upper[j - 2], b = r.upper[j + 1];
+      const q = r.upper[j], n = r.nrm[j], a = r.upper[j - 1], b = r.upper[j + 1];
       const tg = [r.upper[j + 1][0] - r.upper[j - 1][0], r.upper[j + 1][1] - r.upper[j - 1][1]];
       const tl = Math.hypot(tg[0], tg[1]), dir = [tg[0] / tl + n[0] * 0.5, tg[1] / tl + n[1] * 0.5], dl = Math.hypot(dir[0], dir[1]);
       const tip = [q[0] + (dir[0] / dl) * len * weight, q[1] + (dir[1] / dl) * len * weight];
-      tufts += `M${pt([a[0] - n[0] * 0.7, a[1] - n[1] * 0.7])}Q${pt([lerp(a[0], tip[0], 0.5) + n[0] * 0.5, lerp(a[1], tip[1], 0.5) + n[1] * 0.5])} ${pt(tip)}L${pt([b[0] - n[0] * 0.7, b[1] - n[1] * 0.7])}Z`;
+      tufts += `M${pt([a[0] - n[0] * 0.4, a[1] - n[1] * 0.4])}Q${pt([lerp(a[0], tip[0], 0.55) + n[0] * 0.6, lerp(a[1], tip[1], 0.55) + n[1] * 0.6])} ${pt(tip)}Q${pt([lerp(b[0], tip[0], 0.5) + n[0] * 0.3, lerp(b[1], tip[1], 0.5) + n[1] * 0.3])} ${pt([b[0] - n[0] * 0.4, b[1] - n[1] * 0.4])}Z`;
     }
-    return { d: r.d, tufts, rim: smooth(r.upper, false), edge: r.lower.slice(0, idx.length) };
+    // The liner: a long fade in from the inner corner, full over the outer third, a short taper into the wing.
+    const rimW = r.upper.map((_, k, a) => { const t = k / (a.length - 1); return Math.pow(Math.sin(Math.PI * t), 0.6) * (0.08 + 0.92 * ss(0.02, 0.62, t)); });
+    return { d: r.d, tufts, rim: (w) => ribbon(r.upper, rimW.map((v) => v * w), rimW.map(() => 0)).d, edge: r.lower.slice(0, idx.length) };
   }
 
   // The soft outer-lower cradle: a tapered hairline under the outer corner, instead of radial ticks.
   function cradlePath(e) {
-    const bi = us.map((_, i) => i).filter((i) => us[i] >= 0.4 && us[i] <= 0.96);
-    const line = bi.map((i) => [e.bot[i][0], e.bot[i][1] + 0.7]);
-    const lo = bi.map((i) => 0.85 * Math.sin(Math.PI * Math.pow((us[i] - 0.4) / 0.56, 0.7)));
+    const bi = us.map((_, i) => i).filter((i) => us[i] >= -0.2 && us[i] <= 0.96);
+    const line = bi.map((i) => [e.bot[i][0], e.bot[i][1] + 0.8]);
+    const lo = bi.map((i) => 0.6 * Math.pow(Math.sin(Math.PI * Math.pow((us[i] + 0.2) / 1.16, 1.6)), 1.2));
     return ribbon(line, lo.map(() => 0), lo).d;
+  }
+
+  // Fine radial fibres fanning down from the pupil into the lit half of the iris: texture, not gloss.
+  function fibres(cx) {
+    let d = '';
+    for (let k = 0; k < 9; k++) {
+      const a = Math.PI * (0.16 + 0.68 * k / 8), r0 = 4.6 + (k % 2) * 0.6, r1 = 8.6 + (k % 3) * 0.9;
+      d += `M${f(cx + r0 * Math.cos(a))} ${f(-0.8 + r0 * Math.sin(a))}L${f(cx + r1 * Math.cos(a))} ${f(-0.8 + r1 * Math.sin(a))}`;
+    }
+    return d;
   }
 
   function browPath(p, side, weight) {
     const cx = side * EYE_X, line = [], w = [];
-    const by = -RY - 5.8 - p.browLift * 3.5 + p.blink * 0.7 - side * p.browSkew * 2.4;
+    const by = -RY - 5.8 - p.browLift * 3.5 + p.blink * 1.1 - side * p.browSkew * 2.4;
     // A raised brow also arches, a lowered one flattens, so the asymmetry still reads at Rest size.
     // The lowered one also knits its inner end a little: a "hmm", never a frown, because the other brow stays up.
     const arch = p.browArch * (1 + 0.4 * side * p.browSkew);
@@ -326,35 +341,44 @@
     const gx = p.gazeX, gy = p.gazeY;
     // Gaze is only ever a translate on these groups, so a live view can move them without rebuilding a path.
     const mv = (fx, fy) => `data-gaze="${fx} ${fy}" transform="translate(${f(gx * fx)} ${f(gy * fy)})"`;
-    const lashInk = mix(c.irisTop, c.pupil, dark ? 0.45 : 0.55), pupilInk = mix(c.irisTop, c.pupil, 0.72);
+    // The head (eyes and brows groups) can trail the pupils on its own spring: headX/headY, defaulting to the gaze.
+    const hx = p.headX ?? gx, hy = p.headY ?? gy;
+    const mvH = (fx, fy) => `data-head="${fx} ${fy}" transform="translate(${f(hx * fx)} ${f(hy * fy)})"`;
+    // The lash is always the darkest ink, as in anime. On dark glass a fine lit rim along its top reads it against the glass.
+    const lashInk = mix(c.irisTop, c.pupil, dark ? 0.4 : 0.6), pupilInk = mix(c.irisTop, c.pupil, 0.72);
+    const irisInk = mix(c.irisTop, c.irisMid, 0.4), shadeInk = mix(c.irisTop, c.lidShade, 0.3);
     const blushInk = mix('#ff8f9e', c.glow, 0.3), blushCore = mix('#ff6f88', c.glow, dark ? 0.12 : 0.05);
     const blush = clamp(p.blush, 0, 1);
     // A flush warms the eye's own light too, not just the cheeks.
     const glowInk = blush > 0.01 ? mix(c.glow, blushInk, 0.45 * blush) : c.glow;
 
-    let defs = `<linearGradient id="${id}-dome" gradientUnits="userSpaceOnUse" x1="0" y1="${-RY}" x2="0" y2="${RY}">`
-      + `<stop offset=".2" stop-color="${c.irisTop}"/><stop offset=".55" stop-color="${mix(c.irisTop, c.irisMid, 0.62)}"/></linearGradient>`
-      + `<linearGradient id="${id}-crescent" gradientUnits="userSpaceOnUse" x1="0" y1="-2" x2="0" y2="${RY}" data-gaze="0 -1" gradientTransform="translate(0 ${f(-gy)})">`
-      + `<stop offset="0" stop-color="${mix(c.irisMid, c.irisBottom, 0.15)}"/><stop offset=".85" stop-color="${c.irisBottom}"/></linearGradient>`
-      + `<linearGradient id="${id}-pupil" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="${pupilInk}"/><stop offset="1" stop-color="${mix(pupilInk, c.irisMid, 0.3)}"/></linearGradient>`
-      + `<radialGradient id="${id}-iglow"><stop offset="0" stop-color="${c.irisGlow}" stop-opacity=".7"/><stop offset="1" stop-color="${c.irisGlow}" stop-opacity="0"/></radialGradient>`
-      + `<filter id="${id}-soft" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="1.4"/></filter>`
-      + (blush > 0.01 ? `<filter id="${id}-flush" x="-.6" y="-1" width="2.2" height="3"><feGaussianBlur stdDeviation="2.4"/></filter>` : '');
+    // Soft cel: hard shapes whose edges feather over a short ramp, with a gentle fall-off inside the iris.
+    // Blush is the one blurred layer, as in anime.
+    const litInk = mix(c.irisMid, c.irisBottom, 0.3);
+    let defs = `<linearGradient id="${id}-iris" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${mix(c.irisTop, c.irisMid, 0.26)}"/><stop offset=".6" stop-color="${irisInk}"/></linearGradient>`
+      + `<linearGradient id="${id}-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${litInk}" stop-opacity="0"/><stop offset=".2" stop-color="${litInk}"/><stop offset="1" stop-color="${mix(litInk, c.irisBottom, 0.35)}"/></linearGradient>`
+      + `<linearGradient id="${id}-lit2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.irisBottom}" stop-opacity="0"/><stop offset=".3" stop-color="${c.irisBottom}"/></linearGradient>`
+      + (blush > 0.01 ? `<filter id="${id}-soft" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="1.4"/></filter>`
+      + `<filter id="${id}-flush" x="-.6" y="-1" width="2.2" height="3"><feGaussianBlur stdDeviation="2.4"/></filter>` : '');
 
     let eyes = '', brows = '';
     for (const side of [-1, 1]) {
-      const e = eyeShape(p, side), name = side < 0 ? 'left' : 'right';
+      // `blinks` ([left, right]) lets one eye lead the other by a frame; otherwise both use `blink`.
+      // `gazes` ([[x, y], [x, y]]) lets the eye on the side of a jump lead; otherwise both follow gazeX/gazeY.
+      const [ex, ey] = p.gazes ? p.gazes[side < 0 ? 0 : 1] : [gx, gy];
+      const mvE = (fx, fy) => `data-gaze="${fx} ${fy}" transform="translate(${f(ex * fx)} ${f(ey * fy)})"`;
+      const e = eyeShape(p.blinks ? Object.assign({}, p, { blink: p.blinks[side < 0 ? 0 : 1] }) : p, side), name = side < 0 ? 'left' : 'right';
       const lash = lashShape(e, side, rest ? 1.25 : 1);
       defs += `<clipPath id="${id}-ap-${name}"><path d="${e.aperture}"/></clipPath>`
         + `<clipPath id="${id}-cl-${name}"><path d="${e.aperture}"/><path d="${lash.d}"/></clipPath>`;
 
       let eye = '';
-      // The bloom tightens and settles behind a closed eye, so a smile keeps a hint of light without a halo.
+      // A low pool of lantern light on the glass under the eye, not a halo around it; it tightens as the eye closes.
       if (show('glow')) {
         const g = ss(0, 0.6, e.open);
         const rx = RX * lerp(1.15, 1.5, g), ry = RY * lerp(0.75, 1.3, g), reach = GLOW_BLUR * GLOW_REACH;
         eye += `<radialGradient id="${id}-glow-${name}">${glowStops(rx, ry, glowInk)}</radialGradient>`
-          + `<ellipse data-part="glow" cx="${e.cx}" cy="${f(lerp(0.5, 4, g))}" rx="${f(rx + reach)}" ry="${f(ry + reach)}" fill="url(#${id}-glow-${name})" opacity="${f(c.glowOpacity * p.glow * (0.1 + 0.9 * Math.max(e.open, 0.16 * p.smile)))}"/>`;
+          + `<ellipse data-part="glow" cx="${e.cx}" cy="${f(lerp(0.5, 4, g) + 6)}" rx="${f((rx + reach) * 0.72)}" ry="${f((ry + reach) * 0.5)}" fill="url(#${id}-glow-${name})" opacity="${f(0.8 * c.glowOpacity * p.glow * (0.1 + 0.9 * Math.max(e.open, 0.16 * p.smile)))}"/>`;
       }
       // A wide wash tucked under the eye, a deeper core on the cheekbone, and anime strokes at full size.
       if (show('blush') && blush > 0.01) {
@@ -371,28 +395,37 @@
       let inner = '';
       const calm = 1 - ss(0.05, 0.5, p.swirl);
       if (show('iris')) {
-        inner += `<g data-part="iris"><rect x="${e.cx - RX - 1}" y="${-RY - 1}" width="${2 * RX + 2}" height="${2 * RY + 2}" fill="url(#${id}-dome)"/>`
-          + `<path d="M${f(e.cx - RX + 1)} 5.8Q${e.cx} -8.2 ${f(e.cx + RX - 1)} 5.8Q${e.cx} ${RY + 6} ${f(e.cx - RX + 1)} 5.8Z" fill="url(#${id}-crescent)" opacity="${f(1 - 0.8 * p.swirl)}" ${mv(1.2, 1)}/>`
-          + `<ellipse cx="${e.cx}" cy="9.5" rx="6.5" ry="3.5" fill="url(#${id}-iglow)" ${mv(1.5, 1)}/></g>`;
+        // Three hard bands: a flat mid iris, a lit crescent arching behind the pupil, and a brighter inner crescent.
+        const lit = f(1 - 0.8 * p.swirl);
+        inner += `<g data-part="iris"><rect x="${e.cx - RX - 1}" y="${-RY - 1}" width="${2 * RX + 2}" height="${2 * RY + 2}" fill="url(#${id}-iris)"/>`
+          + `<path d="M${f(e.cx - RX + 1)} 5.8Q${e.cx} -8.2 ${f(e.cx + RX - 1)} 5.8Q${e.cx} ${RY + 6} ${f(e.cx - RX + 1)} 5.8Z" fill="url(#${id}-lit)" opacity="${lit}" ${mvE(1.2, 1)}/>`
+          + `<path d="M${f(e.cx - RX + 4)} 8.8Q${e.cx} 1.4 ${f(e.cx + RX - 4)} 8.8Q${e.cx} ${RY + 5} ${f(e.cx - RX + 4)} 8.8Z" fill="url(#${id}-lit2)" opacity="${lit}" ${mvE(1.5, 1)}/>`
+          + (rest ? '' : `<path d="${fibres(e.cx)}" fill="none" stroke="${c.irisBottom}" stroke-width=".35" stroke-linecap="round" opacity="${f(0.22 * calm)}" ${mvE(3.8, 3.4)}/>`)
+          + '</g>';
       }
       // The pupil carries the gaze. Upward gaze is capped at 0.62 by the caller, which keeps its top under the lash belly.
       // At Rest it is a touch larger, so its offset from the catchlight still reads at 12 px.
       if (show('pupil') && calm > 0.01) {
         const ps = p.pupil * (rest ? 1.1 : 1);
-        inner += `<ellipse data-part="pupil" cx="${e.cx}" cy="-0.8" rx="${f(3.9 * ps)}" ry="${f(4.8 * ps)}" fill="url(#${id}-pupil)"${calm < 1 ? ` opacity="${f(calm)}"` : ''} ${mv(3.8, 3.4)}/>`;
+        inner += `<ellipse data-part="pupil" cx="${e.cx}" cy="-0.8" rx="${f(3.9 * ps)}" ry="${f(4.8 * ps)}" fill="${pupilInk}"${calm < 1 ? ` opacity="${f(calm)}"` : ''} ${mvE(3.8, 3.4)}/>`;
       }
       if (show('pupil') && p.swirl > 0.01) {
         inner += `<path data-part="swirl" d="${swirlPath(e.cx, side)}" fill="none" stroke="${c.irisBottom}" stroke-width="${rest ? 1.5 : 1.1}" stroke-linecap="round" opacity="${f(ss(0.15, 0.7, p.swirl))}" transform="rotate(${f(side * 300 * p.swirl)} ${e.cx} 0.6)"/>`;
       }
+      // The lash casts a crisp shadow band that follows the lid.
       if (show('lidShade') && !rest) {
-        inner += `<path data-part="lid-shade" d="${smooth(lash.edge, false)}" transform="translate(0 1.3)" fill="none" stroke="${c.lidShade}" stroke-width="3.6" opacity=".5" filter="url(#${id}-soft)"/>`;
+        const edge = smooth(lash.edge, false);
+        inner += `<g data-part="lid-shade" transform="translate(0 1.2)" fill="none" stroke="${shadeInk}" stroke-linecap="round">`
+          + `<path d="${edge}" stroke-width="5.4" opacity=".28"/><path d="${edge}" stroke-width="3" opacity=".6"/></g>`;
       }
+      // Limbal edge: a thin darker line just inside the opening, so the eye reads as drawn, not as a glossy bead.
+      if (show('iris')) inner += `<path data-part="limbal" d="${e.aperture}" fill="none" stroke="${shadeInk}" stroke-width="${rest ? 1.6 : 1.2}" opacity=".7"/>`;
       if (inner) eye += `<g clip-path="url(#${id}-ap-${name})">${inner}</g>`;
 
       if (show('lash')) {
         eye += `<g data-part="lash"><path d="${lash.d}${rest ? '' : lash.tufts}" fill="${lashInk}" stroke="${lashInk}" stroke-width=".4" stroke-linejoin="round"/>`
           + (rest ? '' : `<path d="${cradlePath(e)}" fill="${dark ? c.line : lashInk}" opacity="${f((dark ? 0.35 : 0.3) * ss(0.3, 0.8, e.open))}"/>`)
-          + (dark ? `<path d="${lash.rim}" fill="none" stroke="${c.line}" stroke-width="${rest ? 1.1 : 0.8}" stroke-linecap="round" opacity="${f(lerp(0.95, 0.6, ss(0, 0.5, e.open)))}"/>` : '')
+          + (dark ? `<path d="${lash.rim(rest ? 1.5 : 1.2)}" fill="${c.line}" opacity="${f(lerp(0.95, 0.85, ss(0, 0.5, e.open)))}"/>` : '')
           + '</g>';
       }
 
@@ -400,7 +433,7 @@
       if (show('catchlights') && p.spark > 0.01) {
         const s = p.spark * (rest ? 1.1 : 1), mx = e.cx - 3.4, my = -4.4;
         const op = ss(0.2, 0.7, s) * ss(0.35, 0.7, e.open);
-        eye += `<g data-part="catchlights" fill="${m.catch}" opacity="${f(op)}" clip-path="url(#${id}-cl-${name})"><g ${mv(0.5, 0.4)}>`
+        eye += `<g data-part="catchlights" fill="${m.catch}" opacity="${f(op)}" clip-path="url(#${id}-cl-${name})"><g ${mvE(0.5, 0.4)}>`
           + `<ellipse cx="${f(mx)}" cy="${f(my)}" rx="${f(3.4 * s)}" ry="${f(2.7 * s)}" transform="rotate(-20 ${f(mx)} ${f(my)})"/>`
           // The second, lower sparkle stays at Rest: a double catchlight is what keeps a 12 px eye looking wet.
           + `<circle cx="${f(e.cx + 3.6)}" cy="4.6" r="${f((rest ? 1.35 : 1.2) * s)}" opacity=".85"/>`
@@ -427,8 +460,8 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEWBOX}" overflow="visible" role="img" aria-label="Wisp">`
       + `<defs>${defs}</defs>`
       + `<g data-part="face" transform="rotate(${f(p.headTilt)} 0 -4)">`
-      + `<g data-part="eyes" ${mv(1.3, 0.9)}>${eyes}</g>`
-      + `<g data-part="brows" ${mv(1.6, 1.1)}>${brows}</g></g>${still}</svg>`;
+      + `<g data-part="eyes" ${mvH(1.3, 0.9)}>${eyes}</g>`
+      + `<g data-part="brows" ${mvH(1.6, 1.1)}>${brows}</g></g>${still}</svg>`;
   }
 
   // Pointer offset (CSS px from the eyes' centre) to gaze. |gaze| = d/(d+1) along the pointer's direction, so diagonals
@@ -443,7 +476,40 @@
   // "The light comes on": added to the held pose when the pointer enters the island, then glides back after ms.
   const PERK = { open: 0.06, pupil: 0.08, spark: 0.2, ms: 600 };
 
-  const api = { NEUTRAL, RANGES, EMOTIONS, LAYERS, TINTS, MODES, STYLE, ATTENTION, PERK, route, eyeShape, render, ambient, gazeFor };
+  // Springs as [response s, damping ratio]. SNAP and GLIDE are the Tori house springs; the rest act one emotion each.
+  const SPRINGS = {
+    snap: [0.2, 0.88], glide: [0.32, 0.93],
+    pop: [0.15, 0.7], lift: [0.26, 0.55], ease: [0.6, 0.95], melt: [0.9, 1],
+    dart: [0.09, 0.72], follow: [0.42, 0.92],
+  };
+  // The part groups an emotion change moves, each on its own spring and start time.
+  const PARTS = {
+    brows: ['browLift', 'browTilt', 'browArch', 'browSkew', 'headTilt'],
+    gaze: ['gazeX', 'gazeY', 'track'],
+    lids: ['open', 'lidTilt', 'lidArch', 'lowerLift', 'smile'],
+    eye: ['pupil', 'spark', 'glow', 'swirl', 'blush', 'sleep', 'think'],
+  };
+  // How each emotion is acted, not just posed: [spring, delay ms] per part, an optional wind-up pose held first,
+  // and an optional blink at a time (slow: a drawn-out one). Emotions not listed use `default`.
+  const ACTING = {
+    default: { brows: ['glide', 0], gaze: ['glide', 0], lids: ['glide', 40], eye: ['glide', 80] },
+    surprised: { wind: { ms: 67, pose: { open: 0.72, browLift: 0.28 } }, lids: ['pop', 0], eye: ['pop', 0], gaze: ['pop', 0], brows: ['lift', 33] },
+    delighted: { wind: { ms: 60, pose: { open: 0.74, browLift: 0.36 } }, lids: ['pop', 0], eye: ['pop', 30], gaze: ['glide', 0], brows: ['lift', 40] },
+    curious: { gaze: ['glide', 0], brows: ['lift', 60], lids: ['glide', 90], eye: ['glide', 90] },
+    happy: { brows: ['lift', 0], gaze: ['glide', 0], lids: ['glide', 30], eye: ['glide', 60] },
+    concerned: { brows: ['ease', 0], gaze: ['ease', 150], lids: ['ease', 200], eye: ['ease', 200], blink: { at: 260, slow: true } },
+    thinking: { gaze: ['pop', 0], brows: ['ease', 120], lids: ['glide', 80], eye: ['glide', 80] },
+    focused: { gaze: ['glide', 0], lids: ['ease', 60], brows: ['ease', 100], eye: ['glide', 60] },
+    drowsy: { lids: ['melt', 0], brows: ['melt', 120], gaze: ['melt', 60], eye: ['melt', 0] },
+    asleep: { lids: ['melt', 0], brows: ['melt', 160], gaze: ['melt', 80], eye: ['melt', 120] },
+  };
+  // Close, hold, open (ms). The lower lid rises and the brows dip with it (in eyeShape and the brow path).
+  const BLINK = { close: 60, hold: 35, open: 155, lead: 8 };
+  // The gaze holds still until the target moves this far, then jumps (dart) while the head follows (follow).
+  // A jump longer than `blinkJump` brings a partial blink of depth `blinkDepth`.
+  const SACCADE = { hold: 0.15, blinkJump: 0.6, blinkDepth: 0.7, lead: 16 };
+
+  const api = { NEUTRAL, RANGES, EMOTIONS, LAYERS, TINTS, MODES, STYLE, ATTENTION, PERK, SPRINGS, PARTS, ACTING, BLINK, SACCADE, route, eyeShape, render, ambient, gazeFor };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WispRig = api;
 })(typeof window !== 'undefined' ? window : globalThis);

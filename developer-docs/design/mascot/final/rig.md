@@ -1,51 +1,42 @@
-# Wisp mascot rig — final 02 (draft 07: livelier, warmer)
+# Wisp mascot rig — final 03 (draft 08: drawn, not rendered; acted, not interpolated)
 
-Open `preview.html` (works from `file://`). `baseline.js` is final 01. The "Final 01 vs final 02" panel follows whichever emotion the studio is playing.
+Open `preview.html` (works from `file://`). `baseline.js` is final 02. Ported to the app: `rig.ts` matches this `rig.js`, and `wisp.ts` runs `ACTING`, `SACCADE` and `BLINK`. The "Final 02 vs draft 08" panel follows whichever emotion the studio is playing.
 
 ## Direction
 
-Warmer and more alive at Rest size (eyes 12–16 px), never watchful. Three tones to avoid: surveillance, tenseness, creepiness.
+A polish pass from an animator's and anime artist's review of final 02. It felt "cheap": plastic eyes and a robot imitating emotions. The brows, catchlights, blush and tints stay. What changes is how the eyes are lit and drawn, a touch of almond in the shape, and how they move.
 
-- **The eyes notice movement, not you.** A moving pointer is followed. After it has been still for 2.4 s, the gaze relaxes to 35% of the way toward it (`ATTENTION`), and the next move is noticed again. No locked stare.
-- **No stern brows.** No preset lowers both inner brow ends. Focused lost its `browTilt −0.25`.
-- **Every change must read at Rest.** Each one was judged in the 30 px pills on dark and daylight glass, not only at studio size.
-
-## What changed from final 01
+## Look
 
 | Area | Change |
 | --- | --- |
-| Pupil travel | Gaze factor ×2.2 → **×3.8 sideways, ×3.4 vertical**. At Rest the pupil is ×1.1, so its offset from the catchlight reads at 12 px |
-| Upward cap | `gazeFor(dx, dy)` scales upward gaze by 0.62, so the pupil stays under the lash belly. The island sits at the top of the screen, so most gaze is down and sideways, where the eye has room |
-| Wide eyes | Past `open` 0.85 the lash belly thins (to 30% at 1). Neutral renders the same as before |
-| Closed-eye glow | The bloom shrinks and settles behind a closed eye (`rx` ×1.15, `ry` ×0.75, `cy` 0.5 at `open` 0), and a smile keeps `0.16·smile` instead of `0.3·smile`. Happy `glow` 1.2 → 0.9. A hint of depth, not a halo |
-| Blush | Two layers: a wide wash (8.6 × 3.8, σ 2.4) tucked under the eye, and a deeper rose core (5 × 2.1, or 5.6 × 2.4 at Rest), plus the strokes at full size. Opacity `0.8·blush` dark, `0.68` day, ×1.15 at Rest. The eye's glow warms toward the blush ink by `0.45·blush` |
-| Brows | A raised brow also arches (`browArch·(1 + 0.4·side·browSkew)`). The lowered one knits its inner end by `0.35·skew`, so it reads as "hmm" and never as a frown, because the other brow stays up. This also sharpens Confused and Puzzled a little |
-| Catchlights | Rounder main sparkle (`rx` 3.5 → 3.4, `ry` 2.3 → 2.7, tilt −26° → −20°, a touch lower and inward). The lower second sparkle (r 1.2, or 1.35 at Rest, opacity .85) now stays at Rest, and all sparkles are ×1.1 at Rest. A double catchlight is what keeps a 12 px eye looking wet and alive |
-| Sparkle floor | A flat or hooded lid without sparkle reads as unimpressed, so hooded poses keep `spark` ≥ 1. Focused 0.9 → 1.05. Confused's swirl is the only exception |
-| The light comes on | `PERK`: when the pointer enters the island, `open` +0.06, `pupil` +0.08, `spark` +0.2 for 600 ms, then the springs glide back. Only on entering (a choice the user made), never for movement elsewhere, never asleep, calm or under reduced motion. The preview's stage stands in for the island |
-| Idle poses | An emotion may list `idle` poses. A live view alternates between them every 1.8–3.2 s while the emotion holds, never under calm. Thinking uses this to look between two spots while its brows bob |
+| Glow | The halo (reaching 2.1× the eye's half-width) becomes a low pool of lantern light on the glass under each eye: reach ×0.72 wide, ×0.5 tall, centre 6 lower, opacity ×0.8. It still tightens behind a closed eye |
+| Soft cel shading | Clear bands in place of the airbrushed dome, jewel, pupil and iris-glow gradients. Each band's edge feathers over a short ramp, so the shapes read as drawn without rough colour edges: a mid iris falling gently from `mix(irisTop, irisMid, .26)` to `.4`, a lit crescent `mix(irisMid, irisBottom, .3)` that fades in over its top 20%, a smaller inner crescent in `irisBottom` (top 30%), and a flat pupil |
+| Shape | A soft almond: the outline exponents drop from 2.1/2.05 (top/bottom) to 1.85/1.75, so the dome and cheek narrow into the corners, and the outer corner lifts 0.9 (a shear, so lids and lash follow) |
+| Lash | A fine line in place of the thick glued-on cap: 0.55 at the inner corner swelling to about 2 over the outer third (was 0.4 to 2.3), with a fuller eyeliner band across the top of the iris, 2.3 deep (was 2.7). The lid shadow under it does the hooding now. Two fat tufts become three hairline strands flicking outward (1.4, 2, 2.6 long) |
+| Lower lash line | The outer cradle runs further in (from u −0.2, was 0.4) and thinner (0.6, was 0.85), so the eye is framed top and bottom like the references |
+| Iris fibres | Nine fine radial strokes fan down from the pupil into the lit half, in `irisBottom` at .22, moving with the pupil. Full LOD only |
+| Lash shadow | The blurred lid shade becomes a drawn band with a two-step feather (strokes 3 at .6 and 5.4 at .28), 1.2 below the lash edge, in `mix(irisTop, lidShade, .3)` |
+| Limbal edge | A thin darker line just inside the opening (1.2, or 1.6 at Rest) in the same shade ink at .7, so the eye reads as drawn, not as a glossy bead |
+| Lash and rim on dark glass | The lash stays the darkest ink in both modes (`mix(irisTop, pupil, .4)` dark, `.6` day); a mid-tone lash read as a lighter cap pasted on. On dark glass a fine lit rim in `line` runs along its top, which reads as eyeliner: it fades in slowly from the inner corner, is full over the outer third and tapers into the wing; a band 1.2 wide (1.5 at Rest), opacity 0.95 closed → 0.85 open |
+| Blur | Only the blush keeps a blur, the anime convention. No filter remains inside the eye |
 
-## Emotions
+## Motion
 
-New emotions are marked **new**.
+All of it is event-driven: no frames run at rest, and Calm or reduced motion still snaps (no wind-ups, no saccade springs).
 
-| Emotion | Reads as | Key moves |
-| --- | --- | --- |
-| Neutral | Awake, notices you, then relaxes | Unchanged pose. The new gaze and attention apply |
-| Happy | `^ ^` | `glow` 0.9 (was 1.2) |
-| **Delighted** | Open, sparkling, smiling eyes | `open` 0.86, `lowerLift` 0.42, `smile` 0.5, `pupil` 1.2, `spark` 1.3, `glow` 1.12, brows up and arched, head 3° |
-| Blush | A flush | Pose unchanged. The deeper blush layer does the work |
-| **Surprised** | "Oh!" | `open` 1 (the belly thins), `lidArch` 1.1, `pupil` 0.94 (not small, so it reads as wonder rather than alarm), `spark` 1.25, `browLift` 1.45, `browArch` 1.6, `track` 0 |
-| **Curious** | Leaning in | `open` 0.94, `pupil` 1.16, `spark` 1.15, left brow up (`browSkew` −0.45), head 8°, `track` 1 |
-| Thinking | Pondering | `browSkew` 0.95, `browArch` 1.15, `browLift` 0.5. Idle: hops between gaze (0.55, −0.62) and (0.2, −0.5), and the brows bob between skew 0.95 and 0.65 |
-| Focused | Settled on the work | `open` 0.64, `lidArch` 0.55 (a flatter lid: the distinct silhouette), `lowerLift` 0.2, `pupil` 0.94, brows low and flat (`browLift` 0.1, `browArch` 0.5, no tilt), `gazeY` 0.6, `track` 0.2 |
-| **Concerned** | Soft worry, still kind | `browTilt` 1 (inner ends up), `browLift` 0.62, `browArch` 0.65, `lidTilt` −0.15, `pupil` 1.08, `glow` 0.9, head −3°, `track` 0.6 |
-| Confused, Asleep | — | Unchanged |
-| Content (in-between) | Smiling eyes | Redesigned: final 01's narrow, sparkless slit (`open` 0.42, which also hid the catchlight) read as a glare. Now `open` 0.62 with a rounded lid (`lidArch` 0.95, `lidTilt` −0.05), the lower lid pushed up into a smile curve (`lowerLift` 0.72, `smile` 1), `spark` 1.2, `pupil` 1.06, and soft brows (`browLift` 0.7, `browArch` 1.3, `browTilt` 0.15) |
+| Area | Change |
+| --- | --- |
+| Acting (`ACTING`, `SPRINGS`, `PARTS`) | Each emotion moves its part groups (brows, gaze, lids, eye) on its own spring and start time, with an optional wind-up pose. **Surprised:** a 67 ms wind-up (open .72, brows .28), then the eyes pop (0.15 s, 0.7) and the brows lift 33 ms later (0.26 s, 0.55), overshooting a touch and settling. **Concerned:** brows lead slowly (0.6 s, 0.95), gaze drops at 150 ms, lids follow at 200 ms, one slow blink at 260 ms. Delighted, Curious, Happy, Thinking, Focused, Drowsy and Asleep get their own timing; the rest keep GLIDE at 0/40/80 ms |
+| Saccades (`SACCADE`) | The gaze holds a fixation until the target moves 0.15, then the pupils jump (dart, 0.09 s) while the eyes and brows groups trail (follow, 0.42 s). A jump over 0.6 brings a partial blink (depth 0.7). Relaxing after 2.4 s is one small saccade, not a glide |
+| Leading eye | The eye on the side of the jump leads by 16 ms, and its blink leads by 8 ms. The rig takes optional `gazes` ([[x, y], [x, y]]), `blinks` ([l, r]) and `headX`/`headY`. Head groups carry `data-head`, eye parts `data-gaze` |
+| Blink (`BLINK`) | 60 / 35 / 155 ms (was 70 / 40 / 120). The lower lid rises `0.18·blink` and the brows dip 1.1 (was 0.7) with it |
+| Happy | `lowerLift` 0.7, so Content's squint carries straight into the `^` instead of passing through an almond shape. No effect on the closed pose |
 
-`route()` is unchanged. The new emotions have no stops.
+## Rest size
 
-## Not in this draft
+The preview's Rest pills now match the app: a 44 px box with full detail (eyes about 17 px). The app never calls `lodFor`, so the rest LOD only shows in the scale strip at 12 and 16 px.
 
-- **Triggers.** When each new emotion shows (`mood.ts`, `REACTIONS`) is a separate decision, made once the look is approved.
-- **App port.** `rig.ts` and `wisp.ts` (`gazeFor`, attention, idle poses, `PERK` on island pointer-enter) follow `design/AGENTS.md` after approval.
+## Not in this final
+
+- **Triggers.** When each emotion shows (`mood.ts`, reactions) is unchanged.
