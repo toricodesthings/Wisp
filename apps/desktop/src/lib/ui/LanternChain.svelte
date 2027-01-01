@@ -1,6 +1,7 @@
 <script lang="ts">
     import { W } from "../modules/clock.ts";
-    import { CHAIN_H, CHAIN_Y, chainGeometry, isBreakPhase, type PomodoroState } from "../modules/pomodoro.ts";
+    import { isBreakPhase, type PomodoroState } from "../modules/pomodoro.ts";
+    import { CHAIN_H, CHAIN_Y, chainGeometry } from "../modules/pomodoroChain.ts";
     import GlowFilters from "./GlowFilters.svelte";
 
     type Props = {
