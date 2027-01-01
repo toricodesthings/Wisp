@@ -97,3 +97,14 @@ test("bench:windows builds a name once, so two builds can alternate", { skip }, 
         ["powershell.exe", "node.exe"],
     );
 });
+
+test("only one checkout drives the Windows test copy at a time", { skip }, (t) => {
+    const { calls, run, testDir } = windows(t, "start");
+    const claim = join(testDir, "checkout.txt");
+    assert.equal(calls.length, 4);
+    writeFileSync(claim, "/another/checkout");
+    for (const command of ["start", "eval", "bench"])
+        assert.throws(() => run(command, "x"), /\/another\/checkout is using/);
+    run("stop");
+    assert.ok(!existsSync(claim));
+});
