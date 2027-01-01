@@ -1014,7 +1014,7 @@
             {#if pages.updating}
                 <pages.updating progress={updates.progress} />
             {/if}
-            <div class="glance-line" role="status" bind:offsetWidth={glanceText} in:arrive|global>Wisp is updating</div>
+            <div class="glance-line" role="status" bind:offsetWidth={glanceText} in:arrive|global>Wisp is updating…</div>
         {:else if islandState === "glance" && activeGlance}
             <div class="glance-line" bind:offsetWidth={glanceText} in:arrive|global out:leave|global>
                 {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
