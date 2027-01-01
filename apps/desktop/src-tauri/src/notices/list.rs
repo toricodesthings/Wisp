@@ -183,10 +183,10 @@ pub fn serve(tx: Sender<Poke>, pokes: Receiver<Poke>, tell: impl Fn(Vec<Notice>)
                 if let Ok(items) = found {
                     let high = reader.top;
                     reader.replace(&items);
-                    tell(reader.list.clone());
-                    // What arrived while the read ran is not in it.
-                    reader.add_new(&tell);
+                    // What arrived while the read ran is not in it; tell once, with it.
+                    reader.add_new(&|_| {});
                     reader.top = reader.top.max(high);
+                    tell(reader.list.clone());
                 }
             }
             // Stop: this thread holds a sender of its own, so the watcher says so by name.

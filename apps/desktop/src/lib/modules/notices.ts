@@ -48,8 +48,8 @@ export function onRelease(shown: Shown | null, busy: Busy): Shown | null {
 }
 
 /** What a live banner needs once Wisp stops showing it: back to Windows, closed, or nothing as it runs out by itself. */
-export function letGo(banner: Banner, draft: string, held: boolean): "release" | "close" | null {
-    if (draft.trim() || (banner.hold && !held)) return "release";
+export function letGo(banner: Banner, held: boolean): "release" | "close" | null {
+    if (banner.hold) return "release";
     return held ? "close" : null;
 }
 

@@ -48,21 +48,19 @@ class Notices {
     #open = false;
     /** While Wisp is open the page never changes: a new one shows as a chip under the bell. */
     setOpen(open: boolean) {
+        if (open === this.#open) return;
         this.#open = open;
-        if (!open) {
-            this.arrival = null;
-            return;
-        }
-        this.#handBack();
-        this.dismiss();
+        if (open) return this.#stepAside();
+        this.arrival = null;
+        // A card that waited is set again, so the island shows it.
+        if (this.shown) this.shown = { ...this.shown };
     }
 
     receive(banner: Banner | null) {
-        if (!this.#open) {
-            this.shown = onBanner(this.shown, banner, this.#busy);
-        } else if (banner && banner.notice.id !== this.#lastId) {
+        if (!this.#open || this.shown) this.shown = onBanner(this.shown, banner, this.#busy);
+        if (this.#open && banner && banner.notice.id !== this.#lastId) {
             // A call or alarm needs its buttons, which the chip does not have.
-            if (banner.hold) void platform.releaseNotice(banner.notice.id, "");
+            if (banner.hold) void platform.releaseNotice();
             this.arrival = banner;
             clearTimeout(this.#arrivalTimer);
             this.#arrivalTimer = window.setTimeout(() => (this.arrival = null), ARRIVAL_MS);
@@ -70,13 +68,18 @@ class Notices {
         if (banner) this.#lastId = banner.notice.id;
     }
 
-    #handBack() {
+    #stepAside() {
+        this.#busy.pointer = this.#busy.focus = false;
         const shown = this.shown;
-        if (!shown || shown.ended) return;
+        // A typed reply waits, card and all, for Wisp to close.
+        if (!shown || this.draft.trim()) return;
         const { id } = shown.banner.notice;
-        const how = letGo(shown.banner, this.draft, this.#held === id);
-        if (how === "release") void platform.releaseNotice(id, this.draft);
-        else if (how === "close") void platform.closeNotice(id);
+        if (!shown.ended) {
+            const how = letGo(shown.banner, this.#held === id);
+            if (how === "close") void platform.closeNotice(id);
+            if (how === "release" || shown.next) void platform.releaseNotice();
+        }
+        this.dismiss();
     }
 
     hold(id: number) {
@@ -101,23 +104,26 @@ class Notices {
         if (!on) this.shown = onRelease(this.shown, this.#busy);
     }
 
-    close(id: number) {
-        void platform.closeNotice(id);
+    /** The card has been answered; one that queued behind a reply takes its place. */
+    #done() {
         const next = this.shown?.next;
         this.dismiss();
         if (next) this.shown = { banner: next, ended: false, next: null };
     }
 
-    press(id: number, button: number) {
-        this.dismiss();
-        void platform.pressNotice(id, button);
+    close(id: number) {
+        void platform.closeNotice(id);
+        this.#done();
     }
 
-    async open(id: number) {
-        const live = this.shown?.banner.notice.id === id && !this.shown.ended;
-        this.dismiss();
-        // Windows drops one opened through its banner. Without the banner only the app starts, so it stays listed.
-        if ((await platform.openNotice(id)) && live) await platform.removeNotices([id]);
+    press(id: number, button: number) {
+        void platform.pressNotice(id, button);
+        this.#done();
+    }
+
+    open(id: number) {
+        void platform.openNotice(id);
+        this.#done();
     }
 
     seen() {

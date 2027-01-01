@@ -171,5 +171,14 @@ banner_command!(notices_reply(id: u32, text: String) => Reply);
 banner_command!(notices_hold(id: u32) => Hold);
 banner_command!(notices_close(id: u32) => Close);
 banner_command!(notices_open(id: u32) => Open);
-banner_command!(notices_release(id: u32, text: String) => Release);
 banner_command!(notices_remove(ids: Vec<u32>) => Remove);
+
+#[tauri::command]
+pub async fn notices_release() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        act(win::Act::Release).await
+    }
+    #[cfg(not(windows))]
+    Err("unsupported".into())
+}

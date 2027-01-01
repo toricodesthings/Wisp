@@ -964,9 +964,7 @@
             <div class="notice-shell" bind:offsetHeight={noticeHeight} in:arrive|global>
                 {#key notice.banner.notice.id}
                     <div {@attach noticeArrived}>
-                        {#key notice.banner.notice.id}
-                            {#if pages.notice}<pages.notice shown={notice} />{/if}
-                        {/key}
+                        {#if pages.notice}<pages.notice shown={notice} />{/if}
                     </div>
                 {/key}
             </div>

@@ -68,7 +68,7 @@
     }
 
     function open(notice: Notice) {
-        void notices.open(notice.id);
+        notices.open(notice.id);
         onclose();
     }
 </script>

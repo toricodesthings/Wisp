@@ -37,7 +37,7 @@ async function ask(cmd: string): Promise<Access> {
 
 export const noticeAccess = () => ask("notices_access");
 export const requestNoticeAccess = () => ask("notices_request");
-export const releaseNotice = (id: number, text: string) => attempt("notices_release", { id, text });
+export const releaseNotice = () => attempt("notices_release");
 export const openNoticeSettings = () => attempt("notices_settings");
 export const pressNotice = (id: number, button: number) => attempt("notices_press", { id, button });
 export const replyNotice = (id: number, text: string) => attempt("notices_reply", { id, text });

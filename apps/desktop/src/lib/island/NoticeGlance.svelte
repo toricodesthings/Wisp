@@ -37,6 +37,8 @@
         holdFocus(false);
         // A half-typed reply keeps the card; an empty box hands the banner back its usual time.
         if (notices.draft.trim() || sent) return;
+        // A call or alarm is Windows' to hold and end.
+        if (banner.hold) return notices.busy("reply", false);
         const { id } = notice;
         // Holding the banner open was our doing, so closing it after its time is too.
         abandoned = window.setTimeout(() => notices.close(id), banner.seconds * 1000);

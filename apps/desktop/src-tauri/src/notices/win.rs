@@ -37,7 +37,7 @@ pub enum Act {
     Reply { id: u32, text: String },
     Hold { id: u32 },
     Close { id: u32 },
-    Release { id: u32, text: String },
+    Release,
     Open { id: u32 },
     Remove { ids: Vec<u32> },
 }
@@ -394,22 +394,10 @@ impl State {
         }
     }
 
-    /// Wisp stops showing a live banner: Windows shows it again, holding what was typed.
-    fn release(&mut self, id: u32, text: &str) -> Result<(), String> {
-        let wrote = if text.is_empty() {
-            Ok(())
-        } else {
-            self.on_view(id, |v| v.write(text))
-        };
-        if self.view(id).is_some() {
-            self.give_back();
-        }
-        wrote
-    }
-
     fn open(&mut self, id: u32) -> Result<(), String> {
+        // Windows drops one opened through its banner. Without the banner only the app starts, so it stays listed.
         if self.on_view(id, banner::View::open).is_ok() {
-            return Ok(());
+            return self.remove(&[id]);
         }
         let notice = self.list.iter().find(|n| n.id == id).ok_or("no such notification")?;
         crate::open_url(&format!("shell:AppsFolder\\{}", notice.app_id))
@@ -434,7 +422,11 @@ impl State {
             Act::Hold { id } => self.on_view(id, |v| v.write(" ")),
             Act::Close { id } => self.on_view(id, banner::View::dismiss),
             Act::Open { id } => self.open(id),
-            Act::Release { id, text } => self.release(id, &text),
+            // Wisp stops showing it: whatever the window now holds is Windows' to show.
+            Act::Release => {
+                self.give_back();
+                Ok(())
+            }
             Act::Remove { ids } => self.remove(&ids),
             Act::Reply { id, text } => {
                 let sent = self.on_view(id, |v| v.reply(&text));

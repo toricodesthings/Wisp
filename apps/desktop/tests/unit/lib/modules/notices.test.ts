@@ -69,8 +69,8 @@ test("ages read short", () => {
 test("a banner Wisp stops showing is not left hidden and held", () => {
     const plain = { hold: false } as Banner;
     const call = { hold: true } as Banner;
-    assert.equal(letGo(plain, "", false), null);
-    assert.equal(letGo(plain, "", true), "close");
-    assert.equal(letGo(plain, "half a reply", true), "release");
-    assert.equal(letGo(call, "", false), "release");
+    assert.equal(letGo(plain, false), null);
+    assert.equal(letGo(plain, true), "close");
+    assert.equal(letGo(call, false), "release");
+    assert.equal(letGo(call, true), "release");
 });
