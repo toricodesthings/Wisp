@@ -266,6 +266,7 @@
         current: "Wisp is up to date",
         available: "A new version is ready",
         installing: "Downloading, then Wisp restarts",
+        restarting: "Restarting Wisp",
         ready: "A new version is ready",
         failed: "Couldn't update just now",
     };
@@ -751,7 +752,7 @@
                             {:else}
                                 <Button
                                     size="chip"
-                                    disabled={updates.phase === "checking" || updates.phase === "installing"}
+                                    disabled={["checking", "installing", "restarting"].includes(updates.phase)}
                                     onclick={updates.check}
                                 >
                                     Check now

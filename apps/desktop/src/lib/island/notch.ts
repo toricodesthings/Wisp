@@ -4,6 +4,8 @@ import type { Page } from "./state.ts";
 export const NOTCH = { width: 104, height: 44 };
 export const GLANCE = { width: 200, height: 84 };
 export const OPEN_WIDTH = { horizon: 768, vertical: 380, notes: 880 } as const;
+/** Roomier than a Glance, so the eyes, the bar and the line each get air. */
+export const UPDATING = { width: 256, height: 112 };
 export const RADIUS = { notch: 22, glance: 28, open: 40 } as const;
 export const WISP_OPEN = 64;
 export const NAV_SLOTS = { horizon: 6, vertical: 2 } as const;

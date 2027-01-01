@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.6.1] - 2027-01-01
+
+Wisp now shows when it is updating, and tells you once it has.
+
+### Added
+
+- Updating now shows a progress bar before Wisp restarts, then says which version you are on.
+
 ## [1.6.0] - 2027-01-01
 
 Your Windows notifications now arrive at the top, in Wisp, with a bell that keeps them.

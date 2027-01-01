@@ -4,7 +4,6 @@ import { TRACK_X0, TRACK_X1 } from "../../../../src/lib/modules/clock.ts";
 import {
     POMODORO_PRESETS,
     cadenceLabel,
-    chainGeometry,
     completionEvent,
     cycleTotalMs,
     initialPomodoro,
@@ -17,6 +16,7 @@ import {
     reducePomodoro,
     sanitizeCadence,
 } from "../../../../src/lib/modules/pomodoro.ts";
+import { chainGeometry } from "../../../../src/lib/modules/pomodoroChain.ts";
 import { UNDO_MS } from "../../../../src/lib/modules/timer.ts";
 
 test("cadence presets match cleanly and custom values clamp to safe bounds", () => {

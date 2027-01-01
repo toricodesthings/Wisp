@@ -49,7 +49,7 @@
     import type { PreviewKind, SettingsSection } from "../settings.ts";
     import { now } from "../tick.svelte.ts";
     import { arrive, leave } from "./appear.ts";
-    import { NOTCH, NOTICE, RADIUS, WISP_OPEN, glanceSize, openWidth, wingsSize } from "./notch.ts";
+    import { NOTCH, NOTICE, RADIUS, UPDATING, WISP_OPEN, glanceSize, openWidth, wingsSize } from "./notch.ts";
     import Live from "./Live.svelte";
     import { notices } from "../modules/notices.svelte.ts";
     import type { GlanceNote } from "../modules/notices.ts";
@@ -85,6 +85,7 @@
         notifications: () => import("../pages/Notifications.svelte"),
         notice: () => import("./NoticeGlance.svelte"),
         arrival: () => import("./NoticeArrival.svelte"),
+        updating: () => import("./UpdateGlance.svelte"),
     } as const;
     type PageKey = keyof typeof LOADERS;
     type Loaded = { [K in PageKey]: Awaited<ReturnType<(typeof LOADERS)[K]>>["default"] };
@@ -195,7 +196,8 @@
     type OwnNote = Extract<GlanceNote, { kind: "own" }>;
     let activeGlance = $state<OwnNote | null>(null);
     let queuedGlance = $state<{ note: OwnNote; at: number } | null>(null);
-    const notice = $derived(islandState === "glance" ? notices.shown : null);
+    const updating = $derived(updates.phase === "installing" || updates.phase === "restarting");
+    const notice = $derived(islandState === "glance" && updates.phase !== "restarting" ? notices.shown : null);
     const spoken = $derived((notices.shown?.banner ?? notices.arrival)?.notice);
 
     let idleS = $state(0);
@@ -465,6 +467,34 @@
         });
     }
 
+    let wasUpdating = false;
+    /** An update takes the Glance until Wisp restarts; a failed one says so on the way out. */
+    function syncUpdate() {
+        const up = updating;
+        untrack(() => {
+            if (up === wasUpdating) return;
+            wasUpdating = up;
+            if (up) {
+                void preloadPage("updating");
+                dispatch("close");
+                dispatch("glance");
+                return;
+            }
+            if (islandState === "glance" && !notice && !activeGlance) dispatch("glanceEnd");
+            if (updates.phase === "failed") {
+                queueOrPlayGlance({ kind: "own", title: "Update failed", detail: "Retry in Settings" });
+            }
+        });
+    }
+
+    function announceUpdate() {
+        untrack(() => {
+            if (!updates.takeUpdated()) return;
+            void preloadPage("notice");
+            notices.announce(`Updated to ${__WISP_VERSION__}`, "Wisp restarted with the new version.");
+        });
+    }
+
     /** The eyes glance down at what just arrived. */
     function noticeArrived() {
         wispRef?.look(window.innerWidth / 2, 160);
@@ -484,6 +514,8 @@
     }
 
     function playQueuedGlance() {
+        // Anything that drops the island to Rest mid-update hands it straight back.
+        if (islandState === "rest" && wasUpdating && updating) return dispatch("glance");
         if (islandState === "rest" && !fullscreenHidden && queuedGlance) {
             const item = queuedGlance;
             queuedGlance = null;
@@ -546,7 +578,8 @@
             case "peek":
                 return wingsSize(peekWing);
             case "glance":
-                return notice ? { width: NOTICE.width, height: noticeHeight } : glanceSize(glanceText);
+                if (notice) return { width: NOTICE.width, height: noticeHeight };
+                return updating ? UPDATING : glanceSize(glanceText);
             case "open":
                 return {
                     width: openWidth(settings.layout, page),
@@ -661,8 +694,16 @@
     const tuningWisp = $derived(
         islandState === "open" && page === "settings" && (customizing || settingsSection === "wisp"),
     );
+    const updateMood = $derived<EmotionName | null>(
+        updating && islandState === "glance" && settings.expressions
+            ? updates.phase === "restarting"
+                ? "happy"
+                : "focused"
+            : null,
+    );
     const emotion = $derived.by<EmotionName>(() => {
-        if (previewEmotion) return previewEmotion;
+        const forced = previewEmotion ?? updateMood;
+        if (forced) return forced;
         if (tuningWisp) return "content";
         if (settings.expressions && typing) return "thinking";
         return reaction ?? (settings.expressions ? heldEmotion : null) ?? shownMood;
@@ -906,6 +947,8 @@
     {@attach syncWatchOutside}
     {@attach syncUse}
     {@attach syncNotice}
+    {@attach syncUpdate}
+    {@attach announceUpdate}
     {@attach pollIdle}
     {@attach settleMood}
     {@attach cueMusicStart}
@@ -968,6 +1011,11 @@
                     </div>
                 {/key}
             </div>
+        {:else if islandState === "glance" && updating}
+            {#if pages.updating}
+                <pages.updating progress={updates.progress} />
+            {/if}
+            <div class="glance-line updating-line" role="status" in:arrive|global>Wisp is updating…</div>
         {:else if islandState === "glance" && activeGlance}
             <div class="glance-line" bind:offsetWidth={glanceText} in:arrive|global out:leave|global>
                 {activeGlance.title} <span class="muted">· {activeGlance.detail}</span>
@@ -1120,6 +1168,10 @@
         font-size: var(--t-sm);
         white-space: nowrap;
         color: var(--ink);
+    }
+
+    .glance-line.updating-line {
+        bottom: 20px;
     }
 
     .glance-line .muted {
