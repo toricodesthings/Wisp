@@ -45,6 +45,7 @@ export const holdNotice = (id: number) => attempt("notices_hold", { id });
 export const closeNotice = (id: number) => attempt("notices_close", { id });
 export const openNotice = (id: number) => attempt("notices_open", { id });
 export const removeNotices = (ids: number[]) => attempt("notices_remove", { ids });
+export const testNotice = () => attempt("notices_test");
 export const resendNotices = () => attempt("notices_watch", { on: true });
 
 export function watchNotices(onList: (list: Notice[]) => void, onBanner: (banner: Banner | null) => void) {

@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Settings now has a place for notifications, with a test you can send yourself.
+
+### Added
+
+- Notification settings have their own group, with a test that closes Wisp and sends one 2 seconds later.
+
 ## [1.6.2] - 2027-01-01
 
 Small upkeep release.

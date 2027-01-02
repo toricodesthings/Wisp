@@ -52,6 +52,7 @@
     import { NOTCH, NOTICE, RADIUS, UPDATING, WISP_OPEN, glanceSize, openWidth, wingsSize } from "./notch.ts";
     import Live from "./Live.svelte";
     import { notices } from "../modules/notices.svelte.ts";
+    import { testNotice } from "../platform/notices.ts";
     import type { GlanceNote } from "../modules/notices.ts";
     import { live, peekRight, type PeekInput } from "./peek.ts";
     import Peek from "./Peek.svelte";
@@ -140,6 +141,7 @@
     const HOVER_DELAY_MS = 120;
     const OUTSIDE_GRACE_MS = 400;
     const GLANCE_HOLD_MS = 4000;
+    const TEST_DELAY_MS = 2000;
     const OPEN_REFRESH_DELAY_MS = 600;
     const CLOSE_UNMOUNT_FALLBACK_MS = 450;
     const MOOD_DWELL_MS = 600;
@@ -447,6 +449,15 @@
         } else {
             queuedGlance = { note, at: Date.now() };
         }
+    }
+
+    /** Folds first, so the test arrives the way any notification would. */
+    function testNotification() {
+        dispatch("close");
+        window.setTimeout(async () => {
+            if (await testNotice()) return;
+            queueOrPlayGlance({ kind: "own", title: "Test not sent", detail: "Check Windows settings" });
+        }, TEST_DELAY_MS);
     }
 
     /** A notification takes the Glance from Wisp's own note, which waits its turn again. */
@@ -1072,6 +1083,7 @@
                 {:else if page === "settings" && !customizing && pages.settings}
                     <pages.settings
                         oncustomize={startCustomizing}
+                        ontest={testNotification}
                         section={settingsSection}
                         onsection={(s) => (settingsSection = s)}
                         ondone={leaveSheet}

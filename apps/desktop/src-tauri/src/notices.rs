@@ -129,6 +129,24 @@ pub async fn notices_settings() -> Result<(), String> {
     crate::open_url_async("ms-settings:privacy-notifications".into()).await
 }
 
+/// A real Windows toast under Wisp's own app id, so a test takes the same path as any other.
+#[tauri::command]
+pub async fn notices_test(app: AppHandle) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let id = app.config().identifier.clone();
+        tauri::async_runtime::spawn_blocking(move || list::send_test(&id))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Err("unsupported".into())
+    }
+}
+
 /// Also sends the list again, for a page that may have slept through an event.
 #[tauri::command]
 pub fn notices_watch(app: AppHandle, on: bool) {

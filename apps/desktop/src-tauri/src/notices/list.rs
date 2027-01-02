@@ -5,11 +5,15 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 use tauri::AppHandle;
 use windows::ApplicationModel::AppInfo;
+use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::Size;
 use windows::Storage::Streams::DataReader;
 use windows::UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus};
-use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds, UserNotification};
-use windows::Win32::Foundation::SIZE;
+use windows::UI::Notifications::{
+    KnownNotificationBindings, NotificationKinds, NotificationSetting, ToastNotification, ToastNotificationManager,
+    UserNotification,
+};
+use windows::Win32::Foundation::{E_ACCESSDENIED, SIZE};
 use windows::Win32::Graphics::Imaging::{
     CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA, IWICBitmapSource,
     IWICImagingFactory, WICBitmapDitherTypeNone, WICBitmapEncoderNoCache, WICBitmapPaletteTypeCustom,
@@ -22,7 +26,7 @@ use windows::Win32::System::Com::{
 use windows::Win32::UI::Shell::{
     IShellItemImageFactory, SHCreateItemFromParsingName, SHCreateMemStream, SIIGBF_ICONONLY,
 };
-use windows::core::{HSTRING, Result};
+use windows::core::{HSTRING, Result, h};
 
 const ICON_PX: u32 = 96;
 // FILETIME's 1601 epoch, in 100 ns ticks before 1970.
@@ -53,6 +57,21 @@ pub async fn request(app: &AppHandle) -> Access {
     })
     .await
     .unwrap_or_default()
+}
+
+/// Fails when Windows would drop it silently.
+pub fn send_test(app_id: &str) -> Result<()> {
+    let xml = XmlDocument::new()?;
+    xml.LoadXml(h!(
+        "<toast><visual><binding template='ToastGeneric'><text>Test notification</text>\
+         <text>Wisp sent this one to itself.</text></binding></visual></toast>"
+    ))?;
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(app_id))?;
+    // An id that has never sent one has no setting to read yet.
+    if notifier.Setting().is_ok_and(|s| s != NotificationSetting::Enabled) {
+        return Err(windows::core::Error::from_hresult(E_ACCESSDENIED));
+    }
+    notifier.Show(&ToastNotification::CreateToastNotification(&xml)?)
 }
 
 type Art = (Option<String>, Option<String>);

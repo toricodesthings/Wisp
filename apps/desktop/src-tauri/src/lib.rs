@@ -235,6 +235,7 @@ pub fn run() {
             notices::notices_open,
             notices::notices_release,
             notices::notices_remove,
+            notices::notices_test,
         ])
         .setup(move |app| {
             logging::attach_app(app.handle().clone());

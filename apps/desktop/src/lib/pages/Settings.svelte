@@ -10,11 +10,12 @@
     import type { TempUnit } from "../modules/weather.ts";
     import { spotify } from "../modules/spotify.svelte.ts";
     import { sensors } from "../modules/system.svelte.ts";
-    import { turnOn } from "../modules/noticesActions.ts";
+    import { refresh, turnOn } from "../modules/noticesActions.ts";
     import { notices } from "../modules/notices.svelte.ts";
     import type { UpdatePhase } from "../modules/update.ts";
     import { updates } from "../modules/update.svelte.ts";
     import { weather } from "../modules/weather.svelte.ts";
+    import { openNoticeSettings } from "../platform/notices.ts";
     import { autostart, holdFocus, quitApp } from "../platform/window.ts";
     import {
         CURRENCIES,
@@ -47,9 +48,10 @@
         ondone: () => void;
         onpreview: (kind: PreviewKind) => void;
         oncustomize: () => void;
+        ontest: () => void;
         initialSearch?: boolean;
     };
-    let { section, onsection, ondone, onpreview, oncustomize, initialSearch = false }: Props = $props();
+    let { section, onsection, ondone, onpreview, oncustomize, ontest, initialSearch = false }: Props = $props();
 
     const layout = $derived(settings.layout);
     let removeError = $state<string | null>(null);
@@ -350,9 +352,12 @@
                             settings.live,
                             () => (settings.live = !settings.live),
                         )}
+                    {/snippet}
+                    {@render group("Island", islandGroup)}
 
+                    {#snippet noticeGroup()}
                         {@render toggleRow(
-                            "Notifications",
+                            "Show in Wisp",
                             notices.access === "denied"
                                 ? "Turned off for Wisp in Windows"
                                 : "Windows notifications arrive at the top",
@@ -366,8 +371,22 @@
                             settings.noticeText,
                             () => (settings.noticeText = !settings.noticeText),
                         )}
+
+                        {#if notices.access === "denied"}
+                            <PrefRow title="Windows notification settings" onclick={() => void openNoticeSettings()}>
+                                <Icon name="chevron" size={16} />
+                            </PrefRow>
+                        {/if}
+
+                        {#if notices.access !== "unsupported"}
+                            <PrefRow title="Test notification" subtitle="Closes Wisp, then sends one in 2 seconds">
+                                <Button size="chip" onclick={ontest}>Send test</Button>
+                            </PrefRow>
+                        {/if}
                     {/snippet}
-                    {@render group("Island", islandGroup)}
+                    <div class="contents" {@attach () => void refresh()}>
+                        {@render group("Notifications", noticeGroup)}
+                    </div>
 
                     {#snippet resetGroup()}
                         {#if undoReset}
