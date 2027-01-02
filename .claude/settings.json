@@ -14,8 +14,6 @@
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
       "Bash(git push * -f*)",
-      "Bash(gh pr merge*)",
-      "Bash(gh api *merge*)",
       "Edit(//mnt/c/dev/Wisp/**)",
       "Write(//mnt/c/dev/Wisp/**)"
     ],
@@ -25,18 +23,9 @@
       "Bash(pnpm release*)",
       "Bash(pnpm run release*)",
       "Bash(pnpm exec release-it*)",
-      "Bash(gh release*)"
+      "Bash(gh release*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)"
     ]
-  },
-  "enabledPlugins": {
-    "toris-stack@toricodesthings": true
-  },
-  "extraKnownMarketplaces": {
-    "toricodesthings": {
-      "source": {
-        "source": "github",
-        "repo": "toricodesthings/toris-stack"
-      }
-    }
   }
 }
