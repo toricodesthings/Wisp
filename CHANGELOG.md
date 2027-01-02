@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Small upkeep release.
+
+### Fixed
+
+- Updated the bundled Sora font.
+
 ## [1.6.1] - 2027-01-01
 
 Wisp now shows when it is updating, and tells you once it has.
