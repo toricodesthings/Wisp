@@ -27,16 +27,5 @@
       "Bash(pnpm exec release-it*)",
       "Bash(gh release*)"
     ]
-  },
-  "enabledPlugins": {
-    "toris-stack@toricodesthings": true
-  },
-  "extraKnownMarketplaces": {
-    "toricodesthings": {
-      "source": {
-        "source": "github",
-        "repo": "toricodesthings/toris-stack"
-      }
-    }
   }
 }
