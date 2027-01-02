@@ -9,6 +9,22 @@ updates:
       groups:
           minor-and-patch:
               update-types: ["minor", "patch"]
+          # Majors stay one PR each, except packages that have to match and the fonts, which release together.
+          fontsource:
+              patterns: ["@fontsource-variable/*"]
+              update-types: ["major"]
+          tiptap:
+              patterns: ["@tiptap/*"]
+              update-types: ["major"]
+          tailwind:
+              patterns: ["tailwindcss", "@tailwindcss/vite"]
+              update-types: ["major"]
+          svelte:
+              patterns: ["svelte", "svelte-check", "@sveltejs/*"]
+              update-types: ["major"]
+          tauri:
+              patterns: ["@tauri-apps/*"]
+              update-types: ["major"]
 
     - package-ecosystem: "cargo"
       directory: "/apps/desktop/src-tauri"
@@ -19,6 +35,13 @@ updates:
       groups:
           minor-and-patch:
               update-types: ["minor", "patch"]
+          # These share types with each other and with Tauri, so this fails to build until Tauri is on the same version.
+          windows:
+              patterns: ["windows", "windows-core", "windows-numerics", "webview2-com"]
+              update-types: ["major"]
+          tauri:
+              patterns: ["tauri", "tauri-*"]
+              update-types: ["major"]
 
     - package-ecosystem: "github-actions"
       directory: "/"
