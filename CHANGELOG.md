@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.6.3] - 2027-01-01
+
 Settings now has a place for notifications, with a test you can send yourself.
 
 ### Added
